@@ -309,11 +309,13 @@ func _on_draw() -> void:
 
 	# Arena status + results
 	if main != null and main.has_method("arena_status"):
+		var has_progress: bool = main.has_method("progress")
 		var stxt: String = main.arena_status()
 		if stxt != "":
-			_text(Vector2(c.x, 30), stxt, 18, Color(1.0, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER)
-		var el2: float = main.elapsed
-		_text(Vector2(c.x, 54), "%d:%05.2f" % [int(el2 / 60.0), fmod(el2, 60.0)], 16, hud, HORIZONTAL_ALIGNMENT_CENTER)
+			_text(Vector2(c.x, 72 if has_progress else 30), stxt, 18, Color(1.0, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER)
+		if not has_progress:
+			var el2: float = main.elapsed
+			_text(Vector2(c.x, 54), "%d:%05.2f" % [int(el2 / 60.0), fmod(el2, 60.0)], 16, hud, HORIZONTAL_ALIGNMENT_CENTER)
 		var res: Dictionary = main.results
 		if not res.is_empty():
 			_draw_results(res, sz, c)
@@ -328,7 +330,7 @@ func _on_draw() -> void:
 			_text(Vector2(c.x + 220, 46), "best %d:%05.2f" % [int(Game.best_time / 60.0), fmod(Game.best_time, 60.0)], 13, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_RIGHT)
 		if not Game.enemies_enabled:
 			_text(Vector2(c.x - 220, 46), "ENEMIES OFF", 13, Color(1, 0.8, 0.4), HORIZONTAL_ALIGNMENT_LEFT)
-	var my := 76.0
+	var my := 100.0
 	for m in messages:
 		var mc: Color = m[1]
 		mc.a = clampf(m[2], 0.0, 1.0)
@@ -399,13 +401,14 @@ func _draw_threats(sz: Vector2, c: Vector2, t: float) -> void:
 
 func _draw_results(res: Dictionary, sz: Vector2, c: Vector2) -> void:
 	var w := 440.0
-	var h := 330.0
+	var h := 354.0
 	var rect := Rect2(c - Vector2(w, h) * 0.5, Vector2(w, h))
 	draw.draw_rect(rect, Color(0.02, 0.03, 0.05, 0.85))
 	draw.draw_rect(rect, Color(1, 1, 1, 0.3), false, 1.5)
 	var y := rect.position.y + 44.0
 	var cleared: bool = res["cleared"]
-	_text(Vector2(c.x, y), "ARENA CLEAR" if cleared else "DOWN ON WAVE %d" % res["wave"], 26, Color(0.5, 1.0, 0.6) if cleared else Color(1, 0.4, 0.35), HORIZONTAL_ALIGNMENT_CENTER)
+	var title: String = res.get("title", "ARENA CLEAR") if cleared else "DOWN ON WAVE %d" % res["wave"]
+	_text(Vector2(c.x, y), title, 26, Color(0.5, 1.0, 0.6) if cleared else Color(1, 0.4, 0.35), HORIZONTAL_ALIGNMENT_CENTER)
 	y += 64.0
 	if cleared:
 		_text(Vector2(c.x, y), str(res["grade"]), 64, RANK_COLORS[clampi(["D", "C", "B", "A", "S", "SS", "SSS"].find(res["grade"]), 0, 4)], HORIZONTAL_ALIGNMENT_CENTER)
@@ -414,6 +417,7 @@ func _draw_results(res: Dictionary, sz: Vector2, c: Vector2) -> void:
 		["Time", "%d:%05.2f" % [int(res["time"] / 60.0), fmod(res["time"], 60.0)]],
 		["Damage taken", "%d  (%d hits)" % [roundi(res["damage"]), res["hits"]]],
 		["Perfect dodges", str(res["perfect"])],
+		["Deaths", str(res.get("deaths", 0))],
 		["Kills", str(res["kills"])],
 		["Average tempo", "%d" % roundi(res["avg_tempo"])],
 		["Time at S", "%.1fs" % res["time_at_s"]],

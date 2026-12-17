@@ -6,10 +6,10 @@ extends SceneTree
 ## The canyon follows a meandering centerline for LENGTH meters (forward = away
 ## from the start). Steep walls, no way over the top (invisible ceiling at the
 ## wall tops). Sections:
-##   start straight → canyon (overhangs, pillars, boulders, gold arches)
-##   → NODE 1 (opens to ~240 m wide, enemy cluster) → canyon
-##   → BRANCH (a mesa splits the canyon in two channels that re-merge) → canyon
-##   → NODE 2 → canyon → FINISH gate.
+##   start straight → canyon (overhangs, pillars, boulders, gold arches, wall turrets)
+##   → ARENA 1 (opens to ~240 m wide; barriers lock it until its waves are cleared)
+##   → canyon → BRANCH (a mesa splits the canyon in two channels that re-merge)
+##   → canyon → ARENA 2 → canyon → ARENA 3 → FINISH gate.
 ## A "racing line" tube (radius CLEAR) is kept free of obstacles everywhere, so the
 ## canyon can always be flown at full speed if you find the line. Path markers
 ## (group "path") sit on the racing line; main.gd uses them for progress, the
@@ -21,8 +21,9 @@ const SEG := 40.0
 const WALL_H := 130.0
 const WALL_T := 60.0
 const CLEAR := 10.0
-const NODES := [[950.0, 1250.0], [2750.0, 3050.0]]
-const BRANCH := [1750.0, 2150.0]
+## Arena nodes: open areas that lock (barriers at both ends) until their waves are cleared.
+const NODES := [[800.0, 1100.0], [2350.0, 2650.0], [3350.0, 3650.0]]
+const BRANCH := [1500.0, 1900.0]
 const MESA_W := 64.0
 const NODE_W := 240.0
 const BRANCH_W := 190.0
@@ -336,6 +337,18 @@ func _gates() -> void:
 
 
 # --- markers ------------------------------------------------------------------
+## Marker whose -Z points along `facing`, with metadata for main.gd.
+func _marker_meta(name: String, group: String, pos: Vector3, facing: Vector3, meta: Dictionary) -> void:
+	var m := Marker3D.new()
+	m.name = name
+	var up := Vector3.UP if absf(facing.normalized().dot(Vector3.UP)) < 0.95 else Vector3.FORWARD
+	m.transform = Transform3D(Basis.looking_at(facing.normalized(), up), pos)
+	for key in meta:
+		m.set_meta(key, meta[key])
+	m.add_to_group(group, true)
+	_own(m, lvl)
+
+
 func _marker(name: String, group: String, pos: Vector3, yaw := 0.0) -> void:
 	var m := Marker3D.new()
 	m.name = name
@@ -368,16 +381,37 @@ func _markers() -> void:
 				_marker("Wasp_%d" % k, "spawn_wasp", world(ss, clampf(l.x + off.x, -25.0, 25.0), clampf(l.y + off.y, 12.0, 100.0)))
 				k += 1
 		s += 330.0
-	# Nodes: a swarm plus two brutes each.
-	for n in NODES:
-		for j in 8:
-			var ss: float = rng.randf_range(n[0] + 40.0, n[1] - 20.0)
-			_marker("Wasp_%d" % k, "spawn_wasp", world(ss, rng.randf_range(-90.0, 90.0), rng.randf_range(20.0, 95.0)))
+	# Wall turrets along the canyon (not in arenas): high on the walls, facing inward.
+	s = 500.0
+	var side := 1.0
+	while s < LENGTH - 300.0:
+		if not in_node(s) and not in_branch(s):
+			var w := width(s)
+			var v := rng.randf_range(35.0, 85.0)
+			var f := frame(s)
+			var inward: Vector3 = right(f[1]) * -side
+			_marker_meta("CanyonTurret_%d" % k, "turret_mount", world(s, side * (w * 0.5 - 2.5), v), inward, {"arena": -1})
 			k += 1
-		for j in 2:
-			var ss: float = lerpf(n[0], n[1], 0.4 + j * 0.3)
-			_marker("Brute_%d" % k, "spawn_brute", world(ss, rng.randf_range(-50.0, 50.0), rng.randf_range(35.0, 70.0)))
-			k += 1
+			side = -side
+		s += rng.randf_range(260.0, 380.0)
+	# Arenas: zone, barriers at both ends, spawn points, turret mounts.
+	for ai in NODES.size():
+		var n: Array = NODES[ai]
+		var s0: float = n[0]
+		var s1: float = n[1]
+		_marker_meta("Arena_%d" % ai, "arena_zone", world((s0 + s1) * 0.5, 0.0, 60.0), Vector3.FORWARD, {"arena": ai, "s0": s0, "s1": s1})
+		for be in [["entry", s0 - 40.0], ["exit", s1 + 40.0]]:
+			var bs: float = be[1]
+			var bf := frame(bs)
+			_marker_meta("Barrier_%d_%s" % [ai, be[0]], "barrier", world(bs, 0.0, WALL_H * 0.5), fwd(bf[1]), {"arena": ai, "kind": be[0], "width": width(bs) + 20.0, "height": WALL_H + 4.0})
+		for j in 14:
+			var ss := lerpf(s0 + 30.0, s1 - 30.0, rng.randf())
+			_marker_meta("ArenaSpawn_%d_%d" % [ai, j], "arena_spawn", world(ss, rng.randf_range(-95.0, 95.0), rng.randf_range(20.0, 100.0)), Vector3.FORWARD, {"arena": ai})
+		for j in 6:
+			var ss := lerpf(s0 + 20.0, s1 - 20.0, (j + 0.5) / 6.0)
+			var sd := -1.0 if j % 2 == 0 else 1.0
+			var f2 := frame(ss)
+			_marker_meta("ArenaTurret_%d_%d" % [ai, j], "turret_mount", world(ss, sd * (NODE_W * 0.5 - 2.5), rng.randf_range(30.0, 80.0)), right(f2[1]) * -sd, {"arena": ai})
 	print("enemy markers: ", k, "  path markers: ", i)
 
 

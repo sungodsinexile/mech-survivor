@@ -337,13 +337,28 @@ func vanish_candidate() -> Node3D:
 
 
 ## Blink ahead of a launched enemy and spike it back the way it came (or down).
+## Where a teleport from `from` toward `to` may land without passing through world
+## geometry (walls, arena barriers): `to`, or just short of the first wall.
+func _safe_point(from: Vector3, to: Vector3) -> Vector3:
+	var q := PhysicsRayQueryParameters3D.create(from, to, Game.LAYER_WORLD)
+	var hit := mech.get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return to
+	return (hit.position as Vector3) - (to - from).normalized() * 2.5
+
+
+func _blocked(from: Vector3, to: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(from, to, Game.LAYER_WORLD)
+	return not mech.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
 func _vanish(e: Node3D) -> void:
 	var tun := mech.tuning
 	mech.tempo = maxf(0.0, mech.tempo - tun.vanish_cost)
 	var ev: Vector3 = e.get("velocity")
 	var evd := ev.normalized()
 	var old := mech.global_position
-	mech.global_position = e.aim_center() + evd * 5.0 + Vector3.UP * 0.6
+	mech.global_position = _safe_point(e.aim_center(), e.aim_center() + evd * 5.0 + Vector3.UP * 0.6)
 	mech.reset_physics_interpolation()
 	Game.flash(old, Color(0.5, 0.9, 1.0, 0.7), 3.0, 0.3)
 	Game.beam(old, mech.global_position, Color(0.5, 0.9, 1.0, 0.5), 0.5, 0.25)
@@ -411,6 +426,8 @@ func overdrive() -> void:
 		if not _valid(e):
 			continue
 		var c: Vector3 = e.aim_center()
+		if _blocked(prev, c):
+			continue   # never chain through a wall or an arena barrier
 		var dir := (c - prev).normalized()
 		mech.global_position = c - dir * 3.5
 		mech.reset_physics_interpolation()

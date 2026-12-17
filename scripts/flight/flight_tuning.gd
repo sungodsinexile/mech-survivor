@@ -63,8 +63,8 @@ extends Resource
 @export_range(0, 10, 0.1) var witch_cooldown := 1.0
 
 @export_group("Soft lock")
-## Attacks go to the best enemy in the direction you push the stick (camera direction if
-## centered) within this range, anywhere around you. R3 hard lock overrides it.
+## Attacks go to the best on-screen enemy in the direction you push the stick (camera
+## direction if centered) within this range. R3 hard lock overrides it.
 @export_range(10, 200, 1) var soft_lock_range := 70.0
 ## How much distance counts against angle when picking (degrees per meter).
 @export_range(0, 5, 0.05) var soft_lock_distance_weight := 0.6

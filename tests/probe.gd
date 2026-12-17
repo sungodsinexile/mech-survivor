@@ -121,7 +121,9 @@ func _run() -> void:
 		get_tree().quit(fails)
 		return
 	var enemy_count := get_tree().get_nodes_in_group("enemy").size()
-	check("level spawns its enemies", enemy_count >= 30, "%d enemies at markers" % enemy_count)
+	check("level spawns its canyon enemies", enemy_count >= 15, "%d enemies at markers" % enemy_count)
+	# Unit tests below spawn their own enemies; keep the arenas from locking around them.
+	Game.enemies_enabled = false
 	_clear_enemies()
 	await _frames(5)
 	var t := player.tuning

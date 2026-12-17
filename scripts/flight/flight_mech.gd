@@ -38,7 +38,7 @@ var braking := false
 var heading := Vector3.FORWARD
 
 var lock_target: Node3D = null
-## Always-on soft target: best enemy in the stick (or camera) direction. Attacks go here.
+## Always-on soft target: best ON-SCREEN enemy in the stick (or camera) direction. Attacks go here.
 var soft_target: Node3D = null
 var drift_turned := 0.0
 var damage_taken := 0.0
@@ -485,12 +485,20 @@ func _update_soft_target() -> void:
 	var best: Node3D = null
 	var best_score := INF
 	var rng := tuning.soft_lock_range + speed() * 0.35
+	var cam := rig.cam
+	var view := get_viewport().get_visible_rect().size
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if not e.is_alive():
 			continue
 		var to: Vector3 = e.aim_center() - aim_center()
 		var d := to.length()
 		if d > rng:
+			continue
+		# Only what you can see: no snapping around to something behind you.
+		if cam.is_position_behind(e.aim_center()):
+			continue
+		var sp := cam.unproject_position(e.aim_center())
+		if sp.x < 0.0 or sp.y < 0.0 or sp.x > view.x or sp.y > view.y:
 			continue
 		var score := rad_to_deg(dir.angle_to(to)) + d * tuning.soft_lock_distance_weight
 		if score >= best_score:
