@@ -1,0 +1,15 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/flight/flight_mech.gd" id="1_mech"]
+[ext_resource type="Resource" path="res://data/flight_tuning.tres" id="2_tune"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+radius = 1.0
+height = 4.2
+
+[node name="Player" type="CharacterBody3D"]
+script = ExtResource("1_mech")
+tuning = ExtResource("2_tune")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+shape = SubResource("CapsuleShape3D_1")

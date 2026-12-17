@@ -3,7 +3,7 @@ extends CanvasLayer
 ## F1: live sliders for every MechTuning value. Save writes to the .tres so your
 ## tuning survives (works when running from the editor).
 
-var player: PlayerMech
+var player: Node
 var _panel: PanelContainer
 var _rows := {}   # prop -> control
 var _status: Label
@@ -18,7 +18,7 @@ func _ready() -> void:
 	var vb := VBoxContainer.new()
 	_panel.add_child(vb)
 	var title := Label.new()
-	title.text = "MECH TUNING  (F1 to close)"
+	title.text = "FLIGHT TUNING  (F1 to close)"
 	vb.add_child(title)
 	var hb := HBoxContainer.new()
 	vb.add_child(hb)
@@ -30,25 +30,8 @@ func _ready() -> void:
 	_status = Label.new()
 	_status.modulate = Color(0.7, 0.9, 1.0)
 	vb.add_child(_status)
-	var spawn_label := Label.new()
-	spawn_label.text = "SPAWN SALVAGE in front of you (random quality)"
-	spawn_label.modulate = Color(1, 0.7, 0.35)
-	vb.add_child(spawn_label)
-	var grid := GridContainer.new()
-	grid.columns = 4
-	vb.add_child(grid)
-	for kind in Loot.KINDS:
-		var btn := Button.new()
-		btn.text = Loot.KIND_NAMES[kind]
-		btn.pressed.connect(_spawn.bind("weapon", kind))
-		grid.add_child(btn)
-	for spec in [["Reverse-Joint Legs", "FRAME", "Reverse-Joint"], ["Random Legs", "FRAME", ""], ["Random Booster", "BOOSTER", ""], ["Random Generator", "GENERATOR", ""]]:
-		var btn := Button.new()
-		btn.text = spec[0]
-		btn.pressed.connect(_spawn.bind(spec[1], spec[2]))
-		grid.add_child(btn)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(460, 620)
+	scroll.custom_minimum_size = Vector2(460, 760)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	vb.add_child(scroll)
 	var list := VBoxContainer.new()
@@ -59,7 +42,7 @@ func _ready() -> void:
 
 
 func _build_rows(list: VBoxContainer) -> void:
-	var t := player.tuning
+	var t: Resource = player.tuning
 	for prop in t.get_property_list():
 		var usage: int = prop["usage"]
 		if usage & PROPERTY_USAGE_CATEGORY or (usage & PROPERTY_USAGE_GROUP and str(prop["name"]) == "Resource"):
@@ -112,17 +95,6 @@ func _build_rows(list: VBoxContainer) -> void:
 			_rows[pname] = sl
 
 
-func _spawn(what: String, which: String) -> void:
-	var item: Resource
-	if what == "weapon":
-		item = Loot.roll_weapon(Game.rng, which)
-	else:
-		item = Loot.roll_part(Game.rng, what, which)
-	var fwd := Basis(Vector3.UP, player.rig.yaw) * Vector3.FORWARD
-	Pickup.spawn(get_tree().current_scene, player.global_position + fwd * 5.0 + Vector3.UP * 2.0, item)
-	_status.text = "Spawned " + str(item.get("display_name"))
-
-
 func _fmt(v: float) -> String:
 	return ("%.0f" % v) if absf(v) >= 100.0 else ("%.2f" % v)
 
@@ -140,9 +112,9 @@ func _sync() -> void:
 
 
 func _save() -> void:
-	var path := player.tuning.resource_path
+	var path: String = player.tuning.resource_path
 	if path == "" or not path.begins_with("res://"):
-		path = "res://data/mech_tuning.tres"
+		path = "res://data/flight_tuning.tres"
 	var err := ResourceSaver.save(player.tuning, path)
 	if err != OK:
 		path = "user://mech_tuning.tres"
@@ -157,7 +129,7 @@ func _copy_from(src: Resource) -> void:
 
 
 func _revert() -> void:
-	var path := player.tuning.resource_path
+	var path: String = player.tuning.resource_path
 	if path == "":
 		_status.text = "Nothing saved to revert to"
 		return
@@ -166,7 +138,7 @@ func _revert() -> void:
 
 
 func _defaults() -> void:
-	_copy_from(MechTuning.new())
+	_copy_from(player.tuning.get_script().new())
 	_status.text = "Script defaults (not saved)"
 
 

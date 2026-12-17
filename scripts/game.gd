@@ -7,13 +7,14 @@ const LAYER_ENEMY := 4
 
 signal message(text: String, color: Color)
 signal hit_confirmed
+## Tempo events: label shown on the HUD, tempo gained. The player listens and adds tempo.
+signal style_event(label: String, gain: float)
+## An enemy shot passed close to the player without hitting.
+signal close_call
 ## Big hits (melee, railgun) pop a number at the target.
 signal damage_number(pos: Vector3, amount: float, color: Color)
 
 var rng := RandomNumberGenerator.new()
-var sector := 1
-## Loadout carried between sectors (and across F5 restarts). null = stock loadout.
-var saved_loadout = null
 ## True while a menu (tuning panel) owns the mouse; the mech ignores fire input.
 var ui_open := false
 
@@ -139,16 +140,15 @@ func _setup_input() -> void:
 	_add("look_right", [_axis(JOY_AXIS_RIGHT_X, 1.0)])
 	_add("look_up", [_axis(JOY_AXIS_RIGHT_Y, -1.0)])
 	_add("look_down", [_axis(JOY_AXIS_RIGHT_Y, 1.0)])
-	_add("jump", [_key(KEY_SPACE), _btn(JOY_BUTTON_A)])
-	_add("boost", [_key(KEY_SHIFT), _btn(JOY_BUTTON_LEFT_SHOULDER), _btn(JOY_BUTTON_LEFT_STICK)])
-	_add("fire_right", [_mouse(MOUSE_BUTTON_LEFT), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
-	_add("fire_left", [_mouse(MOUSE_BUTTON_RIGHT), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)])
-	_add("reload", [_key(KEY_R), _btn(JOY_BUTTON_RIGHT_SHOULDER)])
-	_add("equip_right", [_key(KEY_E), _btn(JOY_BUTTON_X)])
-	_add("equip_left", [_key(KEY_Q), _btn(JOY_BUTTON_Y)])
+	_add("ascend", [_key(KEY_SPACE), _btn(JOY_BUTTON_A)])
+	_add("descend", [_key(KEY_CTRL), _key(KEY_C), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)])
+	_add("boost", [_key(KEY_SHIFT), _btn(JOY_BUTTON_LEFT_SHOULDER)])
+	_add("dodge", [_key(KEY_F), _key(KEY_ALT), _btn(JOY_BUTTON_B)])
+	_add("melee", [_mouse(MOUSE_BUTTON_LEFT), _btn(JOY_BUTTON_X), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
+	_add("vanish", [_mouse(MOUSE_BUTTON_RIGHT), _btn(JOY_BUTTON_Y)])
+	_add("lock", [_key(KEY_TAB), _mouse(MOUSE_BUTTON_MIDDLE), _btn(JOY_BUTTON_RIGHT_STICK)])
 	_add("toggle_tuning", [_key(KEY_F1), _btn(JOY_BUTTON_BACK)])
 	_add("restart", [_key(KEY_F5)])
-	_add("reset_loadout", [_key(KEY_F6)])
 	_add("release_mouse", [_key(KEY_ESCAPE)])
 
 

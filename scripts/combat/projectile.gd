@@ -20,6 +20,8 @@ var max_speed := 0.0
 var accel := 0.0
 var arm_time := 0.0
 var _trail_t := 0.0
+var _near_min := INF
+var _near_done := false
 
 
 static func fire(parent: Node, pos: Vector3, velocity: Vector3, dmg: float, player_team: bool, col: Color,
@@ -94,6 +96,15 @@ func _physics_process(dt: float) -> void:
 		return
 	global_position = to
 	_orient()
+	if not from_player and not _near_done:
+		var p := Game.player()
+		if p != null:
+			var d: float = global_position.distance_to(p.aim_center())
+			if d < _near_min:
+				_near_min = d
+			elif _near_min < 4.0 and d > _near_min + 0.5:
+				_near_done = true
+				Game.close_call.emit()
 	life -= dt
 	if life <= 0.0:
 		if splash > 0.0:
