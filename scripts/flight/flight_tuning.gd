@@ -1,93 +1,134 @@
 class_name FlightTuning
 extends Resource
-## Every number that shapes flight, melee and tempo. Edit res://data/flight_tuning.tres
-## or live with F1 (Save writes back to the .tres).
+## Every number that shapes flight, combat and tempo. Edit res://data/flight_tuning.tres
+## or live with F1 / Select (Save writes back to the .tres).
 
 @export_group("Frame")
 @export_range(100, 5000, 10) var ap_max := 1000.0
 
 @export_group("Flight")
-@export_range(1, 80, 0.5) var cruise_speed := 20.0
-@export_range(5, 150, 0.5) var boost_speed := 48.0
-@export_range(1, 200, 0.5) var accel := 45.0
-@export_range(1, 200, 0.5) var boost_accel := 60.0
-## Slowing down with no input.
-@export_range(1, 200, 0.5) var decel := 30.0
-## Speed above your current top (after a dash, a vanish, letting go of boost) bleeds off at this rate.
-@export_range(1, 200, 0.5) var overspeed_decay := 14.0
-## Turning rate (deg/s) when slow, and at full boost speed. In between it blends.
-@export_range(30, 1440, 10) var turn_rate_slow := 540.0
-@export_range(10, 720, 5) var turn_rate_fast := 150.0
-## Asking for more than this angle off your heading brakes instead of turning.
-@export_range(60, 180, 1) var brake_angle := 135.0
+## Stick pushed a little: cruise. Past boost_threshold: boost. No button needed.
+@export_range(1, 120, 0.5) var cruise_speed := 30.0
+@export_range(5, 250, 0.5) var boost_speed := 80.0
+@export_range(0.1, 1.0, 0.01) var boost_threshold := 0.6
+@export_range(0.0, 0.5, 0.01) var stick_deadzone := 0.15
+@export_range(1, 300, 0.5) var accel := 75.0
+## Letting go of the stick: coast down at this rate.
+@export_range(1, 300, 0.5) var coast_decel := 30.0
+## Holding L2 with the stick centered: hard brake.
+@export_range(1, 400, 1) var brake_decel := 140.0
+## Speed above your current top (kills, drift boosts, letting off) bleeds off at this rate.
+@export_range(1, 200, 0.5) var overspeed_decay := 9.0
+## Turning rate (deg/s) at cruise and at full boost speed. In between it blends.
+@export_range(30, 1440, 10) var turn_rate_slow := 360.0
+@export_range(10, 720, 5) var turn_rate_fast := 120.0
+@export_range(60, 180, 1) var brake_angle := 140.0
 ## At max tempo your top speed is multiplied by (1 + this).
-@export_range(0, 2, 0.05) var tempo_speed_bonus := 0.5
-## Body turns to face the camera (free) or the target (locked), deg/s.
-@export_range(30, 1440, 10) var body_turn_speed := 720.0
+@export_range(0, 2, 0.05) var tempo_speed_bonus := 0.6
+@export_range(30, 1440, 10) var body_turn_speed := 900.0
 
-@export_group("Dodge")
-@export_range(0, 80, 0.5) var dodge_speed := 32.0
-@export_range(0.05, 1, 0.01) var dodge_time := 0.28
+@export_group("Dodge, drift, brake (L2)")
+@export_range(0, 120, 0.5) var dodge_speed := 35.0
+@export_range(0.05, 1, 0.01) var dodge_time := 0.25
 @export_range(0, 1, 0.01) var dodge_iframes := 0.3
-@export_range(0, 2, 0.01) var dodge_cooldown := 0.45
+@export_range(0, 2, 0.01) var dodge_cooldown := 0.3
+## Hold L2 this long to drift (with stick) or brake (stick centered).
+@export_range(0, 0.5, 0.01) var drift_hold := 0.15
+## While drifting your body swings toward the stick this fast (deg/s)...
+@export_range(60, 1440, 10) var drift_turn_rate := 480.0
+## ...while your momentum follows only this fast: you slide.
+@export_range(0, 360, 5) var drift_grip := 45.0
+@export_range(0, 100, 0.5) var drift_drag := 6.0
+## Releasing a drift fires you along your new heading, +this much speed per second drifted (max 1 s).
+@export_range(0, 100, 0.5) var drift_boost := 28.0
 
 @export_group("Crash")
-## Hitting a wall head-on faster than this (m/s) is a crash: lose speed and tempo.
-@export_range(10, 150, 1) var crash_speed := 42.0
+## Hitting a wall with more than this much speed INTO it (m/s) is a crash. Glancing hits just slide.
+@export_range(10, 200, 1) var crash_speed := 55.0
+@export_range(0, 1, 0.05) var crash_keep_speed := 0.45
+@export_range(0, 1, 0.01) var crash_stun := 0.2
+
+@export_group("Kill boost")
+## Killing an enemy adds speed: its max HP × this (m/s), capped.
+@export_range(0, 1, 0.01) var kill_boost_per_hp := 0.12
+@export_range(0, 100, 1) var kill_boost_max := 32.0
+## When locked on, a kill swings your heading this fraction toward the next enemy (0-1).
+@export_range(0, 1, 0.05) var kill_retarget_turn := 0.4
+@export_range(10, 300, 5) var kill_retarget_range := 110.0
 
 @export_group("Melee")
-## Damage = (melee_base + melee_per_speed * max(0, closing speed - melee_free_speed)) * tempo multiplier.
-## Closing speed = how fast you're moving into the target when the hit lands.
-@export_range(0, 200, 1) var melee_base := 8.0
-@export_range(0, 10, 0.05) var melee_per_speed := 2.2
+## Damage = (melee_base + melee_per_speed × max(0, impact speed − melee_free_speed)) × tempo × move.
+## Impact speed is your closing speed, or the momentum you entered the combo with
+## (decaying per hit), whichever is higher: so mashing after a fast entry still hits hard.
+@export_range(0, 200, 1) var melee_base := 10.0
+@export_range(0, 10, 0.05) var melee_per_speed := 1.6
 @export_range(0, 60, 0.5) var melee_free_speed := 15.0
-## How far the homing dash reaches (plus a bit more the faster you're going).
-@export_range(2, 80, 0.5) var dash_range := 28.0
-## The dash flies at your current speed + dash_bonus, never slower than dash_min_speed.
-## Keep these low: the point is that YOUR speed is the damage.
-@export_range(0, 150, 1) var dash_min_speed := 18.0
-@export_range(0, 40, 0.5) var dash_bonus := 8.0
-@export_range(1, 10, 0.1) var reach := 4.5
-## Hits within this window chain; the 3rd hit launches.
-@export_range(0.1, 2, 0.05) var combo_window := 0.7
-## Any hit with closing speed above this launches regardless of combo.
-@export_range(5, 150, 1) var launch_closing_speed := 42.0
-@export_range(5, 150, 1) var launch_speed := 36.0
-@export_range(0, 2, 0.05) var launch_per_speed := 0.45
-@export_range(0, 0.3, 0.005) var hitstop_base := 0.04
+@export_range(0, 1, 0.01) var momentum_keep_per_hit := 0.88
+@export_range(2, 120, 0.5) var dash_range := 34.0
+@export_range(0, 150, 1) var dash_min_speed := 26.0
+@export_range(0, 60, 0.5) var dash_bonus := 10.0
+@export_range(1, 12, 0.1) var reach := 4.5
+@export_range(0.1, 2, 0.05) var combo_window := 0.9
+## Time between mashed attacks (s). Lower = faster button mashing.
+@export_range(0.02, 0.5, 0.01) var attack_recovery := 0.13
+@export_range(5, 200, 1) var launch_speed := 40.0
+@export_range(0, 2, 0.05) var launch_per_speed := 0.5
+@export_range(0, 0.3, 0.005) var hitstop_base := 0.03
 
-@export_group("Vanish")
-## Blink ahead of a launched enemy and spike it back the way it came (or into the ground).
-@export_range(0, 100, 1) var vanish_cost := 25.0
-@export_range(0, 100, 1) var vanish_min_tempo := 40.0
+@export_group("Tiers")
+## Tempo at or above these unlocks tier 2 / tier 3 versions of every attack.
+@export_range(0, 100, 1) var tier2_tempo := 40.0
+@export_range(0, 100, 1) var tier3_tempo := 80.0
+@export_range(0, 100, 1) var vanish_cost := 15.0
+
+@export_group("Machine gun (R2)")
+@export_range(0.01, 1, 0.005) var gun_interval := 0.07
+@export_range(0, 50, 0.5) var gun_damage := 3.0
+@export_range(20, 800, 5) var gun_speed := 320.0
+@export_range(0, 10, 0.1) var gun_spread := 1.5
+@export_range(10, 400, 5) var gun_range := 160.0
+## The gun can't kill: it wears enemies down to this fraction of HP, leaving them BROKEN.
+## A broken enemy's next melee hit always launches and does ×broken_bonus damage.
+@export_range(0, 1, 0.01) var gun_floor := 0.12
+@export_range(1, 4, 0.05) var broken_bonus := 1.5
+
+@export_group("Overdrive (L3)")
+## Meter gained per point of melee damage dealt, per kill, per splat.
+@export_range(0, 1, 0.005) var ult_per_damage := 0.05
+@export_range(0, 50, 0.5) var ult_per_kill := 5.0
+@export_range(0, 50, 0.5) var ult_per_splat := 4.0
+@export_range(10, 400, 5) var ult_range := 140.0
+@export_range(1, 20, 1) var ult_max_targets := 10
+@export_range(0.5, 10, 0.1) var ult_damage_mult := 3.0
 
 @export_group("Tempo")
 ## Tempo 0-100. Damage multiplier at max tempo is (1 + this).
 @export_range(0, 4, 0.05) var tempo_damage_bonus := 1.5
-@export_range(0, 60, 0.5) var tempo_decay := 10.0
+@export_range(0, 60, 0.5) var tempo_decay := 8.0
 @export_range(0, 5, 0.05) var tempo_decay_delay := 1.5
-@export_range(0, 30, 0.5) var gain_speed := 4.0
-@export_range(0, 30, 0.5) var gain_hit := 3.0
-@export_range(0, 40, 0.5) var gain_kill := 8.0
-@export_range(0, 40, 0.5) var gain_splat := 10.0
-@export_range(0, 40, 0.5) var gain_close_call := 6.0
-@export_range(0, 40, 0.5) var gain_perfect_dodge := 12.0
-@export_range(0, 40, 0.5) var gain_skim := 8.0
-@export_range(0, 40, 0.5) var gain_thread := 10.0
-@export_range(0, 40, 0.5) var gain_vanish := 6.0
-@export_range(0, 100, 1) var hit_penalty := 20.0
-@export_range(0, 100, 1) var crash_penalty := 15.0
-## Skimming: flying faster than this within skim_distance of a surface.
-@export_range(5, 100, 1) var skim_speed := 30.0
-@export_range(1, 15, 0.25) var skim_distance := 5.0
+@export_range(0, 30, 0.5) var gain_speed := 3.0
+@export_range(0, 30, 0.5) var gain_hit := 2.0
+@export_range(0, 40, 0.5) var gain_kill := 7.0
+@export_range(0, 40, 0.5) var gain_splat := 9.0
+@export_range(0, 40, 0.5) var gain_close_call := 5.0
+@export_range(0, 40, 0.5) var gain_perfect_dodge := 10.0
+@export_range(0, 40, 0.5) var gain_skim := 7.0
+@export_range(0, 40, 0.5) var gain_thread := 9.0
+@export_range(0, 40, 0.5) var gain_drift := 6.0
+@export_range(0, 100, 1) var hit_penalty := 18.0
+@export_range(0, 100, 1) var crash_penalty := 12.0
+@export_range(5, 200, 1) var skim_speed := 45.0
+@export_range(1, 20, 0.25) var skim_distance := 7.0
 
 @export_group("Camera")
 @export_range(0.01, 1, 0.005) var mouse_sensitivity := 0.12
-@export_range(30, 720, 5) var stick_sensitivity := 220.0
-@export_range(2, 30, 0.1) var cam_distance := 10.0
-@export_range(-5, 15, 0.1) var cam_height := 2.6
+@export_range(30, 720, 5) var stick_sensitivity := 200.0
+@export_range(2, 30, 0.1) var cam_distance := 11.0
+@export_range(-5, 15, 0.1) var cam_height := 2.8
 @export_range(30, 120, 0.5) var fov := 72.0
-@export_range(30, 140, 0.5) var fov_fast := 96.0
-@export_range(1, 60, 0.5) var cam_follow := 14.0
-## How fast the locked camera swings to frame the target.
-@export_range(1, 40, 0.5) var lock_cam_speed := 9.0
+@export_range(30, 140, 0.5) var fov_fast := 100.0
+@export_range(1, 60, 0.5) var cam_follow := 16.0
+@export_range(1, 40, 0.5) var lock_cam_speed := 8.0
+## When you're not touching the camera stick, it swings behind your flight path.
+@export_range(0, 20, 0.1) var cam_auto_follow := 3.0
+@export_range(0, 3, 0.05) var cam_auto_delay := 0.5

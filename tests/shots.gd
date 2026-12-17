@@ -1,16 +1,6 @@
-extends Node
-## Renders reference screenshots to user://shots:  godot --path . --fixed-fps 60 -- --shots
-
-var player: FlightMech
-
-
-func _ready() -> void:
-	_run.call_deferred()
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await get_tree().process_frame
+extends "res://tests/probe.gd"
+## Renders reference frames to user://shots:
+##   godot --path . --fixed-fps 60 --resolution 1280x720 -- --shots
 
 
 func _shot(name: String) -> void:
@@ -20,57 +10,58 @@ func _shot(name: String) -> void:
 	print("shot ", name)
 
 
-func _place(pos: Vector3, yaw: float, pitch := 0.0) -> void:
-	player.place_at(Transform3D(Basis(Vector3.UP, yaw), pos))
-	player.rig.pitch = pitch
-
-
 func _run() -> void:
 	await _frames(20)
-	await _shot("t01_spawn")
-	# Mech close-up hovering
-	player.tuning.cam_distance = 6.0
-	var turn := player.tuning.body_turn_speed
-	player.tuning.body_turn_speed = 0.0
-	_place(Vector3(0, 40, 144), 0.0, -0.05)
-	player.rotation.y = PI * 0.75
-	await _frames(30)
-	await _shot("t02_mech_hover")
-	player.tuning.body_turn_speed = turn
-	player.tuning.cam_distance = 10.0
-	# Boosting down a street, low
-	_place(Vector3(-150, 4, 144), -PI * 0.5, -0.05)
-	player.tempo = 70.0
+	await _shot("c01_start")
+	# Boost down the canyon
+	autopilot = true
+	Input.action_press("move_forward", 1.0)
+	await _secs(3.0)
+	await _shot("c02_canyon_boost")
+	await _secs(6.0)
+	await _shot("c03_canyon_fast")
+	# Into the first node with enemies: lock and mash
+	_place_on_path(42)
 	await _frames(5)
-	Input.action_press("move_forward")
-	Input.action_press("boost")
-	await _frames(70)
-	await _shot("t03_street_boost")
+	Input.action_press("move_forward", 1.0)
+	var hit_shot := false
+	for i in 600:
+		await get_tree().physics_frame
+		var near := player._nearest_enemy(player.global_position, 40.0)
+		if near != null:
+			player.lock_target = near
+			Input.action_press("atk_slash" if i % 2 == 0 else "atk_strike")
+			await get_tree().physics_frame
+			Input.action_release("atk_slash")
+			Input.action_release("atk_strike")
+			if not hit_shot and player.combat.combo_n >= 2:
+				hit_shot = true
+				await _frames(2)
+				await _shot("c04_mash")
+		if hit_shot and i > 200:
+			break
+	_release_all()
+	await _frames(5)
+	await _shot("c05_node")
+	# Drift
+	_clear_enemies()
+	_place_on_path(70)
+	await _frames(5)
+	await _fly_ahead(1.5)
+	autopilot = false
 	Input.action_release("move_forward")
-	Input.action_release("boost")
-	await _frames(40)
-	# Above the rooftops looking at the spire
-	_place(Vector3(80, 120, 120), PI * 0.2, -0.25)
-	await _frames(30)
-	await _shot("t04_rooftops")
-	# Lock-on on a wasp swarm, then strike
-	_place(Vector3(0, 60, 100), 0.0, 0.0)
-	await _frames(30)
-	Input.action_press("lock")
-	await _frames(2)
-	Input.action_release("lock")
-	await _frames(40)
-	await _shot("t05_lock")
-	Input.action_press("move_forward")
-	Input.action_press("boost")
-	await _frames(25)
-	Input.action_press("melee")
-	await _frames(3)
-	Input.action_release("melee")
-	await _frames(8)
-	await _shot("t06_strike")
-	Input.action_release("move_forward")
-	Input.action_release("boost")
-	await _frames(60)
-	await _shot("t07_after")
+	Input.action_press("move_left", 1.0)
+	Input.action_press("dodge")
+	await _secs(0.35)
+	await _shot("c06_drift")
+	_release_all()
+	await _secs(0.5)
+	# Branch: the mesa split
+	_place_on_path(84)
+	await _frames(5)
+	autopilot = true
+	await _fly_ahead(1.0)
+	await _shot("c07_branch")
+	_release_all()
+	autopilot = false
 	get_tree().quit()

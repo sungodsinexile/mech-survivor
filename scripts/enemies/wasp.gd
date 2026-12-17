@@ -61,8 +61,9 @@ func _ai(dt: float) -> void:
 	for i in _wings.size():
 		_wings[i].rotation.z = sin(Time.get_ticks_msec() * 0.06 + i) * 0.5
 	var p := Game.player() as FlightMech
-	if p == null or not p.is_alive():
-		velocity = velocity.lerp(Vector3.ZERO, 1.0 - exp(-2.0 * dt))
+	if not _engaged(p):
+		var idle := _leash((home - global_position) * 0.5 + Vector3(sin(Time.get_ticks_msec() * 0.001 + home.x), 0.0, cos(Time.get_ticks_msec() * 0.0013 + home.z)) * 3.0)
+		velocity = velocity.lerp(idle.limit_length(move_speed * 0.5), 1.0 - exp(-2.0 * dt))
 		move_and_slide()
 		return
 	var to := p.global_position - global_position
@@ -81,6 +82,7 @@ func _ai(dt: float) -> void:
 			var d := away.length()
 			if d < 7.0 and d > 0.01:
 				desired += away / d * (7.0 - d) * 2.0
+	desired = _leash(desired)
 	strafe_t -= dt
 	if strafe_t <= 0.0:
 		strafe_t = rng.randf_range(1.5, 4.0)
@@ -93,7 +95,7 @@ func _ai(dt: float) -> void:
 	var telegraph := false
 	if dist < 110.0:
 		if shots_left == 0:
-			fire_t -= dt
+			fire_t -= dt * (0.25 if suppress > 0.0 else 1.0)
 			telegraph = fire_t < telegraph_time
 			if fire_t <= 0.0 and _los_to(p.global_position):
 				shots_left = burst_count

@@ -10,6 +10,7 @@ var spring: SpringArm3D
 var cam: Camera3D
 var trauma := 0.0
 var _t := 0.0
+var idle_t := 0.0   # time since the player last moved the camera
 
 
 func _ready() -> void:
@@ -46,6 +47,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var sens := deg_to_rad(player.tuning.mouse_sensitivity)
 		yaw -= event.relative.x * sens
 		pitch -= event.relative.y * sens
+		idle_t = 0.0
 
 
 func _process(dt: float) -> void:
@@ -64,6 +66,20 @@ func _process(dt: float) -> void:
 		var look := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 		yaw -= look.x * deg_to_rad(tun.stick_sensitivity) * dt
 		pitch -= look.y * deg_to_rad(tun.stick_sensitivity) * 0.75 * dt
+		if look.length() > 0.05:
+			idle_t = 0.0
+		else:
+			idle_t += dt
+		# Hands off the camera and moving fast: swing in behind the flight path.
+		var v := player.velocity
+		if player.drifting:
+			v = player.heading * maxf(player.speed(), 1.0)
+		if idle_t > tun.cam_auto_delay and v.length() > tun.cruise_speed * 0.6 and tun.cam_auto_follow > 0.0:
+			var k2 := 1.0 - exp(-tun.cam_auto_follow * dt * clampf(v.length() / tun.boost_speed, 0.3, 1.5))
+			if Vector2(v.x, v.z).length() > 1.0:
+				yaw = lerp_angle(yaw, atan2(-v.x, -v.z), k2)
+			var vp := clampf(atan2(v.y, Vector2(v.x, v.z).length()) * 0.6 - 0.08, -0.9, 0.9)
+			pitch = lerpf(pitch, vp, k2 * 0.6)
 	pitch = clampf(pitch, deg_to_rad(-80.0), deg_to_rad(80.0))
 	yaw = wrapf(yaw, -PI, PI)
 

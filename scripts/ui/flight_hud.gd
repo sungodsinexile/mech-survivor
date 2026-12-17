@@ -1,20 +1,27 @@
 class_name FlightHud
 extends CanvasLayer
-## Immediate-mode HUD: tempo rank and style feed, speed and speed lines,
-## lock-on, combo counter, damage numbers.
+## Immediate-mode HUD, controller-first (PlayStation glyphs drawn as shapes so
+## they render with any font): tempo rank + style feed, the four face-button
+## moves (names change with tier), Overdrive meter, speed + speed lines,
+## lock-on, run progress, damage numbers.
 
 const RANK_COLORS := [Color(0.6, 0.65, 0.7), Color(0.45, 0.85, 1.0), Color(0.5, 1.0, 0.55), Color(1.0, 0.8, 0.3), Color(1.0, 0.35, 0.3)]
+const GLYPH_COLORS := {
+	"cross": Color(0.5, 0.65, 1.0), "circle": Color(1.0, 0.42, 0.42),
+	"square": Color(1.0, 0.55, 0.85), "triangle": Color(0.35, 0.95, 0.7),
+}
 
 var player: FlightMech
 var main: Node
 var draw: Control
-var feed: Array = []      # [label, gain, time_left]
+var feed: Array = []      # [label, gain, time_left, count]
 var numbers: Array = []   # [pos, amount, color, time_left]
 var messages: Array = []
 var hit_t := 0.0
 var dmg_t := 0.0
 var rank_pop := 0.0
 var _last_rank := 0
+var show_help := true
 
 
 func _ready() -> void:
@@ -27,13 +34,12 @@ func _ready() -> void:
 	Game.style_event.connect(_on_style)
 	Game.damage_number.connect(func(pos: Vector3, amt: float, col: Color): numbers.append([pos, amt, col, 0.9]))
 	Game.hit_confirmed.connect(func(): hit_t = 0.12)
-	Game.message.connect(func(t: String, c: Color): messages.push_front([t, c, 3.0]); messages.resize(mini(messages.size(), 4)))
+	Game.message.connect(func(t: String, c: Color): messages.push_front([t, c, 4.0]); messages.resize(mini(messages.size(), 4)))
 	player.damaged.connect(func(_a): dmg_t = 0.25)
 
 
 func _on_style(label: String, gain: float) -> void:
-	# Merge repeats so a streak reads "CLOSE CALL x3".
-	if feed.size() > 0 and str(feed[0][0]).begins_with(label):
+	if feed.size() > 0 and str(feed[0][0]) == label:
 		feed[0][3] += 1
 		feed[0][1] += gain
 		feed[0][2] = 2.2
@@ -82,6 +88,35 @@ func _bar(rect: Rect2, frac: float, col: Color) -> void:
 	draw.draw_rect(rect, Color(1, 1, 1, 0.25), false, 1.0)
 
 
+## PlayStation face-button glyph: "cross", "circle", "square", "triangle".
+func _glyph(c: Vector2, kind: String, r: float, lit := 1.0) -> void:
+	var col: Color = GLYPH_COLORS[kind]
+	col.a = lit
+	draw.draw_circle(c, r * 1.35, Color(0.05, 0.06, 0.08, 0.75 * lit))
+	draw.draw_arc(c, r * 1.35, 0, TAU, 24, Color(1, 1, 1, 0.3 * lit), 1.5)
+	match kind:
+		"cross":
+			draw.draw_line(c + Vector2(-r, -r) * 0.6, c + Vector2(r, r) * 0.6, col, 2.5)
+			draw.draw_line(c + Vector2(r, -r) * 0.6, c + Vector2(-r, r) * 0.6, col, 2.5)
+		"circle":
+			draw.draw_arc(c, r * 0.62, 0, TAU, 20, col, 2.5)
+		"square":
+			draw.draw_rect(Rect2(c - Vector2(r, r) * 0.55, Vector2(r, r) * 1.1), col, false, 2.5)
+		"triangle":
+			var pts := PackedVector2Array([c + Vector2(0, -r * 0.7), c + Vector2(r * 0.65, r * 0.45), c + Vector2(-r * 0.65, r * 0.45), c + Vector2(0, -r * 0.7)])
+			draw.draw_polyline(pts, col, 2.5)
+
+
+## Shoulder / stick button label, e.g. "L2".
+func _pill(pos: Vector2, label: String, col := Color(0.85, 0.9, 1.0)) -> float:
+	var font := ThemeDB.fallback_font
+	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 10.0
+	draw.draw_rect(Rect2(pos + Vector2(0, -13), Vector2(w, 17)), Color(0.05, 0.06, 0.08, 0.75))
+	draw.draw_rect(Rect2(pos + Vector2(0, -13), Vector2(w, 17)), Color(col.r, col.g, col.b, 0.5), false, 1.0)
+	draw.draw_string(font, pos + Vector2(5, 0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
+	return w
+
+
 func _on_draw() -> void:
 	if player == null:
 		return
@@ -93,15 +128,15 @@ func _on_draw() -> void:
 	var spd := player.speed()
 
 	# Speed lines
-	var fast := clampf((spd - tun.cruise_speed * 1.3) / (tun.boost_speed * 1.4 - tun.cruise_speed * 1.3), 0.0, 1.0)
+	var fast := clampf((spd - tun.cruise_speed * 1.3) / (tun.boost_speed * 1.5 - tun.cruise_speed * 1.3), 0.0, 1.0)
 	if fast > 0.0:
 		var rngl := RandomNumberGenerator.new()
 		rngl.seed = int(t * 30.0)
-		for i in int(10 + fast * 30):
+		for i in int(10 + fast * 34):
 			var ang := rngl.randf() * TAU
 			var dir := Vector2(cos(ang), sin(ang))
 			var r0 := (0.55 + rngl.randf() * 0.25) * sz.length() * 0.5
-			var r1 := r0 + (40.0 + rngl.randf() * 120.0) * fast
+			var r1 := r0 + (40.0 + rngl.randf() * 140.0) * fast
 			draw.draw_line(c + dir * r0, c + dir * r1, Color(1, 1, 1, 0.12 + 0.25 * fast), 1.5)
 
 	if dmg_t > 0.0:
@@ -112,7 +147,7 @@ func _on_draw() -> void:
 	if lt != null and is_instance_valid(lt) and not player.rig.cam.is_position_behind(lt.aim_center()):
 		var sp := player.rig.cam.unproject_position(lt.aim_center())
 		var dist := player.global_position.distance_to(lt.aim_center())
-		var in_range := dist <= tun.dash_range + spd * 0.3
+		var in_range := dist <= tun.dash_range + spd * 0.35
 		var col := Color(1, 0.45, 0.2) if in_range else Color(1, 0.8, 0.5, 0.8)
 		var r := 18.0 + sin(t * 8.0) * 2.0
 		var pts := PackedVector2Array([sp + Vector2(0, -r), sp + Vector2(r, 0), sp + Vector2(0, r), sp + Vector2(-r, 0), sp + Vector2(0, -r)])
@@ -122,59 +157,118 @@ func _on_draw() -> void:
 		var label := "%dm" % roundi(dist)
 		if "armor" in lt and lt.armor > 0.0:
 			label += "  ARMOR %d" % roundi(lt.armor)
+		if lt.get("broken"):
+			label += "  BROKEN"
 		_text(sp + Vector2(r + 6, 5), label, 13, col)
 		if in_range:
-			_text(sp + Vector2(0, r + 20), "STRIKE %d" % roundi(player.strike_damage(spd + tun.dash_bonus)), 14, col, HORIZONTAL_ALIGNMENT_CENTER)
+			_text(sp + Vector2(0, r + 20), "HIT ~%d" % roundi(player.strike_damage(maxf(spd + tun.dash_bonus, tun.dash_min_speed))), 14, col, HORIZONTAL_ALIGNMENT_CENTER)
 	else:
 		draw.draw_arc(c, 10.0, 0, TAU, 24, hud, 1.5)
 		draw.draw_circle(c, 1.5, hud)
 	if hit_t > 0.0:
 		for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			draw.draw_line(c + d * 8.0, c + d * 17.0, Color(1, 1, 1, hit_t / 0.12), 2.0)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e.is_alive() and e.get("broken") and e != lt and not player.rig.cam.is_position_behind(e.aim_center()):
+			var bp := player.rig.cam.unproject_position(e.aim_center())
+			draw.draw_arc(bp, 12.0, 0, TAU, 16, Color(1, 0.9, 0.4, 0.8), 2.0)
 
 	for n in numbers:
 		if not player.rig.cam.is_position_behind(n[0]):
 			var np := player.rig.cam.unproject_position(n[0])
 			var ncol: Color = n[2]
 			ncol.a = clampf(n[3] * 2.0, 0.0, 1.0)
-			_text(np, "%d" % roundi(n[1]), 30 if n[1] >= 150.0 else 22, ncol, HORIZONTAL_ALIGNMENT_CENTER)
+			_text(np, "%d" % roundi(n[1]), 32 if n[1] >= 200.0 else (26 if n[1] >= 100.0 else 20), ncol, HORIZONTAL_ALIGNMENT_CENTER)
 
 	# Combo counter
-	if player.combo_n > 0 and player.combo_t > 0.0:
-		_text(c + Vector2(90, -40), "%d HIT%s" % [player.combo_n, "S" if player.combo_n > 1 else ""], 24, Color(1, 0.85, 0.4))
+	var cb := player.combat
+	if cb.combo_n > 0 and cb.combo_t > 0.0:
+		_text(c + Vector2(90, -40), "%d HIT%s" % [cb.combo_n, "S" if cb.combo_n > 1 else ""], 26, Color(1, 0.85, 0.4))
+		if cb.momentum > tun.melee_free_speed:
+			_text(c + Vector2(90, -16), "momentum %d" % roundi(cb.momentum * 3.6), 13, Color(1, 0.85, 0.4, 0.8))
 
 	# Speed
 	var kmh := roundi(spd * 3.6)
-	_text(Vector2(c.x, sz.y - 70), "%d" % kmh, 40, hud if not player.boosting else Color(0.5, 0.9, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
-	_text(Vector2(c.x + 60, sz.y - 70), "km/h", 14, hud)
-	var smax := tun.boost_speed * (1.0 + tun.tempo_speed_bonus)
-	var sbar := Rect2(c.x - 180, sz.y - 58, 360, 6)
+	var scol := hud
+	if player.braking:
+		scol = Color(1, 0.5, 0.4)
+	elif player.drifting:
+		scol = Color(1, 0.8, 0.3)
+	elif player.boosting:
+		scol = Color(0.5, 0.9, 1.0)
+	_text(Vector2(c.x, sz.y - 70), "%d" % kmh, 42, scol, HORIZONTAL_ALIGNMENT_CENTER)
+	_text(Vector2(c.x + 66, sz.y - 70), "km/h", 14, hud)
+	var smax := tun.boost_speed * (1.0 + tun.tempo_speed_bonus) * 1.2
+	var sbar := Rect2(c.x - 200, sz.y - 56, 400, 6)
 	_bar(sbar, spd / smax, Color(0.5, 0.9, 1.0))
-	for mark in [tun.cruise_speed, tun.boost_speed]:
+	for mark in [tun.cruise_speed, tun.boost_speed, tun.boost_speed * (1.0 + tun.tempo_speed_bonus)]:
 		var mx: float = sbar.position.x + sbar.size.x * mark / smax
 		draw.draw_line(Vector2(mx, sbar.position.y - 3), Vector2(mx, sbar.position.y + 9), Color(1, 1, 1, 0.6), 1.5)
-	if player.skimming and fmod(t, 0.3) < 0.2:
-		_text(Vector2(c.x, sz.y - 120), "SKIMMING", 18, Color(0.5, 1.0, 0.7), HORIZONTAL_ALIGNMENT_CENTER)
-	if player.vanish_ready():
-		_text(Vector2(c.x, c.y + 70), "VANISH READY  [RMB]", 16, Color(0.6, 0.95, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	var state := ""
+	if player.drifting:
+		state = "DRIFT %.1f" % player.drift_t
+	elif player.braking:
+		state = "BRAKE"
+	elif player.stun_t > 0.0:
+		state = "CRASH"
+	elif player.skimming and fmod(t, 0.3) < 0.2:
+		state = "SKIMMING"
+	if state != "":
+		_text(Vector2(c.x, sz.y - 118), state, 18, Color(0.5, 1.0, 0.7) if state == "SKIMMING" else Color(1, 0.8, 0.4), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# AP
-	_text(Vector2(c.x - 180, sz.y - 22), "AP", 13, hud)
-	_bar(Rect2(c.x - 155, sz.y - 32, 335, 8), player.ap / tun.ap_max, Color(0.85, 0.9, 0.95) if player.ap > tun.ap_max * 0.3 else Color(1, 0.35, 0.3))
+	_text(Vector2(c.x - 200, sz.y - 22), "AP", 13, hud)
+	_bar(Rect2(c.x - 175, sz.y - 32, 375, 8), player.ap / tun.ap_max, Color(0.85, 0.9, 0.95) if player.ap > tun.ap_max * 0.3 else Color(1, 0.35, 0.3))
+
+	# Face-button moves (bottom right), names change with tier
+	var tier := cb.tier()
+	var fc := Vector2(sz.x - 170, sz.y - 110)
+	var gap := 46.0
+	var tcol: Color = [Color(0.75, 0.8, 0.85), Color(0.5, 1.0, 0.55), Color(1.0, 0.4, 0.35)][tier - 1]
+	_text(fc + Vector2(0, -gap - 46), "TIER %d" % tier, 14, tcol, HORIZONTAL_ALIGNMENT_CENTER)
+	var slots := [["triangle", "slam", Vector2(0, -gap)], ["square", "slash", Vector2(-gap, 0)], ["circle", "kick", Vector2(gap, 0)], ["cross", "strike", Vector2(0, gap)]]
+	for sl in slots:
+		var pos: Vector2 = fc + sl[2]
+		var lit := 1.0 if cb.last_move != sl[1] or cb.recover_t <= 0.0 else 0.6
+		_glyph(pos, sl[0], 11.0, lit)
+		var name := cb.move_name(sl[1], tier)
+		var offs: Vector2 = sl[2]
+		var al := HORIZONTAL_ALIGNMENT_CENTER
+		var tp := pos + Vector2(0, 30)
+		if offs.x < 0.0:
+			al = HORIZONTAL_ALIGNMENT_RIGHT
+			tp = pos + Vector2(-20, 5)
+		elif offs.x > 0.0:
+			al = HORIZONTAL_ALIGNMENT_LEFT
+			tp = pos + Vector2(20, 5)
+		elif offs.y < 0.0:
+			tp = pos + Vector2(0, -20)
+		_text(tp, name, 13, GLYPH_COLORS[sl[0]] if name != "VANISH" else Color(0.6, 0.95, 1.0), al)
+
+	# Overdrive meter (bottom left)
+	var ux := 30.0
+	var uy := sz.y - 60.0
+	var ready := player.ult >= 100.0
+	var ucol := Color(0.6, 0.95, 1.0) if not ready else (Color(1, 1, 1) if fmod(t, 0.4) < 0.2 else Color(0.6, 0.95, 1.0))
+	_text(Vector2(ux, uy - 10), "OVERDRIVE", 14, ucol)
+	var pw := _pill(Vector2(ux + 92, uy - 10), "L3", ucol)
+	if ready:
+		_text(Vector2(ux + 100 + pw, uy - 10), "READY", 14, ucol)
+	_bar(Rect2(ux, uy, 260, 10), player.ult / 100.0, ucol)
+	_text(Vector2(ux, uy + 30), "KILLS %d" % player.kills, 15, hud)
 
 	# Tempo rank (right side)
 	var ri := player.rank_index()
 	var rcol: Color = RANK_COLORS[ri]
 	var rx := sz.x - 150.0
 	var ry := 150.0
-	var size := int(96 + rank_pop * 40)
-	_text(Vector2(rx, ry), player.rank(), size, rcol, HORIZONTAL_ALIGNMENT_CENTER)
+	_text(Vector2(rx, ry), player.rank(), int(96 + rank_pop * 40), rcol, HORIZONTAL_ALIGNMENT_CENTER)
 	_text(Vector2(rx + 50, ry - 50), "TEMPO", 13, Color(rcol.r, rcol.g, rcol.b, 0.8))
 	var tb := Rect2(rx - 70, ry + 14, 140, 8)
 	_bar(tb, player.tempo / 100.0, rcol)
-	for k in range(1, 5):
-		var tx := tb.position.x + tb.size.x * k * 0.2
-		draw.draw_line(Vector2(tx, tb.position.y), Vector2(tx, tb.position.y + 8), Color(0, 0, 0, 0.6), 1.0)
+	for k in [tun.tier2_tempo, tun.tier3_tempo]:
+		var tx: float = tb.position.x + tb.size.x * k / 100.0
+		draw.draw_line(Vector2(tx, tb.position.y - 3), Vector2(tx, tb.position.y + 11), Color(1, 1, 1, 0.7), 1.5)
 	_text(Vector2(rx, ry + 42), "x%.1f DMG   +%d%% SPD" % [player.tempo_mult(), roundi(player.tempo_frac() * tun.tempo_speed_bonus * 100.0)], 13, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
 	var fy := ry + 76.0
 	for f in feed:
@@ -189,15 +283,39 @@ func _on_draw() -> void:
 		_text(Vector2(sz.x - 24, fy), txt, 17, lc, HORIZONTAL_ALIGNMENT_RIGHT)
 		fy += 24.0
 
-	# Top-left stats + messages
-	_text(Vector2(24, 34), "KILLS %d" % player.kills, 18, hud)
-	_text(Vector2(24, 56), "Time at S: %.1fs" % player.time_at_s, 13, Color(1, 0.6, 0.5, 0.8))
-	var my := 40.0
+	# Run progress + time (top center)
+	if main != null and main.has_method("progress"):
+		var pr: float = main.progress()
+		var pb := Rect2(c.x - 220, 18, 440, 6)
+		_bar(pb, pr, Color(0.5, 1.0, 0.6))
+		var el: float = main.elapsed
+		_text(Vector2(c.x, 46), "%d:%05.2f" % [int(el / 60.0), fmod(el, 60.0)], 18, hud, HORIZONTAL_ALIGNMENT_CENTER)
+		if Game.best_time > 0.0:
+			_text(Vector2(c.x + 220, 46), "best %d:%05.2f" % [int(Game.best_time / 60.0), fmod(Game.best_time, 60.0)], 13, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_RIGHT)
+		if not Game.enemies_enabled:
+			_text(Vector2(c.x - 220, 46), "ENEMIES OFF", 13, Color(1, 0.8, 0.4), HORIZONTAL_ALIGNMENT_LEFT)
+	var my := 76.0
 	for m in messages:
 		var mc: Color = m[1]
 		mc.a = clampf(m[2], 0.0, 1.0)
 		_text(Vector2(c.x, my), m[0], 18, mc, HORIZONTAL_ALIGNMENT_CENTER)
 		my += 24.0
-	_text(Vector2(24, 78), "WASD fly · Space/Ctrl up/down · Shift boost · F dodge · LMB strike · RMB vanish · Tab lock · F1 tuning · F5 restart", 12, Color(1, 1, 1, 0.45))
+
+	# Controls legend (top left)
+	if show_help:
+		var lx := 20.0
+		var ly := 30.0
+		var lines := [
+			["L-stick", "fly (past halfway = boost)"],
+			["R1 / L1", "climb / descend"],
+			["L2", "tap dodge · hold+stick drift · hold brake"],
+			["R2", "machine gun (wears down, can't kill)"],
+			["R3", "lock-on"],
+			["Select", "tuning   D-pad down  enemies on/off"],
+		]
+		for ln in lines:
+			var w := _pill(Vector2(lx, ly), ln[0])
+			_text(Vector2(lx + w + 8, ly), ln[1], 12, Color(1, 1, 1, 0.65))
+			ly += 21.0
 	if player.dead:
 		_text(c + Vector2(0, -90), "MECH DOWN", 32, Color(1, 0.35, 0.3), HORIZONTAL_ALIGNMENT_CENTER)

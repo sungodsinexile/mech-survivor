@@ -1,7 +1,9 @@
 class_name FlightMech
 extends CharacterBody3D
-## Free-flying melee mech. Speed is damage; the tempo meter is the combo.
-## Origin is the center of the mech.
+## Free-flying melee mech. Moving forward is the default: push the stick a little
+## to cruise, past halfway to boost. L2 is dodge (tap), drift (hold + stick) or
+## brake (hold, stick centered). Speed is damage; tempo is the combo.
+## Attacks live in FlightCombat (child node "Combat"). Origin = center of the mech.
 
 signal damaged(amount: float)
 
@@ -9,39 +11,44 @@ signal damaged(amount: float)
 
 var model: FlightModel
 var rig: FlightCamera
+var combat: FlightCombat
 
 var ap := 1000.0
 var dead := false
 var spawn_xform := Transform3D.IDENTITY
 var kills := 0
 
-# movement
+# input
+var stick := Vector2.ZERO
+var stick_mag := 0.0
+var vert := 0.0
 var wish := Vector3.ZERO
 var boosting := false
+
+# movement state
 var dodge_t := 0.0
 var dodge_cd := 0.0
 var iframes := 0.0
+var stun_t := 0.0
 var crash_cd := 0.0
+var l2_t := -1.0
+var drifting := false
+var drift_t := 0.0
+var braking := false
+var heading := Vector3.FORWARD
 
-# melee
 var lock_target: Node3D = null
-var dash_t := 0.0
-var dash_target: Node3D = null
-var dash_speed_now := 0.0
-var combo_n := 0
-var combo_t := 0.0
-var melee_buffer := 0.0
-var strike_cd := 0.0
-var last_launched: Node3D = null
-var last_strike_damage := 0.0
-var last_closing := 0.0
+var gun_t := 0.0
+var firing := false
 
-# tempo
+# tempo / overdrive
 var tempo := 0.0
 var tempo_delay := 0.0
 var skimming := false
 var thread_cd := 0.0
 var time_at_s := 0.0
+var ult := 0.0
+var last_kill_boost := 0.0
 
 
 func _ready() -> void:
@@ -68,6 +75,10 @@ func _ready() -> void:
 	rig.name = "Camera"
 	rig.player = self
 	add_child(rig)
+	combat = FlightCombat.new()
+	combat.name = "Combat"
+	combat.mech = self
+	add_child(combat)
 	ap = tuning.ap_max
 	spawn_xform = global_transform
 	Game.close_call.connect(_on_close_call)
@@ -77,8 +88,9 @@ func place_at(xform: Transform3D) -> void:
 	global_transform = xform
 	spawn_xform = xform
 	velocity = Vector3.ZERO
+	heading = -xform.basis.z
 	rig.yaw = xform.basis.get_euler().y
-	rig.pitch = -0.1
+	rig.pitch = -0.08
 	rig.snap()
 	reset_physics_interpolation()
 
@@ -133,14 +145,35 @@ func add_tempo(amount: float, label := "") -> void:
 		Game.style_event.emit(label, amount)
 
 
-func register_kill() -> void:
+func add_ult(amount: float) -> void:
+	var before := ult
+	ult = clampf(ult + amount, 0.0, 100.0)
+	if before < 100.0 and ult >= 100.0:
+		Game.style_event.emit("OVERDRIVE READY", 0.0)
+
+
+## Damage for a hit landing at this impact speed (tempo included, move multiplier not).
+func strike_damage(impact_speed: float) -> float:
+	return (tuning.melee_base + tuning.melee_per_speed * maxf(0.0, impact_speed - tuning.melee_free_speed)) * tempo_mult()
+
+
+## A kill gives speed (bigger enemy, bigger boost) on top of the momentum you
+## brought into the fight, and swings you toward the next enemy when locked on.
+func register_kill(e: Node3D, momentum := 0.0) -> void:
 	kills += 1
 	add_tempo(tuning.gain_kill, "KILL")
-
-
-## Damage for a hit landing at this closing speed (before tempo).
-func strike_damage(closing: float) -> float:
-	return (tuning.melee_base + tuning.melee_per_speed * maxf(0.0, closing - tuning.melee_free_speed)) * tempo_mult()
+	add_ult(tuning.ult_per_kill)
+	var hp_max: float = e.get("max_hp") if e.get("max_hp") != null else 50.0
+	var boost := minf(hp_max * tuning.kill_boost_per_hp, tuning.kill_boost_max)
+	last_kill_boost = boost
+	var dir := velocity.normalized() if speed() > 3.0 else -global_basis.z
+	if lock_target != null:
+		var next := _nearest_enemy(e.global_position, tuning.kill_retarget_range, e)
+		lock_target = next
+		if next != null:
+			dir = dir.slerp((next.aim_center() - aim_center()).normalized(), tuning.kill_retarget_turn).normalized()
+	velocity = dir * (maxf(speed(), momentum) + boost)
+	Game.style_event.emit("SPEED +%d" % roundi(boost), 0.0)
 
 
 # ===========================================================================
@@ -153,25 +186,48 @@ func _physics_process(dt: float) -> void:
 	_read_input()
 	_validate_lock()
 	var ui := Game.ui_open
+	firing = false
 	if not ui:
 		if Input.is_action_just_pressed("lock"):
 			_toggle_lock()
-		if Input.is_action_just_pressed("dodge") and dodge_cd <= 0.0 and dash_t <= 0.0:
-			_dodge()
-		if Input.is_action_just_pressed("melee"):
-			melee_buffer = 0.25
-		if Input.is_action_just_pressed("vanish"):
-			_try_vanish()
-	if melee_buffer > 0.0 and dash_t <= 0.0 and strike_cd <= 0.0:
-		melee_buffer = 0.0
-		_start_melee()
+		if Input.is_action_just_pressed("dodge"):
+			l2_t = 0.0
+			if stick_mag > 0.3 and dodge_cd <= 0.0:
+				_dodge()
+		for a in [["atk_strike", "strike"], ["atk_slash", "slash"], ["atk_slam", "slam"], ["atk_kick", "kick"]]:
+			if Input.is_action_just_pressed(a[0]):
+				combat.press(a[1])
+		if Input.is_action_just_pressed("ultimate"):
+			combat.overdrive()
+		if Input.is_action_pressed("gun"):
+			firing = true
+			_gun(dt)
+	if Input.is_action_pressed("dodge") and l2_t >= 0.0:
+		l2_t += dt
+	elif l2_t >= 0.0:
+		if drifting:
+			_end_drift()
+		l2_t = -1.0
+	braking = false
 
-	if dash_t > 0.0:
-		_process_dash(dt)
-	elif dodge_t > 0.0:
-		velocity = velocity.move_toward(Vector3.ZERO, tuning.overspeed_decay * dt)
-	else:
-		velocity = _steer(velocity, dt)
+	combat.physics(dt)
+	if not combat.controlling():
+		if stun_t > 0.0:
+			velocity = velocity.move_toward(Vector3.ZERO, tuning.coast_decel * dt)
+		elif dodge_t > 0.0:
+			velocity = velocity.move_toward(velocity.normalized() * top_speed(), tuning.overspeed_decay * dt)
+		elif l2_t >= tuning.drift_hold:
+			if stick_mag > 0.3:
+				_drift(dt)
+			else:
+				if drifting:
+					_end_drift()
+				braking = true
+				velocity = velocity.move_toward(Vector3.ZERO, tuning.brake_decel * dt)
+		else:
+			velocity = _steer(velocity, dt)
+	elif drifting:
+		drifting = false
 
 	var pre := velocity
 	move_and_slide()
@@ -184,16 +240,13 @@ func _timers(dt: float) -> void:
 	dodge_t = maxf(0.0, dodge_t - dt)
 	dodge_cd = maxf(0.0, dodge_cd - dt)
 	iframes = maxf(0.0, iframes - dt)
+	stun_t = maxf(0.0, stun_t - dt)
 	crash_cd = maxf(0.0, crash_cd - dt)
-	combo_t = maxf(0.0, combo_t - dt)
-	melee_buffer = maxf(0.0, melee_buffer - dt)
-	strike_cd = maxf(0.0, strike_cd - dt)
 	thread_cd = maxf(0.0, thread_cd - dt)
-	if combo_t <= 0.0:
-		combo_n = 0
+	gun_t = maxf(0.0, gun_t - dt)
 
 
-func _basis_vectors() -> Array:
+func basis_vectors() -> Array:
 	var fwd: Vector3
 	var right: Vector3
 	if lock_target != null:
@@ -209,13 +262,19 @@ func _basis_vectors() -> Array:
 
 
 func _read_input() -> void:
-	var mv := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var vert := Input.get_axis("descend", "ascend")
-	var bv := _basis_vectors()
-	wish = (bv[0] as Vector3) * -mv.y + (bv[1] as Vector3) * mv.x + Vector3.UP * vert
+	stick = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	stick_mag = clampf(stick.length(), 0.0, 1.0)
+	if stick_mag < tuning.stick_deadzone:
+		stick_mag = 0.0
+	vert = Input.get_axis("descend", "ascend")
+	var bv := basis_vectors()
+	var flat := Vector3.ZERO
+	if stick_mag > 0.0:
+		flat = ((bv[0] as Vector3) * -stick.y + (bv[1] as Vector3) * stick.x).normalized()
+	wish = flat * stick_mag + Vector3.UP * vert
 	if wish.length() > 1.0:
 		wish = wish.normalized()
-	boosting = Input.is_action_pressed("boost")
+	boosting = stick_mag >= tuning.boost_threshold
 
 
 ## Momentum flight: direction turns toward the stick at a rate that drops with speed;
@@ -223,19 +282,20 @@ func _read_input() -> void:
 func _steer(v: Vector3, dt: float) -> Vector3:
 	var spd := v.length()
 	if wish.length() < 0.05:
-		return v.move_toward(Vector3.ZERO, tuning.decel * dt)
+		return v.move_toward(Vector3.ZERO, tuning.coast_decel * dt)
 	var w := wish.normalized()
-	var top := top_speed() * clampf(wish.length(), 0.0, 1.0)
-	var acc := tuning.boost_accel if boosting else tuning.accel
+	var top := top_speed()
+	if stick_mag == 0.0:
+		top = tuning.cruise_speed * absf(vert)
 	if spd < 1.0:
-		return w * minf(spd + acc * dt, top)
+		return w * minf(spd + tuning.accel * dt, top)
 	var dir := v / spd
 	var ang := dir.angle_to(w)
 	var frac := clampf((spd - tuning.cruise_speed) / maxf(tuning.boost_speed - tuning.cruise_speed, 1.0), 0.0, 1.0)
 	var turn := deg_to_rad(lerpf(tuning.turn_rate_slow, tuning.turn_rate_fast, frac))
 	if ang > deg_to_rad(tuning.brake_angle):
-		spd = move_toward(spd, 0.0, acc * 1.5 * dt)
-		if spd < 4.0:
+		spd = move_toward(spd, 0.0, tuning.accel * 1.5 * dt)
+		if spd < 5.0:
 			dir = w
 	else:
 		var axis := dir.cross(w)
@@ -244,19 +304,56 @@ func _steer(v: Vector3, dt: float) -> Vector3:
 		if spd > top:
 			spd = move_toward(spd, top, tuning.overspeed_decay * dt)
 		else:
-			spd = move_toward(spd, top, acc * dt)
+			spd = move_toward(spd, top, tuning.accel * dt)
 	return dir * spd
 
 
 func _dodge() -> void:
-	var bv := _basis_vectors()
-	var right: Vector3 = bv[1]
+	var right := _flat_right()
 	var dir := wish.normalized() if wish.length() > 0.1 else right
 	velocity += dir * tuning.dodge_speed
 	dodge_t = tuning.dodge_time
 	iframes = tuning.dodge_iframes
 	dodge_cd = tuning.dodge_time + tuning.dodge_cooldown
 	model.roll(1.0 if dir.dot(right) >= 0.0 else -1.0)
+
+
+func _flat_right() -> Vector3:
+	return (basis_vectors()[1] as Vector3)
+
+
+## Drift: body (heading) swings toward the stick fast; momentum follows slowly.
+func _drift(dt: float) -> void:
+	if not drifting:
+		drifting = true
+		drift_t = 0.0
+		heading = velocity.normalized() if speed() > 3.0 else -global_basis.z
+	drift_t += dt
+	var w := wish.normalized()
+	var ang := heading.angle_to(w)
+	var axis := heading.cross(w)
+	if axis.length() < 0.0001 and ang > 3.0:
+		axis = Vector3.UP
+	if axis.length() > 0.0001:
+		heading = heading.rotated(axis.normalized(), minf(ang, deg_to_rad(tuning.drift_turn_rate) * dt)).normalized()
+	var spd := maxf(0.0, speed() - tuning.drift_drag * dt)
+	var vdir := velocity.normalized() if speed() > 0.5 else heading
+	var vang := vdir.angle_to(heading)
+	var vaxis := vdir.cross(heading)
+	if vaxis.length() > 0.0001:
+		vdir = vdir.rotated(vaxis.normalized(), minf(vang, deg_to_rad(tuning.drift_grip) * dt))
+	velocity = vdir * spd
+
+
+func _end_drift() -> void:
+	if drifting and drift_t >= 0.12:
+		var f := minf(drift_t, 1.0)
+		velocity = heading * (speed() + tuning.drift_boost * f)
+		add_tempo(tuning.gain_drift * f, "DRIFT BOOST")
+		model.burst()
+		rig.add_shake(0.12)
+	drifting = false
+	drift_t = 0.0
 
 
 func _check_crash(pre: Vector3) -> void:
@@ -268,30 +365,68 @@ func _check_crash(pre: Vector3) -> void:
 			continue
 		if impact > tuning.crash_speed and crash_cd <= 0.0:
 			crash_cd = 0.6
-			velocity = velocity * 0.3 + n * 8.0
+			velocity = velocity * tuning.crash_keep_speed + n * 6.0
+			stun_t = tuning.crash_stun
 			add_tempo(-tuning.crash_penalty, "CRASH")
-			rig.add_shake(0.6)
-			Game.flash(global_position - n * 1.2, Color(1.0, 0.75, 0.5), 4.0, 0.3)
-			take_damage((impact - tuning.crash_speed) * 2.0, Vector3.ZERO, 0.0, true)
+			rig.add_shake(0.55)
+			Game.flash(global_position - n * 1.2, Color(1.0, 0.75, 0.5), 5.0, 0.3)
 			return
 
 
 func _face(dt: float) -> void:
-	var target_yaw := rig.yaw
-	var look_dir := Vector3.ZERO
-	if dash_t > 0.0 and dash_target != null and is_instance_valid(dash_target):
-		look_dir = dash_target.aim_center() - aim_center()
-	elif lock_target != null:
-		look_dir = lock_target.aim_center() - aim_center()
-	if Vector2(look_dir.x, look_dir.z).length() > 0.5:
-		target_yaw = atan2(-look_dir.x, -look_dir.z)
-	rotation.y = rotate_toward(rotation.y, target_yaw, deg_to_rad(tuning.body_turn_speed) * dt)
+	var look := Vector3.ZERO
+	var ct := combat.focus_target()
+	if ct != null:
+		look = ct.aim_center() - aim_center()
+	elif lock_target != null and lock_target.aim_center().distance_to(aim_center()) < 60.0:
+		look = lock_target.aim_center() - aim_center()
+	elif drifting:
+		look = heading
+	elif speed() > 4.0:
+		look = velocity
+	else:
+		look = -rig.cam.global_basis.z
+	if Vector2(look.x, look.z).length() > 0.05:
+		rotation.y = rotate_toward(rotation.y, atan2(-look.x, -look.z), deg_to_rad(tuning.body_turn_speed) * dt)
+
+
+# ===========================================================================
+# Gun
+# ===========================================================================
+func _gun(_dt: float) -> void:
+	if gun_t > 0.0:
+		return
+	gun_t = tuning.gun_interval
+	var muzzle := model.gun_muzzle()
+	var target := _aim_point()
+	if lock_target != null:
+		var tt := muzzle.distance_to(lock_target.aim_center()) / tuning.gun_speed
+		target = lock_target.aim_center() + (lock_target.get("velocity") as Vector3) * tt
+	var dir := (target - muzzle).normalized()
+	var perp := dir.cross(Vector3.UP)
+	if perp.length() < 0.01:
+		perp = Vector3.RIGHT
+	perp = perp.normalized().rotated(dir, randf() * TAU)
+	dir = dir.rotated(perp, sqrt(randf()) * deg_to_rad(tuning.gun_spread))
+	Projectile.fire(get_tree().current_scene, muzzle, dir * tuning.gun_speed + velocity, tuning.gun_damage, true,
+		Color(1.0, 0.9, 0.45), 0.7, 0.0, tuning.gun_range / tuning.gun_speed)
+	Game.flash(muzzle, Color(1.0, 0.85, 0.4), 0.6, 0.05)
+	model.gun_recoil()
+
+
+func _aim_point() -> Vector3:
+	var origin := rig.cam.global_position
+	var fwd := -rig.cam.global_basis.z
+	var q := PhysicsRayQueryParameters3D.create(origin, origin + fwd * 400.0, Game.LAYER_WORLD | Game.LAYER_ENEMY)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.position if not hit.is_empty() else origin + fwd * 400.0
 
 
 # ===========================================================================
 # Targeting
 # ===========================================================================
-func _find_target(range_m: float, cone_deg: float, from_point := Vector3.INF) -> Node3D:
+func find_target(range_m: float, cone_deg: float) -> Node3D:
 	var origin := rig.cam.global_position
 	var fwd := -rig.cam.global_basis.z
 	var space := get_world_3d().direct_space_state
@@ -301,24 +436,32 @@ func _find_target(range_m: float, cone_deg: float, from_point := Vector3.INF) ->
 		if not e.is_alive():
 			continue
 		var c: Vector3 = e.aim_center()
-		var score: float
-		if from_point != Vector3.INF:
-			score = c.distance_to(from_point)
-			if score > range_m:
-				continue
-		else:
-			var to := c - origin
-			if aim_center().distance_to(c) > range_m:
-				continue
-			var ang := fwd.angle_to(to)
-			if ang > deg_to_rad(cone_deg):
-				continue
-			score = ang * 60.0 + to.length() * 0.2
-		var q := PhysicsRayQueryParameters3D.create(origin, c, Game.LAYER_WORLD)
+		var d := aim_center().distance_to(c)
+		if d > range_m:
+			continue
+		var ang := fwd.angle_to(c - origin)
+		var near := d < tuning.reach + 3.0
+		if ang > deg_to_rad(cone_deg) and not near:
+			continue
+		var q := PhysicsRayQueryParameters3D.create(aim_center(), c, Game.LAYER_WORLD)
 		if not space.intersect_ray(q).is_empty():
 			continue
+		var score := ang * 50.0 + d * 0.3
 		if score < best_score:
 			best_score = score
+			best = e
+	return best
+
+
+func _nearest_enemy(from: Vector3, range_m: float, exclude: Node3D = null) -> Node3D:
+	var best: Node3D = null
+	var bd := range_m
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e == exclude or not e.is_alive():
+			continue
+		var d: float = (e as Node3D).global_position.distance_to(from)
+		if d < bd:
+			bd = d
 			best = e
 	return best
 
@@ -327,146 +470,13 @@ func _toggle_lock() -> void:
 	if lock_target != null:
 		lock_target = null
 	else:
-		lock_target = _find_target(220.0, 35.0)
+		lock_target = find_target(250.0, 35.0)
 
 
 func _validate_lock() -> void:
 	if lock_target != null and (not is_instance_valid(lock_target) or not lock_target.is_alive()):
 		var last := lock_target.global_position if is_instance_valid(lock_target) else aim_center()
-		lock_target = _find_target(90.0, 180.0, last)
-
-
-# ===========================================================================
-# Melee
-# ===========================================================================
-func _start_melee() -> void:
-	var reach_range := tuning.dash_range + speed() * 0.3
-	var t: Node3D = null
-	if lock_target != null and lock_target.aim_center().distance_to(aim_center()) <= reach_range:
-		t = lock_target
-	else:
-		t = _find_target(reach_range, 50.0)
-	if t != null:
-		dash_target = t
-		dash_t = 0.8
-		dash_speed_now = maxf(speed() + tuning.dash_bonus, tuning.dash_min_speed)
-	else:
-		var bv := _basis_vectors()
-		velocity += (bv[0] as Vector3) * 8.0
-		model.punch(combo_n + 1, false)
-		strike_cd = 0.25
-		combo_n = 0
-
-
-func _process_dash(dt: float) -> void:
-	dash_t -= dt
-	if dash_target == null or not is_instance_valid(dash_target) or not dash_target.is_alive():
-		dash_t = 0.0
-		return
-	var to: Vector3 = dash_target.aim_center() - aim_center()
-	var d := to.length()
-	var dir := to / maxf(d, 0.01)
-	velocity = dir * dash_speed_now
-	if d <= tuning.reach + dash_target.hit_radius():
-		_strike(dash_target, dir)
-		dash_t = 0.0
-	elif dash_t <= 0.0:
-		strike_cd = 0.2
-		combo_n = 0
-
-
-func _strike(e: Node3D, dir: Vector3) -> void:
-	var ev: Vector3 = e.velocity
-	var closing := maxf(0.0, (velocity - ev).dot(dir))
-	combo_n = combo_n + 1 if combo_t > 0.0 else 1
-	combo_t = tuning.combo_window
-	var dmg := strike_damage(closing)
-	last_strike_damage = dmg
-	last_closing = closing
-	var launch := combo_n >= 3 or closing >= tuning.launch_closing_speed
-	var kspeed := tuning.launch_speed + closing * tuning.launch_per_speed if launch else 6.0 + closing * 0.15
-	var kdir := (dir + Vector3.UP * 0.12).normalized() if launch else dir
-	var res: String = e.take_hit(dmg, kdir * kspeed, launch)
-	model.punch(combo_n, launch)
-	if res == "clang":
-		velocity = -dir * 14.0 + Vector3.UP * 3.0
-		rig.add_shake(0.25)
-		Game.style_event.emit("CLANG — need more speed", 0.0)
-		combo_n = 0
-		combo_t = 0.0
-		strike_cd = 0.35
-		return
-	Game.hit_confirmed.emit()
-	Game.damage_number.emit(e.aim_center(), dmg, Color(1.0, 0.85, 0.4) if not launch else Color(1.0, 0.5, 0.2))
-	add_tempo(tuning.gain_hit)
-	if res == "kill":
-		register_kill()
-	if launch:
-		last_launched = e
-		Game.style_event.emit("LAUNCH", 0.0)
-		velocity = dir * closing * 0.3
-	else:
-		velocity = ev + dir * 2.0
-	strike_cd = 0.1
-	rig.add_shake(clampf(0.1 + dmg * 0.002, 0.1, 0.7))
-	Game.flash(e.aim_center() - dir * e.hit_radius(), Color(1.0, 0.85, 0.5), 1.5 + dmg * 0.015, 0.15)
-	Game.hitstop(clampf(tuning.hitstop_base + dmg * 0.0004, 0.0, 0.14))
-
-
-func _vanish_candidate() -> Node3D:
-	for e in [lock_target, last_launched]:
-		if e != null and is_instance_valid(e) and e.is_alive() and e.launched() and e.aim_center().distance_to(aim_center()) < 90.0:
-			return e
-	return null
-
-
-func vanish_ready() -> bool:
-	return tempo >= tuning.vanish_min_tempo and _vanish_candidate() != null
-
-
-## Blink ahead of a launched enemy and spike it back the way it came (or down,
-## if it's high up). Its own speed is the damage.
-func _try_vanish() -> void:
-	var e := _vanish_candidate()
-	if e == null:
-		return
-	if tempo < tuning.vanish_min_tempo:
-		Game.style_event.emit("VANISH needs rank B", 0.0)
-		return
-	tempo -= tuning.vanish_cost
-	var ev: Vector3 = e.velocity
-	var evd := ev.normalized()
-	var old := global_position
-	global_position = e.aim_center() + evd * 5.0 + Vector3.UP * 0.6
-	reset_physics_interpolation()
-	Game.flash(old, Color(0.5, 0.9, 1.0, 0.7), 3.0, 0.3)
-	Game.flash(global_position, Color(0.6, 0.95, 1.0), 3.5, 0.2)
-	var high := _height_above_ground(e.aim_center()) > 10.0
-	var dir := (Vector3.DOWN - evd * 0.35).normalized() if high else -evd
-	var dmg := strike_damage(ev.length() + tuning.dash_bonus) * 1.2
-	var res: String = e.take_hit(dmg, dir * (tuning.launch_speed + ev.length() * 0.6), true)
-	model.spike()
-	velocity = -dir * 4.0
-	var look: Vector3 = e.aim_center() - global_position
-	rotation.y = atan2(-look.x, -look.z)
-	if res == "clang":
-		Game.style_event.emit("CLANG — need more speed", 0.0)
-		return
-	last_launched = e
-	last_strike_damage = dmg
-	add_tempo(tuning.gain_vanish, "VANISH")
-	Game.hit_confirmed.emit()
-	Game.damage_number.emit(e.aim_center(), dmg, Color(0.6, 0.95, 1.0))
-	if res == "kill":
-		register_kill()
-	rig.add_shake(0.5)
-	Game.hitstop(0.1)
-
-
-func _height_above_ground(p: Vector3) -> float:
-	var q := PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 200.0, Game.LAYER_WORLD)
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	return p.y - (hit.position as Vector3).y if not hit.is_empty() else 200.0
+		lock_target = _nearest_enemy(last, 90.0)
 
 
 # ===========================================================================
@@ -524,16 +534,15 @@ func _on_close_call() -> void:
 # ===========================================================================
 # Damage
 # ===========================================================================
-func take_damage(amount: float, _from := Vector3.ZERO, _knock := 0.0, ignore_iframes := false) -> void:
+func take_damage(amount: float, _from := Vector3.ZERO, _knock := 0.0) -> void:
 	if dead:
 		return
-	if iframes > 0.0 and not ignore_iframes:
+	if iframes > 0.0:
 		add_tempo(tuning.gain_perfect_dodge, "PERFECT DODGE")
 		return
 	ap -= amount
 	damaged.emit(amount)
-	if not ignore_iframes:
-		add_tempo(-tuning.hit_penalty, "HIT TAKEN")
+	add_tempo(-tuning.hit_penalty, "HIT TAKEN")
 	rig.add_shake(minf(0.5, 0.1 + amount * 0.004))
 	if ap <= 0.0:
 		ap = 0.0
@@ -543,13 +552,16 @@ func take_damage(amount: float, _from := Vector3.ZERO, _knock := 0.0, ignore_ifr
 func _die() -> void:
 	dead = true
 	lock_target = null
-	dash_t = 0.0
 	tempo = 0.0
 	Game.say("MECH DOWN", Color(1, 0.3, 0.25))
 	Game.flash(global_position, Color(1, 0.5, 0.2), 9.0, 0.5)
 	rig.add_shake(0.8)
-	await get_tree().create_timer(2.5).timeout
-	place_at(spawn_xform)
+	await get_tree().create_timer(2.0).timeout
+	var main := get_tree().current_scene
+	if main.has_method("respawn_point"):
+		place_at(main.respawn_point())
+	else:
+		place_at(spawn_xform)
 	ap = tuning.ap_max
 	dead = false
 	Game.say("Rebooted")

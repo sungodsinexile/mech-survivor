@@ -9,6 +9,17 @@ extends CharacterBody3D
 @export var move_speed := 16.0
 ## Frozen enemies don't move or shoot (but still react to hits). For practice and tests.
 @export var frozen := false
+## Enemies hold their stretch of canyon: they engage within engage_range and
+## won't stray more than leash from home.
+@export var engage_range := 150.0
+@export var leash := 70.0
+
+var home := Vector3.ZERO
+## Worn down by the machine gun: next melee hit always launches, bonus damage.
+var broken := false
+## Machine-gun suppression: delays this enemy's next shot.
+var suppress := 0.0
+var _spark_t := 0.0
 
 var hp := 45.0
 var alive := true
@@ -35,6 +46,7 @@ func _ready() -> void:
 	add_child(body_root)
 	rng.randomize()
 	hp = max_hp
+	home = global_position
 	_build()
 
 
@@ -71,6 +83,7 @@ func take_hit(dmg: float, knock_vel: Vector3, launch: bool) -> String:
 		velocity += knock_vel * 0.15
 		return "clang"
 	hp -= dmg
+	broken = false
 	flash_t = 0.1
 	velocity = knock_vel
 	knock_t = 1.4 if launch else 0.3
@@ -81,9 +94,21 @@ func take_hit(dmg: float, knock_vel: Vector3, launch: bool) -> String:
 	return "hit"
 
 
-## Projectile compatibility (not used by the player's melee).
+## Machine-gun rounds: chip damage that can't kill. At the floor the enemy is BROKEN.
 func take_damage(amount: float, _from := Vector3.ZERO, _knock := 0.0) -> void:
-	take_hit(amount, Vector3.ZERO, false)
+	if not is_alive():
+		return
+	var p := Game.player() as FlightMech
+	var floor_frac := p.tuning.gun_floor if p != null else 0.12
+	var floor_hp := max_hp * floor_frac
+	if amount < armor * 0.25:
+		amount *= 0.3
+	hp = maxf(floor_hp, hp - amount)
+	flash_t = 0.04
+	suppress = minf(suppress + 0.12, 1.5)
+	if hp <= floor_hp + 0.01 and not broken:
+		broken = true
+		Game.style_event.emit("BROKEN — finish it", 0.0)
 
 
 func _physics_process(dt: float) -> void:
@@ -108,6 +133,12 @@ func _physics_process(dt: float) -> void:
 		if dying and knock_t <= 0.0:
 			_explode()
 		return
+	if broken:
+		_spark_t -= dt
+		if _spark_t <= 0.0:
+			_spark_t = 0.12
+			Game.flash(global_position + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * radius * 1.5, Color(1.0, 0.9, 0.4), 0.6, 0.12)
+	suppress = maxf(0.0, suppress - dt)
 	if frozen:
 		velocity = Vector3.ZERO
 		return
@@ -124,13 +155,14 @@ func _splat(impact: float, n: Vector3, pre: Vector3) -> void:
 	if p != null:
 		var mult := clampf(impact / 30.0, 0.6, 2.0)
 		p.add_tempo(p.tuning.gain_splat * mult, "GROUND SPLAT" if ground else "WALL SPLAT")
+		p.add_ult(p.tuning.ult_per_splat)
 	if dying:
 		_explode()
 		return
 	hp -= dmg
 	if hp <= 0.0:
 		if p != null:
-			p.register_kill()
+			p.register_kill(self)
 		_explode()
 		return
 	velocity = pre.bounce(n) * 0.25
@@ -144,6 +176,19 @@ func _explode() -> void:
 	collision_layer = 0
 	visible = false
 	queue_free()
+
+
+## Target in reach? (engaged, with leash pull toward home folded into `desired`.)
+func _engaged(p: Node3D) -> bool:
+	return p != null and p.is_alive() and p.global_position.distance_to(global_position) < engage_range
+
+
+func _leash(desired: Vector3) -> Vector3:
+	var off := home - global_position
+	var d := off.length()
+	if d > leash:
+		desired += off / d * (d - leash) * 1.5
+	return desired
 
 
 func _los_to(point: Vector3) -> bool:

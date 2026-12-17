@@ -17,6 +17,10 @@ signal damage_number(pos: Vector3, amount: float, color: Color)
 var rng := RandomNumberGenerator.new()
 ## True while a menu (tuning panel) owns the mouse; the mech ignores fire input.
 var ui_open := false
+## Off = no enemies spawn, for practicing movement. Survives restarts.
+var enemies_enabled := true
+## Best run time this session (seconds), 0 = none yet.
+var best_time := 0.0
 
 var _flash_mesh: SphereMesh
 
@@ -92,6 +96,37 @@ func beam(from: Vector3, to: Vector3, color: Color, width := 0.2, time := 0.3) -
 	tw.chain().tween_callback(m.queue_free)
 
 
+## Expanding flat ring (shockwaves, spin slashes). `axis` is the ring's normal.
+func ring(pos: Vector3, radius: float, color: Color, time := 0.3, axis := Vector3.UP) -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var m := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.85
+	tm.outer_radius = 1.0
+	tm.rings = 24
+	tm.ring_segments = 6
+	m.mesh = tm
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = color
+	m.material_override = mat
+	scene.add_child(m)
+	var up := axis.normalized()
+	var side := up.cross(Vector3.FORWARD if absf(up.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
+	var basis := Basis(side, up, side.cross(up))
+	m.global_transform = Transform3D(basis * Basis.from_scale(Vector3(radius * 0.3, 0.3, radius * 0.3)), pos)
+	m.reset_physics_interpolation()
+	var tw := m.create_tween().set_parallel()
+	tw.tween_property(m, "scale", Vector3(radius, 0.15, radius), time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(mat, "albedo_color:a", 0.0, time)
+	tw.chain().tween_callback(m.queue_free)
+
+
 ## Camera shake for the player, scaled by distance from the event.
 func shake_at(pos: Vector3, strength: float, radius := 40.0) -> void:
 	var p := player()
@@ -131,31 +166,40 @@ func glow_mat(color: Color, energy := 3.0) -> StandardMaterial3D:
 # Input. Actions are only added if they don't already exist, so you can
 # rebind anything in Project Settings > Input Map and it will win.
 # --------------------------------------------------------------------------
+## Controller-first (PlayStation layout; Xbox equivalents in parentheses):
+##   L-stick fly (a little = cruise, past halfway = boost), R-stick camera
+##   R1/L1 climb/descend, L2 dodge (tap) / drift (hold + stick) / brake (hold, no stick)
+##   R2 machine gun, ✕ strike, □ slash, △ slam, ○ kick, L3 Overdrive, R3 lock-on
+##   Select: tuning panel, D-pad down: enemies on/off, Start: restart run
 func _setup_input() -> void:
-	_add("move_forward", [_key(KEY_W), _axis(JOY_AXIS_LEFT_Y, -1.0)])
-	_add("move_back", [_key(KEY_S), _axis(JOY_AXIS_LEFT_Y, 1.0)])
-	_add("move_left", [_key(KEY_A), _axis(JOY_AXIS_LEFT_X, -1.0)])
-	_add("move_right", [_key(KEY_D), _axis(JOY_AXIS_LEFT_X, 1.0)])
+	_add("move_forward", [_key(KEY_W), _axis(JOY_AXIS_LEFT_Y, -1.0)], 0.08)
+	_add("move_back", [_key(KEY_S), _axis(JOY_AXIS_LEFT_Y, 1.0)], 0.08)
+	_add("move_left", [_key(KEY_A), _axis(JOY_AXIS_LEFT_X, -1.0)], 0.08)
+	_add("move_right", [_key(KEY_D), _axis(JOY_AXIS_LEFT_X, 1.0)], 0.08)
 	_add("look_left", [_axis(JOY_AXIS_RIGHT_X, -1.0)])
 	_add("look_right", [_axis(JOY_AXIS_RIGHT_X, 1.0)])
 	_add("look_up", [_axis(JOY_AXIS_RIGHT_Y, -1.0)])
 	_add("look_down", [_axis(JOY_AXIS_RIGHT_Y, 1.0)])
-	_add("ascend", [_key(KEY_SPACE), _btn(JOY_BUTTON_A)])
-	_add("descend", [_key(KEY_CTRL), _key(KEY_C), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)])
-	_add("boost", [_key(KEY_SHIFT), _btn(JOY_BUTTON_LEFT_SHOULDER)])
-	_add("dodge", [_key(KEY_F), _key(KEY_ALT), _btn(JOY_BUTTON_B)])
-	_add("melee", [_mouse(MOUSE_BUTTON_LEFT), _btn(JOY_BUTTON_X), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
-	_add("vanish", [_mouse(MOUSE_BUTTON_RIGHT), _btn(JOY_BUTTON_Y)])
+	_add("ascend", [_key(KEY_SPACE), _btn(JOY_BUTTON_RIGHT_SHOULDER)])
+	_add("descend", [_key(KEY_CTRL), _key(KEY_C), _btn(JOY_BUTTON_LEFT_SHOULDER)])
+	_add("dodge", [_key(KEY_SHIFT), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)])
+	_add("gun", [_mouse(MOUSE_BUTTON_LEFT), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
+	_add("atk_strike", [_mouse(MOUSE_BUTTON_RIGHT), _key(KEY_J), _btn(JOY_BUTTON_A)])
+	_add("atk_slash", [_key(KEY_Q), _key(KEY_U), _btn(JOY_BUTTON_X)])
+	_add("atk_slam", [_key(KEY_R), _key(KEY_I), _btn(JOY_BUTTON_Y)])
+	_add("atk_kick", [_key(KEY_E), _key(KEY_K), _btn(JOY_BUTTON_B)])
+	_add("ultimate", [_key(KEY_F), _btn(JOY_BUTTON_LEFT_STICK)])
 	_add("lock", [_key(KEY_TAB), _mouse(MOUSE_BUTTON_MIDDLE), _btn(JOY_BUTTON_RIGHT_STICK)])
 	_add("toggle_tuning", [_key(KEY_F1), _btn(JOY_BUTTON_BACK)])
-	_add("restart", [_key(KEY_F5)])
+	_add("toggle_enemies", [_key(KEY_F2), _btn(JOY_BUTTON_DPAD_DOWN)])
+	_add("restart", [_key(KEY_F5), _btn(JOY_BUTTON_START)])
 	_add("release_mouse", [_key(KEY_ESCAPE)])
 
 
-func _add(action: String, events: Array) -> void:
+func _add(action: String, events: Array, deadzone := 0.25) -> void:
 	if InputMap.has_action(action):
 		return
-	InputMap.add_action(action, 0.25)
+	InputMap.add_action(action, deadzone)
 	for e in events:
 		InputMap.action_add_event(action, e)
 

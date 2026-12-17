@@ -27,6 +27,14 @@ func _ready() -> void:
 		btn.text = b[0]
 		btn.pressed.connect(b[1])
 		hb.add_child(btn)
+	var en := Button.new()
+	en.text = "Enemies: %s  (F2 / D-pad down)" % ("ON" if Game.enemies_enabled else "OFF")
+	en.pressed.connect(func():
+		Game.enemies_enabled = not Game.enemies_enabled
+		Game.ui_open = false
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		get_tree().reload_current_scene())
+	vb.add_child(en)
 	_status = Label.new()
 	_status.modulate = Color(0.7, 0.9, 1.0)
 	vb.add_child(_status)

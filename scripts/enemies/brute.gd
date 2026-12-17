@@ -40,7 +40,7 @@ func take_hit(dmg: float, knock_vel: Vector3, launch: bool) -> String:
 
 func _ai(dt: float) -> void:
 	var p := Game.player() as FlightMech
-	if p == null or not p.is_alive():
+	if not _engaged(p):
 		velocity = velocity.lerp(Vector3.ZERO, 1.0 - exp(-2.0 * dt))
 		move_and_slide()
 		return
@@ -51,12 +51,13 @@ func _ai(dt: float) -> void:
 	var desired := dirf * clampf((flat.length() - preferred_range) * 0.2, -1.0, 1.0) * move_speed
 	desired += dirf.cross(Vector3.UP) * move_speed * 0.4
 	desired.y = clampf((p.global_position.y + 4.0 - global_position.y) * 0.5, -5.0, 5.0)
+	desired = _leash(desired)
 	velocity = velocity.lerp(desired, 1.0 - exp(-1.5 * dt))
 	move_and_slide()
 	_face(p.global_position, dt, 3.0)
 	var telegraph := false
 	if dist < 130.0:
-		fire_t -= dt
+		fire_t -= dt * (0.4 if suppress > 0.0 else 1.0)
 		telegraph = fire_t < telegraph_time
 		if fire_t <= 0.0:
 			fire_t = rng.randf_range(3.5, 5.0)
