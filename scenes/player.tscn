@@ -1,0 +1,16 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/mech/player_mech.gd" id="1_player"]
+[ext_resource type="Resource" path="res://data/mech_tuning.tres" id="2_tuning"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+radius = 1.1
+height = 4.6
+
+[node name="Player" type="CharacterBody3D"]
+script = ExtResource("1_player")
+tuning = ExtResource("2_tuning")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+shape = SubResource("CapsuleShape3D_1")

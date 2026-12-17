@@ -1,0 +1,156 @@
+extends Node
+## Autoload "Game": input setup, shared constants, run state and tiny FX helpers.
+
+const LAYER_WORLD := 1
+const LAYER_PLAYER := 2
+const LAYER_ENEMY := 4
+
+signal message(text: String, color: Color)
+signal hit_confirmed
+
+var rng := RandomNumberGenerator.new()
+var sector := 1
+## Loadout carried between sectors (and across F5 restarts). null = stock loadout.
+var saved_loadout = null
+## True while a menu (tuning panel) owns the mouse; the mech ignores fire input.
+var ui_open := false
+
+var _flash_mesh: SphereMesh
+
+
+func _ready() -> void:
+	rng.randomize()
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_setup_input()
+	_flash_mesh = SphereMesh.new()
+	_flash_mesh.radius = 0.5
+	_flash_mesh.height = 1.0
+	_flash_mesh.radial_segments = 10
+	_flash_mesh.rings = 5
+
+
+func say(text: String, color := Color(0.85, 0.92, 1.0)) -> void:
+	message.emit(text, color)
+	print("[msg] ", text)
+
+
+func player() -> Node:
+	return get_tree().get_first_node_in_group("player")
+
+
+## Expanding, fading glow ball. Used for muzzle flashes, impacts, explosions.
+func flash(pos: Vector3, color: Color, size := 1.0, time := 0.15) -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var m := MeshInstance3D.new()
+	m.mesh = _flash_mesh
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = color
+	m.material_override = mat
+	scene.add_child(m)
+	m.global_position = pos
+	m.scale = Vector3.ONE * size * 0.35
+	m.reset_physics_interpolation()
+	var tw := m.create_tween().set_parallel()
+	tw.tween_property(m, "scale", Vector3.ONE * size, time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(mat, "albedo_color:a", 0.0, time)
+	tw.chain().tween_callback(m.queue_free)
+
+
+## Camera shake for the player, scaled by distance from the event.
+func shake_at(pos: Vector3, strength: float, radius := 40.0) -> void:
+	var p := player()
+	if p == null:
+		return
+	var d: float = p.global_position.distance_to(pos)
+	var f := clampf(1.0 - d / radius, 0.0, 1.0)
+	if f > 0.0:
+		p.rig.add_shake(strength * f)
+
+
+## Brief slow-motion on big hits. Real-time timer so it ends on schedule.
+func hitstop(duration := 0.06, scale := 0.08) -> void:
+	Engine.time_scale = scale
+	await get_tree().create_timer(duration, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
+func standard_mat(color: Color, metallic := 0.0, roughness := 0.7) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.metallic = metallic
+	m.roughness = roughness
+	return m
+
+
+func glow_mat(color: Color, energy := 3.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = energy
+	return m
+
+
+# --------------------------------------------------------------------------
+# Input. Actions are only added if they don't already exist, so you can
+# rebind anything in Project Settings > Input Map and it will win.
+# --------------------------------------------------------------------------
+func _setup_input() -> void:
+	_add("move_forward", [_key(KEY_W), _axis(JOY_AXIS_LEFT_Y, -1.0)])
+	_add("move_back", [_key(KEY_S), _axis(JOY_AXIS_LEFT_Y, 1.0)])
+	_add("move_left", [_key(KEY_A), _axis(JOY_AXIS_LEFT_X, -1.0)])
+	_add("move_right", [_key(KEY_D), _axis(JOY_AXIS_LEFT_X, 1.0)])
+	_add("look_left", [_axis(JOY_AXIS_RIGHT_X, -1.0)])
+	_add("look_right", [_axis(JOY_AXIS_RIGHT_X, 1.0)])
+	_add("look_up", [_axis(JOY_AXIS_RIGHT_Y, -1.0)])
+	_add("look_down", [_axis(JOY_AXIS_RIGHT_Y, 1.0)])
+	_add("jump", [_key(KEY_SPACE), _btn(JOY_BUTTON_A)])
+	_add("boost", [_key(KEY_SHIFT), _btn(JOY_BUTTON_LEFT_SHOULDER), _btn(JOY_BUTTON_LEFT_STICK)])
+	_add("fire_right", [_mouse(MOUSE_BUTTON_LEFT), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
+	_add("fire_left", [_mouse(MOUSE_BUTTON_RIGHT), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)])
+	_add("reload", [_key(KEY_R), _btn(JOY_BUTTON_RIGHT_SHOULDER)])
+	_add("equip_right", [_key(KEY_E), _btn(JOY_BUTTON_X)])
+	_add("equip_left", [_key(KEY_Q), _btn(JOY_BUTTON_Y)])
+	_add("toggle_tuning", [_key(KEY_F1), _btn(JOY_BUTTON_BACK)])
+	_add("restart", [_key(KEY_F5)])
+	_add("reset_loadout", [_key(KEY_F6)])
+	_add("release_mouse", [_key(KEY_ESCAPE)])
+
+
+func _add(action: String, events: Array) -> void:
+	if InputMap.has_action(action):
+		return
+	InputMap.add_action(action, 0.25)
+	for e in events:
+		InputMap.action_add_event(action, e)
+
+
+func _key(k: Key) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.physical_keycode = k
+	return e
+
+
+func _mouse(b: MouseButton) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.button_index = b
+	return e
+
+
+func _btn(b: JoyButton) -> InputEventJoypadButton:
+	var e := InputEventJoypadButton.new()
+	e.button_index = b
+	return e
+
+
+func _axis(a: JoyAxis, v: float) -> InputEventJoypadMotion:
+	var e := InputEventJoypadMotion.new()
+	e.axis = a
+	e.axis_value = v
+	return e
