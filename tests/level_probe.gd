@@ -83,6 +83,25 @@ func _run() -> void:
 			break
 	await _secs(0.3)
 	check("hits don't knock a turret off its wall", tu.global_position.distance_to(kv) < 0.5 and tu.hp < tu.max_hp, "moved %.2f m, hp %.0f" % [tu.global_position.distance_to(kv), tu.hp])
+	# Killing it ricochets you toward the next enemy instead of leaving you stuck.
+	var nxt := Wasp.new()
+	nxt.frozen = true
+	nxt.position = tu.global_position - side * 70.0 + Vector3.DOWN * 10.0
+	main.add_child(nxt)
+	await _frames(3)
+	tu.hp = 5.0
+	events.clear()
+	player.lock_target = tu
+	player.velocity = Vector3.ZERO
+	await _tap("atk_strike")
+	for i in 120:
+		await get_tree().physics_frame
+		if not tu.is_alive():
+			break
+	await _frames(2)
+	var toward := (nxt.global_position - player.global_position).normalized()
+	check("killing a turret RICOCHETS you toward the next enemy at speed", _had("RICOCHET") and player.velocity.dot(toward) > 50.0, "%.0f m/s toward it" % player.velocity.dot(toward))
+	player.lock_target = null
 	_clear_enemies()
 	await _secs(0.5)
 
@@ -203,6 +222,20 @@ func _bot_run() -> void:
 			player.rig.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 			player.rig.idle_t = 0.0
 			Input.action_press("move_forward", 1.0 if bd > 25.0 else 0.4)
+			var t2 := player.tuning
+			if bot == "dodger" and bot_rng.randf() < 0.1:
+				# Pick the job: guard/shield -> METEOR, crowd -> BLADE WAVE, far -> VANISH.
+				var crowd := 0
+				for e in get_tree().get_nodes_in_group("enemy"):
+					if e.is_alive() and (e as Node3D).global_position.distance_to(tgt.global_position) < 14.0:
+						crowd += 1
+				var open_ace: bool = tgt is Ace and ((tgt as Ace).spent() or (tgt as Ace).staggered())
+				if bd > 45.0 and player.en >= t2.cost_vanish:
+					player.combat.press_heavy("strike")
+				elif bd < 30.0 and player.en >= t2.cost_meteor and ((tgt is Ace and not open_ace) or (tgt is ShieldBearer and (tgt as ShieldBearer).blocks(player.global_position))):
+					player.combat.press_heavy("slam")
+				elif crowd >= 3 and player.en >= t2.cost_wave:
+					player.combat.press_heavy("slash")
 			if bd < 60.0 and bot_rng.randf() < 0.3:
 				var act: String = acts[bot_rng.randi() % acts.size()]
 				Input.action_press(act)
@@ -229,6 +262,6 @@ func _bot_run() -> void:
 		print("ACE FIGHT: %.0fs, %s, staggers %d, clashes %d, evades %d, deaths to it %d" % [ace_time, "beaten" if ace_dead else "not beaten", ace_stats[0], ace_stats[1], ace_stats[2], main.deaths - ace_deaths0])
 	var r: Dictionary = main.results
 	print("BOT %s: %s in %.1fs (%.0fs in arenas)" % [bot, "finished" if main.finished else "timed out", ran, arena_time])
-	print("   arenas %d/3  deaths %d  damage %.0f (%d hits)  perfect %d  kills %d  avg tempo %.0f  grade %s" % [
-		main.arenas_cleared, main.deaths, player.damage_taken, player.hits_taken, player.perfect_dodges, player.kills, r.get("avg_tempo", 0.0), r.get("grade", "-")])
+	print("   arenas %d/3  deaths %d  damage %.0f (%d hits)  perfect %d  kills %d  avg tempo %.0f  grade %s  ricochets %d  bowled %d" % [
+		main.arenas_cleared, main.deaths, player.damage_taken, player.hits_taken, player.perfect_dodges, player.kills, r.get("avg_tempo", 0.0), r.get("grade", "-"), player.ricochets, player.combat.bowled])
 	get_tree().quit()

@@ -167,6 +167,46 @@ func arena_enemies(id: int) -> int:
 	return n
 
 
+## VESPER brings expendable drones: something to bounce off for speed, EN and
+## tempo mid-duel. They keep coming while the ace lives and blow up when it falls.
+const ESCORTS := 3
+const ESCORT_DELAY := 2.5
+
+func _escorts(a: Dictionary, dt: float) -> void:
+	var boss: Ace = null
+	var escorts: Array = []
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if int(e.get_meta("arena", -1)) != int(a["id"]) or not e.is_alive():
+			continue
+		if e is Ace:
+			boss = e
+		elif e.has_meta("escort"):
+			escorts.append(e)
+	if boss == null:
+		if not escorts.is_empty() and a.has("escort_t"):
+			for e in escorts:
+				e._explode()
+		return
+	var want := ESCORTS + (1 if boss.phase == 2 else 0)
+	a["escort_t"] = float(a.get("escort_t", 1.0)) - dt
+	if escorts.size() < want and float(a["escort_t"]) <= 0.0:
+		a["escort_t"] = ESCORT_DELAY
+		var sp: Array = a["spawns"]
+		var m := sp[Game.rng.randi() % sp.size()] as Node3D
+		var w: Wasp = load(TYPES["swarm"]).new()
+		w.max_hp = 30.0
+		w.shot_damage = 25.0
+		w.burst_count = 2
+		w.telegraph_time = 0.7
+		w.position = m.global_position + Vector3(Game.rng.randf_range(-8, 8), Game.rng.randf_range(-3, 6), Game.rng.randf_range(-8, 8))
+		w.set_meta("arena", a["id"])
+		w.set_meta("escort", true)
+		w.engage_range = 400.0
+		w.leash = 160.0
+		Game.flash(w.position, Color(1.0, 0.35, 0.3), 4.0, 0.3)
+		add_child(w)
+
+
 func _update_arenas(dt: float) -> void:
 	if not Game.enemies_enabled:
 		return
@@ -181,6 +221,7 @@ func _update_arenas(dt: float) -> void:
 				if a["t"] <= 0.0:
 					_start_wave(a, int(a["wave"]) + 1)
 			"fight":
+				_escorts(a, dt)
 				if arena_enemies(a["id"]) == 0:
 					var waves: Array = ARENA_WAVES[a["id"]]
 					if int(a["wave"]) + 1 >= waves.size():

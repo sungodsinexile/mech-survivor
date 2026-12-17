@@ -97,10 +97,42 @@ extends Resource
 @export_range(0, 0.3, 0.005) var hitstop_base := 0.03
 
 @export_group("Tiers")
-## Tempo at or above these unlocks tier 2 / tier 3 versions of every attack.
+## Tempo at or above these makes every attack stronger (same job, bigger).
 @export_range(0, 100, 1) var tier2_tempo := 40.0
 @export_range(0, 100, 1) var tier3_tempo := 80.0
-@export_range(0, 100, 1) var vanish_cost := 15.0
+
+@export_group("Energy + heavy attacks (hold a face button)")
+## Tap a face button = free light attack. Hold it = heavy attack, which costs EN.
+## EN refills slowly while enemies are close, fast once you're clear of them (and
+## faster the faster you fly), and kills / perfect dodges refund some: so you dive
+## in, spend, peel off to vent and build speed, and come back in.
+@export_range(10, 300, 1) var en_max := 100.0
+## How long you hold a face button before it becomes the heavy version (s).
+@export_range(0.08, 0.6, 0.01) var hold_time := 0.22
+@export_range(0, 100, 1) var cost_vanish := 35.0
+@export_range(0, 100, 1) var cost_wave := 35.0
+@export_range(0, 100, 1) var cost_meteor := 40.0
+@export_range(0, 100, 1) var cost_tornado := 35.0
+## EN per second with an enemy within en_clear_distance, and with none.
+@export_range(0, 60, 0.5) var en_regen_near := 5.0
+@export_range(0, 120, 0.5) var en_regen_clear := 30.0
+@export_range(5, 150, 1) var en_clear_distance := 40.0
+## Extra EN per second at boost speed (scales with your speed).
+@export_range(0, 60, 0.5) var en_regen_speed := 10.0
+@export_range(0, 60, 0.5) var en_per_kill := 12.0
+@export_range(0, 60, 0.5) var en_per_perfect_dodge := 20.0
+## ✕ hold VANISH: blink range.
+@export_range(10, 200, 1) var vanish_range := 90.0
+## ○ KICK: you kick off the enemy, rebounding at this fraction of your entry speed
+## (at least kickoff_min) back and up: your way out.
+@export_range(0, 1.5, 0.05) var kickoff_speed := 0.6
+@export_range(0, 100, 1) var kickoff_min := 30.0
+## □ hold BLADE WAVE reach and half-angle.
+@export_range(10, 200, 1) var wave_range := 70.0
+@export_range(2, 60, 1) var wave_cone := 20.0
+## △ hold METEOR shockwave radius, and how long a shattered shield stays down.
+@export_range(2, 40, 0.5) var meteor_radius := 14.0
+@export_range(0.5, 15, 0.5) var shatter_time := 5.0
 
 @export_group("Machine gun (R2)")
 @export_range(0.01, 1, 0.005) var gun_interval := 0.07

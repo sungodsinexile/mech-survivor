@@ -153,6 +153,52 @@ func ring(pos: Vector3, radius: float, color: Color, time := 0.3, axis := Vector
 	tw.chain().tween_callback(m.queue_free)
 
 
+## A crescent blade trail: an arc in the plane (u, v) around `center`, from angle
+## a0 to a1 (radians, measured from u toward v), bright at the leading edge (a1).
+## `travel` moves it while it fades (the blade wave flies forward).
+func arc(center: Vector3, u: Vector3, v: Vector3, radius: float, a0: float, a1: float, color: Color,
+		width := 0.35, life := 0.18, travel := Vector3.ZERO) -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	u = u.normalized()
+	v = v.normalized()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var n := 20
+	for i in n + 1:
+		var k := float(i) / n
+		var a := lerpf(a0, a1, k)
+		var dir := u * cos(a) + v * sin(a)
+		var w := width * (0.25 + 0.75 * sin(k * PI * 0.5 + 0.0001))   # thick at the leading edge
+		var c := color
+		c.a = color.a * k * k
+		st.set_color(c)
+		st.add_vertex(dir * radius * (1.0 - w))
+		st.set_color(c)
+		st.add_vertex(dir * radius)
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.disable_fog = true
+	m.material_override = mat
+	scene.add_child(m)
+	m.global_position = center
+	m.reset_physics_interpolation()
+	var tw := m.create_tween().set_parallel()
+	tw.tween_property(m, "scale", Vector3.ONE * 1.15, life).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mat, "albedo_color:a", 0.0, life).set_ease(Tween.EASE_IN)
+	if travel != Vector3.ZERO:
+		tw.tween_property(m, "global_position", center + travel, life)
+	tw.chain().tween_callback(m.queue_free)
+
+
 ## Camera shake for the player, scaled by distance from the event.
 func shake_at(pos: Vector3, strength: float, radius := 40.0) -> void:
 	var p := player()

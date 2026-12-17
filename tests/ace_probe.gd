@@ -141,6 +141,31 @@ func _run() -> void:
 	check("mashing it in neutral gets you REPELLED", ace.repels >= 1 and player.ap < ap1, "repels %d AP %.0f -> %.0f" % [ace.repels, ap1, player.ap])
 	await _secs(1.0)
 
+	# 5c) △ is the breaker: a slam cracks guard much more than a punch.
+	_reset_player()
+	ace.global_position = player.global_position + f * 6.0
+	ace.velocity = Vector3.ZERO
+	ace.evade_t = 99.0
+	ace._go(Ace.S.ORBIT, 99.0)
+	ace._neutral_hits.clear()
+	ace.guard = ace.guard_max
+	player.lock_target = ace
+	_face_ace()
+	player.combat.combo_t = 0.0
+	await _tap("atk_strike")
+	await _secs(0.25)
+	var g_punch := ace.guard_max - ace.guard
+	ace.guard = ace.guard_max
+	ace._neutral_hits.clear()
+	ace.global_position = player.global_position + f * 6.0
+	ace._go(Ace.S.ORBIT, 99.0)
+	player.combat.combo_t = 0.0
+	await _tap("atk_slam")
+	await _secs(0.25)
+	var g_slam := ace.guard_max - ace.guard
+	check("△ SLAM cracks its guard far more than ✕ PUNCH", g_slam > g_punch * 2.0 and g_slam > 0.0, "punch %.1f, slam %.1f guard" % [g_punch, g_slam])
+	await _secs(1.0)
+
 	# 6) Clash: hitting it during its wind-up.
 	_reset_player()
 	await _spawn_ace(f * 12.0)
@@ -226,6 +251,22 @@ func _run() -> void:
 	await _secs(3.0)
 	check("ace wave spawns the ace; going down = REMATCH at the ace, not wave 1", bosses == 1 and int(a3["wave"]) == 5 and get_tree().get_nodes_in_group("boss").size() >= 1,
 		"bosses %d, wave after respawn %d" % [bosses, int(a3["wave"]) + 1])
+	player.hurt_t = 99.0
+	await _secs(4.0)
+	var esc := 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e.has_meta("escort") and e.is_alive():
+			esc += 1
+	check("VESPER brings escort drones to bounce off", esc >= 2, "%d escorts" % esc)
+	for b in get_tree().get_nodes_in_group("boss"):
+		b.hp = 1.0
+		b._hurt(10.0, Vector3.ZERO)
+	await _secs(2.5)
+	esc = 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e.has_meta("escort") and e.is_alive():
+			esc += 1
+	check("the escorts go down with the ace, and the arena opens", esc == 0 and a3["state"] == "cleared", "escorts %d, arena %s" % [esc, a3["state"]])
 	Game.enemies_enabled = false
 	print("=== DONE: %d failures ===" % fails)
 	get_tree().quit(fails)

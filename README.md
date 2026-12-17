@@ -1,13 +1,15 @@
-# Tempo (prototype 5, branch `tempo`)
+# Tempo (prototype 6, branch `tempo`)
 
 A fast, flying melee mech. **Forward is the default, speed is damage, and tempo is your combo.**
 
-**Prototype 5** adds three things to prototype 4's canyon level:
-- **A new mech.** A faceted jet-robot replaces the boxes: a cockpit nose, delta wings that sweep back as you speed up, twin engines whose exhaust trails behind you, a swept V-fin, forearm blades, and wingtip contrails at speed.
-- **Tuning that saves reliably** and can be sent back to Claude (see below).
-- **The first ace: VESPER**, the final fight of arena 3.
+**Prototype 6** is about *why* you pick each attack, and when to back off:
+- **One job per button.** ✕ single target, □ crowds, △ breaker, ○ spacing. Tempo tiers make each job bigger instead of swapping moves.
+- **Tap = free, HOLD = heavy, which costs EN.** EN refills slowly near enemies and fast once you're clear of them. Spending it all means peeling off, venting while you build speed, and coming back in with a fast hit.
+- **Real attack animations:** wind-up, snap, hold, recover. Blade trails on slashes, and holding a button plays the heavy's wind-up with a charge glow.
+- **VESPER brings escort drones** to bounce off for speed, EN and tempo.
+- **Killing a turret ricochets you** toward the nearest enemy (or off the wall) instead of leaving you stuck.
 
-![Mech at speed](docs/mech_speed.jpg)
+![Attacks](docs/attacks.jpg)
 
 The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Mech Survivor" demo is on `main`.
 
@@ -21,10 +23,12 @@ Arena 3 has a sixth wave: a rival in your own frame, in black and crimson, with 
 
 ![Vesper](docs/ace.jpg)
 
+- **Escorts:** 3 expendable drones (4 in phase 2) keep spawning while it lives: one-hit kills that give you speed, EN and tempo mid-duel. They blow up when VESPER falls.
 - **Guard.** In neutral it rolls with your hits: 20% damage, and it can't be launched. **Guard** (the gold bar under its HP) breaks from:
   - perfect-dodging its attacks
   - punishing it while it's spent
   - clashing with it
+  - **△**: a slam cracks guard 3× harder, METEOR takes 35 at once
 
   Chip hits barely dent it, and guard refills if you back off.
 - **STAGGERED** (guard broken): about 2.5 s where it can be launched and splatted, worth up to 17% of its HP. Then it recovers. Witch time can't stretch the stagger.
@@ -36,7 +40,11 @@ Arena 3 has a sixth wave: a rival in your own frame, in black and crimson, with 
 - **Phase 2** (half HP, "LIMIT BREAK"): faster, 3-dash strings, and a **vanish strike** that blinks in behind you.
 - Witch time only slows it to 60% (other enemies drop to 25%). It has 6,000 HP, and no single hit takes more than 5%.
 
-**Bot fights** (frame-perfect dodger, straight to the ace): 36 s and 39 s, 4 staggers, 2 clashes, 6–7 evades. It took 9–14 hits, 80–96% of its armor. The masher (never dodges) went down 8 times in 5 minutes without staggering it once.
+**Bot fights** (prototype 6; the dodger now uses heavies: METEOR on guards, BLADE WAVE on crowds, VANISH from range):
+- **Ace only:** 36–45 s, 5–6 staggers, about 10 hits taken.
+- **The whole level:** 141 s, no deaths, grade S, 87 kills, 13 ricochets.
+
+The masher (taps only, never dodges) cleared arenas 1–2, then went down 11 times in arena 3.
 
 ## Your tuning: save, and send it back
 
@@ -94,16 +102,16 @@ So the level asks for dodging from arena 2 on, and arena 3 is the wall for anyon
 | Climb / descend | R1 / L1 | RB / LB | Space / Ctrl or C |
 | **Tap**: dodge-roll (i-frames) · **hold + stick**: drift · **hold, stick centered**: brake | L2 | LT | Shift |
 | Machine gun | R2 | RT | Left mouse |
-| Strike (punch, the mash button) | ✕ | A | Right mouse or J |
-| Slash | □ | X | Q or U |
-| Slam | △ | Y | R or I |
-| Kick | ○ | B | E or K |
+| Strike: single target (tap punch · hold VANISH) | ✕ | A | Right mouse or J |
+| Slash: crowds (tap slash · hold BLADE WAVE) | □ | X | Q or U |
+| Slam: breaker (tap slam · hold METEOR) | △ | Y | R or I |
+| Kick: spacing (tap kick + kick off · hold TORNADO) | ○ | B | E or K |
 | Overdrive (when its meter is full) | L3 | LS | F |
 | Hard lock-on (attacks soft-lock without it) | R3 | RS | Tab or middle mouse |
 | Tuning panel / enemies on-off / restart | Select / D-pad down / Start | View / D-pad down / Menu | F1 / F2 / F5 |
 | Switch level ↔ arena test | D-pad up | D-pad up | F3 |
 
-The HUD draws the face-button glyphs with the name of what each one does right now.
+The HUD draws the face-button glyphs with each button's tap and hold move. A hold you can't afford is dimmed.
 
 ## Movement
 
@@ -119,18 +127,28 @@ The HUD draws the face-button glyphs with the name of what each one does right n
 
 Press any attack and you dash at the target, at your own speed plus a little, and hit it. **Damage is impact speed:** a hit from a standstill does about 28, and one at 340 km/h does about 140. Mashing keeps you on the enemy, and every follow-up hit uses the momentum you brought in (decaying 12% per hit), so a fast entry makes the whole combo hit hard.
 
-Your **tempo rank upgrades every button**: tier 1 at D and C, tier 2 at B and A, tier 3 at S.
+**Each button has one job. Tap it for the free version; hold it (0.22 s) for the heavy, which costs EN.**
 
-| | Tier 1 | Tier 2 | Tier 3 |
+| | Job | Tap (free) | Hold (EN) |
 |---|---|---|---|
-| ✕ | Punch: keeps them in front of you | Heavy punch, or **Vanish** if something is launched: blink ahead of it and spike it | Triple rush: 3 hits, the last launches |
-| □ | Slash: cleaves an arc in front | Spin slash: 360°, 9 m | Air slash: also hits everything in a cone 60 m ahead |
-| △ | Slam: spikes them downward | Meteor: plus a 10 m shockwave | Crater: plus a 16 m shockwave |
-| ○ | Kick: launches them along your flight path (wall splats) | Flip kick: launches them straight up | Tornado: 3 hits, then a launch |
+| ✕ | single target | **Punch**: never launches, keeps them in front of you; the mash button. Tier 3: 3-hit flurry. | **VANISH** (35): blink onto your target from up to 90 m (or onto a launched enemy) and spike it. How you get back in after peeling off. |
+| □ | crowds | **Slash**: an arc that hits everything in front. Tier 2: 360° spin, tier 3: wider. | **BLADE WAVE** (35): a crescent that cuts everything in a 70 m cone. |
+| △ | breaker | **Slam**: spikes them down, **goes through armor**, cracks an ace's guard 3× harder than other hits. Tier 2+: shockwave. | **METEOR** (40): a big crash with a 14 m shockwave. **Shatters shields** from the front and takes a big bite out of an ace's guard. |
+| ○ | spacing | **Kick**: boots them along your flight path (into walls: **SPLAT**; into other enemies: **BOWLED**), and you **KICK OFF** back and up at speed. Your way out. | **TORNADO** (35): three spinning kicks, a big upward launch, then kick off. |
 
-- **Machine gun (R2):** wears enemies down but **can't kill**. At 12% HP the enemy is **BROKEN** (sparking, ringed on the HUD), and the next melee hit always launches it for 1.5× damage. Bullets also suppress enemy fire. Use it to soften targets on the way in, not to camp.
+**EN (energy)**, the bar above AP. The ticks mark one heavy's cost.
+- It refills 5/s with an enemy within 40 m, and **30/s once you're clear** ("VENTING"), plus up to 10/s more the faster you fly.
+- Kills give back 12, perfect dodges 20.
+- A hold you can't afford does the free tap instead, and the bar flashes ("back off to vent").
+- So the loop is: dive in fast, spend your heavies, kick off or peel away, vent while you build speed, then come back in with a fast hit (or VANISH).
+
+Your **tempo rank** (tier 1 at D and C, tier 2 at B and A, tier 3 at S) makes every job bigger: more damage, bigger arcs and shockwaves, harder launches.
+
+- **The HUD tells you whose job a target is:** "BLOCKS FRONT (hold △)", "ARMOR (△)", "CROWD (□)", "△ cracks guard".
+- **Killing something that leaves you slow** (a turret on a wall, a kill from a standstill) **ricochets** you toward the nearest enemy you can see, or off the wall.
+- **Machine gun (R2):** wears enemies down but **can't kill**. At 12% HP the enemy is **BROKEN** (sparking, ringed on the HUD), and the next melee hit always launches it for 1.5× damage. Bullets also suppress enemy fire.
 - **Overdrive (L3):** the meter fills from melee damage, kills and splats. When it's full, you blink through every enemy within 140 m, up to 10, hitting each for 3× damage, then finish with a shockwave.
-- **Brutes** (not in this level, kept for later) have 55 armor, so hits weaker than that clang off. Come in fast, or gun them to BROKEN first.
+- **Brutes** (not in this level) have 55 armor: fast hits or △ go through, slow ✕ hits CLANG.
 
 ![Mash](docs/mash.jpg)
 
@@ -150,15 +168,15 @@ The baseline numbers are in `data/flight_tuning.tres`. The F1 / Select panel has
 ## Tests
 
 ```
-godot --headless --fixed-fps 60 --path . -- --test=res://tests/ace_probe.gd               # ace: 15 checks
+godot --headless --fixed-fps 60 --path . -- --test=res://tests/ace_probe.gd               # ace: 18 checks
 BOT_ACE=1 godot --headless --fixed-fps 60 --path . -- --test=res://tests/level_probe.gd --bot=dodger   # bot vs the ace
 godot --headless --fixed-fps 60 --path . -- --test=res://tests/ace_dps.gd                 # damage per second by ace state
 godot --headless --path . -- --test=res://tests/tuning_test.gd                            # tuning save/load round trip
 godot --path . --fixed-fps 60 --resolution 1280x720 -- --test=res://tests/model_shots.gd  # mech + ace renders
-godot --headless --fixed-fps 60 --path . -- --test=res://tests/level_probe.gd              # level: 14 checks
+godot --headless --fixed-fps 60 --path . -- --test=res://tests/level_probe.gd              # level: 15 checks
 godot --headless --fixed-fps 60 --path . -- --test=res://tests/level_probe.gd --bot=masher # bots play the whole level
 godot --headless --fixed-fps 60 --path . -- --test=res://tests/level_probe.gd --bot=dodger
-godot --headless --fixed-fps 60 --path . -- --probe                                         # movement/combat/canyon: 26 checks
+godot --headless --fixed-fps 60 --path . -- --probe                                         # movement/combat (every tap + hold)/canyon: 31 checks
 godot --headless --fixed-fps 60 --path . -- --probe --no-enemies
 godot --headless --fixed-fps 60 --path . res://scenes/arena_main.tscn -- --test=res://tests/arena_probe.gd   # arena test: 17 checks
 godot --path . --fixed-fps 60 --resolution 1280x720 -- --test=res://tests/level_shots.gd  # level frames
@@ -190,8 +208,8 @@ The chaos test flies the canyon with enemies on, mashing random attacks.
 
 ```
 scripts/flight/flight_mech.gd    movement (stick-speed boost, L2 dodge/drift/brake), gun, lock-on, tempo, kill boost
-scripts/flight/flight_combat.gd  face-button moves, tiers, mash momentum, vanish, Overdrive
-scripts/flight/flight_model.gd   faceted jet-mech (lofted hulls, palette for the ace): lean, wing sweep, exhaust, attacks
+scripts/flight/flight_combat.gd  one job per button: taps (free) + holds (EN), tiers, mash momentum, kick off, Overdrive
+scripts/flight/flight_model.gd   faceted jet-mech (lofted hulls, palette for the ace), keyframed attack clips, charge pose
 scripts/flight/contrail.gd       wingtip ribbons
 scripts/flight/tuning_store.gd   your saved tuning changes (user://), the report, and the baseline
 scripts/flight/flight_camera.gd  free / locked / auto-follow camera, speed FOV, shake

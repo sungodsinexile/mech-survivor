@@ -184,12 +184,26 @@ func _on_draw() -> void:
 		if "hp" in st and "max_hp" in st:
 			_bar(Rect2(sp2 + Vector2(-30, -rr - 12), Vector2(60, 5)), st.hp / st.max_hp, scol)
 		var tag: String = st.get("kind_name")
+		# Hints: which button's job this is.
 		if st is ShieldBearer:
-			tag += (" · BLOCKS FRONT" if (st as ShieldBearer).blocks(player.global_position) else " · OPEN")
+			var sb := st as ShieldBearer
+			if sb.shattered_t > 0.0:
+				tag += " · SHATTERED"
+			else:
+				tag += (" · BLOCKS FRONT (hold △)" if sb.blocks(player.global_position) else " · OPEN")
+		elif st is Brute:
+			tag += " · ARMOR (△)"
+		elif not (st is Ace):
+			var crowd := 0
+			for e in get_tree().get_nodes_in_group("enemy"):
+				if e.is_alive() and (e as Node3D).global_position.distance_to(st.global_position) < 14.0:
+					crowd += 1
+			if crowd >= 3:
+				tag += " · CROWD (□)"
 		elif st is Lancer and (st as Lancer).state == Lancer.State.RECOVER:
 			tag += " · PUNISH"
 		elif st is Ace:
-			tag += (" · STAGGERED" if (st as Ace).staggered() else (" · SPENT, PUNISH" if (st as Ace).spent() else ""))
+			tag += (" · STAGGERED" if (st as Ace).staggered() else (" · SPENT, PUNISH" if (st as Ace).spent() else " · △ cracks guard"))
 		_text(sp2 + Vector2(rr + 6, 4), "%s %dm" % [tag, roundi(dist2)], 12, scol)
 	if hit_t > 0.0:
 		for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
@@ -245,13 +259,29 @@ func _on_draw() -> void:
 	# AP
 	_text(Vector2(c.x - 200, sz.y - 22), "AP", 13, hud)
 	_bar(Rect2(c.x - 175, sz.y - 32, 375, 8), player.ap / tun.ap_max, Color(0.85, 0.9, 0.95) if player.ap > tun.ap_max * 0.3 else Color(1, 0.35, 0.3))
+	# EN: what heavy attacks spend. Ticks mark one heavy's cost.
+	var enr := Rect2(c.x - 175, sz.y - 50, 375, 9)
+	var fail := player.en_fail_t > 0.0 and fmod(t, 0.16) < 0.08
+	var encol := Color(1.0, 0.3, 0.3) if fail else (Color(0.45, 1.0, 0.75) if player.venting else Color(0.35, 0.8, 1.0))
+	_text(Vector2(c.x - 200, sz.y - 40), "EN", 13, encol)
+	_bar(enr, player.en / tun.en_max, encol)
+	var step := tun.cost_vanish / tun.en_max
+	var tick := step
+	while tick < 0.999:
+		var x := enr.position.x + enr.size.x * tick
+		draw.draw_line(Vector2(x, enr.position.y - 1), Vector2(x, enr.end.y + 1), Color(0, 0, 0, 0.7), 2.0)
+		tick += step
+	if player.venting and player.en < tun.en_max - 0.5:
+		_text(Vector2(enr.end.x + 10, sz.y - 40), "VENTING", 12, encol)
+	elif not player.venting and player.en < tun.cost_vanish:
+		_text(Vector2(enr.end.x + 10, sz.y - 40), "back off to vent", 12, Color(1.0, 0.7, 0.4))
 
 	# Face-button moves (bottom right), names change with tier
 	var tier := cb.tier()
 	var fc := Vector2(sz.x - 170, sz.y - 110)
 	var gap := 46.0
 	var tcol: Color = [Color(0.75, 0.8, 0.85), Color(0.5, 1.0, 0.55), Color(1.0, 0.4, 0.35)][tier - 1]
-	_text(fc + Vector2(0, -gap - 46), "TIER %d" % tier, 14, tcol, HORIZONTAL_ALIGNMENT_CENTER)
+	_text(fc + Vector2(0, -gap - 58), "TIER %d" % tier, 14, tcol, HORIZONTAL_ALIGNMENT_CENTER)
 	var slots := [["triangle", "slam", Vector2(0, -gap)], ["square", "slash", Vector2(-gap, 0)], ["circle", "kick", Vector2(gap, 0)], ["cross", "strike", Vector2(0, gap)]]
 	for sl in slots:
 		var pos: Vector2 = fc + sl[2]
@@ -269,7 +299,14 @@ func _on_draw() -> void:
 			tp = pos + Vector2(20, 5)
 		elif offs.y < 0.0:
 			tp = pos + Vector2(0, -20)
-		_text(tp, name, 13, GLYPH_COLORS[sl[0]] if name != "VANISH" else Color(0.6, 0.95, 1.0), al)
+		_text(tp, name, 13, GLYPH_COLORS[sl[0]], al)
+		# The hold version, dimmed when you can't afford it.
+		var hn := "hold " + cb.heavy_name(sl[1])
+		var can := player.en >= cb.cost(sl[1])
+		var hc := Color(0.85, 0.95, 1.0, 0.85) if can else Color(0.6, 0.6, 0.65, 0.45)
+		if player.held == sl[1]:
+			hc = Color(1, 1, 1, 1) if fmod(t, 0.1) < 0.05 else Color(0.6, 0.95, 1.0)
+		_text(tp + (Vector2(0, -15) if offs.y < 0.0 else Vector2(0, 14)), hn, 11, hc, al)
 
 	# Overdrive meter (bottom left)
 	var ux := 30.0
@@ -352,6 +389,7 @@ func _on_draw() -> void:
 			["L-stick", "fly (past halfway = boost)"],
 			["R1 / L1", "climb / descend"],
 			["L2", "tap dodge · hold+stick drift · hold brake"],
+			["✕□△○", "tap = free · HOLD = heavy (costs EN)"],
 			["R2", "machine gun (wears down, can't kill)"],
 			["R3", "hard lock (attacks soft-lock where you push the stick)"],
 			["Select", "tuning   D-pad down  enemies on/off   D-pad up  arena/canyon"],

@@ -50,10 +50,72 @@ var spin_t := 0.0
 var burst_t := 0.0
 var gun_kick := 0.0
 var hit_t := 0.0
+var clip_flare := 0.0
+## Resting glow of the accent paint (the ace raises it in phase 2).
+var accent_base := 0.35
 var _gun_muzzle: Node3D
 var bob := 0.0
 var trail_t := 0.0
 var sweep := 0.0
+
+# --- attack clips -------------------------------------------------------------------
+## Each attack is a short keyframed clip: wind-up -> snap -> hold -> recover. Channels:
+## body (pitch, twist, roll offsets), sR/sL shoulders (x fwd/up, y, z out), eR/eL elbows,
+## hR/hL hips, kR/kL knees, wing (+ = flare open), lunge (body forward, m). Written for
+## the right side; `mirror` plays it with the left limbs. Keys: [t 0..1, pose, ease]
+## where ease "snap" = fast-out (the hit) and "smooth" = smoothstep.
+const GUARD_R := {"sR": Vector3(0.9, 0, 0.2), "eR": 1.4}
+const CLIPS := {
+	"punch": {"dur": 0.24, "keys": [
+		[0.0, {"sR": Vector3(0.7, 0, 0.35), "eR": 2.1, "sL": Vector3(1.3, 0, -0.2), "eL": 1.6, "body": Vector3(0.0, -0.35, 0.0), "lunge": 0.3}, "smooth"],
+		[0.35, {"sR": Vector3(1.62, 0, -0.12), "eR": 0.0, "sL": Vector3(0.6, 0, -0.1), "eL": 1.9, "body": Vector3(0.15, 0.42, 0.05), "lunge": -0.7}, "snap"],
+		[0.62, {"sR": Vector3(1.6, 0, -0.1), "eR": 0.05, "sL": Vector3(0.6, 0, -0.1), "eL": 1.9, "body": Vector3(0.12, 0.38, 0.05), "lunge": -0.6}, "smooth"],
+		[1.0, {"sR": Vector3(0.9, 0, 0.2), "eR": 1.4, "sL": Vector3(0.9, 0, -0.2), "eL": 1.4, "body": Vector3.ZERO, "lunge": 0.0}, "smooth"]]},
+	"vanish": {"dur": 0.38, "keys": [
+		[0.0, {"sR": Vector3(2.9, 0, 0.3), "eR": 0.6, "sL": Vector3(2.6, 0, -0.3), "eL": 0.8, "body": Vector3(-0.55, 0, 0), "wing": 0.5, "hR": Vector3(-0.3, 0, 0), "kR": -1.2, "hL": Vector3(-0.3, 0, 0), "kL": -1.2}, "smooth"],
+		[0.35, {"sR": Vector3(0.3, 0, 0.05), "eR": 0.05, "sL": Vector3(0.45, 0, -0.1), "eL": 0.2, "body": Vector3(0.75, 0, 0), "wing": -0.3, "hR": Vector3(0.3, 0, 0), "kR": -0.2, "hL": Vector3(0.1, 0, 0), "kL": -0.4, "lunge": -0.8}, "snap"],
+		[0.6, {"sR": Vector3(0.3, 0, 0.05), "eR": 0.05, "sL": Vector3(0.45, 0, -0.1), "eL": 0.2, "body": Vector3(0.7, 0, 0), "wing": -0.2, "hR": Vector3(0.3, 0, 0), "kR": -0.2, "hL": Vector3(0.1, 0, 0), "kL": -0.4, "lunge": -0.6}, "smooth"],
+		[1.0, {"sR": Vector3(0.9, 0, 0.2), "eR": 1.4, "sL": Vector3(0.9, 0, -0.2), "eL": 1.4, "body": Vector3.ZERO, "wing": 0.0, "hR": Vector3.ZERO, "kR": -0.3, "hL": Vector3.ZERO, "kL": -0.3, "lunge": 0.0}, "smooth"]]},
+	"slash": {"dur": 0.3, "keys": [
+		[0.0, {"sR": Vector3(2.4, 0, -1.2), "eR": 1.1, "sL": Vector3(0.9, 0, -0.2), "eL": 1.6, "body": Vector3(-0.15, 0.75, 0.2), "wing": 0.25, "lunge": 0.3}, "smooth"],
+		[0.38, {"sR": Vector3(1.25, 0, 1.0), "eR": 0.0, "sL": Vector3(1.5, 0, -0.7), "eL": 1.9, "body": Vector3(0.2, -0.85, -0.35), "wing": -0.3, "lunge": -0.7}, "snap"],
+		[0.7, {"sR": Vector3(0.55, 0, 1.25), "eR": 0.35, "sL": Vector3(1.5, 0, -0.7), "eL": 1.9, "body": Vector3(0.25, -1.05, -0.3), "wing": -0.15, "lunge": -0.5}, "smooth"],
+		[1.0, {"sR": Vector3(0.9, 0, 0.2), "eR": 1.4, "sL": Vector3(0.9, 0, -0.2), "eL": 1.4, "body": Vector3.ZERO, "wing": 0.0, "lunge": 0.0}, "smooth"]]},
+	"spin": {"dur": 0.4, "keys": [
+		[0.0, {"sR": Vector3(1.2, 0, -0.9), "eR": 0.8, "sL": Vector3(1.2, 0, 0.9), "eL": 0.8, "body": Vector3(0, 0.5, 0), "wing": 0.3, "hR": Vector3(0.2, 0, 0.3), "hL": Vector3(0.2, 0, -0.3)}, "smooth"],
+		[0.25, {"sR": Vector3(1.57, 0, 1.45), "eR": 0.0, "sL": Vector3(1.57, 0, -1.45), "eL": 0.0, "body": Vector3(0.1, 0, 0), "wing": -0.4, "hR": Vector3(0.1, 0, 0.45), "hL": Vector3(0.1, 0, -0.45)}, "snap"],
+		[0.75, {"sR": Vector3(1.57, 0, 1.45), "eR": 0.0, "sL": Vector3(1.57, 0, -1.45), "eL": 0.0, "body": Vector3(0.1, 0, 0), "wing": -0.4, "hR": Vector3(0.1, 0, 0.45), "hL": Vector3(0.1, 0, -0.45)}, "smooth"],
+		[1.0, {"sR": Vector3(0.9, 0, 0.2), "eR": 1.4, "sL": Vector3(0.9, 0, -0.2), "eL": 1.4, "body": Vector3.ZERO, "wing": 0.0, "hR": Vector3.ZERO, "hL": Vector3.ZERO}, "smooth"]]},
+	"wave": {"dur": 0.46, "keys": [
+		[0.0, {"sR": Vector3(2.7, 0, 0.95), "eR": 0.5, "sL": Vector3(2.7, 0, -0.95), "eL": 0.5, "body": Vector3(-0.55, 0, 0), "wing": 0.7, "lunge": 0.6}, "smooth"],
+		[0.42, {"sR": Vector3(1.05, 0, -0.55), "eR": 0.0, "sL": Vector3(1.05, 0, 0.55), "eL": 0.0, "body": Vector3(0.5, 0, 0), "wing": -0.5, "lunge": -1.1}, "snap"],
+		[0.75, {"sR": Vector3(0.8, 0, -0.65), "eR": 0.15, "sL": Vector3(0.8, 0, 0.65), "eL": 0.15, "body": Vector3(0.45, 0, 0), "wing": -0.3, "lunge": -0.9}, "smooth"],
+		[1.0, {"sR": Vector3(0.9, 0, 0.2), "eR": 1.4, "sL": Vector3(0.9, 0, -0.2), "eL": 1.4, "body": Vector3.ZERO, "wing": 0.0, "lunge": 0.0}, "smooth"]]},
+	"slam": {"dur": 0.36, "keys": [
+		[0.0, {"sR": Vector3(3.0, 0, 0.2), "eR": 0.9, "sL": Vector3(3.0, 0, -0.2), "eL": 0.9, "body": Vector3(-0.5, 0, 0), "wing": 0.35, "hR": Vector3(-0.3, 0, 0), "kR": -0.9, "hL": Vector3(-0.3, 0, 0), "kL": -0.9}, "smooth"],
+		[0.42, {"sR": Vector3(0.45, 0, 0.1), "eR": 0.1, "sL": Vector3(0.45, 0, -0.1), "eL": 0.1, "body": Vector3(0.8, 0, 0), "wing": -0.35, "hR": Vector3(0.25, 0, 0), "kR": -0.2, "hL": Vector3(0.25, 0, 0), "kL": -0.2, "lunge": -0.6}, "snap"],
+		[0.7, {"sR": Vector3(0.45, 0, 0.1), "eR": 0.1, "sL": Vector3(0.45, 0, -0.1), "eL": 0.1, "body": Vector3(0.75, 0, 0), "wing": -0.25, "hR": Vector3(0.25, 0, 0), "kR": -0.2, "hL": Vector3(0.25, 0, 0), "kL": -0.2, "lunge": -0.5}, "smooth"],
+		[1.0, {"sR": Vector3(0.9, 0, 0.2), "eR": 1.4, "sL": Vector3(0.9, 0, -0.2), "eL": 1.4, "body": Vector3.ZERO, "wing": 0.0, "hR": Vector3.ZERO, "kR": -0.3, "hL": Vector3.ZERO, "kL": -0.3, "lunge": 0.0}, "smooth"]]},
+	"meteor": {"dur": 0.55, "keys": [
+		[0.0, {"sR": Vector3(3.1, 0, 0.35), "eR": 0.7, "sL": Vector3(3.1, 0, -0.35), "eL": 0.7, "body": Vector3(-0.9, 0, 0), "wing": 0.7, "hR": Vector3(-0.6, 0, 0), "kR": -1.6, "hL": Vector3(-0.6, 0, 0), "kL": -1.6, "lunge": 0.5}, "smooth"],
+		[0.5, {"sR": Vector3(0.3, 0, 0.05), "eR": 0.0, "sL": Vector3(0.3, 0, -0.05), "eL": 0.0, "body": Vector3(1.05, 0, 0), "wing": -0.6, "hR": Vector3(0.4, 0, 0), "kR": -0.1, "hL": Vector3(0.4, 0, 0), "kL": -0.1, "lunge": -1.0}, "snap"],
+		[0.78, {"sR": Vector3(0.3, 0, 0.05), "eR": 0.0, "sL": Vector3(0.3, 0, -0.05), "eL": 0.0, "body": Vector3(0.95, 0, 0), "wing": -0.5, "hR": Vector3(0.4, 0, 0), "kR": -0.1, "hL": Vector3(0.4, 0, 0), "kL": -0.1, "lunge": -0.8}, "smooth"],
+		[1.0, {"sR": Vector3(0.9, 0, 0.2), "eR": 1.4, "sL": Vector3(0.9, 0, -0.2), "eL": 1.4, "body": Vector3.ZERO, "wing": 0.0, "hR": Vector3.ZERO, "kR": -0.3, "hL": Vector3.ZERO, "kL": -0.3, "lunge": 0.0}, "smooth"]]},
+	"kick": {"dur": 0.32, "keys": [
+		[0.0, {"hR": Vector3(1.3, 0, 0.1), "kR": -2.0, "hL": Vector3(0.1, 0, 0), "kL": -0.5, "body": Vector3(-0.35, -0.3, 0.1), "sR": Vector3(0.8, 0, 0.9), "eR": 0.6, "sL": Vector3(0.8, 0, -0.9), "eL": 0.6, "lunge": 0.3}, "smooth"],
+		[0.35, {"hR": Vector3(1.8, 0, 0.0), "kR": 0.0, "hL": Vector3(-0.2, 0, 0), "kL": -0.3, "body": Vector3(-0.6, 0.4, 0.15), "sR": Vector3(0.5, 0, 1.2), "eR": 0.3, "sL": Vector3(0.5, 0, -1.2), "eL": 0.3, "wing": -0.2, "lunge": -0.5}, "snap"],
+		[0.65, {"hR": Vector3(1.75, 0, 0.0), "kR": 0.0, "hL": Vector3(-0.2, 0, 0), "kL": -0.3, "body": Vector3(-0.55, 0.35, 0.15), "sR": Vector3(0.5, 0, 1.2), "eR": 0.3, "sL": Vector3(0.5, 0, -1.2), "eL": 0.3, "wing": -0.1, "lunge": -0.4}, "smooth"],
+		[1.0, {"hR": Vector3.ZERO, "kR": -0.3, "hL": Vector3.ZERO, "kL": -0.3, "body": Vector3.ZERO, "sR": Vector3(0.9, 0, 0.2), "eR": 1.4, "sL": Vector3(0.9, 0, -0.2), "eL": 1.4, "wing": 0.0, "lunge": 0.0}, "smooth"]]},
+}
+var clip: Dictionary = {}
+var clip_name := ""
+var clip_t := 0.0
+var clip_mirror := false
+var _alt := false
+## Hold-to-charge: 0..1 progress and which move (plays the heavy's wind-up).
+var charge_k := 0.0
+var charge_move := ""
+const HEAVY_CLIP := {"strike": "vanish", "slash": "wave", "slam": "meteor", "kick": "kick"}
 
 
 func _ready() -> void:
@@ -271,20 +333,43 @@ func spike() -> void:
 
 
 ## Dispatch for FlightCombat: m = strike/slash/slam/kick, tier 1-3.
-func attack(m: String, tier: int) -> void:
+func play(name: String, mirror := false) -> void:
+	clip = CLIPS[name]
+	clip_name = name
+	clip_t = 0.0
+	clip_mirror = mirror
+
+
+func attack(m: String, tier: int, heavy := false) -> void:
+	_alt = not _alt
 	match m:
 		"strike":
-			punch(randi() % 2 + 1, tier >= 3)
+			if heavy:
+				play("vanish")
+				burst()
+			else:
+				play("punch", _alt)
 		"slash":
-			slash_t = 1.0
 			slash_dir = -slash_dir
-			if tier >= 2:
+			if heavy:
+				play("wave")
+				burst()
+			elif tier >= 2:
+				play("spin", _alt)
 				spin()
+			else:
+				play("slash", slash_dir < 0.0)
 		"slam":
-			spike()
+			if heavy:
+				play("meteor")
+				burst()
+			else:
+				play("slam")
 		"kick":
-			kick_t = 1.0
-			kick_side = "L" if kick_side == "R" else "R"
+			play("kick", _alt)
+			if heavy:
+				spin()
+				burst()
 
 
 func flip() -> void:
@@ -305,6 +390,96 @@ func gun_recoil() -> void:
 
 func gun_muzzle() -> Vector3:
 	return _gun_muzzle.global_position
+
+
+static func _ease(k: float, mode: String) -> float:
+	if mode == "snap":
+		return 1.0 - pow(1.0 - k, 3.0)
+	return k * k * (3.0 - 2.0 * k)
+
+
+## The clip's pose at normalized time t: {channel: value}, mirrored if needed.
+func _clip_pose(c: Dictionary, t: float, mirror: bool) -> Dictionary:
+	var keys: Array = c["keys"]
+	var i := 0
+	while i < keys.size() - 2 and t > float(keys[i + 1][0]):
+		i += 1
+	var a: Array = keys[i]
+	var b: Array = keys[mini(i + 1, keys.size() - 1)]
+	var span := maxf(float(b[0]) - float(a[0]), 0.0001)
+	var k := _ease(clampf((t - float(a[0])) / span, 0.0, 1.0), b[2])
+	var out := {}
+	var pa: Dictionary = a[1]
+	var pb: Dictionary = b[1]
+	for ch in pa:
+		var va = pa[ch]
+		var vb = pb.get(ch, va)
+		out[ch] = lerp(va, vb, k)
+	if mirror:
+		var m := {}
+		for ch in out:
+			var v = out[ch]
+			var name: String = ch
+			if ch.ends_with("R"):
+				name = ch.substr(0, ch.length() - 1) + "L"
+			elif ch.ends_with("L"):
+				name = ch.substr(0, ch.length() - 1) + "R"
+			if v is Vector3 and ch != "body":
+				v = Vector3(v.x, -v.y, -v.z)
+			elif ch == "body":
+				v = Vector3(v.x, -v.y, -v.z)
+			m[name] = v
+		out = m
+	return out
+
+
+func _set_joints(pose: Dictionary, w: float) -> void:
+	for side in ["R", "L"]:
+		var a: Dictionary = arm[side]
+		var l: Dictionary = leg[side]
+		if pose.has("s" + side):
+			var sn: Node3D = a["shoulder"]
+			sn.rotation = sn.rotation.lerp(pose["s" + side], w)
+		if pose.has("e" + side):
+			var en: Node3D = a["elbow"]
+			en.rotation.x = lerpf(en.rotation.x, pose["e" + side], w)
+		if pose.has("h" + side):
+			var hn: Node3D = l["hip"]
+			hn.rotation = hn.rotation.lerp(pose["h" + side], w)
+		if pose.has("k" + side):
+			var kn: Node3D = l["knee"]
+			kn.rotation.x = lerpf(kn.rotation.x, pose["k" + side], w)
+
+
+func _apply_clip(dt: float) -> void:
+	var flare := 0.0
+	var lunge := 0.0
+	var bodyoff := Vector3.ZERO
+	if not clip.is_empty():
+		var dur: float = clip["dur"]
+		clip_t += dt / dur
+		if clip_t >= 1.0:
+			clip = {}
+		else:
+			var w := smoothstep(0.0, 0.1, clip_t) * (1.0 - smoothstep(0.85, 1.0, clip_t))
+			w = maxf(w, 0.85 if clip_t < 0.85 else w)
+			var pose := _clip_pose(clip, clip_t, clip_mirror)
+			_set_joints(pose, w)
+			flare = float(pose.get("wing", 0.0)) * w
+			lunge = float(pose.get("lunge", 0.0)) * w
+			bodyoff = (pose.get("body", Vector3.ZERO) as Vector3) * w
+	elif charge_k > 0.0 and HEAVY_CLIP.has(charge_move):
+		# Holding a button: ease into the heavy move's wind-up, and glow.
+		var c: Dictionary = CLIPS[HEAVY_CLIP[charge_move]]
+		var pose := _clip_pose(c, 0.0, false)
+		var w := charge_k * 0.8
+		_set_joints(pose, w)
+		flare = float(pose.get("wing", 0.0)) * w
+		bodyoff = (pose.get("body", Vector3.ZERO) as Vector3) * w
+	body.rotation += bodyoff
+	body.position.z = lunge
+	clip_flare = flare
+	mat_accent.emission_energy_multiplier = lerpf(mat_accent.emission_energy_multiplier, accent_base + charge_k * 4.0, 1.0 - exp(-12.0 * dt))
 
 
 func _process(dt: float) -> void:
@@ -355,7 +530,7 @@ func _process(dt: float) -> void:
 	body.position.y = sin(bob * 2.0) * 0.12 * (1.0 - clampf(fast, 0.0, 1.0))
 
 	# Wings: spread wide when hovering, swept back like a jet at speed; flare on attacks.
-	var flare := maxf(maxf(slash_t, spike_t), maxf(kick_t, burst_t))
+	var flare := maxf(burst_t, clip_flare)
 	var want_sweep := lerpf(-0.2, 0.62, clampf(fast, 0.0, 1.0)) - flare * 0.35
 	sweep = lerpf(sweep, want_sweep, 1.0 - exp(-7.0 * dt))
 	for i in wings.size():
@@ -421,6 +596,8 @@ func _process(dt: float) -> void:
 		shn.rotation.x = lerp_angle(shn.rotation.x, srx, k)
 		shn.rotation.z = lerp_angle(shn.rotation.z, srz, k)
 		eln.rotation.x = lerp_angle(eln.rotation.x, erx, k)
+
+	_apply_clip(dt)
 
 	# Thrusters + afterimage trail
 	var thrust := clampf(0.25 + fast * 0.9 + (0.4 if boosting else 0.0) + burst_t, 0.0, 2.2)

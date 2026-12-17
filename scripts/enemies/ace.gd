@@ -80,6 +80,10 @@ var clashes := 0
 var evades := 0
 var repels := 0
 var stagger_dmg := 0.0
+var boss_immune_bowl := true
+## Guard damage multiplier by what hit it: the breaker (△) is what cracks a guard.
+const GUARD_MULT := {"slam": 3.0, "meteor": 0.0, "kick": 1.5, "tornado": 1.5, "vanish": 2.0, "wave": 1.0, "punch": 1.0, "slash": 0.8, "overdrive": 2.0}
+const METEOR_GUARD := 35.0
 var _neutral_hits: Array[float] = []
 var _clock := 0.0
 
@@ -156,9 +160,9 @@ func take_hit(dmg: float, knock_vel: Vector3, launch: bool) -> String:
 			return res
 		S.RECOVER:
 			Game.style_event.emit("PUNISH", 0.0)
-			_guard_hit(6.0 + dmg * 0.04)
+			_guard_kind(6.0 + dmg * 0.04)
 			return _hurt(minf(dmg * punish_mult, cap), knock_vel * 0.15)
-	_guard_hit(2.0 + dmg * 0.01)
+	_guard_kind(2.0 + dmg * 0.01)
 	var res2 := _hurt(minf(dmg * neutral_mult, cap), knock_vel * 0.08)
 	_neutral_hits.append(_clock)
 	while not _neutral_hits.is_empty() and _clock - _neutral_hits[0] > repel_window:
@@ -201,6 +205,14 @@ func take_damage(amount: float, _from := Vector3.ZERO, _knock := 0.0) -> void:
 	_guard_hit(amount * 0.12)
 	suppress = minf(suppress + 0.08, 1.0)
 	flash_t = 0.03
+
+
+func _guard_kind(amount: float) -> void:
+	var k := player_hit_kind()
+	if k == "meteor":
+		_guard_hit(METEOR_GUARD)
+	else:
+		_guard_hit(amount * float(GUARD_MULT.get(k, 1.0)))
 
 
 func _guard_hit(amount: float) -> void:
@@ -258,7 +270,7 @@ func _phase_two() -> void:
 	Game.say("VESPER: LIMIT BREAK", Color(1.0, 0.3, 0.3))
 	Game.flash(aim_center(), Color(1.0, 0.3, 0.25), 14.0, 0.5)
 	Game.ring(aim_center(), 20.0, Color(1.0, 0.3, 0.25), 0.5)
-	model.mat_accent.emission_energy_multiplier = 1.6
+	model.accent_base = 1.6
 	model.mat_glow.emission_energy_multiplier = 9.0
 	pattern_i = 0
 

@@ -58,6 +58,19 @@ var time_at_s := 0.0
 var ult := 0.0
 var last_kill_boost := 0.0
 
+# energy: taps are free, holds (heavy attacks) cost EN; backing off vents it
+var en := 100.0
+## True while no enemy is close: EN refills fast.
+var venting := false
+## Face button being held (deciding tap vs heavy), and for how long.
+var held := ""
+var held_t := 0.0
+## Flashes the EN bar when a heavy was asked for without enough EN.
+var en_fail_t := 0.0
+var ricochets := 0
+
+const ATTACKS := [["atk_strike", "strike"], ["atk_slash", "slash"], ["atk_slam", "slam"], ["atk_kick", "kick"]]
+
 
 func _ready() -> void:
 	add_to_group("player")
@@ -88,6 +101,7 @@ func _ready() -> void:
 	combat.mech = self
 	add_child(combat)
 	ap = tuning.ap_max
+	en = tuning.en_max
 	spawn_xform = global_transform
 	Game.close_call.connect(_on_close_call)
 
@@ -153,6 +167,53 @@ func add_tempo(amount: float, label := "") -> void:
 		Game.style_event.emit(label, amount)
 
 
+## Tap = light attack on release; hold past hold_time = heavy (fires while still held).
+func _attack_input(dt: float) -> void:
+	for a in ATTACKS:
+		if Input.is_action_just_pressed(a[0]):
+			if held != "":
+				combat.press(held)   # a second button turns the first into a tap
+			held = a[1]
+			held_t = 0.0
+	if held == "":
+		model.charge_k = 0.0
+		return
+	if Input.is_action_pressed("atk_" + held):
+		held_t += dt
+		model.charge_k = clampf(held_t / tuning.hold_time, 0.0, 1.0)
+		model.charge_move = held
+		if held_t >= tuning.hold_time:
+			combat.press_heavy(held)
+			held = ""
+			model.charge_k = 0.0
+	else:
+		combat.press(held)
+		held = ""
+		model.charge_k = 0.0
+
+
+func _update_energy(dt: float) -> void:
+	en_fail_t = maxf(0.0, en_fail_t - dt)
+	venting = _nearest_enemy(global_position, tuning.en_clear_distance) == null
+	var rate := tuning.en_regen_clear if venting else tuning.en_regen_near
+	rate += tuning.en_regen_speed * clampf(speed() / maxf(tuning.boost_speed, 1.0), 0.0, 1.5)
+	en = minf(tuning.en_max, en + rate * dt)
+
+
+## Pay for a heavy attack. False (and the EN bar flashes) if you can't afford it.
+func spend_en(cost: float) -> bool:
+	if en + 0.01 < cost:
+		en_fail_t = 0.6
+		Game.style_event.emit("NO ENERGY — back off to vent", 0.0)
+		return false
+	en -= cost
+	return true
+
+
+func add_en(amount: float) -> void:
+	en = minf(tuning.en_max, en + amount)
+
+
 func add_ult(amount: float) -> void:
 	var before := ult
 	ult = clampf(ult + amount, 0.0, 100.0)
@@ -180,8 +241,41 @@ func register_kill(e: Node3D, momentum := 0.0) -> void:
 		lock_target = next
 		if next != null:
 			dir = dir.slerp((next.aim_center() - aim_center()).normalized(), tuning.kill_retarget_turn).normalized()
+	add_en(tuning.en_per_kill)
+	# Things bolted to walls (turrets) leave you stopped against rock: ricochet off
+	# toward the next enemy instead. Same if a kill otherwise leaves you crawling.
+	if e is Turret or maxf(speed(), momentum) < tuning.cruise_speed:
+		var next := _ricochet_target(e)
+		var away: Vector3 = (e as Turret).facing if e is Turret else -dir
+		if next != null:
+			dir = (next.aim_center() - aim_center()).normalized()
+		else:
+			dir = (away + Vector3.UP * 0.3).normalized()
+		ricochets += 1
+		combat.break_combo()
+		velocity = dir * (maxf(maxf(speed(), momentum), tuning.boost_speed * 0.8) + boost)
+		Game.style_event.emit("RICOCHET", 0.0)
+		return
 	velocity = dir * (maxf(speed(), momentum) + boost)
 	Game.style_event.emit("SPEED +%d" % roundi(boost), 0.0)
+
+
+## Nearest enemy you can actually see from here (for ricochets).
+func _ricochet_target(exclude: Node3D) -> Node3D:
+	var best: Node3D = null
+	var bd := 170.0
+	var space := get_world_3d().direct_space_state
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e == exclude or not e.is_alive():
+			continue
+		var d: float = (e as Node3D).global_position.distance_to(global_position)
+		if d >= bd:
+			continue
+		var q := PhysicsRayQueryParameters3D.create(aim_center(), e.aim_center(), Game.LAYER_WORLD)
+		if space.intersect_ray(q).is_empty():
+			bd = d
+			best = e
+	return best
 
 
 # ===========================================================================
@@ -203,9 +297,7 @@ func _physics_process(dt: float) -> void:
 			l2_t = 0.0
 			if stick_mag > 0.3 and dodge_cd <= 0.0:
 				_dodge()
-		for a in [["atk_strike", "strike"], ["atk_slash", "slash"], ["atk_slam", "slam"], ["atk_kick", "kick"]]:
-			if Input.is_action_just_pressed(a[0]):
-				combat.press(a[1])
+		_attack_input(dt)
 		if Input.is_action_just_pressed("ultimate"):
 			combat.overdrive()
 		if Input.is_action_pressed("gun"):
@@ -219,6 +311,7 @@ func _physics_process(dt: float) -> void:
 		l2_t = -1.0
 	braking = false
 
+	_update_energy(dt)
 	combat.physics(dt)
 	if not combat.controlling():
 		if stun_t > 0.0:
@@ -596,6 +689,7 @@ func is_dodging() -> bool:
 ## Dodged through an attack: tempo, and witch time (enemies slow down).
 func perfect_dodge() -> void:
 	perfect_dodges += 1
+	add_en(tuning.en_per_perfect_dodge)
 	add_tempo(tuning.gain_perfect_dodge, "PERFECT DODGE")
 	if Game.start_witch_time(tuning.witch_time, tuning.witch_slow, tuning.witch_cooldown):
 		Game.style_event.emit("WITCH TIME", 0.0)
@@ -650,5 +744,6 @@ func _die() -> void:
 	else:
 		place_at(spawn_xform)
 	ap = tuning.ap_max
+	en = tuning.en_max
 	dead = false
 	Game.say("Rebooted")

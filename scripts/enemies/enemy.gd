@@ -30,6 +30,7 @@ var hp := 45.0
 var alive := true
 var dying := false
 var knock_t := 0.0
+var _bowl_cd := 0.0
 var flash_t := 0.0
 var rng := RandomNumberGenerator.new()
 var body_root: Node3D
@@ -83,7 +84,7 @@ func launched() -> bool:
 func take_hit(dmg: float, knock_vel: Vector3, launch: bool) -> String:
 	if not is_alive():
 		return "none"
-	if dmg < armor:
+	if dmg < armor and not (player_hit_kind() in ["slam", "meteor", "vanish", "overdrive"]):
 		Game.flash(global_position, Color(0.8, 0.9, 1.0), radius * 1.5, 0.12)
 		velocity += knock_vel * 0.15
 		return "clang"
@@ -97,6 +98,12 @@ func take_hit(dmg: float, knock_vel: Vector3, launch: bool) -> String:
 		knock_t = maxf(knock_t, 0.9)
 		return "kill"
 	return "hit"
+
+
+## What the player's current hit is (see FlightCombat.hit_kind).
+static func player_hit_kind() -> String:
+	var p := Game.player() as FlightMech
+	return p.combat.hit_kind if p != null and p.combat != null else ""
 
 
 ## Machine-gun rounds: chip damage that can't kill. At the floor the enemy is BROKEN.
@@ -131,6 +138,9 @@ func _physics_process(dt: float) -> void:
 		velocity.y -= 9.0 * edt
 		_move()
 		body_root.rotate_x(dt * minf(pre.length(), 40.0) * 0.4)
+		_bowl_cd -= dt
+		if pre.length() > 25.0 and _bowl_cd <= 0.0:
+			_bowl(pre)
 		for i in get_slide_collision_count():
 			var n := get_slide_collision(i).get_normal()
 			var impact := pre.dot(-n)
@@ -150,6 +160,37 @@ func _physics_process(dt: float) -> void:
 		velocity = Vector3.ZERO
 		return
 	_ai(dt * Game.enemy_ts())
+
+
+## A launched enemy flying into another one: BOWLED. Both take the impact.
+func _bowl(pre: Vector3) -> void:
+	for o in get_tree().get_nodes_in_group("enemy"):
+		if o == self or not o.is_alive() or o.get("boss_immune_bowl") == true:
+			continue
+		var on := o as Node3D
+		if on.global_position.distance_to(global_position) > radius + float(o.get("radius")) + 1.5:
+			continue
+		_bowl_cd = 0.4
+		var impact := pre.length()
+		var p := Game.player() as FlightMech
+		Game.flash((on.global_position + global_position) * 0.5, Color(1.0, 0.85, 0.5), 3.0 + impact * 0.06, 0.25)
+		Game.shake_at(global_position, 0.3, 60.0)
+		Game.style_event.emit("BOWLED", 0.0)
+		var res: String = o.take_hit(impact * 1.4, (pre * 0.6 + Vector3.UP * 6.0), true)
+		Game.damage_number.emit(on.global_position, impact * 1.4, Color(1.0, 0.7, 0.35))
+		if p != null:
+			p.combat.bowled += 1
+			p.add_tempo(p.tuning.gain_splat, "")
+			if res == "kill":
+				p.register_kill(o)
+		hp -= impact * 0.7
+		velocity = pre * 0.45
+		if hp <= 0.0 and not dying:
+			dying = true
+			knock_t = maxf(knock_t, 0.4)
+			if p != null:
+				p.register_kill(self)
+		return
 
 
 func _splat(impact: float, n: Vector3, pre: Vector3) -> void:

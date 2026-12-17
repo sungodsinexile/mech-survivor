@@ -24,6 +24,8 @@ var pulse_t := 0.0
 var cool := 2.0
 var hit_done := false
 var _shield: MeshInstance3D
+## A METEOR (hold △) shatters the shield for a while.
+var shattered_t := 0.0
 var _shield_mat: StandardMaterial3D
 var _core: StandardMaterial3D
 
@@ -69,11 +71,17 @@ func _build() -> void:
 func blocks(from: Vector3) -> bool:
 	var to := from - global_position
 	to.y *= 0.5
-	return facing.angle_to(to.normalized()) < deg_to_rad(block_angle) and lunge_t <= 0.0
+	return facing.angle_to(to.normalized()) < deg_to_rad(block_angle) and lunge_t <= 0.0 and shattered_t <= 0.0
 
 
 func take_hit(dmg: float, knock_vel: Vector3, launch: bool) -> String:
 	var p := Game.player() as Node3D
+	if is_alive() and p != null and blocks(p.global_position) and player_hit_kind() == "meteor":
+		shattered_t = (p as FlightMech).tuning.shatter_time
+		_shield.visible = false
+		for i in 6:
+			Game.flash(global_position + facing * 3.0 + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 6.0, Color(0.5, 0.9, 1.0), 1.5, 0.4)
+		Game.style_event.emit("SHIELD SHATTERED", 0.0)
 	if is_alive() and p != null and blocks(p.global_position):
 		Game.flash(global_position + facing * 3.0, Color(0.5, 0.9, 1.0), 4.0, 0.15)
 		_shield_mat.albedo_color = Color(0.7, 1.0, 1.0, 0.9)
@@ -88,6 +96,11 @@ func take_damage(amount: float, from := Vector3.ZERO, knock := 0.0) -> void:
 
 
 func _ai(dt: float) -> void:
+	if shattered_t > 0.0:
+		shattered_t -= dt
+		if shattered_t <= 0.0:
+			_shield.visible = true
+			Game.flash(global_position + facing * 3.0, Color(0.5, 0.9, 1.0), 5.0, 0.3)
 	_shield_mat.albedo_color = _shield_mat.albedo_color.lerp(Color(0.4, 0.85, 1.0, 0.35), 1.0 - exp(-6.0 * dt))
 	var p := Game.player() as FlightMech
 	threat = 0.0

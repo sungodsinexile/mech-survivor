@@ -63,6 +63,14 @@ func _tap(action: String, frames := 2) -> void:
 	await _frames(1)
 
 
+## Hold a face button past hold_time: the heavy version.
+func _hold(action: String) -> void:
+	Input.action_press(action)
+	await _secs(player.tuning.hold_time + 0.06)
+	Input.action_release(action)
+	await _frames(1)
+
+
 func _wasp(pos: Vector3, hp := 45.0) -> Wasp:
 	var w := Wasp.new()
 	w.frozen = true
@@ -249,89 +257,227 @@ func _run() -> void:
 	_clear_enemies()
 	await _secs(0.5)
 
-	# Tier 1 moves
+	# One job per button: taps
+	var t2 := player.tuning
 	_place_on_path(55)
 	await _frames(3)
 	fwd = -player.global_basis.z
 	var side := player.global_basis.x
-	var a1 := _wasp(player.global_position + fwd * 6.0 + side * 2.0, 2000.0)
-	var a2 := _wasp(player.global_position + fwd * 6.0 - side * 2.0, 2000.0)
+	player.tempo = 0.0
+	var sl1 := _wasp(player.global_position + fwd * 6.0 + side * 2.0, 2000.0)
+	var sl2 := _wasp(player.global_position + fwd * 6.0 - side * 2.0, 2000.0)
 	await _frames(3)
 	await _tap("atk_slash")
 	await _secs(0.2)
-	check("□ slash cleaves two enemies", a1.hp < 2000.0 and a2.hp < 2000.0, "hp %.0f / %.0f" % [a1.hp, a2.hp])
-	if is_instance_valid(a1): a1.queue_free()
-	if is_instance_valid(a2): a2.queue_free()
-	var s1 := _wasp(player.global_position + fwd * 6.0, 2000.0)
+	check("□ tap SLASH cleaves two enemies (crowds)", sl1.hp < 2000.0 and sl2.hp < 2000.0, "hp %.0f / %.0f" % [sl1.hp, sl2.hp])
+	if is_instance_valid(sl1): sl1.queue_free()
+	if is_instance_valid(sl2): sl2.queue_free()
+	var sm1 := _wasp(player.global_position + fwd * 6.0, 2000.0)
 	await _frames(3)
 	player.combat.combo_t = 0.0
 	await _tap("atk_slam")
 	await _frames(3)
-	check("△ slam spikes downward", s1.velocity.y < -15.0 and s1.launched(), "enemy vy %.0f" % s1.velocity.y)
-	if is_instance_valid(s1): s1.queue_free()
-	var k1 := _wasp(player.global_position + fwd * 6.0, 2000.0)
-	await _frames(3)
-	player.combat.combo_t = 0.0
-	await _tap("atk_kick")
-	await _frames(3)
-	check("○ kick launches", k1.launched(), "enemy speed %.0f" % k1.velocity.length())
-	# Tier 2: ✕ becomes vanish on a launched enemy
-	player.tempo = 55.0
+	check("△ tap SLAM spikes downward", sm1.velocity.y < -15.0 and sm1.launched(), "enemy vy %.0f" % sm1.velocity.y)
+	if is_instance_valid(sm1): sm1.queue_free()
+	_place_on_path(55)
 	await _frames(2)
-	var name2 := player.combat.move_name("strike")
-	var hp_before := k1.hp
-	await _tap("atk_strike")
-	await _frames(4)
-	check("tier 2: ✕ = VANISH onto the launched enemy", name2 == "VANISH" and k1.hp < hp_before and player.global_position.distance_to(k1.global_position) < 12.0, "button read '%s', hp %.0f -> %.0f" % [name2, hp_before, k1.hp])
-	if is_instance_valid(k1): k1.queue_free()
-	_clear_enemies()
-	await _secs(0.3)
-
-	# Tier 2 kick = flip kick (upward), slam shockwave
-	_place_on_path(55)
+	var kk1 := _wasp(player.global_position + fwd * 6.0, 2000.0)
 	await _frames(3)
-	fwd = -player.global_basis.z
-	player.tempo = 55.0
-	var f1 := _wasp(player.global_position + fwd * 6.0, 2000.0)
-	await _frames(3)
+	player.combat.combo_t = 0.0
+	var en0 := player.en
 	await _tap("atk_kick")
 	await _frames(3)
-	check("tier 2: ○ = FLIP KICK launches upward", f1.velocity.y > 20.0, "enemy vy %.0f" % f1.velocity.y)
-	if is_instance_valid(f1): f1.queue_free()
-	player.tempo = 55.0
-	player.combat.combo_t = 0.0
-	var m1 := _wasp(player.global_position + fwd * 6.0, 2000.0)
-	var m2 := _wasp(player.global_position + fwd * 6.0 + side * 7.0, 2000.0)
-	await _frames(3)
-	await _tap("atk_slam")
-	await _frames(3)
-	check("tier 2: △ = METEOR shockwave hits a second enemy", m2.hp < 2000.0, "second enemy hp %.0f" % m2.hp)
-	if is_instance_valid(m1): m1.queue_free()
-	if is_instance_valid(m2): m2.queue_free()
+	check("○ tap KICK launches it and you KICK OFF backward (free)", kk1.launched() and player.velocity.dot(fwd) < -10.0 and _had("KICK OFF") and player.en >= en0 - 0.01,
+		"enemy %.0f m/s, you %.0f m/s back" % [kk1.velocity.length(), -player.velocity.dot(fwd)])
+	# ✕ hold: VANISH onto the launched enemy, paid in EN
+	await _secs(0.3)
+	var hp_before := kk1.hp
+	player.en = t2.en_max
+	await _hold("atk_strike")
+	await _frames(4)
+	check("✕ hold VANISH blinks onto the launched enemy and spikes it (costs EN)", kk1.hp < hp_before and player.global_position.distance_to(kk1.global_position) < 14.0 and player.en < t2.en_max - t2.cost_vanish + 5.0,
+		"hp %.0f -> %.0f, EN %.0f" % [hp_before, kk1.hp, player.en])
+	if is_instance_valid(kk1): kk1.queue_free()
 	_clear_enemies()
 	await _secs(0.3)
 
-	# Tier 3: triple rush, tornado, air slash
+	# ✕ hold from range: blink 60 m to your target
 	_place_on_path(55)
 	await _frames(3)
 	fwd = -player.global_basis.z
+	var vn1 := _wasp(player.global_position + fwd * 60.0, 2000.0)
+	await _frames(4)
+	player.en = t2.en_max
+	player.lock_target = vn1
+	var vp0 := player.global_position
+	await _hold("atk_strike")
+	await _frames(3)
+	check("✕ hold VANISH closes 60 m instantly", vn1.hp < 2000.0 and player.global_position.distance_to(vp0) > 50.0, "moved %.0f m" % player.global_position.distance_to(vp0))
+	player.lock_target = null
+	_clear_enemies()
+	await _secs(0.3)
+
+	# △ hold METEOR: wide shockwave; no EN = the light version + the bar flashes
+	_place_on_path(55)
+	await _frames(3)
+	fwd = -player.global_basis.z
+	side = player.global_basis.x
+	player.tempo = 0.0
+	player.combat.combo_t = 0.0
+	var mt1 := _wasp(player.global_position + fwd * 6.0, 2000.0)
+	var mt2 := _wasp(player.global_position + fwd * 6.0 + side * 11.0, 2000.0)
+	await _frames(3)
+	player.en = t2.en_max
+	await _hold("atk_slam")
+	await _frames(4)
+	check("△ hold METEOR: shockwave hits a second enemy 11 m away", mt2.hp < 2000.0 and player.combat.last_heavy, "second enemy hp %.0f" % mt2.hp)
+	_clear_enemies()
+	await _secs(0.3)
+	var mt3 := _wasp(player.global_position + fwd * 6.0, 2000.0)
+	await _frames(3)
+	player.en = 5.0
+	player.combat.combo_t = 0.0
+	await _hold("atk_slam")
+	await _frames(3)
+	check("no EN: a hold does the free light move and the EN bar flashes", mt3.hp < 2000.0 and not player.combat.last_heavy and player.en_fail_t > 0.0, "")
+	_clear_enemies()
+	await _secs(0.3)
+
+	# ○ hold TORNADO: 3 hits, launches up, kicks off
+	_place_on_path(55)
+	await _frames(3)
+	fwd = -player.global_basis.z
+	player.en = t2.en_max
+	player.combat.combo_t = 0.0
+	var tor := _wasp(player.global_position + fwd * 6.0, 4000.0)
+	await _frames(3)
+	await _hold("atk_kick")
+	await _secs(0.3)
+	check("○ hold TORNADO: 3 hits, launches up, you kick off", player.combat.combo_n >= 3 and tor.velocity.y > 15.0, "combo %d, enemy vy %.0f" % [player.combat.combo_n, tor.velocity.y])
+	_clear_enemies()
+	await _secs(0.3)
+
+	# □ hold BLADE WAVE: hits two enemies 30-45 m ahead
+	_place_on_path(55)
+	await _frames(3)
+	fwd = -player.global_basis.z
+	side = player.global_basis.x
+	player.en = t2.en_max
+	var bw_a := _wasp(player.global_position + fwd * 30.0, 4000.0)
+	var bw_b := _wasp(player.global_position + fwd * 45.0 + side * 6.0, 4000.0)
+	await _frames(3)
+	await _hold("atk_slash")
+	await _secs(0.4)
+	check("□ hold BLADE WAVE cuts two enemies 30-45 m ahead", bw_a.hp < 4000.0 and bw_b.hp < 4000.0, "hp %.0f / %.0f" % [bw_a.hp, bw_b.hp])
+	_clear_enemies()
+	await _secs(0.3)
+
+	# Tiers make the same job bigger: tier 2 slash spins (hits behind), tier 3 punch = flurry
+	_place_on_path(55)
+	await _frames(3)
+	fwd = -player.global_basis.z
+	player.tempo = 55.0
+	player.combat.combo_t = 0.0
+	var sp_f := _wasp(player.global_position + fwd * 5.0, 2000.0)
+	var sp_b := _wasp(player.global_position - fwd * 5.0, 2000.0)
+	await _frames(3)
+	await _tap("atk_slash")
+	await _frames(4)
+	check("tier 2: □ SLASH II spins 360° (hits behind you)", sp_b.hp < 2000.0 and sp_f.hp < 2000.0, "")
+	_clear_enemies()
 	player.tempo = 95.0
 	player.combat.combo_t = 0.0
-	var r1 := _wasp(player.global_position + fwd * 6.0, 4000.0)
+	var fl1 := _wasp(player.global_position + fwd * 6.0, 4000.0)
 	await _frames(3)
 	await _tap("atk_strike")
 	await _secs(0.3)
-	check("tier 3: ✕ = TRIPLE RUSH (3 hits from one press)", player.combat.combo_n >= 3, "combo %d" % player.combat.combo_n)
-	if is_instance_valid(r1): r1.queue_free()
-	player.tempo = 95.0
+	check("tier 3: ✕ PUNCH III = 3-hit flurry from one tap", player.combat.combo_n >= 3, "combo %d" % player.combat.combo_n)
+	_clear_enemies()
+	player.tempo = 0.0
+	await _secs(0.3)
+
+	# Breaker: △ goes through armor, ✕ clangs
+	_place_on_path(55)
+	await _frames(3)
+	fwd = -player.global_basis.z
+	var brt := Brute.new()
+	brt.frozen = true
+	brt.position = player.global_position + fwd * 6.0
+	main.add_child(brt)
+	await _frames(3)
+	player.velocity = Vector3.ZERO
+	await _tap("atk_slam")
+	for i in 30:
+		await get_tree().physics_frame
+		if brt.hp < brt.max_hp:
+			break
+	var slammed := brt.hp < brt.max_hp
+	brt.queue_free()
+	await _secs(0.3)
+	_place_on_path(55)
+	await _frames(3)
+	var brt2 := Brute.new()
+	brt2.frozen = true
+	brt2.position = player.global_position + fwd * 6.0
+	main.add_child(brt2)
+	await _frames(3)
+	events.clear()
+	player.velocity = Vector3.ZERO
 	player.combat.combo_t = 0.0
-	var far := _wasp(player.global_position + fwd * 40.0, 4000.0)
+	await _tap("atk_strike")
+	await _secs(0.3)
+	check("brute armor: a slow ✕ punch CLANGS, △ slam goes through", _had("CLANG") and brt2.hp == brt2.max_hp and slammed, "slam went through: %s" % str(slammed))
+	_clear_enemies()
+	await _secs(0.3)
+
+	# Meteor shatters a shield from the front
+	_place_on_path(55)
 	await _frames(3)
-	player.lock_target = null
-	await _tap("atk_slash")
+	fwd = -player.global_basis.z
+	var shb := ShieldBearer.new()
+	shb.position = player.global_position + fwd * 7.0
+	main.add_child(shb)
 	await _frames(3)
-	check("tier 3: □ = AIR SLASH hits 40 m ahead", far.hp < 4000.0, "hp %.0f" % far.hp)
-	if is_instance_valid(far): far.queue_free()
+	shb.frozen = true
+	shb.facing = -fwd
+	await _frames(2)
+	player.en = t2.en_max
+	events.clear()
+	await _hold("atk_slam")
+	await _frames(4)
+	check("△ hold METEOR SHATTERS a shield from the front", shb.shattered_t > 0.0 and _had("SHIELD SHATTERED"), "")
+	_clear_enemies()
+	await _secs(0.3)
+
+	# BOWLED: kick one enemy into another
+	_place_on_path(55)
+	await _frames(3)
+	fwd = -player.global_basis.z
+	var bw1 := _wasp(player.global_position + fwd * 6.0, 2000.0)
+	var bw2 := _wasp(player.global_position + fwd * 22.0, 2000.0)
+	await _frames(3)
+	player.velocity = fwd * 60.0
+	player.combat.combo_t = 0.0
+	await _tap("atk_kick")
+	await _secs(1.0)
+	check("○ kick one enemy into another: BOWLED", bw2.hp < 2000.0 and player.combat.bowled >= 1, "second enemy hp %.0f" % bw2.hp)
+	_clear_enemies()
+	await _secs(0.3)
+
+	# EN: slow nearw enemies, fast when clear
+	_place_on_path(55)
+	await _frames(3)
+	fwd = -player.global_basis.z
+	var nearw := _wasp(player.global_position + fwd * 10.0, 2000.0)
+	player.en = 0.0
+	await _secs(1.0)
+	var near_gain := player.en
+	nearw.queue_free()
+	await _frames(2)
+	player.en = 0.0
+	await _secs(1.0)
+	check("EN refills slowly nearw enemies, fast once you back off (VENTING)", player.en > near_gain * 2.5 and player.venting, "1 s nearw %.1f, 1 s clear %.1f" % [near_gain, player.en])
+	player.en = t2.en_max
 	_clear_enemies()
 	await _secs(0.3)
 
