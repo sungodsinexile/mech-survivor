@@ -1,18 +1,61 @@
-# Tempo (prototype 4, branch `tempo`)
+# Tempo (prototype 5, branch `tempo`)
 
 A fast, flying melee mech. **Forward is the default, speed is damage, and tempo is your combo.**
 
-**Prototype 4 joins the canyon run to the arena fights.** You fly one 4 km canyon. Three times it opens into a wide basin, and barriers slam shut at both ends. Clear the waves and the gate opens; then you're back to flying. Waves escalate through the level, and the third arena is a real test. Turrets are new: they're bolted to the canyon walls and can't aim down or along their own wall. Finish for a graded result.
+**Prototype 5** adds three things to prototype 4's canyon level:
+- **A new mech.** A faceted jet-robot replaces the boxes: a cockpit nose, delta wings that sweep back as you speed up, twin engines whose exhaust trails behind you, a swept V-fin, forearm blades, and wingtip contrails at speed.
+- **Tuning that saves reliably** and can be sent back to Claude (see below).
+- **The first ace: VESPER**, the final fight of arena 3.
 
-The prototype 3 arena is still here: press **D-pad up** (F3) to switch between the level and the arena. The earlier "Mech Survivor" demo is on `main`.
+![Mech at speed](docs/mech_speed.jpg)
 
-![Barrier](docs/barrier.jpg)
+The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Mech Survivor" demo is on `main`.
 
 ## Run it
 
 Open the folder in Godot 4.7 and press F5. Restart any time with Start or F5. To practice movement alone, turn enemies off with **D-pad down**, **F2**, or the F1 panel's Enemies button: no enemies spawn and every gate stays open. The setting stays until you switch it back.
 
-## What's new in prototype 4
+## The ace: VESPER
+
+Arena 3 has a sixth wave: a rival in your own frame, in black and crimson, with a boss bar at the top of the screen. If you go down to it you get a **REMATCH** at the ace, not arena 3 from wave 1.
+
+![Vesper](docs/ace.jpg)
+
+- **Guard.** In neutral it rolls with your hits: 20% damage, and it can't be launched. **Guard** (the gold bar under its HP) breaks from:
+  - perfect-dodging its attacks
+  - punishing it while it's spent
+  - clashing with it
+
+  Chip hits barely dent it, and guard refills if you back off.
+- **STAGGERED** (guard broken): about 2.5 s where it can be launched and splatted, worth up to 17% of its HP. Then it recovers. Witch time can't stretch the stagger.
+- **Rush:** it winds up (glowing, "!"), locks its aim 0.2 s before going, then dashes at 130 m/s, followed by one more dash (two in phase 2). Dodge each one. After the string it hangs **SPENT** just past you, and hits **PUNISH**.
+- **Gun:** circles you firing telegraphed 5-shot bursts.
+- **Clash:** hit it during a wind-up and you both bounce off in a big flash. You take no damage, and it loses 30 guard.
+- **Evade:** it sidesteps a slow melee dash (under 70 m/s) with "EVADED — come in faster". Come in boosting.
+- **Repel:** mash it in neutral and after 3 hits it braces (hits glance off) and bursts you away. Get out or dodge through it.
+- **Phase 2** (half HP, "LIMIT BREAK"): faster, 3-dash strings, and a **vanish strike** that blinks in behind you.
+- Witch time only slows it to 60% (other enemies drop to 25%). It has 6,000 HP, and no single hit takes more than 5%.
+
+**Bot fights** (frame-perfect dodger, straight to the ace): 36 s and 39 s, 4 staggers, 2 clashes, 6–7 evades. It took 9–14 hits, 80–96% of its armor. The masher (never dodges) went down 8 times in 5 minutes without staggering it once.
+
+## Your tuning: save, and send it back
+
+- **F1 / Select** opens the panel. Any value you've changed from the repo's baseline is marked `*` and counted.
+- **Save** writes only your changes to `tuning_changes.cfg` in Godot's user folder. The status line shows the full path, and **Open folder** opens that folder. The file loads automatically every time the game starts, and a "Your saved tuning: N changes loaded" message confirms it. Because it lives outside the project folder, git pulls and the Godot editor can't overwrite it.
+- **Copy changes** puts a short report on your clipboard (also saved as `tuning_report.txt`), like:
+  ```
+  TEMPO TUNING — 2 changes vs baseline
+  cruise_speed: 30 -> 32
+  drift_turn_rate: 480 -> 517.5
+  ```
+  Paste it to Claude, who folds it into `data/flight_tuning.tres` (the baseline everyone starts from).
+- **Undo unsaved** goes back to your last save. **Baseline** shows the repo values; press Save afterwards to make that stick.
+
+The old **Save to .tres** wrote into `data/flight_tuning.tres` inside the project. A running Godot editor, or a git pull, could overwrite that file. And if the write failed, it fell back to a file the game never loaded again.
+
+![Mech hover](docs/mech.jpg)
+
+## Prototype 4: the level
 
 - **One level: canyon → arena → canyon → arena → canyon → arena → finish.** Each arena locks when you're 30 m inside it. A glowing orange barrier closes the canyon behind and ahead of you, and they only open (**GATE OPEN**, +15 tempo) once every wave is clear.
 
@@ -102,11 +145,16 @@ The top bar shows progress and time. Below it are the arena and wave status. `to
 
 ## Tuning
 
-Every number is in `data/flight_tuning.tres`. The F1 / Select panel has live sliders grouped as flight, dodge/drift/brake, crash, kill boost, melee, tiers, machine gun, Overdrive, tempo and camera. **Save to .tres** keeps your changes.
+The baseline numbers are in `data/flight_tuning.tres`. The F1 / Select panel has live sliders grouped as flight, dodge/drift/brake, crash, kill boost, melee, tiers, machine gun, Overdrive, tempo and camera. **Save** keeps your changes on top of the baseline (see "Your tuning" above). Tests always run on the baseline.
 
 ## Tests
 
 ```
+godot --headless --fixed-fps 60 --path . -- --test=res://tests/ace_probe.gd               # ace: 15 checks
+BOT_ACE=1 godot --headless --fixed-fps 60 --path . -- --test=res://tests/level_probe.gd --bot=dodger   # bot vs the ace
+godot --headless --fixed-fps 60 --path . -- --test=res://tests/ace_dps.gd                 # damage per second by ace state
+godot --headless --path . -- --test=res://tests/tuning_test.gd                            # tuning save/load round trip
+godot --path . --fixed-fps 60 --resolution 1280x720 -- --test=res://tests/model_shots.gd  # mech + ace renders
 godot --headless --fixed-fps 60 --path . -- --test=res://tests/level_probe.gd              # level: 14 checks
 godot --headless --fixed-fps 60 --path . -- --test=res://tests/level_probe.gd --bot=masher # bots play the whole level
 godot --headless --fixed-fps 60 --path . -- --test=res://tests/level_probe.gd --bot=dodger
@@ -143,11 +191,13 @@ The chaos test flies the canyon with enemies on, mashing random attacks.
 ```
 scripts/flight/flight_mech.gd    movement (stick-speed boost, L2 dodge/drift/brake), gun, lock-on, tempo, kill boost
 scripts/flight/flight_combat.gd  face-button moves, tiers, mash momentum, vanish, Overdrive
-scripts/flight/flight_model.gd   box mech: lean, barrel roll, punches, slashes, kicks, flips, spins
+scripts/flight/flight_model.gd   faceted jet-mech (lofted hulls, palette for the ace): lean, wing sweep, exhaust, attacks
+scripts/flight/contrail.gd       wingtip ribbons
+scripts/flight/tuning_store.gd   your saved tuning changes (user://), the report, and the baseline
 scripts/flight/flight_camera.gd  free / locked / auto-follow camera, speed FOV, shake
 scripts/flight/flight_tuning.gd  every number
 scripts/enemies/                 Enemy base (hits, launches, splats, gun chip, BROKEN, leash, witch-time slowdown,
-                                 threat), Wasp (swarm), Lancer, ShieldBearer, Turret, Brute
+                                 threat), Wasp (swarm), Lancer, ShieldBearer, Turret, Ace (VESPER), Brute
 scripts/arena.gd                 standalone arena test: waves, results, grading
 scripts/ui/flight_hud.gd         PS glyph move panel, tempo + style feed, Overdrive, progress, speed lines
 scripts/main.gd                  the level: arenas (lock, barriers, waves, gate), spawns, progress, respawn, finish + grade

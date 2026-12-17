@@ -188,6 +188,8 @@ func _on_draw() -> void:
 			tag += (" · BLOCKS FRONT" if (st as ShieldBearer).blocks(player.global_position) else " · OPEN")
 		elif st is Lancer and (st as Lancer).state == Lancer.State.RECOVER:
 			tag += " · PUNISH"
+		elif st is Ace:
+			tag += (" · STAGGERED" if (st as Ace).staggered() else (" · SPENT, PUNISH" if (st as Ace).spent() else ""))
 		_text(sp2 + Vector2(rr + 6, 4), "%s %dm" % [tag, roundi(dist2)], 12, scol)
 	if hit_t > 0.0:
 		for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
@@ -331,6 +333,11 @@ func _on_draw() -> void:
 		if not Game.enemies_enabled:
 			_text(Vector2(c.x - 220, 46), "ENEMIES OFF", 13, Color(1, 0.8, 0.4), HORIZONTAL_ALIGNMENT_LEFT)
 	var my := 100.0
+	for b in get_tree().get_nodes_in_group("boss"):
+		if b is Ace and (b as Ace).is_alive():
+			_draw_boss(b as Ace, c)
+			my = 162.0
+			break
 	for m in messages:
 		var mc: Color = m[1]
 		mc.a = clampf(m[2], 0.0, 1.0)
@@ -355,6 +362,32 @@ func _on_draw() -> void:
 			ly += 21.0
 	if player.dead and (main == null or not main.has_method("arena_status")):
 		_text(c + Vector2(0, -90), "MECH DOWN", 32, Color(1, 0.35, 0.3), HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## Boss bar: name, HP (phase marker at half), guard, and its current opening.
+func _draw_boss(b: Ace, c: Vector2) -> void:
+	var w := 420.0
+	var y := 96.0
+	_text(Vector2(c.x - w * 0.5, y), b.boss_name(), 16, Color(1.0, 0.4, 0.4), HORIZONTAL_ALIGNMENT_LEFT)
+	var st := ""
+	var stc := Color(1, 1, 1)
+	if b.staggered():
+		st = "STAGGERED — HIT IT"
+		stc = Color(1.0, 0.85, 0.3)
+	elif b.spent():
+		st = "SPENT — PUNISH"
+		stc = Color(1.0, 0.7, 0.4)
+	elif b.phase == 2:
+		st = "LIMIT BREAK"
+		stc = Color(1.0, 0.35, 0.3)
+	if st != "":
+		_text(Vector2(c.x + w * 0.5, y), st, 15, stc, HORIZONTAL_ALIGNMENT_RIGHT)
+	var hb := Rect2(c.x - w * 0.5, y + 10, w, 12)
+	_bar(hb, b.hp / b.max_hp, Color(0.95, 0.2, 0.25))
+	draw.draw_line(Vector2(c.x, hb.position.y - 2), Vector2(c.x, hb.end.y + 2), Color(1, 1, 1, 0.6), 2.0)
+	var gb := Rect2(c.x - w * 0.5, y + 26, w * 0.6, 5)
+	_bar(gb, b.guard / b.guard_max, Color(1.0, 0.85, 0.35) if not b.staggered() else Color(1, 1, 1, 0.3))
+	_text(Vector2(gb.end.x + 8, y + 32), "GUARD", 11, Color(1, 0.85, 0.4, 0.8), HORIZONTAL_ALIGNMENT_LEFT)
 
 
 ## "!" over enemies winding up an attack, and edge arrows for enemies off screen.

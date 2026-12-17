@@ -1,12 +1,17 @@
 class_name TuningPanel
 extends CanvasLayer
-## F1: live sliders for every MechTuning value. Save writes to the .tres so your
-## tuning survives (works when running from the editor).
+## F1: live sliders for every FlightTuning value.
+## Save keeps your changes in user://tuning_changes.cfg (see TuningStore), which
+## loads automatically every time the game starts. Copy puts a report of your
+## changes on the clipboard, ready to paste to Claude.
 
 var player: Node
 var _panel: PanelContainer
 var _rows := {}   # prop -> control
+var _labels := {}
 var _status: Label
+var _changes: Label
+var _base: Resource
 
 
 func _ready() -> void:
@@ -22,11 +27,18 @@ func _ready() -> void:
 	vb.add_child(title)
 	var hb := HBoxContainer.new()
 	vb.add_child(hb)
-	for b in [["Save to .tres", _save], ["Revert", _revert], ["Defaults", _defaults], ["Copy", _copy]]:
+	for b in [["Save", _save], ["Copy changes", _copy], ["Open folder", _open_folder]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.pressed.connect(b[1])
 		hb.add_child(btn)
+	var hb2 := HBoxContainer.new()
+	vb.add_child(hb2)
+	for b in [["Undo unsaved", _revert], ["Baseline (repo values)", _defaults]]:
+		var btn := Button.new()
+		btn.text = b[0]
+		btn.pressed.connect(b[1])
+		hb2.add_child(btn)
 	var en := Button.new()
 	en.text = "Enemies: %s  (F2 / D-pad down)" % ("ON" if Game.enemies_enabled else "OFF")
 	en.pressed.connect(func():
@@ -37,7 +49,12 @@ func _ready() -> void:
 	vb.add_child(en)
 	_status = Label.new()
 	_status.modulate = Color(0.7, 0.9, 1.0)
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.custom_minimum_size.x = 460
 	vb.add_child(_status)
+	_changes = Label.new()
+	_changes.modulate = Color(1.0, 0.85, 0.5)
+	vb.add_child(_changes)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(460, 760)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -45,7 +62,9 @@ func _ready() -> void:
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
+	_base = TuningStore.baseline()
 	_build_rows(list)
+	_refresh()
 	visible = false
 
 
@@ -74,7 +93,7 @@ func _build_rows(list: VBoxContainer) -> void:
 		if prop["type"] == TYPE_BOOL:
 			var cb := CheckBox.new()
 			cb.button_pressed = t.get(pname)
-			cb.toggled.connect(func(on: bool): t.set(pname, on); player._recalc())
+			cb.toggled.connect(func(on: bool): t.set(pname, on); player._recalc(); _refresh())
 			row.add_child(cb)
 			_rows[pname] = cb
 		elif prop["type"] == TYPE_FLOAT:
@@ -97,10 +116,11 @@ func _build_rows(list: VBoxContainer) -> void:
 			var val := Label.new()
 			val.custom_minimum_size.x = 60
 			val.text = _fmt(sl.value)
-			sl.value_changed.connect(func(v: float): t.set(pname, v); val.text = _fmt(v); player._recalc())
+			sl.value_changed.connect(func(v: float): t.set(pname, v); val.text = _fmt(v); player._recalc(); _refresh())
 			row.add_child(sl)
 			row.add_child(val)
 			_rows[pname] = sl
+		_labels[pname] = lab
 
 
 func _fmt(v: float) -> String:
@@ -119,43 +139,56 @@ func _sync() -> void:
 	player._recalc()
 
 
+## Marks changed rows and shows how many changes are unsaved vs saved.
+func _refresh() -> void:
+	var n := 0
+	for pname in _rows:
+		var changed: bool = TuningStore._differs(_base.get(pname), player.tuning.get(pname))
+		(_labels[pname] as Label).modulate = Color(1.0, 0.8, 0.35) if changed else Color.WHITE
+		(_labels[pname] as Label).text = ("* " if changed else "") + pname
+		if changed:
+			n += 1
+	_changes.text = "%d value%s changed from baseline (marked *)" % [n, "" if n == 1 else "s"]
+
+
 func _save() -> void:
-	var path: String = player.tuning.resource_path
-	if path == "" or not path.begins_with("res://"):
-		path = "res://data/flight_tuning.tres"
-	var err := ResourceSaver.save(player.tuning, path)
-	if err != OK:
-		path = "user://mech_tuning.tres"
-		err = ResourceSaver.save(player.tuning, path)
-	_status.text = ("Saved to " + path) if err == OK else ("Save failed (%d)" % err)
+	var res := TuningStore.save(player.tuning)
+	if res["ok"]:
+		_status.text = "Saved %d change%s. They load automatically every time the game starts.\n%s" % [res["count"], "" if res["count"] == 1 else "s", res["path"]]
+		Game.say("TUNING SAVED — %d changes" % res["count"], Color(0.6, 1.0, 0.7))
+	else:
+		_status.text = "Save FAILED (error %d) — use Copy changes and paste them to Claude" % res["err"]
+	print("[tuning] ", _status.text)
 
 
 func _copy_from(src: Resource) -> void:
 	for pname in _rows:
 		player.tuning.set(pname, src.get(pname))
 	_sync()
+	_refresh()
 
 
 func _revert() -> void:
-	var path: String = player.tuning.resource_path
-	if path == "":
-		_status.text = "Nothing saved to revert to"
-		return
-	_copy_from(ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE))
-	_status.text = "Reverted to " + path
+	var t := TuningStore.baseline()
+	TuningStore.apply_saved(t, true)
+	_copy_from(t)
+	_status.text = "Back to your last save"
 
 
 func _defaults() -> void:
-	_copy_from(player.tuning.get_script().new())
-	_status.text = "Script defaults (not saved)"
+	_copy_from(TuningStore.baseline())
+	_status.text = "Baseline values (press Save to make this stick, which clears your saved changes)"
 
 
 func _copy() -> void:
-	var txt := ""
-	for pname in _rows:
-		txt += "%s = %s\n" % [pname, str(player.tuning.get(pname))]
+	var txt := TuningStore.report(player.tuning)
 	DisplayServer.clipboard_set(txt)
-	_status.text = "Copied %d values to clipboard" % _rows.size()
+	_status.text = "Copied to clipboard — paste it to Claude:\n" + txt
+	print(txt)
+
+
+func _open_folder() -> void:
+	OS.shell_open(ProjectSettings.globalize_path("user://"))
 
 
 func _unhandled_input(event: InputEvent) -> void:

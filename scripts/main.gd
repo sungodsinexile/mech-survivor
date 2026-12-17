@@ -12,11 +12,12 @@ const PATH_STEP := 20.0
 const ARENA_WAVES := [
 	[{"swarm": 5}, {"swarm": 4, "lancer": 1}, {"swarm": 3, "turret": 2}],
 	[{"swarm": 4, "shield": 1}, {"lancer": 2, "turret": 2}, {"swarm": 4, "shield": 2}, {"swarm": 3, "lancer": 2, "shield": 1}],
-	[{"swarm": 5, "turret": 2}, {"lancer": 3}, {"swarm": 3, "shield": 2, "turret": 3}, {"swarm": 4, "lancer": 2, "shield": 2}, {"swarm": 6, "lancer": 3, "shield": 2, "turret": 2}],
+	[{"swarm": 5, "turret": 2}, {"lancer": 3}, {"swarm": 3, "shield": 2, "turret": 3}, {"swarm": 4, "lancer": 2, "shield": 2}, {"swarm": 6, "lancer": 3, "shield": 2, "turret": 2}, {"ace": 1}],
 ]
 const TYPES := {
 	"swarm": "res://scripts/enemies/wasp.gd", "lancer": "res://scripts/enemies/lancer.gd",
 	"shield": "res://scripts/enemies/shield_bearer.gd", "turret": "res://scripts/enemies/turret.gd",
+	"ace": "res://scripts/enemies/ace.gd",
 }
 const PAR_TIME := 240.0
 
@@ -59,6 +60,11 @@ func _ready() -> void:
 	hud.player = player
 	hud.main = self
 	add_child(hud)
+	var loaded := TuningStore.apply_saved(player.tuning)
+	if loaded > 0:
+		player._recalc()
+		player.ap = player.tuning.ap_max
+		Game.say("Your saved tuning: %d change%s loaded (F1 to see them)" % [loaded, "" if loaded == 1 else "s"], Color(0.6, 1.0, 0.7))
 	var tp := TuningPanel.new()
 	tp.player = player
 	add_child(tp)
@@ -183,6 +189,9 @@ func _update_arenas(dt: float) -> void:
 						Game.say("WAVE %d CLEAR" % (int(a["wave"]) + 1), Color(0.5, 1.0, 0.6))
 						a["state"] = "intro"
 						a["t"] = 2.0
+						if (waves[int(a["wave"]) + 1] as Dictionary).has("ace"):
+							a["t"] = 3.5
+							Game.say("WARNING — ACE APPROACHING", Color(1.0, 0.3, 0.3))
 
 
 ## Safety net: if you're somehow outside the arena you're locked in (past the exit,
@@ -222,7 +231,11 @@ func _start_wave(a: Dictionary, i: int) -> void:
 	a["wave"] = i
 	a["state"] = "fight"
 	var spec: Dictionary = ARENA_WAVES[a["id"]][i]
-	Game.say("WAVE %d / %d" % [i + 1, (ARENA_WAVES[a["id"]] as Array).size()], Color(1.0, 0.85, 0.5))
+	if spec.has("ace"):
+		a["checkpoint"] = i   # going down to the ace restarts the duel, not the arena
+		Game.say("ACE — VESPER", Color(1.0, 0.35, 0.35))
+	else:
+		Game.say("WAVE %d / %d" % [i + 1, (ARENA_WAVES[a["id"]] as Array).size()], Color(1.0, 0.85, 0.5))
 	var spawns: Array = (a["spawns"] as Array).duplicate()
 	var mounts: Array = (a["mounts"] as Array).duplicate()
 	spawns.shuffle()
@@ -231,7 +244,16 @@ func _start_wave(a: Dictionary, i: int) -> void:
 	var mk := 0
 	for type in spec:
 		for j in int(spec[type]):
-			if type == "turret":
+			if type == "ace":
+				# Enters from the far end of the arena, away from you.
+				var far: Node3D = spawns[0]
+				for sm in spawns:
+					if (sm as Node3D).global_position.distance_to(player.global_position) > far.global_position.distance_to(player.global_position):
+						far = sm
+				var ax := far.global_transform
+				ax.origin += Vector3.UP * 15.0
+				_spawn("ace", ax, a["id"])
+			elif type == "turret":
 				if mk < mounts.size():
 					_spawn("turret", (mounts[mk] as Node3D).global_transform, a["id"])
 					mk += 1
@@ -282,8 +304,12 @@ func respawn_point() -> Transform3D:
 				e.queue_free()
 		a["state"] = "intro"
 		a["t"] = 2.0
-		a["wave"] = -1
-		Game.say("ARENA %d RESTARTS" % (current + 1), Color(1.0, 0.6, 0.3))
+		if a.has("checkpoint"):
+			a["wave"] = int(a["checkpoint"]) - 1
+			Game.say("REMATCH", Color(1.0, 0.4, 0.35))
+		else:
+			a["wave"] = -1
+			Game.say("ARENA %d RESTARTS" % (current + 1), Color(1.0, 0.6, 0.3))
 		var idx := clampi(int((float(a["s0"]) + 10.0) / PATH_STEP), 0, path.size() - 1)
 		return path[idx].global_transform
 	if path.is_empty():

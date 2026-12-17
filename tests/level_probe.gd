@@ -146,8 +146,27 @@ func _bot_run() -> void:
 	bot_rng.seed = 11
 	var acts := ["atk_strike", "atk_strike", "atk_slash", "atk_kick", "atk_slam"]
 	var ran := 0.0
+	if OS.get_environment("BOT_ACE") != "":
+		# Straight to the ace: arenas 1-2 cleared, arena 3 on its last wave.
+		Game.enemies_enabled = true
+		for i in 2:
+			main.arenas[i]["state"] = "cleared"
+		main.arenas_cleared = 2
+		var a3: Dictionary = main.arenas[2]
+		_place_on_path(int((float(a3["s0"]) + 60.0) / 20.0))
+		main.best_index = main.path_index
+		main._lock(a3)
+		a3["wave"] = 4
+		a3["t"] = 0.5
+		await _frames(2)
+		_clear_enemies()
 	Input.action_press("move_forward", 1.0)
 	var arena_time := 0.0
+	var ace_seen := false
+	var ace_dead := false
+	var ace_time := 0.0
+	var ace_deaths0 := 0
+	var ace_stats := [0, 0, 0]
 	var last_cur := -1
 	while not main.finished and ran < float(OS.get_environment("BOT_MAX") if OS.get_environment("BOT_MAX") != "" else "900"):
 		await get_tree().physics_frame
@@ -161,6 +180,15 @@ func _bot_run() -> void:
 		arena_time += 1.0 / 60.0
 		if fmod(arena_time, 60.0) < 1.0 / 60.0 and arena_time > 1.0:
 			print("  [%.0fs in arenas] arena %d wave %d, %d enemies left" % [arena_time, main.current + 1, int(main.arenas[main.current]["wave"]) + 1, main.arena_enemies(main.current)])
+		for b in get_tree().get_nodes_in_group("boss"):
+			if b is Ace and b.is_alive():
+				if not ace_seen:
+					ace_seen = true
+					ace_deaths0 = main.deaths
+				ace_time += 1.0 / 60.0
+				ace_stats = [b.staggers, b.clashes, b.evades]
+		if ace_seen and get_tree().get_nodes_in_group("boss").is_empty() and main.arenas_cleared == 3:
+			ace_dead = true
 		var tgt: Node3D = null
 		var bd := INF
 		for e in get_tree().get_nodes_in_group("enemy"):
@@ -182,7 +210,10 @@ func _bot_run() -> void:
 				Input.action_release(act)
 			if bot == "dodger" and player.dodge_cd <= 0.0:
 				for e in get_tree().get_nodes_in_group("enemy"):
-					if e.is_alive() and e.threat > 0.75 and e.global_position.distance_to(player.global_position) < (170.0 if (e is Lancer or e is Turret) else 45.0):
+					var ed: float = e.global_position.distance_to(player.global_position)
+					var ace_dash: bool = e is Ace and (e as Ace).state == Ace.S.DASH and ed < 35.0
+					var ace_gun: bool = e is Ace and (e as Ace).state == Ace.S.GUN and e.threat > 0.75 and ed < 120.0
+					if e.is_alive() and (ace_dash or ace_gun or (not (e is Ace) and e.threat > 0.75 and ed < (170.0 if (e is Lancer or e is Turret) else 45.0))):
 						Input.action_press("move_right" if bot_rng.randf() < 0.5 else "move_left", 1.0)
 						await _tap("dodge")
 						Input.action_release("move_right")
@@ -192,6 +223,10 @@ func _bot_run() -> void:
 			await _tap("ultimate")
 	_release_all()
 	autopilot = false
+	if ace_seen and main.arenas_cleared == 3:
+		ace_dead = true
+	if ace_seen:
+		print("ACE FIGHT: %.0fs, %s, staggers %d, clashes %d, evades %d, deaths to it %d" % [ace_time, "beaten" if ace_dead else "not beaten", ace_stats[0], ace_stats[1], ace_stats[2], main.deaths - ace_deaths0])
 	var r: Dictionary = main.results
 	print("BOT %s: %s in %.1fs (%.0fs in arenas)" % [bot, "finished" if main.finished else "timed out", ran, arena_time])
 	print("   arenas %d/3  deaths %d  damage %.0f (%d hits)  perfect %d  kills %d  avg tempo %.0f  grade %s" % [
