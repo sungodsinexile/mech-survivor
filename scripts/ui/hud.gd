@@ -8,6 +8,7 @@ var draw: Control
 var messages: Array = []   # [text, color, time_left]
 var hit_t := 0.0
 var dmg_t := 0.0
+var numbers: Array = []   # [world_pos, amount, color, time_left]
 
 
 func _ready() -> void:
@@ -20,6 +21,7 @@ func _ready() -> void:
 	Game.message.connect(func(t: String, c: Color): messages.push_front([t, c, 4.0]); messages.resize(mini(messages.size(), 6)))
 	Game.hit_confirmed.connect(func(): hit_t = 0.12)
 	player.damaged.connect(func(_a): dmg_t = 0.25)
+	Game.damage_number.connect(func(pos: Vector3, amt: float, col: Color): numbers.append([pos, amt, col, 0.9]))
 
 
 func _process(dt: float) -> void:
@@ -28,6 +30,10 @@ func _process(dt: float) -> void:
 	for m in messages:
 		m[2] -= dt
 	messages = messages.filter(func(m): return m[2] > 0.0)
+	for n in numbers:
+		n[3] -= dt
+		n[0] += Vector3.UP * dt * 3.0
+	numbers = numbers.filter(func(n): return n[3] > 0.0)
 	draw.queue_redraw()
 
 
@@ -89,6 +95,22 @@ func _on_draw() -> void:
 			var dist := player.global_position.distance_to(tp)
 			_text(sp + Vector2(r + 4, 5), "%.0fm" % dist, 13, Color(1, 0.7, 0.4))
 
+	if player.missile_lock != null and player.rig.cam != null:
+		var mp: Vector3 = player.missile_lock.aim_center()
+		if not player.rig.cam.is_position_behind(mp):
+			var sp2 := player.rig.cam.unproject_position(mp)
+			draw.draw_rect(Rect2(sp2 - Vector2(20, 20), Vector2(40, 40)), Color(1, 0.85, 0.5, 0.9), false, 1.5)
+			_text(sp2 + Vector2(-20, 34), "MSL LOCK", 11, Color(1, 0.85, 0.5))
+	for n in numbers:
+		if not player.rig.cam.is_position_behind(n[0]):
+			var np := player.rig.cam.unproject_position(n[0])
+			var ncol: Color = n[2]
+			ncol.a = clampf(n[3] * 2.0, 0.0, 1.0)
+			_text(np, "%d" % roundi(n[1]), 26 if n[1] >= 150.0 else 20, ncol, HORIZONTAL_ALIGNMENT_CENTER)
+	if player.leap_charge >= 0.0:
+		var lf := clampf(player.leap_charge / PlayerMech.LEAP_MAX, 0.0, 1.0)
+		_bar(Rect2(c + Vector2(-40, bh + 12), Vector2(80, 5)), lf, Color(1, 0.85, 0.4) if lf < 1.0 else Color(0.5, 1, 0.5))
+
 	# Speed / altitude beside the brackets
 	_text(c + Vector2(-bw - 16, 5), "%d km/h" % roundi(player.horizontal_speed() * 3.6), 15, hud_col, HORIZONTAL_ALIGNMENT_RIGHT)
 	_text(c + Vector2(bw + 16, 5), "ALT %.0f" % player.global_position.y, 15, hud_col)
@@ -134,17 +156,34 @@ func _on_draw() -> void:
 		var qcol: Color = Loot.QUALITY_COLORS[w.quality]
 		_text(Vector2(ax, ay + 20), w.display_name + ("  · " + w.quirk if w.quirk != "" else ""), 16, qcol)
 		var st: Dictionary = player.arm_state[arm]
-		if w.is_melee():
-			var cd: float = st["cd"]
-			if cd > 0.0:
-				_bar(Rect2(ax, ay + 30, 220, 6), 1.0 - cd / w.cooldown, Color(0.45, 0.8, 1.0))
-			else:
-				_text(Vector2(ax, ay + 42), "READY  (EN %d)" % roundi(w.en_cost), 14, Color(0.5, 0.9, 1.0))
-		elif st["reload"] > 0.0:
-			_bar(Rect2(ax, ay + 30, 220, 6), 1.0 - st["reload"] / w.reload_time, Color(1, 0.7, 0.3))
-			_text(Vector2(ax + 230, ay + 38), "RELOADING", 13, Color(1, 0.7, 0.3))
-		else:
-			_text(Vector2(ax, ay + 44), "%d / %d" % [st["ammo"], w.mag_size], 20, hud_col)
+		match w.category():
+			"melee":
+				var cd: float = st["cd"]
+				if cd > 0.0:
+					_bar(Rect2(ax, ay + 30, 220, 6), 1.0 - cd / w.cooldown, w.color)
+				elif w.kind == "pile":
+					var vel_now := player.velocity.length()
+					_text(Vector2(ax, ay + 44), "IMPACT %d" % roundi(w.damage + w.speed_bonus * vel_now), 20, Color(1, 0.65, 0.3))
+					_text(Vector2(ax + 130, ay + 44), "(speed = damage)", 12, Color(1, 0.75, 0.5, 0.7))
+				else:
+					_text(Vector2(ax, ay + 42), "READY  (EN %d)" % roundi(w.en_cost), 14, Color(0.5, 0.9, 1.0))
+			"grapple":
+				if player.grapple_arm == arm:
+					_text(Vector2(ax, ay + 44), "TETHERED  %d m" % roundi(player.aim_center().distance_to(player.anchor)), 18, w.color)
+				elif st["cd"] > 0.0:
+					_bar(Rect2(ax, ay + 30, 220, 6), 1.0 - st["cd"] / w.cooldown, w.color)
+				else:
+					_text(Vector2(ax, ay + 44), "READY  (%d m)" % roundi(w.max_range), 16, w.color)
+			_:
+				if st["reload"] > 0.0:
+					_bar(Rect2(ax, ay + 30, 220, 6), 1.0 - st["reload"] / w.reload_time, Color(1, 0.7, 0.3))
+					_text(Vector2(ax + 230, ay + 38), "RELOADING", 13, Color(1, 0.7, 0.3))
+				else:
+					_text(Vector2(ax, ay + 44), "%d / %d" % [st["ammo"], w.mag_size], 20, hud_col)
+					if w.category() == "charge" and st["charge"] > 0.0:
+						var cf: float = st["charge"]
+						_bar(Rect2(ax + 70, ay + 34, 150, 8), cf, w.color if cf < 1.0 else Color(1, 1, 1))
+						_text(Vector2(ax + 228, ay + 44), "%d" % roundi(w.damage * lerpf(0.2, 1.0, cf * cf)), 15, w.color)
 		ay += 66.0
 
 	# --- Loadout (top left) -----------------------------------------------
@@ -153,7 +192,7 @@ func _on_draw() -> void:
 	ly += 26.0
 	for slot in ["BOOSTER", "GENERATOR", "FRAME"]:
 		var p: PartData = player.parts[slot]
-		_text(Vector2(24, ly), slot, 12, Color(0.6, 0.7, 0.75))
+		_text(Vector2(24, ly), Loot.SLOT_NAMES[slot].to_upper(), 12, Color(0.6, 0.7, 0.75))
 		if p:
 			_text(Vector2(110, ly), p.display_name, 14, Loot.QUALITY_COLORS[p.quality])
 		ly += 20.0
@@ -197,17 +236,29 @@ func _draw_pickup(sz: Vector2) -> void:
 		var cmp_arm := "R"
 		var r: WeaponData = player.arms["R"]
 		var l: WeaponData = player.arms["L"]
-		if l != null and (r == null or (l.is_melee() == w.is_melee() and r.is_melee() != w.is_melee())):
+		if l != null and (r == null or (l.category() == w.category() and r.category() != w.category())):
 			cmp_arm = "L"
 		var cur: WeaponData = player.arms[cmp_arm]
-		var cur_rows := cur.stat_rows() if cur != null and cur.is_melee() == w.is_melee() else []
+		var cur_rows := cur.stat_rows() if cur != null and cur.kind == w.kind else []
 		lines.append(["vs %s-ARM: %s" % [cmp_arm, cur.display_name if cur else "empty"], Color(0.6, 0.65, 0.7), 12])
 		_rows_to_lines(lines, w.stat_rows(), cur_rows)
+		var how := {
+			"railgun": "Hold fire to charge, release to fire a piercing beam",
+			"missiles": "Seeks the target in the MSL LOCK box",
+			"pile": "No homing. Damage grows with your speed: boost in, then strike",
+			"grapple": "Fire at a wall: hold to reel in, release to fling, jump to hop off. Fire at a drone: yank it to you",
+			"blade": "Homing lunge and slash",
+		}
+		if how.has(w.kind):
+			for sentence in (how[w.kind] as String).split(". "):
+				lines.append([sentence, Color(1, 0.85, 0.45), 13])
 		lines.append(["[E] equip R-ARM      [Q] equip L-ARM", Color(1, 1, 1), 15])
 	elif item is PartData:
 		var p := item as PartData
 		lines.append([p.display_name, qcol, 18])
-		lines.append(["PART · %s (replaces %s)" % [p.slot, (player.parts[p.slot] as PartData).display_name], Color(0.7, 0.8, 0.85), 13])
+		lines.append(["PART · %s (replaces %s)" % [Loot.SLOT_NAMES[p.slot].to_upper(), (player.parts[p.slot] as PartData).display_name], Color(0.7, 0.8, 0.85), 13])
+		if p.leg_type == "reverse":
+			lines.append(["REVERSE-JOINT: hold jump to crouch, release to leap", Color(1, 0.85, 0.45), 13])
 		for row in p.stat_rows():
 			var label: String = row[0]
 			var v: float = row[1]

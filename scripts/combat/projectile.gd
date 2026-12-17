@@ -12,11 +12,21 @@ var grav := 0.0
 var color := Color.WHITE
 var size := 1.0
 var _mask := 0
+# Homing (missiles): accelerate to max_speed, then turn toward the target.
+var homing_target: Node3D = null
+var homing_point := Vector3.ZERO
+var homing_turn := 0.0
+var max_speed := 0.0
+var accel := 0.0
+var arm_time := 0.0
+var _trail_t := 0.0
 
 
 static func fire(parent: Node, pos: Vector3, velocity: Vector3, dmg: float, player_team: bool, col: Color,
-		size_scale := 1.0, splash_r := 0.0, lifetime := 2.0, gravity := 0.0) -> Projectile:
+		size_scale := 1.0, splash_r := 0.0, lifetime := 2.0, gravity := 0.0, missile := false) -> Projectile:
 	var p := Projectile.new()
+	if missile:
+		p.accel = 1.0
 	p.vel = velocity
 	p.damage = dmg
 	p.from_player = player_team
@@ -39,7 +49,11 @@ func _ready() -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if size > 1.5:
+	if accel > 0.0:
+		var bm2 := BoxMesh.new()
+		bm2.size = Vector3(0.25, 0.25, 0.9)
+		mi.mesh = bm2
+	elif size > 1.5:
 		var sm := SphereMesh.new()
 		sm.radius = 0.18 * size
 		sm.height = 0.36 * size
@@ -64,6 +78,12 @@ func _orient() -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if accel > 0.0:
+		_steer(dt)
+		_trail_t -= dt
+		if _trail_t <= 0.0:
+			_trail_t = 0.03
+			Game.flash(global_position, Color(1.0, 0.6, 0.3, 0.6), 0.9, 0.35)
 	vel.y -= grav * dt
 	var from := global_position
 	var to := from + vel * dt
@@ -81,9 +101,41 @@ func _physics_process(dt: float) -> void:
 		queue_free()
 
 
+func _steer(dt: float) -> void:
+	var speed := minf(vel.length() + accel * dt, max_speed)
+	var cur := vel.normalized()
+	if arm_time > 0.0:
+		arm_time -= dt
+	elif homing_turn > 0.0:
+		var goal := homing_point
+		if homing_target != null and is_instance_valid(homing_target) and homing_target.is_alive():
+			goal = homing_target.aim_center()
+			# Proximity fuse.
+			if global_position.distance_to(goal) < homing_target.hit_radius() + 1.2:
+				_impact(global_position, homing_target)
+				return
+		elif homing_target != null:
+			homing_target = null
+		var want := (goal - global_position).normalized()
+		var ang := cur.angle_to(want)
+		if ang > 0.001:
+			var axis := cur.cross(want)
+			if axis.length() > 0.0001:
+				cur = cur.rotated(axis.normalized(), minf(ang, deg_to_rad(homing_turn) * dt))
+		if homing_target == null and global_position.distance_to(homing_point) < 2.0:
+			homing_turn = 0.0
+	vel = cur * speed
+
+
 func _impact(pos: Vector3, collider: Object) -> void:
 	if splash > 0.0:
-		_explode(pos)
+		var direct: Object = null
+		if collider != null and collider.has_method("take_damage"):
+			collider.take_damage(damage, pos - vel.normalized() * 2.0, damage * 0.2)
+			direct = collider
+			if from_player:
+				Game.hit_confirmed.emit()
+		_explode(pos, direct)
 	else:
 		if collider != null and collider.has_method("take_damage"):
 			collider.take_damage(damage, pos - vel.normalized() * 2.0, damage * 0.15)
@@ -93,12 +145,12 @@ func _impact(pos: Vector3, collider: Object) -> void:
 	queue_free()
 
 
-func _explode(pos: Vector3) -> void:
+func _explode(pos: Vector3, skip: Object = null) -> void:
 	Game.flash(pos, color, splash * 2.0, 0.35)
 	Game.shake_at(pos, 0.35, splash * 6.0)
 	var group := "enemy" if from_player else "player"
 	for n in get_tree().get_nodes_in_group(group):
-		if not n.has_method("take_damage") or not n.is_alive():
+		if n == skip or not n.has_method("take_damage") or not n.is_alive():
 			continue
 		var c: Vector3 = n.aim_center()
 		var r: float = splash + n.hit_radius()

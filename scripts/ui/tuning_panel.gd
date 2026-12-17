@@ -30,8 +30,25 @@ func _ready() -> void:
 	_status = Label.new()
 	_status.modulate = Color(0.7, 0.9, 1.0)
 	vb.add_child(_status)
+	var spawn_label := Label.new()
+	spawn_label.text = "SPAWN SALVAGE in front of you (random quality)"
+	spawn_label.modulate = Color(1, 0.7, 0.35)
+	vb.add_child(spawn_label)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	vb.add_child(grid)
+	for kind in Loot.KINDS:
+		var btn := Button.new()
+		btn.text = Loot.KIND_NAMES[kind]
+		btn.pressed.connect(_spawn.bind("weapon", kind))
+		grid.add_child(btn)
+	for spec in [["Reverse-Joint Legs", "FRAME", "Reverse-Joint"], ["Random Legs", "FRAME", ""], ["Random Booster", "BOOSTER", ""], ["Random Generator", "GENERATOR", ""]]:
+		var btn := Button.new()
+		btn.text = spec[0]
+		btn.pressed.connect(_spawn.bind(spec[1], spec[2]))
+		grid.add_child(btn)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(460, 760)
+	scroll.custom_minimum_size = Vector2(460, 620)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	vb.add_child(scroll)
 	var list := VBoxContainer.new()
@@ -45,6 +62,8 @@ func _build_rows(list: VBoxContainer) -> void:
 	var t := player.tuning
 	for prop in t.get_property_list():
 		var usage: int = prop["usage"]
+		if usage & PROPERTY_USAGE_CATEGORY or (usage & PROPERTY_USAGE_GROUP and str(prop["name"]) == "Resource"):
+			continue
 		if usage & PROPERTY_USAGE_GROUP:
 			var h := Label.new()
 			h.text = "— " + str(prop["name"]).to_upper()
@@ -91,6 +110,17 @@ func _build_rows(list: VBoxContainer) -> void:
 			row.add_child(sl)
 			row.add_child(val)
 			_rows[pname] = sl
+
+
+func _spawn(what: String, which: String) -> void:
+	var item: Resource
+	if what == "weapon":
+		item = Loot.roll_weapon(Game.rng, which)
+	else:
+		item = Loot.roll_part(Game.rng, what, which)
+	var fwd := Basis(Vector3.UP, player.rig.yaw) * Vector3.FORWARD
+	Pickup.spawn(get_tree().current_scene, player.global_position + fwd * 5.0 + Vector3.UP * 2.0, item)
+	_status.text = "Spawned " + str(item.get("display_name"))
 
 
 func _fmt(v: float) -> String:

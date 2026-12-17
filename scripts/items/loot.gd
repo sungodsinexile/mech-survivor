@@ -10,12 +10,13 @@ const QUALITY_COLORS := [
 ## Benefit scale per quality. Drawbacks scale by (2 - this), so better gear has smaller downsides.
 const QUALITY_SCALE := [0.85, 1.0, 1.15, 1.3]
 
-const KINDS := ["rifle", "smg", "shotgun", "launcher", "blade"]
+const KINDS := ["rifle", "smg", "shotgun", "launcher", "blade", "railgun", "missiles", "pile", "grapple"]
 const KIND_NAMES := {
 	"rifle": "Rifle", "smg": "Machine Gun", "shotgun": "Shotgun",
 	"launcher": "Grenade Launcher", "blade": "Pulse Blade",
+	"railgun": "Railgun", "missiles": "Missile Pod", "pile": "Pile Driver", "grapple": "Tether Harpoon",
 }
-const SLOT_NAMES := {"BOOSTER": "Booster", "GENERATOR": "Generator", "FRAME": "Frame"}
+const SLOT_NAMES := {"BOOSTER": "Booster", "GENERATOR": "Generator", "FRAME": "Legs"}
 ## Fictional manufacturers, stenciled on the scrap.
 const MAKERS := ["Ashgrove", "Dunmere", "Halvek", "Orsk", "Varrow", "Tessaly", "Brannoc", "Ilvane", "Sedge", "Corvel"]
 
@@ -57,6 +58,8 @@ const PART_ARCHETYPES := {
 		{"name": "Strider", "weight": 0.0, "mods": {"walk_speed": 0.2, "jump_velocity": 0.18, "ap_max": -0.3, "load_capacity": -0.15}},
 		{"name": "Hauler", "weight": 0.0, "mods": {"load_capacity": 0.6, "jump_velocity": -0.15, "walk_speed": -0.05}},
 		{"name": "Brawler", "weight": 0.0, "mods": {"ap_max": 0.2, "hard_landing_stun": -0.6, "hard_landing_speed": 0.35, "walk_speed": -0.05}},
+		# Reverse-joint legs: hold jump on the ground to crouch, release to leap. Light, soft landings.
+		{"name": "Reverse-Joint", "weight": 0.0, "leg": "reverse", "mods": {"jump_velocity": 0.15, "hard_landing_speed": 0.6, "ap_max": -0.25, "load_capacity": -0.1, "boost_speed": -0.05}},
 	],
 }
 
@@ -68,6 +71,28 @@ const RANGED_QUIRKS := [
 	["Heavy Rounds", {"damage": 1.25, "projectile_speed": 0.75, "weight": 1.2}],
 	["Jury-Rigged", {"damage": 1.45, "reload_time": 1.7, "spread_deg": 1.3}],
 	["Precise", {"spread_deg": 0.4, "projectile_speed": 1.2}],
+]
+const CHARGE_QUIRKS := [
+	["Overcharged", {"damage": 1.35, "charge_time": 1.25}],
+	["Quick Capacitor", {"charge_time": 0.65, "damage": 0.85}],
+	["Extended Cell", {"mag_size": 1.7, "reload_time": 1.15}],
+	["Heavy Slug", {"damage": 1.2, "recoil_push": 1.8}],
+]
+const MISSILE_QUIRKS := [
+	["Swarm", {"pellets": 1.5, "damage": 0.75}],
+	["Agile Seekers", {"homing_turn": 1.6}],
+	["Heavy Warheads", {"damage": 1.35, "splash_radius": 1.4, "homing_turn": 0.75}],
+	["Wide Lock", {"lock_deg": 1.6}],
+]
+const PILE_QUIRKS := [
+	["Overpressure", {"damage": 1.4, "cooldown": 1.3}],
+	["Momentum Coupler", {"speed_bonus": 1.6}],
+	["Quick Cycle", {"cooldown": 0.6, "damage": 0.85}],
+]
+const GRAPPLE_QUIRKS := [
+	["Long Line", {"max_range": 1.5}],
+	["Strong Winch", {"pull_accel": 1.4, "reel_speed": 1.3}],
+	["Featherweight", {"weight": 0.5}],
 ]
 const MELEE_QUIRKS := [
 	["Long Arc", {"reach": 1.4, "weight": 1.15}],
@@ -101,6 +126,7 @@ static func _code(rng: RandomNumberGenerator) -> String:
 static func base_weapon(kind: String) -> WeaponData:
 	var w := WeaponData.new()
 	w.kind = kind
+	w.display_name = "Stock " + KIND_NAMES.get(kind, kind)
 	match kind:
 		"rifle":
 			w.damage = 14.0; w.fire_interval = 0.13; w.mag_size = 30; w.reload_time = 1.8
@@ -121,6 +147,19 @@ static func base_weapon(kind: String) -> WeaponData:
 		"blade":
 			w.damage = 85.0; w.cooldown = 0.9; w.lunge_range = 16.0; w.lunge_speed = 48.0; w.reach = 5.5
 			w.en_cost = 14.0; w.weight = 10.0; w.color = Color(0.45, 0.85, 1.0)
+		"railgun":
+			w.damage = 220.0; w.charge_time = 1.1; w.mag_size = 3; w.reload_time = 2.6; w.recoil_push = 10.0
+			w.max_range = 300.0; w.weight = 19.0; w.color = Color(0.55, 0.75, 1.0); w.recoil = 0.45
+		"missiles":
+			w.damage = 20.0; w.pellets = 4; w.fire_interval = 1.3; w.mag_size = 3; w.reload_time = 3.2
+			w.projectile_speed = 75.0; w.splash_radius = 2.5; w.homing_turn = 280.0; w.lock_deg = 25.0
+			w.max_range = 220.0; w.weight = 17.0; w.color = Color(1.0, 0.85, 0.5); w.recoil = 0.12
+		"pile":
+			w.damage = 90.0; w.speed_bonus = 7.0; w.cooldown = 1.3; w.reach = 5.0; w.lunge_speed = 60.0
+			w.en_cost = 10.0; w.weight = 15.0; w.color = Color(1.0, 0.55, 0.25)
+		"grapple":
+			w.max_range = 75.0; w.pull_accel = 55.0; w.reel_speed = 14.0; w.en_cost = 6.0; w.cooldown = 0.35
+			w.weight = 9.0; w.color = Color(0.7, 1.0, 0.6)
 	return w
 
 
@@ -153,11 +192,21 @@ static func roll_weapon(rng: RandomNumberGenerator, kind := "") -> WeaponData:
 	w.quality = q
 	w.damage *= qs * _v(rng)
 	w.weight *= _v(rng, 0.12)
-	if w.is_melee():
+	var cat := w.category()
+	if cat == "melee":
 		w.cooldown *= _v(rng) / sqrt(qs)
 		w.lunge_range *= _v(rng)
 		w.reach *= _v(rng, 0.1)
 		w.en_cost *= _v(rng) / sqrt(qs)
+		w.speed_bonus *= qs * _v(rng)
+	elif cat == "charge":
+		w.charge_time *= _v(rng) / sqrt(qs)
+		w.reload_time *= _v(rng) / sqrt(qs)
+		w.recoil_push *= _v(rng, 0.25)
+	elif cat == "grapple":
+		w.max_range *= qs * _v(rng)
+		w.pull_accel *= qs * _v(rng)
+		w.reel_speed *= _v(rng)
 	else:
 		w.fire_interval *= _v(rng, 0.12)
 		w.mag_size = maxi(1, roundi(w.mag_size * _v(rng, 0.2)))
@@ -165,31 +214,43 @@ static func roll_weapon(rng: RandomNumberGenerator, kind := "") -> WeaponData:
 		w.spread_deg *= _v(rng, 0.25)
 		w.projectile_speed *= _v(rng, 0.1)
 	if rng.randf() < 0.35 + q * 0.12:
-		var list: Array = MELEE_QUIRKS if w.is_melee() else RANGED_QUIRKS
+		var list: Array = RANGED_QUIRKS
+		match w.kind:
+			"blade": list = MELEE_QUIRKS
+			"pile": list = PILE_QUIRKS
+			"railgun": list = CHARGE_QUIRKS
+			"missiles": list = MISSILE_QUIRKS
+			"grapple": list = GRAPPLE_QUIRKS
 		var qk: Array = list[rng.randi() % list.size()]
 		w.quirk = qk[0]
 		var mods: Dictionary = qk[1]
 		for k in mods:
 			if k == "mag_size":
 				w.mag_size = maxi(1, roundi(w.mag_size * float(mods[k])))
+			elif k == "pellets":
+				w.pellets = maxi(1, roundi(w.pellets * float(mods[k])))
 			else:
 				w.set(k, float(w.get(k)) * float(mods[k]))
 	w.display_name = "%s %s %s" % [QUALITY_NAMES[q], _code(rng), KIND_NAMES[kind]]
 	return w
 
 
-static func roll_part(rng: RandomNumberGenerator, slot := "") -> PartData:
+static func roll_part(rng: RandomNumberGenerator, slot := "", archetype := "") -> PartData:
 	if slot == "":
 		var slots := PART_ARCHETYPES.keys()
 		slot = slots[rng.randi() % slots.size()]
 	var list: Array = PART_ARCHETYPES[slot]
 	var arch: Dictionary = list[rng.randi() % list.size()]
+	for a in list:
+		if a["name"] == archetype:
+			arch = a
 	var q := roll_quality(rng)
 	var qs: float = QUALITY_SCALE[q]
 	var p := PartData.new()
 	p.slot = slot
 	p.quality = q
 	p.archetype = arch["name"]
+	p.leg_type = arch.get("leg", "biped")
 	p.weight = float(arch["weight"]) * _v(rng, 0.15)
 	var mods := {}
 	var base: Dictionary = arch["mods"]

@@ -18,8 +18,8 @@ Open the folder in Godot 4.7 and press F5. `scenes/main.tscn` is the main scene.
 | Look | Mouse | Right stick |
 | Jump (tap) / jump boost (hold) | Space | A |
 | Ground boost (hold) | Shift | LB or L3 |
-| Fire R-arm (rifle) | Left mouse | RT |
-| Fire L-arm (blade lunge) | Right mouse | LT |
+| Fire R-arm (starts with a rifle) | Left mouse | RT |
+| Fire L-arm (starts with a blade) | Right mouse | LT |
 | Reload | R | RB |
 | Equip salvage to R-arm / install part | E | X |
 | Equip salvage to L-arm | Q | Y |
@@ -45,20 +45,32 @@ Every movement and camera number lives in `data/mech_tuning.tres` (script `scrip
 - in the Inspector, or
 - **live in-game with F1**: sliders for everything. **Save to .tres** writes the file, which works when you run from the editor. **Copy** puts the values on the clipboard. **Defaults** resets to the script's defaults.
 
+The F1 panel also has **Spawn Salvage** buttons: one for every weapon kind and leg type, plus random parts. The item drops in front of you with a random quality roll, so you can try any combination without hunting for it.
+
 Parts multiply some of these values. The HUD shows speed in km/h, altitude, EN and a LIFT bar for the thruster time left.
 
 ## The loop: salvage
 
 ![Salvage panel](docs/salvage_panel.jpg)
 
-- Each sector spawns **2 random items** at 2 of 7 salvage spots: one weapon and one part. Some spots are easy, some aren't (top of the 32 m tower, the bridge, the trench floor). Drones drop salvage 40% of the time.
-- **Weapons**: rifle, machine gun, shotgun, grenade launcher, pulse blade. Each one rolls a quality tier (Scrap, Salvaged, Refit, Prototype), ±15% on its stats, and sometimes a quirk (Overcharged, Jury-Rigged, Hair Trigger and others). Any weapon fits either arm. E puts it on the right arm, Q on the left. Two guns, two blades, or a launcher on your left hand all work.
-- **Parts**: Booster, Generator and Frame. Each roll is an archetype with an upside and a downside. A Sprint booster is faster but drains more EN. A Lift booster climbs higher but has a slower ground boost. Higher quality means bigger upsides and smaller downsides.
+- Each sector spawns **3 random items** at 3 of 7 salvage spots: two weapons and one part. Some spots are easy, some aren't (top of the 32 m tower, the bridge, the trench floor). Drones drop salvage 40% of the time.
+- **Weapons**: rifle, machine gun, shotgun, grenade launcher, pulse blade, railgun, missile pod, pile driver, tether harpoon (see below). Each one rolls a quality tier (Scrap, Salvaged, Refit, Prototype), ±15% on its stats, and sometimes a quirk (Overcharged, Jury-Rigged, Hair Trigger and others). Any weapon fits either arm. E puts it on the right arm, Q on the left. Two guns, two blades, or a launcher on your left hand all work.
+- **Parts**: Booster, Generator and Legs. Each roll is an archetype with an upside and a downside. A Sprint booster is faster but drains more EN. A Lift booster climbs higher but has a slower ground boost. Higher quality means bigger upsides and smaller downsides.
 - **Weight**: weapons and parts weigh something. Going over the frame's load capacity cuts your speed.
 - What you swap out is dropped on the ground, so you can change your mind.
 - The panel compares the new item with what it would replace (green is better, red is worse).
 
 All of the rolls live in `scripts/items/loot.gd` and are easy to extend.
+
+### Items that change how you play
+
+| Item | How it works | What it pushes you toward |
+|---|---|---|
+| **Railgun** | Hold to charge (about 1.1 s), release to fire an instant beam that **pierces** every drone in line. Damage scales with charge, and a full charge one-shots a drone. It shoves you backward. 3 shots, then reload. | Positioning and timing: line up targets, fire mid-boost, use the shove. |
+| **Missile Pod** | Locks the nearest enemy inside a wide cone (the **MSL LOCK** box). Fires 4 missiles that fan out, then home in with a proximity fuse. | Fire and forget: keep your eyes on the movement. |
+| **Pile Driver** | No homing, short reach. Strikes where you're looking and adds **damage per m/s of your speed**: about 90 standing, about 260 at boost speed. The HUD shows live IMPACT damage. Bounces you back on a hit. | Boost-ramming: build speed, then strike. |
+| **Tether Harpoon** (the creative item) | Fire at a wall: you're attached. **Hold** to reel in and swing (your momentum carries around the anchor), **release** to fling yourself, **jump** to hop off. Fire at a **drone**: it's yanked to you and stunned for 1.4 s (try it with a blade or pile driver). Fire near **salvage**: the crate is pulled to your feet. It takes an arm slot, so traversal costs you a weapon. | Rethinking the level: towers, overpasses and bridges become anchors. Boost and tether together reach about 42 m/s. |
+| **Reverse-Joint Legs** | Holding jump on the ground **crouches** instead of thrusting. Release to leap: a tap is a hop, a full 0.55 s crouch is a 16 m leap with no EN cost, plus forward distance if you hold a direction. Press jump again in the air for thrusters. Very soft landings, but less armor. | Bounding: leap, leap, leap, and save EN for fighting. |
 
 ## Combat
 
@@ -95,6 +107,7 @@ scripts/world/               Pickup, Checkpoint
 scripts/ui/                  HUD (immediate-mode draw), F1 tuning panel
 tests/probe.gd               headless bot that measures movement/combat
 tests/shots.gd               renders reference screenshots
+tests/shots_items.gd         renders the new items (--test=res://tests/shots_items.gd)
 tools/build_level.gd         generates the graybox level
 ```
 
@@ -104,7 +117,7 @@ tools/build_level.gd         generates the graybox level
 godot --headless --fixed-fps 60 --path . -- --probe
 ```
 
-A bot walks, boosts, carves, jumps, thrusts, climbs the ramp, crosses the bridge, drops off the tower, shoots and slashes a drone, takes fire, equips salvage and reaches the checkpoint. Then it prints the measurements, for example "boost 26 m/s, 95% in 0.08 s; full jump boost apex 22.4 m". Use it to check that a tuning change does what you meant.
+A bot walks, boosts, carves, jumps, thrusts, climbs the ramp, crosses the bridge, drops off the tower, shoots and slashes a drone, takes fire, equips salvage and reaches the checkpoint. It also tests every new item: railgun pierce, missiles hitting a strafing drone, pile driver standing vs boosting, tether climb, fling, yank and crate pull, and reverse-joint leaps (28 checks). Then it prints the measurements, for example "boost 26 m/s, 95% in 0.08 s; full jump boost apex 22.4 m". Use it to check that a tuning change does what you meant.
 
 ## Not in the demo yet
 

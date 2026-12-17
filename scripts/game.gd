@@ -7,6 +7,8 @@ const LAYER_ENEMY := 4
 
 signal message(text: String, color: Color)
 signal hit_confirmed
+## Big hits (melee, railgun) pop a number at the target.
+signal damage_number(pos: Vector3, amount: float, color: Color)
 
 var rng := RandomNumberGenerator.new()
 var sector := 1
@@ -59,6 +61,33 @@ func flash(pos: Vector3, color: Color, size := 1.0, time := 0.15) -> void:
 	var tw := m.create_tween().set_parallel()
 	tw.tween_property(m, "scale", Vector3.ONE * size, time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tw.tween_property(mat, "albedo_color:a", 0.0, time)
+	tw.chain().tween_callback(m.queue_free)
+
+
+## A straight glowing beam that fades (railgun).
+func beam(from: Vector3, to: Vector3, color: Color, width := 0.2, time := 0.3) -> void:
+	var scene := get_tree().current_scene
+	var d := from.distance_to(to)
+	if scene == null or d < 0.1:
+		return
+	var m := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(1, 1, 1)
+	m.mesh = bm
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = color
+	m.material_override = mat
+	scene.add_child(m)
+	var up := Vector3.UP if absf((to - from).normalized().dot(Vector3.UP)) < 0.98 else Vector3.RIGHT
+	m.global_transform = Transform3D(Basis.looking_at(to - from, up) * Basis.from_scale(Vector3(width, width, d)), (from + to) * 0.5)
+	m.reset_physics_interpolation()
+	var tw := m.create_tween().set_parallel()
+	tw.tween_property(mat, "albedo_color:a", 0.0, time)
+	tw.tween_property(m, "scale", Vector3(0.05, 0.05, d), time)
 	tw.chain().tween_callback(m.queue_free)
 
 

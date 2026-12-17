@@ -35,6 +35,53 @@ func _hs() -> float:
 	return player.horizontal_speed()
 
 
+func _give(arm: String, w: WeaponData) -> void:
+	player.arms[arm] = w
+	player._reset_arm(arm)
+	player._recalc()
+
+
+func _give_part(p: PartData) -> void:
+	player.parts[p.slot] = p
+	player._recalc()
+
+
+func _drone(pos: Vector3, still := true) -> PracticeDrone:
+	var d := PracticeDrone.new()
+	d.aggressive = false
+	d.drop_chance = 0.0
+	if still:
+		d.move_speed = 0.0
+	d.hover_height = pos.y
+	d.position = pos
+	get_tree().current_scene.add_child(d)
+	return d
+
+
+func _aim_at(n: Node3D) -> void:
+	for k in 3:
+		var cam := player.rig.cam.global_position
+		var to := n.global_position - cam
+		player.rig.yaw = atan2(-to.x, -to.z)
+		player.rig.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+		await _frames(15)
+
+
+func _jump_apex(hold: float, _thrust: bool) -> float:
+	var y0 := player.global_position.y
+	Input.action_press("jump")
+	await _secs(hold)
+	Input.action_release("jump")
+	var apex := 0.0
+	var air := 0.0
+	await _frames(2)
+	while not player.is_on_floor() and air < 6.0:
+		await get_tree().physics_frame
+		air += 1.0 / 60.0
+		apex = maxf(apex, player.global_position.y - y0)
+	return apex
+
+
 func check(name: String, ok: bool, detail: String) -> void:
 	print(("  PASS  " if ok else "  FAIL  ") + name + "  " + detail)
 	if not ok:
@@ -282,6 +329,210 @@ func _run() -> void:
 	player.equip(pk2, "R")
 	await _frames(2)
 	check("part changes stats", player.parts["BOOSTER"] == part, "boost_speed now %.2f (base %.1f)" % [player.s("boost_speed"), t.boost_speed])
+
+	print("=== NEW ITEMS ===")
+	var last_dmg := [0.0]
+	Game.damage_number.connect(func(_p, a, _c): last_dmg[0] = a)
+	var baseline_arms := player.arms.duplicate()
+	var baseline_parts := player.parts.duplicate()
+
+	# Railgun: full charge one-shots a drone and pierces a second one behind it
+	_give("R", Loot.base_weapon("railgun"))
+	_place(Vector3(-110, 0.2, 115), -PI * 0.5)
+	var r1 := _drone(Vector3(-85, 6, 115))
+	var r2 := _drone(Vector3(-81, 6, 115))
+	await _frames(30)
+	await _aim_at(r1)
+	var vz0 := player.global_position.x
+	Input.action_press("fire_right")
+	await _secs(1.3)
+	var full: float = player.arm_state["R"]["charge"]
+	Input.action_release("fire_right")
+	await _frames(20)
+	check("railgun charges, one-shots and pierces", full >= 1.0 and not r1.alive and r2.hp < r2.max_hp, "charge %.2f, front drone alive=%s, back drone hp %.0f, shoved back %.1f m" % [full, r1.alive, r2.hp, vz0 - player.global_position.x])
+	r1.queue_free()
+	r2.queue_free()
+	await _secs(0.5)
+
+	# Missiles: lock and hit a strafing drone
+	var mw := Loot.base_weapon("missiles")
+	_give("R", mw)
+	_place(Vector3(-110, 0.2, 115), -PI * 0.5)
+	var dm := _drone(Vector3(-70, 8, 115), false)
+	await _frames(20)
+	await _aim_at(dm)
+	var locked := player.missile_lock == dm
+	var hpm := dm.hp
+	Input.action_press("fire_right")
+	await _frames(3)
+	Input.action_release("fire_right")
+	await _secs(2.5)
+	check("missiles lock and hit a moving drone", locked and dm.hp < hpm - mw.damage, "locked=%s, hp %.0f -> %.0f (volley max %.0f)" % [locked, hpm, dm.hp, mw.damage * mw.pellets])
+	dm.queue_free()
+	await _secs(0.3)
+
+	# Pile driver: standing strike vs boosting strike
+	var pw := Loot.base_weapon("pile")
+	_give("L", pw)
+	_place(Vector3(-110, 0.2, 115), -PI * 0.5)
+	var dp := _drone(Vector3(-105.5, 5.5, 115))
+	dp.max_hp = 2000.0
+	dp.hp = 2000.0
+	await _frames(20)
+	await _aim_at(dp)
+	last_dmg[0] = 0.0
+	Input.action_press("fire_left")
+	await _frames(2)
+	Input.action_release("fire_left")
+	await _secs(0.6)
+	var stand_dmg: float = last_dmg[0]
+	dp.queue_free()
+	_place(Vector3(-110, 0.2, 115), -PI * 0.5)
+	var dp2 := _drone(Vector3(-50, 5.0, 115))
+	dp2.max_hp = 2000.0
+	dp2.hp = 2000.0
+	await _frames(20)
+	last_dmg[0] = 0.0
+	Input.action_press("move_forward")
+	Input.action_press("boost")
+	var struck := false
+	for i in 240:
+		await get_tree().physics_frame
+		var cam := player.rig.cam.global_position
+		var to := dp2.global_position - cam
+		player.rig.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+		player.rig.yaw = atan2(-to.x, -to.z)
+		if not struck and player.aim_center().distance_to(dp2.global_position) < 9.0:
+			Input.action_press("fire_left")
+			struck = true
+		elif struck:
+			Input.action_release("fire_left")
+		if struck and last_dmg[0] > 0.0:
+			break
+	_release_all()
+	await _secs(0.5)
+	check("pile driver hits harder at speed", last_dmg[0] > stand_dmg * 2.0 and stand_dmg > 0.0, "standing %.0f, boosting %.0f" % [stand_dmg, last_dmg[0]])
+	dp2.queue_free()
+	await _secs(1.0)
+
+	# Tether: reel up Tower D's south face
+	_give("R", Loot.base_weapon("grapple"))
+	_place(Vector3(-40, 0.2, 4), 0.0)
+	await _frames(20)
+	var cam2 := player.rig.cam.global_position
+	var face := Vector3(-40, 26, -10)
+	player.rig.pitch = atan2(face.y - cam2.y, Vector2(face.x - cam2.x, face.z - cam2.z).length())
+	await _frames(10)
+	Input.action_press("fire_right")
+	var top := 0.0
+	await _frames(2)
+	var attached := player.grapple_arm == "R"
+	for i in 180:
+		await get_tree().physics_frame
+		top = maxf(top, player.global_position.y)
+	var hang_z := player.global_position.z
+	Input.action_release("fire_right")
+	await _frames(2)
+	check("tether reels up the tower", attached and top > player.anchor.y - 5.0 and top > 10.0, "attached=%s, rose to y=%.1f (anchor %.1f), z=%.1f, released at %.1f m/s" % [attached, top, player.anchor.y, hang_z, player.velocity.length()])
+	await _secs(3.0)
+
+	# Tether swing-fling: attach to the bridge underside area from the trench edge... use the overpass
+	_place(Vector3(-30, 0.2, -20), 0.0)
+	await _frames(20)
+	cam2 = player.rig.cam.global_position
+	var deck := Vector3(-30, 8.6, -45)
+	player.rig.pitch = atan2(deck.y - cam2.y, Vector2(deck.x - cam2.x, deck.z - cam2.z).length())
+	await _frames(10)
+	Input.action_press("move_forward")
+	Input.action_press("boost")
+	await _secs(0.5)
+	Input.action_press("fire_right")
+	var peak_speed := 0.0
+	for i in 70:
+		await get_tree().physics_frame
+		peak_speed = maxf(peak_speed, player.velocity.length())
+	Input.action_release("fire_right")
+	_release_all()
+	check("boost + tether builds speed", peak_speed > 27.0, "peak %.1f m/s (boost alone 26)" % peak_speed)
+	await _secs(3.0)
+
+	# Tether yanks a drone
+	_place(Vector3(-110, 0.2, 115), -PI * 0.5)
+	var dy := _drone(Vector3(-70, 7, 115))
+	await _frames(20)
+	await _aim_at(dy)
+	var dist0 := dy.global_position.distance_to(player.global_position)
+	Input.action_press("fire_right")
+	await _frames(3)
+	Input.action_release("fire_right")
+	await _frames(4)
+	var stunned_d := dy.stun_t > 0.0
+	await _secs(1.2)
+	check("tether yanks a drone in", stunned_d and dy.global_position.distance_to(player.global_position) < dist0 * 0.5, "%.0f m -> %.0f m, stunned=%s" % [dist0, dy.global_position.distance_to(player.global_position), stunned_d])
+	dy.queue_free()
+
+	# Tether pulls salvage
+	var far_item := Pickup.spawn(get_tree().current_scene, Vector3(-80, 0.2, 115), Loot.roll_weapon(rng, "rifle"))
+	await _frames(5)
+	player.rig.yaw = -PI * 0.5
+	cam2 = player.rig.cam.global_position
+	player.rig.pitch = atan2(0.8 - cam2.y, -80.0 - cam2.x)
+	await _frames(10)
+	Input.action_press("fire_right")
+	await _frames(3)
+	Input.action_release("fire_right")
+	await _secs(0.8)
+	check("tether pulls salvage to you", far_item.global_position.distance_to(player.global_position) < 7.0, "crate now %.1f m away" % far_item.global_position.distance_to(player.global_position))
+	far_item.queue_free()
+
+	# Reverse-joint legs
+	var legs := Loot.roll_part(rng, "FRAME", "Reverse-Joint")
+	_give_part(legs)
+	_place(Vector3(-100, 0.2, 112), -PI * 0.5)
+	await _secs(0.5)
+	var y_tap := await _jump_apex(0.06, false)
+	await _secs(0.5)
+	Input.action_press("jump")
+	var y_hold := 0.0
+	for i in 40:
+		await get_tree().physics_frame
+		y_hold = maxf(y_hold, player.global_position.y - 0.2)
+	var crouched := player.leap_charge > 0.5
+	Input.action_release("jump")
+	var x_start := player.global_position.x
+	var apex_leap := 0.0
+	air = 0.0
+	await _frames(2)
+	while not player.is_on_floor() and air < 6.0:
+		await get_tree().physics_frame
+		air += 1.0 / 60.0
+		apex_leap = maxf(apex_leap, player.global_position.y - 0.2)
+	check("reverse-joint: hold crouches without thrust, release leaps", crouched and y_hold < 0.5 and apex_leap > y_tap * 3.0, "tap hop %.1f m, full leap %.1f m, airtime %.2fs, used EN=%s" % [y_tap, apex_leap, air, player.en < player.en_max - 1.0])
+	await _secs(0.5)
+	Input.action_press("move_forward")
+	await _secs(0.5)
+	Input.action_press("jump")
+	await _secs(0.55)
+	Input.action_release("jump")
+	await _frames(10)
+	Input.action_press("jump")
+	var thrusted := false
+	x_start = player.global_position.x
+	air = 0.0
+	while not player.is_on_floor() and air < 6.0:
+		await get_tree().physics_frame
+		air += 1.0 / 60.0
+		thrusted = thrusted or player.jump_boosting
+	Input.action_release("jump")
+	_release_all()
+	check("reverse-joint: running leap + air thrust", thrusted, "covered %.1f m (plus the run-up), thrust in air=%s" % [player.global_position.x - x_start, thrusted])
+
+	player.arms = baseline_arms
+	player.parts = baseline_parts
+	for a in ["R", "L"]:
+		player._reset_arm(a)
+	player._recalc()
+	await _secs(1.0)
 
 	print("=== CHECKPOINT ===")
 	_place(Vector3(0, 6.2, -112), 0.0)

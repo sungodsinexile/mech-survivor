@@ -33,6 +33,8 @@ var shots_left := 0
 var shot_t := 0.0
 var flash_t := 0.0
 var bob_t := 0.0
+## Yanked by a tether: tumbling, can't steer or shoot.
+var stun_t := 0.0
 var rng := RandomNumberGenerator.new()
 
 var _body: Node3D
@@ -126,6 +128,14 @@ func _physics_process(dt: float) -> void:
 	_ring.rotation.x += dt * 1.3
 	_ring.rotation.z += dt * 0.7
 
+	if stun_t > 0.0:
+		stun_t -= dt
+		shots_left = 0
+		_eye_mat.emission_energy_multiplier = 0.5
+		_body.rotation.z += dt * 9.0
+		velocity = velocity.lerp(Vector3.ZERO, 1.0 - exp(-1.5 * dt))
+		move_and_slide()
+		return
 	var player := Game.player() as PlayerMech
 	var to := Vector3.ZERO
 	var dist := INF
@@ -212,6 +222,19 @@ func _ground_y() -> float:
 	var q := PhysicsRayQueryParameters3D.create(global_position, global_position + Vector3.DOWN * 80.0, Game.LAYER_WORLD)
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	return (hit.position as Vector3).y if not hit.is_empty() else global_position.y - hover_height
+
+
+## Pulled toward `to` by the tether harpoon, stunned on arrival.
+func yank(to: Vector3) -> void:
+	if not alive:
+		return
+	var dir := (to + Vector3.UP * 2.0 - global_position)
+	var d := dir.length()
+	# Enough speed to arrive about 5 m short of you, given the drag while stunned.
+	velocity = dir.normalized() * clampf((d - 5.0) * 1.6, 10.0, 60.0)
+	stun_t = 1.4
+	engaged = true
+	fire_t = maxf(fire_t, telegraph_time + 0.6)
 
 
 func take_damage(amount: float, from := Vector3.ZERO, knockback := 0.0) -> void:

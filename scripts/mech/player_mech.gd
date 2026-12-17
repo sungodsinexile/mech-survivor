@@ -14,7 +14,7 @@ var rig: CameraRig
 # --- loadout ---------------------------------------------------------------
 var arms := {"R": null, "L": null}
 var parts := {"BOOSTER": null, "GENERATOR": null, "FRAME": null}
-var arm_state := {"R": {"ammo": 0, "cd": 0.0, "reload": 0.0}, "L": {"ammo": 0, "cd": 0.0, "reload": 0.0}}
+var arm_state := {"R": {"ammo": 0, "cd": 0.0, "reload": 0.0, "charge": 0.0}, "L": {"ammo": 0, "cd": 0.0, "reload": 0.0, "charge": 0.0}}
 var mult := {}
 var load_weight := 0.0
 var load_cap := 60.0
@@ -51,6 +51,24 @@ var current_pickup: Pickup = null
 var spawn_xform := Transform3D.IDENTITY
 var last_landing_impact := 0.0
 
+# --- legs --------------------------------------------------------------------
+const LEAP_MAX := 0.55
+var leg_type := "biped"
+## Reverse-joint legs: seconds spent crouching for a leap, or -1 when not charging.
+var leap_charge := -1.0
+
+# --- special weapons ---------------------------------------------------------
+var lunge_kind := "blade"
+var pile_speed := 0.0
+var missile_lock: Node3D = null
+var grapple_arm := ""
+var anchor := Vector3.ZERO
+var rope_len := 0.0
+var cable: MeshInstance3D
+var cable_flash_t := 0.0
+var cable_flash_to := Vector3.ZERO
+var cable_flash_arm := "R"
+
 
 func _ready() -> void:
 	add_to_group("player")
@@ -77,6 +95,16 @@ func _ready() -> void:
 	rig.name = "CameraRig"
 	rig.player = self
 	add_child(rig)
+	cable = MeshInstance3D.new()
+	var cbm := BoxMesh.new()
+	cbm.size = Vector3(0.16, 0.16, 1.0)
+	cable.mesh = cbm
+	cable.material_override = Game.glow_mat(Color(0.7, 1.0, 0.6), 2.5)
+	cable.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cable.top_level = true
+	cable.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	cable.visible = false
+	add_child(cable)
 	if Game.saved_loadout != null:
 		var lo: Dictionary = Game.saved_loadout
 		arms = (lo["arms"] as Dictionary).duplicate()
@@ -154,10 +182,13 @@ func _physics_process(dt: float) -> void:
 	_update_aim()
 
 	if lunge_t > 0.0:
+		if grapple_arm != "":
+			_detach_grapple()
 		_process_lunge(dt)
 	else:
 		_move_horizontal(dt, on_floor)
 		_move_vertical(dt, on_floor)
+		_apply_grapple(dt)
 		rotation.y = rotate_toward(rotation.y, rig.yaw, deg_to_rad(tuning.body_turn_speed) * dt)
 
 	prev_vy = velocity.y
@@ -200,7 +231,7 @@ func _update_boost_state(on_floor: bool) -> void:
 
 func _move_horizontal(dt: float, on_floor: bool) -> void:
 	var hv := Vector3(velocity.x, 0.0, velocity.z)
-	var spd_mult := load_mult * (0.25 if stun > 0.0 else 1.0)
+	var spd_mult := load_mult * (0.25 if stun > 0.0 else 1.0) * (0.45 if leap_charge >= 0.0 else 1.0)
 	var walk := s("walk_speed") * spd_mult
 	if boosting:
 		var top := (s("boost_speed") if on_floor else s("air_boost_speed")) * spd_mult
@@ -256,7 +287,24 @@ func _move_vertical(dt: float, on_floor: bool) -> void:
 	var jump_down := Input.is_action_pressed("jump")
 	var vy := velocity.y
 
-	if jump_buffer_t > 0.0 and (on_floor or coyote > 0.0) and stun <= 0.0:
+	var reverse := leg_type == "reverse"
+	if reverse:
+		# Reverse-joint: pressing jump on the ground crouches; releasing leaps.
+		# A quick tap is a normal hop; a full crouch (LEAP_MAX) is a huge, EN-free leap.
+		if on_floor and stun <= 0.0:
+			if leap_charge < 0.0 and jump_buffer_t > 0.0:
+				leap_charge = 0.0
+				jump_buffer_t = 0.0
+			if leap_charge >= 0.0:
+				if jump_down:
+					leap_charge = minf(leap_charge + dt, LEAP_MAX)
+				else:
+					_leap()
+					vy = velocity.y
+					on_floor = false
+		elif not on_floor:
+			leap_charge = -1.0
+	elif jump_buffer_t > 0.0 and (on_floor or coyote > 0.0) and stun <= 0.0:
 		vy = s("jump_velocity")
 		jump_buffer_t = 0.0
 		coyote = 0.0
@@ -277,7 +325,7 @@ func _move_vertical(dt: float, on_floor: bool) -> void:
 
 	# Holding jump: thrusters. After a ground jump wait jump_boost_delay so a tap
 	# stays a plain hop; a fresh press in the air fires immediately.
-	var delay := tuning.jump_boost_delay if jump_pressed_on_ground else 0.0
+	var delay := (INF if reverse else tuning.jump_boost_delay) if jump_pressed_on_ground else 0.0
 	var can_thrust := jump_boost_used < s("jump_boost_max_time") and en > 0.0 and not overheated and stun <= 0.0
 	jump_boosting = jump_down and jump_hold >= delay and can_thrust
 
@@ -293,6 +341,24 @@ func _move_vertical(dt: float, on_floor: bool) -> void:
 	velocity.y = vy
 	if on_floor and not jump_boosting and vy <= 0.0:
 		floor_snap_length = 0.7
+
+
+func _leap() -> void:
+	var f := clampf(leap_charge / LEAP_MAX, 0.0, 1.0)
+	velocity.y = s("jump_velocity") * (1.0 + 1.4 * f)
+	if wish_dir.length() > 0.1:
+		var add := wish_dir.normalized() * 15.0 * f
+		velocity.x += add.x
+		velocity.z += add.z
+	leap_charge = -1.0
+	jump_hold = 0.0
+	jump_pressed_on_ground = true
+	coyote = 0.0
+	floor_snap_length = 0.0
+	model.jump_kick()
+	if f > 0.4:
+		rig.add_shake(0.15 + 0.2 * f)
+		Game.flash(global_position + Vector3.UP * 0.3, Color(0.8, 0.7, 0.55, 0.5), 3.0 + 3.0 * f, 0.25)
 
 
 func _check_landing() -> void:
@@ -346,33 +412,49 @@ func _update_aim() -> void:
 	var cam := rig.cam
 	var origin := cam.global_position
 	var fwd := -cam.global_basis.z
+	aim_target = _find_lock(tuning.aim_assist_deg, 170.0)
+	missile_lock = null
+	for arm in ["R", "L"]:
+		var w: WeaponData = arms[arm]
+		if w and w.kind == "missiles":
+			missile_lock = _find_lock(w.lock_deg, w.max_range)
+	if aim_target != null:
+		aim_point = aim_target.aim_center()
+		return
+	var q := PhysicsRayQueryParameters3D.create(origin, origin + fwd * 400.0, Game.LAYER_WORLD | Game.LAYER_ENEMY)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	aim_point = hit.position if not hit.is_empty() else origin + fwd * 400.0
+
+
+## Closest-to-crosshair living enemy inside the cone, in range, with line of sight.
+func _find_lock(cone_deg: float, range_m: float) -> Node3D:
+	var cam := rig.cam
+	var origin := cam.global_position
+	var fwd := -cam.global_basis.z
 	var space := get_world_3d().direct_space_state
-	aim_target = null
-	var best := deg_to_rad(tuning.aim_assist_deg)
+	var best_node: Node3D = null
+	var best := deg_to_rad(cone_deg)
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if not e.is_alive():
 			continue
 		var to: Vector3 = e.aim_center() - origin
-		if to.length() > 170.0:
+		if to.length() > range_m:
 			continue
 		var ang := fwd.angle_to(to)
 		if ang < best:
 			var q := PhysicsRayQueryParameters3D.create(origin, e.aim_center(), Game.LAYER_WORLD)
 			if space.intersect_ray(q).is_empty():
 				best = ang
-				aim_target = e
-	if aim_target != null:
-		aim_point = aim_target.aim_center()
-		return
-	var q := PhysicsRayQueryParameters3D.create(origin, origin + fwd * 400.0, Game.LAYER_WORLD | Game.LAYER_ENEMY)
-	q.exclude = [get_rid()]
-	var hit := space.intersect_ray(q)
-	aim_point = hit.position if not hit.is_empty() else origin + fwd * 400.0
+				best_node = e
+	return best_node
 
 
 func _reset_arm(arm: String) -> void:
 	var w: WeaponData = arms[arm]
-	arm_state[arm] = {"ammo": w.mag_size if w else 0, "cd": 0.0, "reload": 0.0}
+	arm_state[arm] = {"ammo": w.mag_size if w else 0, "cd": 0.0, "reload": 0.0, "charge": 0.0}
+	if grapple_arm == arm:
+		_detach_grapple()
 	if model:
 		model.set_weapon(arm, w)
 
@@ -387,26 +469,42 @@ func _update_weapons(dt: float) -> void:
 		st["cd"] = maxf(0.0, st["cd"] - dt)
 		if st["reload"] > 0.0:
 			st["reload"] -= dt
+			st["charge"] = 0.0
+			model.set_charge(arm, 0.0)
 			if st["reload"] <= 0.0:
 				st["reload"] = 0.0
 				st["ammo"] = w.mag_size
 			continue
 		var action := "fire_right" if arm == "R" else "fire_left"
-		if ui_block:
-			continue
-		if w.is_melee():
-			if Input.is_action_just_pressed(action) and st["cd"] <= 0.0 and lunge_t <= 0.0 and recovery_t <= 0.0:
-				_start_lunge(arm, w)
-		else:
-			if Input.is_action_pressed(action) and st["cd"] <= 0.0 and lunge_t <= 0.0:
-				if st["ammo"] > 0:
-					_fire(arm, w)
-				else:
-					st["reload"] = w.reload_time
-	if Input.is_action_just_pressed("reload"):
+		var held := Input.is_action_pressed(action) and not ui_block
+		var pressed := Input.is_action_just_pressed(action) and not ui_block
+		match w.category():
+			"melee":
+				if pressed and st["cd"] <= 0.0 and lunge_t <= 0.0 and recovery_t <= 0.0:
+					_start_lunge(arm, w)
+			"grapple":
+				if pressed and st["cd"] <= 0.0 and grapple_arm == "" and lunge_t <= 0.0:
+					_grapple_fire(arm, w)
+			"charge":
+				if held and st["cd"] <= 0.0 and lunge_t <= 0.0:
+					if st["ammo"] > 0:
+						st["charge"] = minf(1.0, st["charge"] + dt / w.charge_time)
+					elif pressed:
+						st["reload"] = w.reload_time
+				elif st["charge"] > 0.0:
+					_fire_rail(arm, w, st["charge"])
+					st["charge"] = 0.0
+				model.set_charge(arm, st["charge"])
+			_:
+				if held and st["cd"] <= 0.0 and lunge_t <= 0.0:
+					if st["ammo"] > 0:
+						_fire(arm, w)
+					else:
+						st["reload"] = w.reload_time
+	if Input.is_action_just_pressed("reload") and not ui_block:
 		for arm in ["R", "L"]:
 			var w: WeaponData = arms[arm]
-			if w and not w.is_melee() and arm_state[arm]["reload"] <= 0.0 and arm_state[arm]["ammo"] < w.mag_size:
+			if w and w.uses_ammo() and arm_state[arm]["reload"] <= 0.0 and arm_state[arm]["ammo"] < w.mag_size:
 				arm_state[arm]["reload"] = w.reload_time
 
 
@@ -425,10 +523,26 @@ func _fire(arm: String, w: WeaponData) -> void:
 		var t2 := dist / w.projectile_speed
 		base_dir = (target + Vector3.UP * 0.5 * w.projectile_gravity * t2 * t2 - muzzle).normalized()
 	var scene := get_tree().current_scene
-	for i in w.pellets:
-		var dir := _spread(base_dir, w.spread_deg)
-		Projectile.fire(scene, muzzle, dir * w.projectile_speed + velocity * 0.3, w.damage, true, w.color,
-			2.2 if w.splash_radius > 0.0 else 1.0, w.splash_radius, w.max_range / w.projectile_speed, w.projectile_gravity)
+	if w.kind == "missiles":
+		# Missiles pop up and out, then seek whatever was locked when they launched.
+		var lock := missile_lock
+		var side := Basis(Vector3.UP, rig.yaw) * Vector3.RIGHT
+		for i in w.pellets:
+			var fan := (float(i) / maxf(1.0, w.pellets - 1.0) - 0.5) * 2.0
+			var d := (base_dir + Vector3.UP * 0.7 + side * fan * 0.6 + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.3).normalized()
+			var m := Projectile.fire(scene, muzzle, d * 22.0 + velocity * 0.5, w.damage, true, w.color, 1.0,
+				w.splash_radius, w.max_range / w.projectile_speed + 1.0, 0.0, true)
+			m.max_speed = w.projectile_speed
+			m.accel = 110.0
+			m.homing_turn = w.homing_turn
+			m.arm_time = 0.15 + i * 0.04
+			m.homing_target = lock
+			m.homing_point = aim_point
+	else:
+		for i in w.pellets:
+			var dir := _spread(base_dir, w.spread_deg)
+			Projectile.fire(scene, muzzle, dir * w.projectile_speed + velocity * 0.3, w.damage, true, w.color,
+				2.2 if w.splash_radius > 0.0 else 1.0, w.splash_radius, w.max_range / w.projectile_speed, w.projectile_gravity)
 	st["ammo"] -= 1
 	st["cd"] = w.fire_interval
 	if st["ammo"] <= 0:
@@ -436,6 +550,44 @@ func _fire(arm: String, w: WeaponData) -> void:
 	rig.add_shake(w.recoil)
 	model.recoil(arm)
 	Game.flash(muzzle, w.color, 0.9 if w.pellets == 1 else 1.6, 0.06)
+
+
+## Railgun: instant piercing beam. Damage and recoil scale with charge.
+func _fire_rail(arm: String, w: WeaponData, charge: float) -> void:
+	var st: Dictionary = arm_state[arm]
+	var muzzle := model.muzzle_position(arm)
+	var dir := (aim_point - muzzle).normalized()
+	var dmg := w.damage * lerpf(0.2, 1.0, charge * charge)
+	var end := muzzle + dir * w.max_range
+	var excl: Array[RID] = [get_rid()]
+	var victims := []
+	var space := get_world_3d().direct_space_state
+	for i in 8:
+		var q := PhysicsRayQueryParameters3D.create(muzzle, end, Game.LAYER_WORLD | Game.LAYER_ENEMY)
+		q.exclude = excl
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			break
+		if (hit.collider as Node).is_in_group("enemy"):
+			victims.append(hit.collider)
+			excl.append(hit.rid)
+		else:
+			end = hit.position
+			break
+	for e in victims:
+		e.take_damage(dmg, muzzle, dmg * 0.15)
+		Game.hit_confirmed.emit()
+		Game.damage_number.emit(e.aim_center(), dmg, w.color)
+	Game.beam(muzzle, end, w.color, 0.12 + 0.35 * charge, 0.35)
+	Game.flash(end, w.color, 1.5 + 2.0 * charge, 0.2)
+	Game.flash(muzzle, w.color, 2.0 * charge + 0.5, 0.1)
+	velocity -= dir * w.recoil_push * charge
+	rig.add_shake(w.recoil * (0.3 + charge))
+	model.recoil(arm)
+	st["ammo"] -= 1
+	st["cd"] = 0.3
+	if st["ammo"] <= 0:
+		st["reload"] = w.reload_time
 
 
 func _spread(dir: Vector3, deg: float) -> Vector3:
@@ -448,6 +600,117 @@ func _spread(dir: Vector3, deg: float) -> Vector3:
 	return dir.rotated(perp, sqrt(randf()) * deg_to_rad(deg))
 
 
+# --- tether harpoon ----------------------------------------------------------
+## Fire the tether along the crosshair. Hits a wall: you're attached (hold to reel,
+## release to fling, jump to hop off). Hits a drone: it gets yanked to you, stunned.
+## Passes near salvage: the crate is pulled to your feet.
+func _grapple_fire(arm: String, w: WeaponData) -> void:
+	var cam_origin := rig.cam.global_position
+	var target := aim_point
+	var dir := (target - cam_origin).normalized()
+	var max_d := w.max_range + cam_origin.distance_to(aim_center())
+	var q := PhysicsRayQueryParameters3D.create(cam_origin, cam_origin + dir * max_d, Game.LAYER_WORLD | Game.LAYER_ENEMY)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var hit_d := cam_origin.distance_to(hit.position) if not hit.is_empty() else max_d
+	arm_state[arm]["cd"] = w.cooldown
+	cable_flash_arm = arm
+	# Salvage near the line?
+	for p in get_tree().get_nodes_in_group("pickup"):
+		var pp: Vector3 = (p as Node3D).global_position + Vector3.UP * 0.6
+		var along := (pp - cam_origin).dot(dir)
+		if along < 0.0 or along > hit_d:
+			continue
+		if (cam_origin + dir * along).distance_to(pp) < 3.0:
+			var dest := global_position + (Basis(Vector3.UP, rig.yaw) * Vector3.FORWARD) * 3.5
+			var tw := (p as Node3D).create_tween()
+			tw.tween_property(p, "global_position", dest, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.tween_callback(p._snap_down)
+			_flash_cable(pp)
+			return
+	if hit.is_empty():
+		_flash_cable(cam_origin + dir * max_d)
+		return
+	var col := hit.collider as Node
+	if col.is_in_group("enemy") and col.has_method("yank"):
+		col.yank(aim_center())
+		en = maxf(0.0, en - w.en_cost)
+		en_delay = s("en_regen_delay")
+		_flash_cable(hit.position)
+		rig.add_shake(0.15)
+		return
+	if overheated or en < w.en_cost:
+		Game.say("Not enough EN for tether", Color(1, 0.5, 0.3))
+		return
+	en -= w.en_cost
+	en_delay = s("en_regen_delay")
+	grapple_arm = arm
+	anchor = hit.position
+	rope_len = aim_center().distance_to(anchor)
+	Game.flash(anchor, w.color, 1.2, 0.15)
+	rig.add_shake(0.1)
+
+
+func _flash_cable(to: Vector3) -> void:
+	cable_flash_t = 0.18
+	cable_flash_to = to
+
+
+func _apply_grapple(dt: float) -> void:
+	if grapple_arm == "":
+		return
+	var w: WeaponData = arms[grapple_arm]
+	var action := "fire_right" if grapple_arm == "R" else "fire_left"
+	if w == null or w.kind != "grapple" or dead or not Input.is_action_pressed(action) or Game.ui_open:
+		_detach_grapple()
+		return
+	if Input.is_action_just_pressed("jump"):
+		velocity.y = maxf(velocity.y, 0.0) + 9.0
+		jump_buffer_t = 0.0
+		_detach_grapple()
+		return
+	var to := anchor - aim_center()
+	var d := to.length()
+	if d > w.max_range * 1.5:
+		_detach_grapple()
+		return
+	var n := to / maxf(d, 0.01)
+	rope_len = maxf(3.5, minf(rope_len, d) - w.reel_speed * dt)
+	if d > 3.5:
+		velocity += n * w.pull_accel * dt
+	# Rope: never move away from the anchor once taut, so momentum swings around it.
+	var outward := -velocity.dot(n)
+	if d >= rope_len - 0.05 and outward > 0.0:
+		velocity += n * outward
+	if d <= 4.0:
+		# Arrived: hang there with a little damping.
+		velocity = velocity.lerp(Vector3.ZERO, 1.0 - exp(-4.0 * dt))
+	velocity = velocity.limit_length(48.0)
+	floor_snap_length = 0.0
+
+
+func _detach_grapple() -> void:
+	if grapple_arm != "":
+		var w: WeaponData = arms[grapple_arm]
+		if w:
+			arm_state[grapple_arm]["cd"] = w.cooldown
+	grapple_arm = ""
+
+
+func _process(dt: float) -> void:
+	cable_flash_t = maxf(0.0, cable_flash_t - dt)
+	var arm := grapple_arm if grapple_arm != "" else cable_flash_arm
+	var to := anchor if grapple_arm != "" else cable_flash_to
+	cable.visible = grapple_arm != "" or cable_flash_t > 0.0
+	if cable.visible:
+		var from := model.muzzle_position(arm)
+		var d := from.distance_to(to)
+		if d > 0.1:
+			var up := Vector3.UP if absf((to - from).normalized().dot(Vector3.UP)) < 0.98 else Vector3.RIGHT
+			cable.global_transform = Transform3D(Basis.looking_at(to - from, up) * Basis.from_scale(Vector3(1, 1, d)), (from + to) * 0.5)
+
+
+# --- melee -------------------------------------------------------------------
 func _find_melee_target(range_m: float) -> Node3D:
 	var best: Node3D = null
 	var best_score := INF
@@ -472,61 +735,89 @@ func _find_melee_target(range_m: float) -> Node3D:
 
 func _start_lunge(arm: String, w: WeaponData) -> void:
 	if overheated or en < w.en_cost:
-		Game.say("Not enough EN for blade", Color(1, 0.5, 0.3))
+		Game.say("Not enough EN for %s" % w.kind_label().to_lower(), Color(1, 0.5, 0.3))
 		return
 	en -= w.en_cost
 	en_delay = s("en_regen_delay")
 	lunge_weapon = w
-	lunge_target = _find_melee_target(w.lunge_range)
-	if lunge_target != null:
-		lunge_dir = (lunge_target.aim_center() - aim_center()).normalized()
-		lunge_t = w.lunge_range / w.lunge_speed
+	lunge_kind = w.kind
+	if w.kind == "pile":
+		# No homing: you strike where you're looking, and your speed is the damage.
+		pile_speed = velocity.length()
+		var fwd := -rig.cam.global_basis.z
+		if is_on_floor() and fwd.y < 0.0:
+			fwd.y = 0.0
+		lunge_dir = fwd.normalized()
+		lunge_target = null
+		lunge_t = 0.12
 	else:
-		lunge_dir = Basis(Vector3.UP, rig.yaw) * Vector3.FORWARD
-		lunge_t = 0.16
+		lunge_target = _find_melee_target(w.lunge_range)
+		if lunge_target != null:
+			lunge_dir = (lunge_target.aim_center() - aim_center()).normalized()
+			lunge_t = w.lunge_range / w.lunge_speed
+		else:
+			lunge_dir = Basis(Vector3.UP, rig.yaw) * Vector3.FORWARD
+			lunge_t = 0.16
 	arm_state[arm]["cd"] = w.cooldown
 	boosting = false
 	jump_boosting = false
-	model.swing(arm)
+	model.swing(arm, w.kind)
 	rig.add_shake(0.12)
 
 
 func _process_lunge(dt: float) -> void:
 	lunge_t -= dt
 	var w := lunge_weapon
-	if lunge_target != null and is_instance_valid(lunge_target) and lunge_target.is_alive():
-		var to: Vector3 = lunge_target.aim_center() - aim_center()
-		if to.length() < w.reach * 0.6 + lunge_target.hit_radius():
-			lunge_t = 0.0
-		else:
-			lunge_dir = lunge_dir.slerp(to.normalized(), 0.35)
-	velocity = lunge_dir * w.lunge_speed
+	if lunge_kind == "pile":
+		velocity = lunge_dir * maxf(w.lunge_speed, pile_speed)
+		for e in get_tree().get_nodes_in_group("enemy"):
+			if e.is_alive():
+				var to: Vector3 = e.aim_center() - aim_center()
+				if to.length() < w.reach + e.hit_radius() and lunge_dir.angle_to(to) < deg_to_rad(60.0):
+					lunge_t = 0.0
+	else:
+		if lunge_target != null and is_instance_valid(lunge_target) and lunge_target.is_alive():
+			var to: Vector3 = lunge_target.aim_center() - aim_center()
+			if to.length() < w.reach * 0.6 + lunge_target.hit_radius():
+				lunge_t = 0.0
+			else:
+				lunge_dir = lunge_dir.slerp(to.normalized(), 0.35)
+		velocity = lunge_dir * w.lunge_speed
 	var flat := Vector2(lunge_dir.x, lunge_dir.z)
 	if flat.length() > 0.1:
 		rotation.y = rotate_toward(rotation.y, atan2(-lunge_dir.x, -lunge_dir.z), deg_to_rad(1440.0) * dt)
 	if lunge_t <= 0.0:
 		_slash()
-		velocity *= 0.3
 		recovery_t = 0.15
 
 
 func _slash() -> void:
 	var w := lunge_weapon
+	var pile := lunge_kind == "pile"
 	var origin := aim_center()
+	var dmg := w.damage + (w.speed_bonus * pile_speed if pile else 0.0)
+	var cone := deg_to_rad(60.0 if pile else 80.0)
 	var hit_any := false
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if not e.is_alive():
 			continue
 		var to: Vector3 = e.aim_center() - origin
 		var d := to.length()
-		if d <= w.reach + e.hit_radius() and (d < 2.5 or lunge_dir.angle_to(to) < deg_to_rad(80.0)):
-			e.take_damage(w.damage, global_position, w.damage * 0.25)
-			Game.flash(e.aim_center(), w.color, 3.0, 0.18)
+		if d <= w.reach + e.hit_radius() and (d < 2.5 or lunge_dir.angle_to(to) < cone):
+			e.take_damage(dmg, global_position, dmg * (0.4 if pile else 0.25))
+			Game.flash(e.aim_center(), w.color, 4.5 if pile else 3.0, 0.2)
 			Game.hit_confirmed.emit()
+			Game.damage_number.emit(e.aim_center(), dmg, w.color)
 			hit_any = true
+	if pile:
+		Game.flash(origin + lunge_dir * w.reach, w.color, 1.5, 0.1)
 	if hit_any:
-		rig.add_shake(0.4)
-		Game.hitstop(0.07)
+		rig.add_shake(0.6 if pile else 0.4)
+		Game.hitstop(0.11 if pile else 0.07)
+		if pile:
+			velocity = -lunge_dir * 9.0 + Vector3.UP * 5.0
+			return
+	velocity *= 0.3
 
 
 # ===========================================================================
@@ -548,6 +839,7 @@ func _die() -> void:
 	boosting = false
 	jump_boosting = false
 	lunge_t = 0.0
+	_detach_grapple()
 	Game.say("AP DEPLETED — MECH DOWN", Color(1, 0.3, 0.25))
 	Game.flash(aim_center(), Color(1, 0.5, 0.2), 9.0, 0.5)
 	rig.add_shake(0.8)
@@ -621,6 +913,10 @@ func _recalc() -> void:
 		load_weight += p.weight
 		for k in p.mods:
 			mult[k] = float(mult.get(k, 1.0)) * float(p.mods[k])
+	var legs: PartData = parts["FRAME"]
+	leg_type = legs.leg_type if legs else "biped"
+	if model:
+		model.set_legs(leg_type)
 	ap_max = s("ap_max")
 	en_max = s("en_max")
 	load_cap = s("load_capacity")

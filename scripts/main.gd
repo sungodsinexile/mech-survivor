@@ -3,7 +3,7 @@ extends Node3D
 ## the level's markers, runs the timer, and handles the checkpoint/restart.
 ## Level markers (groups): player_spawn, enemy_spawn, loot_spawn, checkpoint.
 
-@export var loot_count := 2
+@export var loot_count := 3
 @export var drone_count := 3
 
 var player: PlayerMech
@@ -47,7 +47,11 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Game.say("SECTOR %02d — scavenge, survive, reach the beacon" % Game.sector)
 
-	for test in [["--probe", "res://tests/probe.gd"], ["--shots", "res://tests/shots.gd"]]:
+	var tests := [["--probe", "res://tests/probe.gd"], ["--shots", "res://tests/shots.gd"]]
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--test="):
+			tests.append([arg, arg.substr(7)])
+	for test in tests:
 		if test[0] in OS.get_cmdline_user_args():
 			var probe: Node = load(test[1]).new()
 			probe.set("player", player)
