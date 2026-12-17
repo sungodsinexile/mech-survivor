@@ -18,6 +18,8 @@ func _init() -> void:
 	armor = 55.0
 	radius = 2.4
 	move_speed = 8.0
+	hud_color = Color(1.0, 0.55, 0.2)
+	kind_name = "BRUTE"
 
 
 func _build() -> void:
@@ -42,7 +44,7 @@ func _ai(dt: float) -> void:
 	var p := Game.player() as FlightMech
 	if not _engaged(p):
 		velocity = velocity.lerp(Vector3.ZERO, 1.0 - exp(-2.0 * dt))
-		move_and_slide()
+		_move()
 		return
 	var to := p.global_position - global_position
 	var dist := to.length()
@@ -53,7 +55,7 @@ func _ai(dt: float) -> void:
 	desired.y = clampf((p.global_position.y + 4.0 - global_position.y) * 0.5, -5.0, 5.0)
 	desired = _leash(desired)
 	velocity = velocity.lerp(desired, 1.0 - exp(-1.5 * dt))
-	move_and_slide()
+	_move()
 	_face(p.global_position, dt, 3.0)
 	var telegraph := false
 	if dist < 130.0:
@@ -67,4 +69,5 @@ func _ai(dt: float) -> void:
 				var dir := (p.global_position + p.velocity * t * 0.3 - m).normalized()
 				Projectile.fire(get_tree().current_scene, m, dir * orb_speed, orb_damage, false, Color(1.0, 0.5, 0.15), 3.5, 0.0, 5.0)
 				Game.flash(m, Color(1, 0.55, 0.2), 2.5, 0.15)
+	threat = 1.0 if telegraph else 0.0
 	_core.emission_energy_multiplier = lerpf(_core.emission_energy_multiplier, 14.0 if telegraph else 2.0, 1.0 - exp(-10.0 * dt))

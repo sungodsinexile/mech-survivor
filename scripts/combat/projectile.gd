@@ -80,6 +80,8 @@ func _orient() -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if not from_player:
+		dt *= Game.enemy_ts()
 	if accel > 0.0:
 		_steer(dt)
 		_trail_t -= dt
@@ -102,7 +104,7 @@ func _physics_process(dt: float) -> void:
 			var d: float = global_position.distance_to(p.aim_center())
 			if d < _near_min:
 				_near_min = d
-			elif _near_min < 4.0 and d > _near_min + 0.5:
+			elif _near_min < (7.0 if p.is_dodging() else 4.0) and d > _near_min + 0.5:
 				_near_done = true
 				Game.close_call.emit()
 	life -= dt

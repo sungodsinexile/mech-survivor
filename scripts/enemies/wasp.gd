@@ -7,7 +7,7 @@ extends Enemy
 @export var burst_count := 3
 @export var shot_gap := 0.14
 @export var shot_speed := 55.0
-@export var shot_damage := 30.0
+@export var shot_damage := 50.0
 @export var lead := 0.4
 @export var telegraph_time := 0.5
 
@@ -22,13 +22,16 @@ var _wings: Array[Node3D] = []
 
 
 func _init() -> void:
-	max_hp = 45.0
+	max_hp = 60.0
 	armor = 0.0
-	radius = 1.2
-	move_speed = 16.0
+	radius = 2.0
+	move_speed = 18.0
+	hud_color = Color(1.0, 0.8, 0.25)
+	kind_name = "SWARM"
 
 
 func _build() -> void:
+	body_root.scale = Vector3.ONE * 1.7
 	var shell := _flash_mat(Color(0.25, 0.23, 0.22))
 	var stripe := Game.glow_mat(Color(1.0, 0.75, 0.15), 1.5)
 	_box(Vector3(1.0, 0.8, 1.8), Vector3.ZERO, shell)
@@ -64,7 +67,7 @@ func _ai(dt: float) -> void:
 	if not _engaged(p):
 		var idle := _leash((home - global_position) * 0.5 + Vector3(sin(Time.get_ticks_msec() * 0.001 + home.x), 0.0, cos(Time.get_ticks_msec() * 0.0013 + home.z)) * 3.0)
 		velocity = velocity.lerp(idle.limit_length(move_speed * 0.5), 1.0 - exp(-2.0 * dt))
-		move_and_slide()
+		_move()
 		return
 	var to := p.global_position - global_position
 	var dist := to.length()
@@ -89,7 +92,7 @@ func _ai(dt: float) -> void:
 		if rng.randf() < 0.6:
 			strafe_dir = -strafe_dir
 	velocity = velocity.lerp(desired, 1.0 - exp(-3.0 * dt))
-	move_and_slide()
+	_move()
 	_face(p.global_position, dt)
 
 	var telegraph := false
@@ -111,6 +114,7 @@ func _ai(dt: float) -> void:
 				shot_t = shot_gap
 				if shots_left == 0:
 					fire_t = rng.randf_range(2.5, 4.5)
+	threat = 1.0 if telegraph else 0.0
 	_eye.emission_energy_multiplier = lerpf(_eye.emission_energy_multiplier, 12.0 if telegraph else 2.0, 1.0 - exp(-12.0 * dt))
 
 

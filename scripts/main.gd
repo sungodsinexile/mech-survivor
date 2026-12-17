@@ -112,6 +112,8 @@ func _fmt(t: float) -> String:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("restart"):
 		get_tree().reload_current_scene()
+	elif event.is_action_pressed("switch_level"):
+		get_tree().change_scene_to_file("res://scenes/arena_main.tscn")
 	elif event.is_action_pressed("toggle_enemies"):
 		Game.enemies_enabled = not Game.enemies_enabled
 		get_tree().reload_current_scene()

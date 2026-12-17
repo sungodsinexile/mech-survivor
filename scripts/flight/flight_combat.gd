@@ -80,6 +80,17 @@ func press(m: String) -> void:
 		queue.append(m)
 
 
+## Getting hit breaks your combo and cancels whatever you were doing.
+func break_combo() -> void:
+	queue.clear()
+	pending.clear()
+	dash_t = 0.0
+	stick_t = 0.0
+	combo_n = 0
+	combo_t = 0.0
+	momentum = 0.0
+
+
 func _valid(e) -> bool:
 	return e != null and is_instance_valid(e) and e.is_alive()
 
@@ -93,6 +104,11 @@ func physics(dt: float) -> void:
 		momentum = 0.0
 	_pending(dt)
 	if overdrive_running:
+		return
+	if mech.stun_t > 0.0:
+		queue.clear()
+		dash_t = 0.0
+		stick_t = 0.0
 		return
 	if dash_t > 0.0:
 		_dash(dt)
@@ -127,8 +143,8 @@ func _start(m: String) -> void:
 		t = target
 	elif _valid(mech.lock_target) and mech.lock_target.aim_center().distance_to(mech.aim_center()) < rng:
 		t = mech.lock_target
-	else:
-		t = mech.find_target(rng, 55.0)
+	elif _valid(mech.soft_target) and mech.soft_target.aim_center().distance_to(mech.aim_center()) < rng:
+		t = mech.soft_target
 	if t == null:
 		mech.model.attack(m, tr)
 		var fwd: Vector3 = mech.basis_vectors()[0]
@@ -238,9 +254,9 @@ func _execute(m: String, t: Node3D, dir: Vector3) -> void:
 				mech.model.spin()
 	mech.model.attack(m, tr)
 	recover_t = tun.attack_recovery
-	if res == "clang":
-		mech.velocity = -dir * 14.0 + Vector3.UP * 3.0
-		Game.style_event.emit("CLANG — come in faster", 0.0)
+	if res == "clang" or res == "block":
+		mech.velocity = -dir * 16.0 + Vector3.UP * 3.0
+		Game.style_event.emit("CLANG — come in faster" if res == "clang" else "BLOCKED — hit it from the side", 0.0)
 		combo_n = 0
 		combo_t = 0.0
 		stick_t = 0.0
@@ -268,7 +284,7 @@ func _apply(e, dmg: float, knock: Vector3, launch: bool, dir: Vector3, col: Colo
 			knock = (dir + Vector3.UP * 0.15).normalized() * (tun.launch_speed + momentum * 0.4)
 		Game.style_event.emit("BREAK", 0.0)
 	var res: String = e.take_hit(dmg, knock, launch)
-	if res == "clang":
+	if res == "clang" or res == "block":
 		return res
 	last_damage = dmg
 	Game.hit_confirmed.emit()

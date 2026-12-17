@@ -15,6 +15,11 @@ extends CharacterBody3D
 @export var leash := 70.0
 
 var home := Vector3.ZERO
+## 0..1 while winding up an attack aimed at the player (HUD warning).
+var threat := 0.0
+## Color for HUD markers and edge arrows.
+var hud_color := Color(1.0, 0.8, 0.3)
+var kind_name := "ENEMY"
 ## Worn down by the machine gun: next melee hit always launches, bonus damage.
 var broken := false
 ## Machine-gun suppression: delays this enemy's next shot.
@@ -118,11 +123,13 @@ func _physics_process(dt: float) -> void:
 	for m in flash_mats:
 		m.emission_enabled = flash_t > 0.0
 	if knock_t > 0.0 or dying:
-		knock_t -= dt
+		var edt := dt * Game.enemy_ts()
+		knock_t -= edt
+		threat = 0.0
 		var pre := velocity
-		velocity *= exp(-0.7 * dt)
-		velocity.y -= 9.0 * dt
-		move_and_slide()
+		velocity *= exp(-0.7 * edt)
+		velocity.y -= 9.0 * edt
+		_move()
 		body_root.rotate_x(dt * minf(pre.length(), 40.0) * 0.4)
 		for i in get_slide_collision_count():
 			var n := get_slide_collision(i).get_normal()
@@ -142,7 +149,7 @@ func _physics_process(dt: float) -> void:
 	if frozen:
 		velocity = Vector3.ZERO
 		return
-	_ai(dt)
+	_ai(dt * Game.enemy_ts())
 
 
 func _splat(impact: float, n: Vector3, pre: Vector3) -> void:
@@ -191,6 +198,30 @@ func _leash(desired: Vector3) -> Vector3:
 	return desired
 
 
+## move_and_slide, slowed during witch time.
+func _move() -> void:
+	var ts := Game.enemy_ts()
+	if ts >= 0.999:
+		move_and_slide()
+		return
+	velocity *= ts
+	move_and_slide()
+	velocity /= ts
+
+
+## Body-contact attack (charges, bashes, pulses). Returns true if it connected or was dodged.
+func _contact(p: FlightMech, reach_m: float, dmg: float) -> bool:
+	if p == null or not p.is_alive():
+		return false
+	if p.global_position.distance_to(global_position) > reach_m + p.hit_radius():
+		return false
+	if p.is_dodging():
+		p.perfect_dodge()
+	else:
+		p.take_damage(dmg, global_position)
+	return true
+
+
 func _los_to(point: Vector3) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(global_position, point, Game.LAYER_WORLD)
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
@@ -200,9 +231,10 @@ func _face(point: Vector3, dt: float, rate := 8.0) -> void:
 	var d := point - global_position
 	if d.length() < 0.5 or absf(d.normalized().dot(Vector3.UP)) > 0.98:
 		return
-	var cur := body_root.global_basis
-	body_root.look_at(point, Vector3.UP)
-	body_root.global_basis = cur.slerp(body_root.global_basis, 1.0 - exp(-rate * dt)).orthonormalized()
+	var sc := body_root.scale
+	var cur := body_root.global_basis.orthonormalized()
+	var tgt := Basis.looking_at(d.normalized(), Vector3.UP)
+	body_root.global_basis = cur.slerp(tgt, 1.0 - exp(-rate * dt)).orthonormalized() * Basis.from_scale(sc)
 
 
 func _box(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:

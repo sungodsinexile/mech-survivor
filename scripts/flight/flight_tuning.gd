@@ -39,14 +39,35 @@ extends Resource
 ## ...while your momentum follows only this fast: you slide.
 @export_range(0, 360, 5) var drift_grip := 45.0
 @export_range(0, 100, 0.5) var drift_drag := 6.0
-## Releasing a drift fires you along your new heading, +this much speed per second drifted (max 1 s).
+## Releasing a drift fires you along your new heading, +this much speed per 90° you turned
+## (max 1.5×). Drifting in a straight line gives nothing, so it can't be spammed for free speed.
 @export_range(0, 100, 0.5) var drift_boost := 28.0
+@export_range(0, 90, 1) var drift_min_angle := 25.0
 
 @export_group("Crash")
 ## Hitting a wall with more than this much speed INTO it (m/s) is a crash. Glancing hits just slide.
 @export_range(10, 200, 1) var crash_speed := 55.0
 @export_range(0, 1, 0.05) var crash_keep_speed := 0.45
 @export_range(0, 1, 0.01) var crash_stun := 0.2
+
+@export_group("Getting hit")
+## A hit staggers you (no control) and knocks the speed out of you: keep only this fraction.
+@export_range(0, 1.5, 0.01) var hit_stun := 0.4
+@export_range(0, 1, 0.05) var hit_keep_speed := 0.25
+@export_range(0, 60, 1) var hit_knockback := 14.0
+
+@export_group("Perfect dodge / witch time")
+## Dodging through an attack (shot, charge, bash) slows every enemy and enemy shot.
+@export_range(0, 6, 0.1) var witch_time := 2.5
+@export_range(0.05, 1, 0.01) var witch_slow := 0.25
+@export_range(0, 10, 0.1) var witch_cooldown := 1.0
+
+@export_group("Soft lock")
+## Attacks go to the best enemy in the direction you push the stick (camera direction if
+## centered) within this range, anywhere around you. R3 hard lock overrides it.
+@export_range(10, 200, 1) var soft_lock_range := 70.0
+## How much distance counts against angle when picking (degrees per meter).
+@export_range(0, 5, 0.05) var soft_lock_distance_weight := 0.6
 
 @export_group("Kill boost")
 ## Killing an enemy adds speed: its max HP × this (m/s), capped.
@@ -64,7 +85,7 @@ extends Resource
 @export_range(0, 10, 0.05) var melee_per_speed := 1.6
 @export_range(0, 60, 0.5) var melee_free_speed := 15.0
 @export_range(0, 1, 0.01) var momentum_keep_per_hit := 0.88
-@export_range(2, 120, 0.5) var dash_range := 34.0
+@export_range(2, 120, 0.5) var dash_range := 50.0
 @export_range(0, 150, 1) var dash_min_speed := 26.0
 @export_range(0, 60, 0.5) var dash_bonus := 10.0
 @export_range(1, 12, 0.1) var reach := 4.5

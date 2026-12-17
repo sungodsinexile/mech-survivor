@@ -22,6 +22,12 @@ var enemies_enabled := true
 ## Best run time this session (seconds), 0 = none yet.
 var best_time := 0.0
 
+## Witch time: after a perfect dodge every enemy (and enemy shot) runs slow.
+signal witch_time_started
+var witch_t := 0.0
+var witch_slow := 0.25
+var _witch_cd := 0.0
+
 var _flash_mesh: SphereMesh
 
 
@@ -34,6 +40,26 @@ func _ready() -> void:
 	_flash_mesh.height = 1.0
 	_flash_mesh.radial_segments = 10
 	_flash_mesh.rings = 5
+
+
+func _physics_process(dt: float) -> void:
+	witch_t = maxf(0.0, witch_t - dt)
+	_witch_cd = maxf(0.0, _witch_cd - dt)
+
+
+## Time scale for enemies and their shots (1.0 normally).
+func enemy_ts() -> float:
+	return witch_slow if witch_t > 0.0 else 1.0
+
+
+func start_witch_time(duration: float, slow: float, cooldown: float) -> bool:
+	if _witch_cd > 0.0 or duration <= 0.0:
+		return false
+	witch_t = duration
+	witch_slow = slow
+	_witch_cd = duration + cooldown
+	witch_time_started.emit()
+	return true
 
 
 func say(text: String, color := Color(0.85, 0.92, 1.0)) -> void:
@@ -193,6 +219,7 @@ func _setup_input() -> void:
 	_add("toggle_tuning", [_key(KEY_F1), _btn(JOY_BUTTON_BACK)])
 	_add("toggle_enemies", [_key(KEY_F2), _btn(JOY_BUTTON_DPAD_DOWN)])
 	_add("restart", [_key(KEY_F5), _btn(JOY_BUTTON_START)])
+	_add("switch_level", [_key(KEY_F3), _btn(JOY_BUTTON_DPAD_UP)])
 	_add("release_mouse", [_key(KEY_ESCAPE)])
 
 

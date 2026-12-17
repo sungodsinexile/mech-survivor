@@ -141,6 +141,11 @@ func _on_draw() -> void:
 
 	if dmg_t > 0.0:
 		draw.draw_rect(Rect2(Vector2.ZERO, sz), Color(1, 0.1, 0.05, dmg_t * 0.6))
+	if Game.witch_t > 0.0:
+		draw.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.45, 0.2, 0.85, 0.16))
+		_text(Vector2(c.x, c.y - 120), "WITCH TIME", 26, Color(0.8, 0.6, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+		_bar(Rect2(c.x - 80, c.y - 110, 160, 5), Game.witch_t / maxf(tun.witch_time, 0.1), Color(0.8, 0.6, 1.0))
+	_draw_threats(sz, c, t)
 
 	# Crosshair / lock-on
 	var lt := player.lock_target
@@ -165,6 +170,25 @@ func _on_draw() -> void:
 	else:
 		draw.draw_arc(c, 10.0, 0, TAU, 24, hud, 1.5)
 		draw.draw_circle(c, 1.5, hud)
+	var st := player.soft_target
+	if st != null and is_instance_valid(st) and st != lt and not player.rig.cam.is_position_behind(st.aim_center()):
+		var sp2 := player.rig.cam.unproject_position(st.aim_center())
+		var dist2 := player.global_position.distance_to(st.aim_center())
+		var rr := clampf(900.0 / maxf(dist2, 1.0), 14.0, 46.0)
+		var scol: Color = st.get("hud_color")
+		for sx in [-1.0, 1.0]:
+			for sy in [-1.0, 1.0]:
+				var corner := sp2 + Vector2(rr * sx, rr * sy)
+				draw.draw_line(corner, corner - Vector2(8.0 * sx, 0), scol, 2.0)
+				draw.draw_line(corner, corner - Vector2(0, 8.0 * sy), scol, 2.0)
+		if "hp" in st and "max_hp" in st:
+			_bar(Rect2(sp2 + Vector2(-30, -rr - 12), Vector2(60, 5)), st.hp / st.max_hp, scol)
+		var tag: String = st.get("kind_name")
+		if st is ShieldBearer:
+			tag += (" · BLOCKS FRONT" if (st as ShieldBearer).blocks(player.global_position) else " · OPEN")
+		elif st is Lancer and (st as Lancer).state == Lancer.State.RECOVER:
+			tag += " · PUNISH"
+		_text(sp2 + Vector2(rr + 6, 4), "%s %dm" % [tag, roundi(dist2)], 12, scol)
 	if hit_t > 0.0:
 		for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			draw.draw_line(c + d * 8.0, c + d * 17.0, Color(1, 1, 1, hit_t / 0.12), 2.0)
@@ -283,6 +307,16 @@ func _on_draw() -> void:
 		_text(Vector2(sz.x - 24, fy), txt, 17, lc, HORIZONTAL_ALIGNMENT_RIGHT)
 		fy += 24.0
 
+	# Arena status + results
+	if main != null and main.has_method("arena_status"):
+		var stxt: String = main.arena_status()
+		if stxt != "":
+			_text(Vector2(c.x, 30), stxt, 18, Color(1.0, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER)
+		var el2: float = main.elapsed
+		_text(Vector2(c.x, 54), "%d:%05.2f" % [int(el2 / 60.0), fmod(el2, 60.0)], 16, hud, HORIZONTAL_ALIGNMENT_CENTER)
+		var res: Dictionary = main.results
+		if not res.is_empty():
+			_draw_results(res, sz, c)
 	# Run progress + time (top center)
 	if main != null and main.has_method("progress"):
 		var pr: float = main.progress()
@@ -310,12 +344,82 @@ func _on_draw() -> void:
 			["R1 / L1", "climb / descend"],
 			["L2", "tap dodge · hold+stick drift · hold brake"],
 			["R2", "machine gun (wears down, can't kill)"],
-			["R3", "lock-on"],
-			["Select", "tuning   D-pad down  enemies on/off"],
+			["R3", "hard lock (attacks soft-lock where you push the stick)"],
+			["Select", "tuning   D-pad down  enemies on/off   D-pad up  arena/canyon"],
 		]
 		for ln in lines:
 			var w := _pill(Vector2(lx, ly), ln[0])
 			_text(Vector2(lx + w + 8, ly), ln[1], 12, Color(1, 1, 1, 0.65))
 			ly += 21.0
-	if player.dead:
+	if player.dead and (main == null or not main.has_method("arena_status")):
 		_text(c + Vector2(0, -90), "MECH DOWN", 32, Color(1, 0.35, 0.3), HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## "!" over enemies winding up an attack, and edge arrows for enemies off screen.
+func _draw_threats(sz: Vector2, c: Vector2, t: float) -> void:
+	var cam := player.rig.cam
+	var margin := 40.0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if not e.is_alive():
+			continue
+		var pos: Vector3 = e.aim_center()
+		var d := player.global_position.distance_to(pos)
+		if d > 260.0:
+			continue
+		var col: Color = e.get("hud_color")
+		var thr: float = e.get("threat")
+		var on_screen := false
+		var sp := Vector2.ZERO
+		if not cam.is_position_behind(pos):
+			sp = cam.unproject_position(pos)
+			on_screen = sp.x > margin and sp.x < sz.x - margin and sp.y > margin and sp.y < sz.y - margin
+		if on_screen:
+			if thr > 0.2:
+				var pulse := 0.6 + 0.4 * sin(t * 30.0)
+				_text(sp + Vector2(0, -28), "!", int(26 + thr * 12), Color(1, 0.25, 0.2, pulse), HORIZONTAL_ALIGNMENT_CENTER)
+			continue
+		# Direction on screen: project into camera space.
+		var local := cam.global_basis.inverse() * (pos - cam.global_position)
+		var dir2 := Vector2(local.x, -local.y)
+		if dir2.length() < 0.001:
+			dir2 = Vector2(0, 1)
+		dir2 = dir2.normalized()
+		var half := sz * 0.5 - Vector2(margin, margin)
+		var k := minf(half.x / maxf(absf(dir2.x), 0.001), half.y / maxf(absf(dir2.y), 0.001))
+		var ep := c + dir2 * k
+		var size := clampf(22.0 - d * 0.05, 10.0, 20.0)
+		var acol := col
+		if thr > 0.2:
+			acol = Color(1, 0.2, 0.15) if fmod(t, 0.16) < 0.09 else col
+			size += 8.0 * thr
+		var perp := Vector2(-dir2.y, dir2.x)
+		var tri := PackedVector2Array([ep + dir2 * size, ep - dir2 * size * 0.6 + perp * size * 0.7, ep - dir2 * size * 0.6 - perp * size * 0.7])
+		draw.draw_colored_polygon(tri, acol)
+
+
+func _draw_results(res: Dictionary, sz: Vector2, c: Vector2) -> void:
+	var w := 440.0
+	var h := 330.0
+	var rect := Rect2(c - Vector2(w, h) * 0.5, Vector2(w, h))
+	draw.draw_rect(rect, Color(0.02, 0.03, 0.05, 0.85))
+	draw.draw_rect(rect, Color(1, 1, 1, 0.3), false, 1.5)
+	var y := rect.position.y + 44.0
+	var cleared: bool = res["cleared"]
+	_text(Vector2(c.x, y), "ARENA CLEAR" if cleared else "DOWN ON WAVE %d" % res["wave"], 26, Color(0.5, 1.0, 0.6) if cleared else Color(1, 0.4, 0.35), HORIZONTAL_ALIGNMENT_CENTER)
+	y += 64.0
+	if cleared:
+		_text(Vector2(c.x, y), str(res["grade"]), 64, RANK_COLORS[clampi(["D", "C", "B", "A", "S", "SS", "SSS"].find(res["grade"]), 0, 4)], HORIZONTAL_ALIGNMENT_CENTER)
+		y += 30.0
+	var rows := [
+		["Time", "%d:%05.2f" % [int(res["time"] / 60.0), fmod(res["time"], 60.0)]],
+		["Damage taken", "%d  (%d hits)" % [roundi(res["damage"]), res["hits"]]],
+		["Perfect dodges", str(res["perfect"])],
+		["Kills", str(res["kills"])],
+		["Average tempo", "%d" % roundi(res["avg_tempo"])],
+		["Time at S", "%.1fs" % res["time_at_s"]],
+	]
+	for row in rows:
+		_text(Vector2(rect.position.x + 40, y), row[0], 15, Color(1, 1, 1, 0.7))
+		_text(Vector2(rect.end.x - 40, y), row[1], 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_RIGHT)
+		y += 24.0
+	_text(Vector2(c.x, rect.end.y - 16), "Start / F5 to go again", 13, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_CENTER)

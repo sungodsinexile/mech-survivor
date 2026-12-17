@@ -38,6 +38,14 @@ var braking := false
 var heading := Vector3.FORWARD
 
 var lock_target: Node3D = null
+## Always-on soft target: best enemy in the stick (or camera) direction. Attacks go here.
+var soft_target: Node3D = null
+var drift_turned := 0.0
+var damage_taken := 0.0
+var hits_taken := 0
+var perfect_dodges := 0
+## Brief invulnerability after being hit, so one burst can't stun-lock you.
+var hurt_t := 0.0
 var gun_t := 0.0
 var firing := false
 
@@ -185,6 +193,7 @@ func _physics_process(dt: float) -> void:
 	_timers(dt)
 	_read_input()
 	_validate_lock()
+	_update_soft_target()
 	var ui := Game.ui_open
 	firing = false
 	if not ui:
@@ -241,6 +250,7 @@ func _timers(dt: float) -> void:
 	dodge_cd = maxf(0.0, dodge_cd - dt)
 	iframes = maxf(0.0, iframes - dt)
 	stun_t = maxf(0.0, stun_t - dt)
+	hurt_t = maxf(0.0, hurt_t - dt)
 	crash_cd = maxf(0.0, crash_cd - dt)
 	thread_cd = maxf(0.0, thread_cd - dt)
 	gun_t = maxf(0.0, gun_t - dt)
@@ -311,7 +321,10 @@ func _steer(v: Vector3, dt: float) -> Vector3:
 func _dodge() -> void:
 	var right := _flat_right()
 	var dir := wish.normalized() if wish.length() > 0.1 else right
-	velocity += dir * tuning.dodge_speed
+	# A dodge redirects you, but never adds speed beyond your current (or top) speed:
+	# otherwise chaining L2 presses would be free acceleration.
+	var cap := maxf(speed(), top_speed())
+	velocity = (velocity + dir * tuning.dodge_speed).limit_length(maxf(cap, tuning.dodge_speed))
 	dodge_t = tuning.dodge_time
 	iframes = tuning.dodge_iframes
 	dodge_cd = tuning.dodge_time + tuning.dodge_cooldown
@@ -327,6 +340,7 @@ func _drift(dt: float) -> void:
 	if not drifting:
 		drifting = true
 		drift_t = 0.0
+		drift_turned = 0.0
 		heading = velocity.normalized() if speed() > 3.0 else -global_basis.z
 	drift_t += dt
 	var w := wish.normalized()
@@ -335,7 +349,9 @@ func _drift(dt: float) -> void:
 	if axis.length() < 0.0001 and ang > 3.0:
 		axis = Vector3.UP
 	if axis.length() > 0.0001:
-		heading = heading.rotated(axis.normalized(), minf(ang, deg_to_rad(tuning.drift_turn_rate) * dt)).normalized()
+		var step := minf(ang, deg_to_rad(tuning.drift_turn_rate) * dt)
+		heading = heading.rotated(axis.normalized(), step).normalized()
+		drift_turned += rad_to_deg(step)
 	var spd := maxf(0.0, speed() - tuning.drift_drag * dt)
 	var vdir := velocity.normalized() if speed() > 0.5 else heading
 	var vang := vdir.angle_to(heading)
@@ -347,11 +363,13 @@ func _drift(dt: float) -> void:
 
 func _end_drift() -> void:
 	if drifting and drift_t >= 0.12:
-		var f := minf(drift_t, 1.0)
+		# Fire out along the new heading. Extra speed only for an actual redirect.
+		var f := clampf((drift_turned - tuning.drift_min_angle) / 90.0, 0.0, 1.5)
 		velocity = heading * (speed() + tuning.drift_boost * f)
-		add_tempo(tuning.gain_drift * f, "DRIFT BOOST")
-		model.burst()
-		rig.add_shake(0.12)
+		if f > 0.0:
+			add_tempo(tuning.gain_drift * f, "DRIFT BOOST")
+			model.burst()
+			rig.add_shake(0.12)
 	drifting = false
 	drift_t = 0.0
 
@@ -453,6 +471,38 @@ func find_target(range_m: float, cone_deg: float) -> Node3D:
 	return best
 
 
+## Direction you're "pointing" for soft lock: the stick if pushed, else the camera.
+func soft_direction() -> Vector3:
+	var flat := Vector3(wish.x, wish.y, wish.z)
+	if stick_mag > 0.3 and flat.length() > 0.1:
+		return flat.normalized()
+	return -rig.cam.global_basis.z
+
+
+func _update_soft_target() -> void:
+	var dir := soft_direction()
+	var space := get_world_3d().direct_space_state
+	var best: Node3D = null
+	var best_score := INF
+	var rng := tuning.soft_lock_range + speed() * 0.35
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if not e.is_alive():
+			continue
+		var to: Vector3 = e.aim_center() - aim_center()
+		var d := to.length()
+		if d > rng:
+			continue
+		var score := rad_to_deg(dir.angle_to(to)) + d * tuning.soft_lock_distance_weight
+		if score >= best_score:
+			continue
+		var q := PhysicsRayQueryParameters3D.create(aim_center(), e.aim_center(), Game.LAYER_WORLD)
+		if not space.intersect_ray(q).is_empty():
+			continue
+		best_score = score
+		best = e
+	soft_target = best
+
+
 func _nearest_enemy(from: Vector3, range_m: float, exclude: Node3D = null) -> Node3D:
 	var best: Node3D = null
 	var bd := range_m
@@ -526,24 +576,50 @@ func _on_close_call() -> void:
 	if dead:
 		return
 	if iframes > 0.0 or dodge_t > 0.0:
-		add_tempo(tuning.gain_perfect_dodge, "PERFECT DODGE")
+		perfect_dodge()
 	else:
 		add_tempo(tuning.gain_close_call, "CLOSE CALL")
+
+
+func is_dodging() -> bool:
+	return iframes > 0.0 or dodge_t > 0.0
+
+
+## Dodged through an attack: tempo, and witch time (enemies slow down).
+func perfect_dodge() -> void:
+	perfect_dodges += 1
+	add_tempo(tuning.gain_perfect_dodge, "PERFECT DODGE")
+	if Game.start_witch_time(tuning.witch_time, tuning.witch_slow, tuning.witch_cooldown):
+		Game.style_event.emit("WITCH TIME", 0.0)
+		rig.add_shake(0.15)
 
 
 # ===========================================================================
 # Damage
 # ===========================================================================
-func take_damage(amount: float, _from := Vector3.ZERO, _knock := 0.0) -> void:
+## A hit staggers you and knocks the speed out of you (and with it your damage).
+func take_damage(amount: float, from := Vector3.ZERO, _knock := 0.0) -> void:
 	if dead:
 		return
 	if iframes > 0.0:
-		add_tempo(tuning.gain_perfect_dodge, "PERFECT DODGE")
+		perfect_dodge()
 		return
+	if hurt_t > 0.0:
+		return
+	hurt_t = 0.7
 	ap -= amount
+	damage_taken += amount
+	hits_taken += 1
 	damaged.emit(amount)
-	add_tempo(-tuning.hit_penalty, "HIT TAKEN")
-	rig.add_shake(minf(0.5, 0.1 + amount * 0.004))
+	add_tempo(-tuning.hit_penalty, "HIT — SPEED LOST")
+	var away := (global_position - from).normalized() if from != Vector3.ZERO else -velocity.normalized()
+	velocity = velocity * tuning.hit_keep_speed + away * tuning.hit_knockback
+	stun_t = maxf(stun_t, tuning.hit_stun)
+	if drifting:
+		drifting = false
+	combat.break_combo()
+	model.roll(1.0 if randf() < 0.5 else -1.0)
+	rig.add_shake(minf(0.6, 0.2 + amount * 0.004))
 	if ap <= 0.0:
 		ap = 0.0
 		_die()
@@ -556,8 +632,11 @@ func _die() -> void:
 	Game.say("MECH DOWN", Color(1, 0.3, 0.25))
 	Game.flash(global_position, Color(1, 0.5, 0.2), 9.0, 0.5)
 	rig.add_shake(0.8)
-	await get_tree().create_timer(2.0).timeout
 	var main := get_tree().current_scene
+	if main.has_method("on_player_down"):
+		main.on_player_down()
+		return
+	await get_tree().create_timer(2.0).timeout
 	if main.has_method("respawn_point"):
 		place_at(main.respawn_point())
 	else:
