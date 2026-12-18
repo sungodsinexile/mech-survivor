@@ -43,6 +43,9 @@ func _ready() -> void:
 	if "--no-enemies" in OS.get_cmdline_user_args():
 		Game.enemies_enabled = false
 	player = $Player
+	if not "--no-dress" in OS.get_cmdline_user_args() and has_node("Level"):
+		var d := CanyonDresser.dress($Level)
+		print("level kit: ", d.get_meta("stats"))
 	var sp := get_tree().get_nodes_in_group("player_spawn")
 	if sp.size() > 0:
 		player.place_at((sp[0] as Node3D).global_transform)

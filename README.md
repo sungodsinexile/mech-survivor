@@ -18,6 +18,24 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 ![The look](docs/look.jpg)
 
+## The level kit (new, December 18)
+
+The canyon is no longer boxes. At load, `CanyonDresser` builds real shapes over the same collision boxes, so the gameplay, the racing line and every test are unchanged:
+
+- **Cliffs:** continuous sandstone walls with hard and soft strata ledges (they line up with the shader's painted bands), erosion alcoves, and crags on the skyline.
+- **Obstacles:** pillars are now rock columns with a cap rock, overhangs are tapered ledges, boulders are faceted rocks, and the floating islands in the arenas are **hovering ore barges**. The gold arches are now steel truss gantries with lamps.
+- **The trench's industry:**
+  - An ore rail runs the whole canyon. It comes out of a tunnel at the start, goes through the mesa in a tunnel, and leaves through another at the end.
+  - Ore wagons sit on the rail, some of them derailed. They're solid.
+  - Pylons and cables line the rims.
+  - Pipe runs sit in grooves along the walls.
+  - The arena basins have hangar doors.
+  - Every arena barrier has a lock-gate frame.
+
+The rule: nothing visible sits in front of a collision surface (you never fly through rock that looks solid), and nothing solid is invisible. It takes about 1 s to build, at around 460k triangles. `--no-dress` skips it.
+
+![The level kit](docs/kit.jpg)
+
 ## Style test (D-pad left / F4)
 
 The build has a live style switcher, for choosing the visual direction. **D-pad left** (F4) cycles the whole game (level, mechs, enemies, sky, post-processing) through:
@@ -200,6 +218,8 @@ godot --headless --fixed-fps 60 --path . -- --probe                             
 godot --headless --fixed-fps 60 --path . -- --probe --no-enemies
 godot --headless --fixed-fps 60 --path . res://scenes/arena_main.tscn -- --test=res://tests/arena_probe.gd   # arena test: 17 checks
 godot --path . --fixed-fps 60 --resolution 1280x720 -- --test=res://tests/level_shots.gd  # level frames
+godot --headless --fixed-fps 60 --path . -- --test=res://tests/kit_probe.gd                 # level kit: 6 checks
+godot --path . --fixed-fps 60 --resolution 1280x720 -- --test=res://tests/kit_shots.gd [--palettes=1] [--only=arena,mesa]  # kit beauty shots
 ```
 
 The level probe checks:
@@ -239,6 +259,10 @@ scripts/enemies/                 Enemy base (hits, launches, splats, gun chip, B
 scripts/arena.gd                 standalone arena test: waves, results, grading
 scripts/ui/flight_hud.gd         PS glyph move panel, tempo + style feed, Overdrive, progress, speed lines
 scripts/main.gd                  the level: arenas (lock, barriers, waves, gate), spawns, progress, respawn, finish + grade
+scripts/level/canyon_dresser.gd  the level kit: cliffs, columns, ledges, barges, gantries, rail, wagons, pylons, pipes, doors, gates
+scripts/level/canyon_path.gd     the canyon's centreline maths at runtime (mirrors build_canyon.gd; kit_probe checks it)
+scripts/level/kit_mesh.gd        flat-shaded mesh builder (prisms, boxes, beams, rocks)
+scripts/style/style_director.gd  live restyling: styles, palettes (incl. kit steel/paint), ink, sky, post
 tools/build_canyon.gd            generates the canyon + arena/barrier/turret markers
 tools/build_arena.gd             generates the arena
 ```

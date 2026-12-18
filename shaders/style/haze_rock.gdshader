@@ -30,5 +30,9 @@ void fragment() {
 	float f = fract(y / strata_spacing);
 	float line = smoothstep(0.0, 0.03, f) - smoothstep(0.05, 0.09, f);
 	c = mix(c, strata_color, clamp(line, 0.0, 1.0) * strata);
+	// Ledge tops catch dust and light; overhung faces sink. Value structure from
+	// the geometry itself, so the cliffs read in greyscale.
+	c = mix(c, high_color * 1.1, smoothstep(0.5, 0.9, wn.y) * 0.55);
+	c *= mix(1.0, 0.62, smoothstep(0.15, 0.7, -wn.y));
 	ALBEDO = c;
 }
