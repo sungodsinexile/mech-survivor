@@ -163,6 +163,8 @@ func _run() -> void:
 # arena enemy, mash, and (dodger) dodge wind-ups. Plays the whole level.
 func _bot_run() -> void:
 	bot_rng.seed = 11
+	player.tuning.banked_speed = OS.get_environment("EXP_BANKED") != ""
+	player.tuning.steered_exit = OS.get_environment("EXP_STEERED") != ""
 	var acts := ["atk_strike"]
 	var ran := 0.0
 	if OS.get_environment("BOT_ACE") != "":
@@ -190,6 +192,12 @@ func _bot_run() -> void:
 	while not main.finished and ran < float(OS.get_environment("BOT_MAX") if OS.get_environment("BOT_MAX") != "" else "900"):
 		await get_tree().physics_frame
 		ran += 1.0 / 60.0
+		if player.tuning.banked_speed:
+			# spend surge when there's room to (between fights)
+			if player.surge > 40.0 and main.current < 0:
+				Input.action_press("surge")
+			elif player.surge < 5.0 or main.current >= 0:
+				Input.action_release("surge")
 		if main.current < 0:
 			autopilot = true
 			Input.action_press("move_forward", 1.0)
@@ -249,6 +257,8 @@ func _bot_run() -> void:
 	print("   moves used: %s" % str(player.combat.move_counts))
 	var r: Dictionary = main.results
 	print("BOT %s: %s in %.1fs (%.0fs in arenas)" % [bot, "finished" if main.finished else "timed out", ran, arena_time])
+	print("   CRASHES BY CAUSE: ", player.crash_log)
+	print("   FLOW crashes %d, within 1.5 s of a kill %d, exits slowed for a wall %d, kills %d" % [player.crashes, player.kill_crashes, player.exits_blocked, player.kills])
 	print("   arenas %d/3  deaths %d  damage %.0f (%d hits)  perfect %d  kills %d  avg tempo %.0f  grade %s  ricochets %d  bowled %d" % [
 		main.arenas_cleared, main.deaths, player.damage_taken, player.hits_taken, player.perfect_dodges, player.kills, r.get("avg_tempo", 0.0), r.get("grade", "-"), player.ricochets, player.combat.bowled])
 	get_tree().quit()

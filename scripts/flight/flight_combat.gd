@@ -276,7 +276,12 @@ func _execute(m: String, t: Node3D, dir: Vector3) -> void:
 	if keep_going:
 		# RAM: you blast through and keep most of your speed.
 		stick_t = 0.0
-		mech.velocity = fly * maxf(eff, mech.speed()) * 0.85
+		var rs := maxf(eff, mech.speed()) * 0.85
+		if tun.steered_exit:
+			var ex: Array = mech.exit_dir(mech.intent_dir(fly), rs)
+			mech.velocity = (ex[0] as Vector3) * float(ex[1])
+		else:
+			mech.velocity = fly * rs
 		return
 	if _valid(t) and t.launched():
 		stick_t = 0.0

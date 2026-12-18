@@ -3,6 +3,25 @@ extends Resource
 ## Every number that shapes flight, combat and tempo. Edit res://data/flight_tuning.tres
 ## or live with F1 / Select (Save writes back to the .tres).
 
+@export_group("EXPERIMENTS (December 18 playtest)")
+## Kills bank SURGE instead of speeding you up; hold L3 (Shift) to spend it.
+## Overdrive moves to triangle (F).
+@export var banked_speed := false
+## After a kill or a ram, you leave the way you're steering (stick and camera),
+## not the way you dashed in, and the exit swerves around walls it can see.
+@export var steered_exit := false
+@export_range(10, 300, 5) var surge_max := 100.0
+## Surge spent per second while held (it becomes the same amount of speed).
+@export_range(5, 300, 5) var surge_rate := 70.0
+## Instant kick on press.
+@export_range(0, 60, 1) var surge_kick := 12.0
+## How far above your top speed surge can take you.
+@export_range(0, 200, 5) var surge_over := 60.0
+## Bank gained per m/s the old kill boost would have given.
+@export_range(0.1, 5, 0.1) var surge_per_boost := 1.5
+## Seconds of travel the steered exit checks for walls.
+@export_range(0.2, 3, 0.1) var exit_look := 0.9
+
 @export_group("Frame")
 @export_range(100, 5000, 10) var ap_max := 1000.0
 

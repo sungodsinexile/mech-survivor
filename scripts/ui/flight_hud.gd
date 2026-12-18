@@ -276,9 +276,21 @@ func _on_draw() -> void:
 	var ready := player.ult >= 100.0
 	var ucol := Color(0.6, 0.95, 1.0) if not ready else (Color(1, 1, 1) if fmod(t, 0.4) < 0.2 else Color(0.6, 0.95, 1.0))
 	_text(Vector2(ux, uy - 10), "OVERDRIVE", 14, ucol)
-	var pw := _pill(Vector2(ux + 92, uy - 10), "L3", ucol)
+	var pw := 0.0
+	if tun.banked_speed:
+		_glyph(Vector2(ux + 102, uy - 15), "triangle", 8.0, 1.0)
+		pw = 18.0
+	else:
+		pw = _pill(Vector2(ux + 92, uy - 10), "L3", ucol)
 	if ready:
 		_text(Vector2(ux + 100 + pw, uy - 10), "READY", 14, ucol)
+	if tun.banked_speed:
+		# SURGE: banked kill speed, spent on L3
+		var sy := uy - 52.0
+		var scl := Color(0.78, 1.0, 0.4) if not player.surging else Color(1, 1, 1)
+		_text(Vector2(ux, sy - 10), "SURGE", 14, scl)
+		_pill(Vector2(ux + 60, sy - 10), "L3 hold", scl)
+		_bar(Rect2(ux, sy, 260, 10), player.surge / tun.surge_max, scl)
 	_bar(Rect2(ux, uy, 260, 10), player.ult / 100.0, ucol)
 	_text(Vector2(ux, uy + 30), "KILLS %d" % player.kills, 15, hud)
 
@@ -351,8 +363,12 @@ func _on_draw() -> void:
 			["✕", "attack: the move depends on how you arrive (see bottom right)"],
 			["R2", "machine gun (wears down, can't kill)"],
 			["R3", "hard lock (attacks soft-lock where you push the stick)"],
-			["Select", "tuning   D-pad down  enemies on/off   D-pad up  arena/canyon   D-pad left  STYLE"],
+			["Select", "tuning (EXPERIMENTS at the top)   D-pad down  enemies on/off   D-pad up  next level   D-pad left  STYLE"],
 		]
+		if player.tuning.banked_speed:
+			lines.insert(3, ["L3", "hold: SURGE (kills bank speed)   △ OVERDRIVE"])
+		else:
+			lines.insert(3, ["L3", "OVERDRIVE"])
 		for ln in lines:
 			var w := _pill(Vector2(lx, ly), ln[0])
 			_text(Vector2(lx + w + 8, ly), ln[1], 12, Color(1, 1, 1, 0.65))

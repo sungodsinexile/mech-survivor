@@ -67,6 +67,14 @@ var counter_t := 0.0
 ## Seconds since your last drift ended (the attack out of a drift is a SPIN).
 var since_drift := 99.0
 var ricochets := 0
+## SURGE (experiment): speed banked from kills, spent with L3.
+var surge := 0.0
+var surging := false
+var since_kill := 99.0
+var kill_crashes := 0
+var crashes := 0
+var exits_blocked := 0
+var crash_log := {}
 
 
 func _ready() -> void:
@@ -184,12 +192,21 @@ func strike_damage(impact_speed: float) -> float:
 ## brought into the fight, and swings you toward the next enemy when locked on.
 func register_kill(e: Node3D, momentum := 0.0) -> void:
 	kills += 1
+	since_kill = 0.0
 	add_tempo(tuning.gain_kill, "KILL")
 	add_ult(tuning.ult_per_kill)
 	var hp_max: float = e.get("max_hp") if e.get("max_hp") != null else 50.0
 	var boost := minf(hp_max * tuning.kill_boost_per_hp, tuning.kill_boost_max)
 	last_kill_boost = boost
+	if tuning.banked_speed:
+		# The kill goes in the bank; your speed is yours to spend.
+		var gain := boost * tuning.surge_per_boost
+		surge = minf(surge + gain, tuning.surge_max)
+		boost = 0.0
+		Game.style_event.emit("SURGE +%d" % roundi(gain), 0.0)
 	var dir := velocity.normalized() if speed() > 3.0 else -global_basis.z
+	if tuning.steered_exit:
+		dir = intent_dir(dir)
 	if lock_target != null:
 		var next := _nearest_enemy(e.global_position, tuning.kill_retarget_range, e)
 		lock_target = next
@@ -204,13 +221,92 @@ func register_kill(e: Node3D, momentum := 0.0) -> void:
 			dir = (next.aim_center() - aim_center()).normalized()
 		else:
 			dir = (away + Vector3.UP * 0.3).normalized()
+		var spd := maxf(maxf(speed(), momentum), tuning.boost_speed * 0.8) + boost
+		if tuning.steered_exit:
+			var ex := exit_dir(dir, spd)
+			dir = ex[0]
+			spd = ex[1]
 		ricochets += 1
 		combat.break_combo()
-		velocity = dir * (maxf(maxf(speed(), momentum), tuning.boost_speed * 0.8) + boost)
+		velocity = dir * spd
 		Game.style_event.emit("RICOCHET", 0.0)
 		return
-	velocity = dir * (maxf(speed(), momentum) + boost)
-	Game.style_event.emit("SPEED +%d" % roundi(boost), 0.0)
+	var out_spd := maxf(speed(), momentum) + boost
+	if tuning.steered_exit:
+		var ex := exit_dir(dir, out_spd)
+		dir = ex[0]
+		out_spd = ex[1]
+	velocity = dir * out_spd
+	if boost > 0.0:
+		Game.style_event.emit("SPEED +%d" % roundi(boost), 0.0)
+
+
+## Where the player is steering: stick through the camera, else the camera's look.
+func intent_dir(fallback: Vector3) -> Vector3:
+	if wish.length() > 0.2:
+		return wish.normalized()
+	var f := -rig.cam.global_basis.z
+	return f.normalized() if f.length() > 0.1 else fallback
+
+
+## Steered exit: the clear direction closest to `want` over the next stretch of
+## travel. If nothing nearby is clear, you leave slower instead of into rock.
+## Returns [direction, speed].
+func exit_dir(want: Vector3, spd: float) -> Array:
+	var space := get_world_3d().direct_space_state
+	var sh := SphereShape3D.new()
+	sh.radius = 2.5
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sh
+	q.collision_mask = Game.LAYER_WORLD
+	q.transform = Transform3D(Basis.IDENTITY, aim_center())
+	q.exclude = [get_rid()]
+	var look := clampf(spd * tuning.exit_look, 20.0, 120.0)
+	want = want.normalized()
+	var side := want.cross(Vector3.UP)
+	side = side.normalized() if side.length() > 0.05 else Vector3.RIGHT
+	var best := want
+	var best_f := -1.0
+	for ang in [0.0, 12.0, 25.0, 40.0, 55.0, 70.0]:
+		var n := 1 if ang == 0.0 else 8
+		for k in n:
+			var c := want
+			if ang > 0.0:
+				var tilt := side.rotated(want, TAU * k / n + 0.0)
+				c = want.rotated(tilt, deg_to_rad(ang))
+			q.motion = c * look
+			var r := space.cast_motion(q)
+			if r[0] >= 0.999:
+				return [c, spd]
+			if r[0] > best_f:
+				best_f = r[0]
+				best = c
+	exits_blocked += 1
+	return [best, minf(spd, tuning.cruise_speed * 1.3)]
+
+
+func _surge_kick() -> void:
+	var k := minf(surge, tuning.surge_kick)
+	surge -= k
+	var d := velocity.normalized() if speed() > 3.0 else intent_dir(-global_basis.z)
+	velocity += d * k
+	rig.add_shake(0.15)
+	Game.flash(global_position - d * 3.0, Color(0.75, 1.0, 0.4), 4.0, 0.2)
+	Game.style_event.emit("SURGE", 0.0)
+
+
+func _surge(dt: float) -> void:
+	surging = tuning.banked_speed and Input.is_action_pressed("surge") and surge > 0.0 and not Game.ui_open
+	if not surging:
+		return
+	var cap := top_speed() + tuning.surge_over
+	if speed() >= cap:
+		return
+	var amt := minf(surge, tuning.surge_rate * dt)
+	surge -= amt
+	var d := velocity.normalized() if speed() > 3.0 else intent_dir(-global_basis.z)
+	# the overspeed bleed in _steer is outrun, so held surge holds you above top speed
+	velocity += d * (amt + tuning.overspeed_decay * dt)
 
 
 ## Nearest enemy you can actually see from here (for ricochets).
@@ -253,6 +349,11 @@ func _physics_process(dt: float) -> void:
 		_attack_input(dt)
 		if Input.is_action_just_pressed("ultimate"):
 			combat.overdrive()
+		if tuning.banked_speed:
+			if Input.is_action_just_pressed("surge") and surge > 0.0:
+				_surge_kick()
+		elif Input.is_action_just_pressed("surge"):
+			combat.overdrive()   # the old binding: L3 is Overdrive
 		if Input.is_action_pressed("gun"):
 			firing = true
 			_gun(dt)
@@ -286,6 +387,7 @@ func _physics_process(dt: float) -> void:
 				velocity = velocity.move_toward(Vector3.ZERO, tuning.brake_decel * dt)
 		else:
 			velocity = _steer(velocity, dt)
+			_surge(dt)
 	elif drifting:
 		drifting = false
 
@@ -297,6 +399,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _timers(dt: float) -> void:
+	since_kill += dt
 	counter_t = maxf(0.0, counter_t - dt / maxf(Engine.time_scale, 0.05))
 	since_drift += dt
 	dodge_t = maxf(0.0, dodge_t - dt)
@@ -443,6 +546,16 @@ func _check_crash(pre: Vector3) -> void:
 			continue
 		if impact > tuning.crash_speed and crash_cd <= 0.0:
 			crash_cd = 0.6
+			crashes += 1
+			if since_kill < 1.5:
+				kill_crashes += 1
+			var surf := "ground" if n.y > 0.6 else ("ceiling" if n.y < -0.6 else "wall")
+			var col := c.get_collider() as Node
+			if col != null and col.get_parent() == get_parent() and col is StaticBody3D and col.get_child_count() > 3:
+				surf = "fence"   # arena barrier
+			var what := "dashing in" if combat.dash_t > 0.0 else ("after a kill" if since_kill < 1.5 else ("after a hit" if combat.combo_t > 0.0 else "free flight"))
+			var key := "%s / %s" % [surf, what]
+			crash_log[key] = int(crash_log.get(key, 0)) + 1
 			velocity = velocity * tuning.crash_keep_speed + n * 6.0
 			stun_t = tuning.crash_stun
 			add_tempo(-tuning.crash_penalty, "CRASH")

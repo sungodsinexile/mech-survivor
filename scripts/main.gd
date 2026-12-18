@@ -43,7 +43,7 @@ func _ready() -> void:
 	if "--no-enemies" in OS.get_cmdline_user_args():
 		Game.enemies_enabled = false
 	player = $Player
-	if not "--no-dress" in OS.get_cmdline_user_args() and has_node("Level"):
+	if not "--no-dress" in OS.get_cmdline_user_args() and has_node("Level") and not $Level.has_meta("open"):
 		var d := CanyonDresser.dress($Level)
 		print("level kit: ", d.get_meta("stats"))
 	var sp := get_tree().get_nodes_in_group("player_spawn")
@@ -56,6 +56,8 @@ func _ready() -> void:
 	if Game.enemies_enabled:
 		for m in get_tree().get_nodes_in_group("spawn_wasp"):
 			_spawn("swarm", (m as Node3D).global_transform, -1)
+		for m in get_tree().get_nodes_in_group("spawn_enemy"):
+			_spawn(String(m.get_meta("type", "swarm")), (m as Node3D).global_transform, -1)
 		for m in get_tree().get_nodes_in_group("turret_mount"):
 			if int(m.get_meta("arena", -1)) == -1:
 				_spawn("turret", (m as Node3D).global_transform, -1)
@@ -93,6 +95,10 @@ func _build_arenas() -> void:
 			arenas.append({})
 		arenas[id] = {"id": id, "s0": float(z.get_meta("s0")), "s1": float(z.get_meta("s1")), "state": "idle",
 			"wave": -1, "t": 0.0, "barriers": {}, "spawns": [], "mounts": []}
+		if z.has_meta("radius"):
+			# Open ground: a ring arena around a centre, locked when you fly in.
+			arenas[id]["center"] = (z as Node3D).global_position
+			arenas[id]["radius"] = float(z.get_meta("radius"))
 	for b in get_tree().get_nodes_in_group("barrier"):
 		var a: Dictionary = arenas[int(b.get_meta("arena"))]
 		a["barriers"][String(b.get_meta("kind"))] = _make_barrier(b as Node3D)
@@ -106,6 +112,8 @@ func _build_arenas() -> void:
 
 ## An energy wall across the canyon. Starts down (no collision, invisible).
 func _make_barrier(m: Node3D) -> StaticBody3D:
+	if m.has_meta("radius"):
+		return _make_ring(m)
 	var w := float(m.get_meta("width"))
 	var h := float(m.get_meta("height"))
 	var sb := StaticBody3D.new()
@@ -152,6 +160,56 @@ func _make_barrier(m: Node3D) -> StaticBody3D:
 	sb.add_child(cs)
 	sb.visible = false
 	sb.set_meta("w", w)
+	return sb
+
+
+## A ring fence for open ground: segments of energy wall around the arena.
+func _make_ring(m: Node3D) -> StaticBody3D:
+	var r := float(m.get_meta("radius"))
+	var h := float(m.get_meta("height"))
+	var sb := StaticBody3D.new()
+	sb.collision_layer = 0
+	add_child(sb)
+	sb.global_position = m.global_position
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = Color(1.0, 0.45, 0.15, 0.3)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.disable_fog = true
+	var glow := Game.glow_mat(Color(1.0, 0.5, 0.15), 3.0).duplicate() as StandardMaterial3D
+	glow.disable_fog = true
+	var n := 48
+	var seg := TAU * r / n * 1.02
+	for i in n:
+		var a := TAU * (i + 0.5) / n
+		var p := Vector3(cos(a) * r, h * 0.5, sin(a) * r)
+		var basis := Basis(Vector3.UP, -a + PI * 0.5)
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(seg, h, 1.0)
+		mi.mesh = bm
+		mi.material_override = mat
+		mi.transform = Transform3D(basis, p)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sb.add_child(mi)
+		for y in [0.0, h * 0.33, h * 0.66, h]:
+			var bmi := MeshInstance3D.new()
+			var bb := BoxMesh.new()
+			bb.size = Vector3(seg, 1.0, 1.2)
+			bmi.mesh = bb
+			bmi.material_override = glow
+			bmi.transform = Transform3D(basis, Vector3(p.x, y, p.z))
+			bmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			sb.add_child(bmi)
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = Vector3(seg, h + 400.0, 6.0)
+		cs.shape = sh
+		cs.transform = Transform3D(basis, Vector3(p.x, (h + 400.0) * 0.5 - 20.0, p.z))
+		sb.add_child(cs)
+	sb.visible = false
 	return sb
 
 
@@ -218,7 +276,12 @@ func _update_arenas(dt: float) -> void:
 	for a in arenas:
 		match a["state"]:
 			"idle":
-				if s >= float(a["s0"]) + 30.0:
+				if a.has("center"):
+					var off: Vector3 = player.global_position - (a["center"] as Vector3)
+					off.y = 0.0
+					if off.length() < float(a["radius"]) * 0.7:
+						_lock(a)
+				elif s >= float(a["s0"]) + 30.0:
 					_lock(a)
 			"intro":
 				a["t"] -= dt
@@ -245,6 +308,16 @@ func _contain() -> void:
 	if current < 0 or path.is_empty():
 		return
 	var a: Dictionary = arenas[current]
+	if a.has("center"):
+		var c: Vector3 = a["center"]
+		var off := player.global_position - c
+		off.y = 0.0
+		if off.length() > float(a["radius"]) - 2.0:
+			print("contain: put the player back inside arena %d" % (current + 1))
+			var p := c + off.normalized() * (float(a["radius"]) - 40.0) + Vector3.UP * maxf(player.global_position.y, 30.0)
+			player.place_at(Transform3D(Basis.looking_at(-off.normalized(), Vector3.UP), p))
+			Game.say("STAY IN THE ARENA", Color(1.0, 0.6, 0.3))
+		return
 	var entry: Node3D = a["barriers"].get("entry")
 	var exit: Node3D = a["barriers"].get("exit")
 	var back := -1.0
@@ -269,6 +342,7 @@ func _lock(a: Dictionary) -> void:
 	a["wave"] = -1
 	_set_barrier(a["barriers"].get("entry"), true)
 	_set_barrier(a["barriers"].get("exit"), true)
+	_set_barrier(a["barriers"].get("ring"), true)
 	Game.say("ARENA %d — LOCKED. %d waves." % [int(a["id"]) + 1, (ARENA_WAVES[a["id"]] as Array).size()], Color(1.0, 0.6, 0.3))
 
 
@@ -316,6 +390,7 @@ func _open(a: Dictionary) -> void:
 	arenas_cleared += 1
 	_set_barrier(a["barriers"].get("entry"), false)
 	_set_barrier(a["barriers"].get("exit"), false)
+	_set_barrier(a["barriers"].get("ring"), false)
 	Game.say("ARENA %d CLEAR — GATE OPEN" % (int(a["id"]) + 1), Color(0.5, 1.0, 0.6))
 	player.add_tempo(15.0, "GATE OPEN")
 
@@ -416,6 +491,7 @@ func _finish() -> void:
 	}
 	Game.say("FINISH", Color(0.5, 1.0, 0.6))
 	print("RUN RESULT ", results)
+	print("FLOW crashes %d (within 1.5 s of a kill: %d), exits that had to slow for a wall %d" % [player.crashes, player.kill_crashes, player.exits_blocked])
 
 
 func _grade(score: float) -> String:
@@ -429,7 +505,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("restart"):
 		get_tree().reload_current_scene()
 	elif event.is_action_pressed("switch_level"):
-		get_tree().change_scene_to_file("res://scenes/arena_main.tscn")
+		# canyon -> open field -> arena test -> canyon
+		var open := has_node("Level") and $Level.has_meta("open")
+		get_tree().change_scene_to_file("res://scenes/arena_main.tscn" if open else "res://scenes/open_main.tscn")
 	elif event.is_action_pressed("toggle_enemies"):
 		Game.enemies_enabled = not Game.enemies_enabled
 		get_tree().reload_current_scene()
