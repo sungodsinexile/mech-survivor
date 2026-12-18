@@ -84,7 +84,7 @@ func launched() -> bool:
 func take_hit(dmg: float, knock_vel: Vector3, launch: bool) -> String:
 	if not is_alive():
 		return "none"
-	if dmg < armor and not (player_hit_kind() in ["slam", "meteor", "vanish", "overdrive"]):
+	if dmg < armor and not (player_hit_kind() in ["slam", "meteor", "vanish", "overdrive", "counter"]):
 		Game.flash(global_position, Color(0.8, 0.9, 1.0), radius * 1.5, 0.12)
 		velocity += knock_vel * 0.15
 		return "clang"
@@ -255,6 +255,9 @@ func _contact(p: FlightMech, reach_m: float, dmg: float) -> bool:
 	if p == null or not p.is_alive():
 		return false
 	if p.global_position.distance_to(global_position) > reach_m + p.hit_radius():
+		if p.is_dodging() and p.dodge_distance(global_position) < reach_m + p.hit_radius():
+			p.perfect_dodge()   # it was aimed at where you dodged from
+			return true
 		return false
 	if p.is_dodging():
 		p.perfect_dodge()

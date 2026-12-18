@@ -101,7 +101,7 @@ func _physics_process(dt: float) -> void:
 	if not from_player and not _near_done:
 		var p := Game.player()
 		if p != null:
-			var d: float = global_position.distance_to(p.aim_center())
+			var d: float = p.dodge_distance(global_position)
 			if d < _near_min:
 				_near_min = d
 			elif _near_min < (7.0 if p.is_dodging() else 4.0) and d > _near_min + 0.5:

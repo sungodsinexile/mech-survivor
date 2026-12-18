@@ -3,7 +3,7 @@ extends Enemy
 ## VESPER: the rival ace. Same frame as you, in black and crimson.
 ##
 ## How it fights:
-## - GUARD: in neutral it rolls with your hits (20% damage, never launched), and if
+## - FOCUS (its guard: the pilot's nerve): in neutral it rolls with your hits (20% damage, never launched), and if
 ##   you mash it, it REPELS you (a telegraphed burst; dodge it). Perfect dodges,
 ##   punishes and clashes break its guard; at zero it's STAGGERED for a moment:
 ##   launches, splats and real damage. Guard comes back if you ease off.
@@ -82,8 +82,13 @@ var repels := 0
 var stagger_dmg := 0.0
 var boss_immune_bowl := true
 ## Guard damage multiplier by what hit it: the breaker (△) is what cracks a guard.
-const GUARD_MULT := {"slam": 3.0, "meteor": 0.0, "kick": 1.5, "tornado": 1.5, "vanish": 2.0, "wave": 1.0, "punch": 1.0, "slash": 0.8, "overdrive": 2.0}
-const METEOR_GUARD := 35.0
+## FOCUS damage multiplier by what hit it: the big contextual hits rattle it most.
+const GUARD_MULT := {"punch": 1.0, "spin": 1.0, "slam": 2.0, "meteor": 0.0, "uppercut": 1.5, "ram": 2.0, "counter": 4.0, "vanish": 2.0, "overdrive": 2.0}
+const METEOR_GUARD := 25.0
+## Every perfect dodge you pull off near it wears its focus.
+const FOCUS_PER_DODGE := 8.0
+## Gunfire: focus lost per point of bullet damage (it can't hurt its HP).
+const FOCUS_PER_BULLET := 0.3
 var _neutral_hits: Array[float] = []
 var _clock := 0.0
 
@@ -198,13 +203,20 @@ func _hurt(dmg: float, push: Vector3) -> String:
 	return "hit"
 
 
-## Bullets wear the guard (and suppress its gun) but don't hurt it.
+## Bullets wear its FOCUS (and suppress its gun) but don't hurt it: pelt it to set
+## up the stagger, like softening a target before you close.
 func take_damage(amount: float, _from := Vector3.ZERO, _knock := 0.0) -> void:
 	if not is_alive() or state == S.STAGGER:
 		return
-	_guard_hit(amount * 0.12)
+	_guard_hit(amount * FOCUS_PER_BULLET)
 	suppress = minf(suppress + 0.08, 1.0)
 	flash_t = 0.03
+
+
+## Called for every perfect dodge you make nearby.
+func on_player_dodged() -> void:
+	if is_alive():
+		_guard_hit(FOCUS_PER_DODGE)
 
 
 func _guard_kind(amount: float) -> void:
@@ -233,8 +245,8 @@ func _stagger() -> void:
 	threat = 0.0
 	boosting = false
 	velocity = velocity * 0.2 + Vector3.UP * 4.0
-	Game.say("GUARD BROKEN — ACE STAGGERED", Color(1.0, 0.85, 0.3))
-	Game.style_event.emit("GUARD BREAK", 0.0)
+	Game.say("FOCUS BROKEN — VESPER STAGGERED", Color(1.0, 0.85, 0.3))
+	Game.style_event.emit("FOCUS BROKEN", 0.0)
 	Game.flash(aim_center(), Color(1.0, 0.85, 0.4), 9.0, 0.35)
 	Game.ring(aim_center(), 12.0, Color(1.0, 0.8, 0.3), 0.4)
 	Game.hitstop(0.12, 0.05)
@@ -403,18 +415,18 @@ func _ai(dt: float) -> void:
 				var pd := p.aim_center().distance_to(aim_center())
 				if pd < 5.5 + p.hit_radius():
 					hit_done = true
-					model.attack("strike", 3)
+					model.attack("punch")
 					if p.is_dodging():
 						dodged = true
 						p.perfect_dodge()
-						_guard_hit(22.0)
+						_guard_hit(14.0)
 					else:
 						p.take_damage(dash_damage, global_position - dash_dir * 3.0)
-				elif pd < 12.0 and p.is_dodging():
+				elif p.is_dodging() and p.dodge_distance(aim_center()) < 12.0:
 					hit_done = true
 					dodged = true
 					p.perfect_dodge()
-					_guard_hit(22.0)
+					_guard_hit(14.0)
 			if state != S.DASH:
 				return   # the dodge broke its guard
 			var crashed := get_slide_collision_count() > 0 and pre.length() > 60.0
@@ -454,10 +466,13 @@ func _ai(dt: float) -> void:
 				Game.flash(aim_center(), Color(1.0, 0.5, 0.35), 8.0, 0.25)
 				Game.shake_at(aim_center(), 0.4, 60.0)
 				var pd := p.aim_center().distance_to(aim_center())
-				if pd < repel_radius + p.hit_radius():
+				if p.is_dodging() and p.dodge_distance(aim_center()) < repel_radius + p.hit_radius():
+					p.perfect_dodge()
+					_guard_hit(7.0)
+				elif pd < repel_radius + p.hit_radius():
 					if p.is_dodging():
 						p.perfect_dodge()
-						_guard_hit(15.0)
+						_guard_hit(7.0)
 					else:
 						p.combat.break_combo()
 						p.take_damage(repel_damage, aim_center())

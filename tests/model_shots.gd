@@ -53,7 +53,8 @@ func _run() -> void:
 	player.boosting = false
 	await _secs(0.8)
 	var mdl := player.model
-	var shots := [["punch", 0.42], ["slash", 0.48], ["spin", 0.4], ["slam", 0.47], ["kick", 0.42], ["vanish", 0.4], ["meteor", 0.55], ["wave", 0.5]]
+	var shots := [["punch", 0.42], ["uppercut", 0.45], ["slam", 0.47], ["kick", 0.42], ["wave", 0.5], ["spin", 0.4]]
+	var labels := {"punch": "punch", "uppercut": "uppercut", "slam": "slam", "kick": "ram", "wave": "counter", "spin": "spin"}
 	var idx := 5
 	for sh in shots:
 		mdl.play(sh[0])
@@ -62,24 +63,32 @@ func _run() -> void:
 		var dur: float = mdl.CLIPS[sh[0]]["dur"]
 		await _secs(dur * float(sh[1]))
 		var c := player.global_position + Vector3.UP * 0.5
-		if sh[0] == "slash":
-			Game.arc(c, f, -r + Vector3.UP * 0.3, 6.0, -1.1, 1.1, Color(0.5, 0.95, 1.0, 0.95), 0.4, 0.3)
-		elif sh[0] == "spin":
+		if sh[0] == "spin":
 			Game.arc(c, f, r, 9.0, 0.0, TAU, Color(0.5, 0.95, 1.0, 0.9), 0.25, 0.3)
 		elif sh[0] == "wave":
-			Game.arc(c + f * 6.0, -r, f, 7.0, 0.35, PI - 0.35, Color(0.5, 0.95, 1.0, 1.0), 0.3, 0.4)
+			Game.arc(c + f * 3.0, r + Vector3.UP, f, 6.0, -1.2, 1.2, Color(0.75, 0.97, 1.0, 1.0), 0.35, 0.4)
+			Game.arc(c + f * 3.0, -r + Vector3.UP, f, 6.0, -1.2, 1.2, Color(0.75, 0.97, 1.0, 1.0), 0.35, 0.4)
 		_view(f + r * 0.9 + Vector3.UP * 0.25, 10.0)
 		await _frames(2)
-		await _shot("m%02d_%s" % [idx, sh[0]])
+		await _shot("m%02d_%s" % [idx, labels[sh[0]]])
 		idx += 1
 		await _secs(0.5)
-	# Holding a button: the heavy's wind-up and glow.
-	mdl.charge_move = "slam"
-	mdl.charge_k = 1.0
-	await _secs(0.3)
-	await _shot("m%02d_charge" % idx)
-	mdl.charge_k = 0.0
-	await _secs(0.3)
+	# Quick boost: mid-dash
+	player.set_physics_process(true)
+	player.velocity = Vector3.ZERO
+	await _frames(2)
+	Input.action_press("move_right", 1.0)
+	await _frames(2)
+	Input.action_press("dodge")
+	await _frames(2)
+	Input.action_release("dodge")
+	Input.action_release("move_right")
+	await _frames(5)
+	_view(f + Vector3.UP * 0.3, 14.0)
+	await _frames(1)
+	await _shot("m%02d_quickboost" % idx)
+	player.set_physics_process(false)
+	await _secs(0.5)
 	# The ace, posed, then a fight frame through the normal camera (boss bar).
 	var ace := Ace.new()
 	ace.position = player.global_position + f * 14.0 + r * 3.0

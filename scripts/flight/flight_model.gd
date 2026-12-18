@@ -101,6 +101,11 @@ const CLIPS := {
 		[0.5, {"sR": Vector3(0.3, 0, 0.05), "eR": 0.0, "sL": Vector3(0.3, 0, -0.05), "eL": 0.0, "body": Vector3(1.05, 0, 0), "wing": -0.6, "hR": Vector3(0.4, 0, 0), "kR": -0.1, "hL": Vector3(0.4, 0, 0), "kL": -0.1, "lunge": -1.0}, "snap"],
 		[0.78, {"sR": Vector3(0.3, 0, 0.05), "eR": 0.0, "sL": Vector3(0.3, 0, -0.05), "eL": 0.0, "body": Vector3(0.95, 0, 0), "wing": -0.5, "hR": Vector3(0.4, 0, 0), "kR": -0.1, "hL": Vector3(0.4, 0, 0), "kL": -0.1, "lunge": -0.8}, "smooth"],
 		[1.0, {"sR": Vector3(0.9, 0, 0.2), "eR": 1.4, "sL": Vector3(0.9, 0, -0.2), "eL": 1.4, "body": Vector3.ZERO, "wing": 0.0, "hR": Vector3.ZERO, "kR": -0.3, "hL": Vector3.ZERO, "kL": -0.3, "lunge": 0.0}, "smooth"]]},
+	"uppercut": {"dur": 0.3, "keys": [
+		[0.0, {"sR": Vector3(0.2, 0, 0.3), "eR": 2.2, "sL": Vector3(1.2, 0, -0.3), "eL": 1.6, "body": Vector3(0.35, -0.25, 0), "hR": Vector3(-0.4, 0, 0), "kR": -1.3, "hL": Vector3(-0.4, 0, 0), "kL": -1.3, "lunge": 0.2}, "smooth"],
+		[0.38, {"sR": Vector3(3.0, 0, 0.15), "eR": 0.1, "sL": Vector3(0.6, 0, -0.4), "eL": 1.2, "body": Vector3(-0.45, 0.3, 0.1), "hR": Vector3(0.1, 0, 0), "kR": -0.2, "hL": Vector3(0.1, 0, 0), "kL": -0.3, "wing": -0.3, "lunge": -0.4}, "snap"],
+		[0.65, {"sR": Vector3(3.0, 0, 0.15), "eR": 0.1, "sL": Vector3(0.6, 0, -0.4), "eL": 1.2, "body": Vector3(-0.4, 0.25, 0.1), "hR": Vector3(0.1, 0, 0), "kR": -0.2, "hL": Vector3(0.1, 0, 0), "kL": -0.3, "wing": -0.2, "lunge": -0.3}, "smooth"],
+		[1.0, {"sR": Vector3(0.9, 0, 0.2), "eR": 1.4, "sL": Vector3(0.9, 0, -0.2), "eL": 1.4, "body": Vector3.ZERO, "hR": Vector3.ZERO, "kR": -0.3, "hL": Vector3.ZERO, "kL": -0.3, "wing": 0.0, "lunge": 0.0}, "smooth"]]},
 	"kick": {"dur": 0.32, "keys": [
 		[0.0, {"hR": Vector3(1.3, 0, 0.1), "kR": -2.0, "hL": Vector3(0.1, 0, 0), "kL": -0.5, "body": Vector3(-0.35, -0.3, 0.1), "sR": Vector3(0.8, 0, 0.9), "eR": 0.6, "sL": Vector3(0.8, 0, -0.9), "eL": 0.6, "lunge": 0.3}, "smooth"],
 		[0.35, {"hR": Vector3(1.8, 0, 0.0), "kR": 0.0, "hL": Vector3(-0.2, 0, 0), "kL": -0.3, "body": Vector3(-0.6, 0.4, 0.15), "sR": Vector3(0.5, 0, 1.2), "eR": 0.3, "sL": Vector3(0.5, 0, -1.2), "eL": 0.3, "wing": -0.2, "lunge": -0.5}, "snap"],
@@ -112,10 +117,6 @@ var clip_name := ""
 var clip_t := 0.0
 var clip_mirror := false
 var _alt := false
-## Hold-to-charge: 0..1 progress and which move (plays the heavy's wind-up).
-var charge_k := 0.0
-var charge_move := ""
-const HEAVY_CLIP := {"strike": "vanish", "slash": "wave", "slam": "meteor", "kick": "kick"}
 
 
 func _ready() -> void:
@@ -340,36 +341,33 @@ func play(name: String, mirror := false) -> void:
 	clip_mirror = mirror
 
 
-func attack(m: String, tier: int, heavy := false) -> void:
+## Play the animation for a move (FlightCombat.MOVE_NAMES keys).
+func attack(m: String) -> void:
 	_alt = not _alt
 	match m:
-		"strike":
-			if heavy:
-				play("vanish")
-				burst()
-			else:
-				play("punch", _alt)
-		"slash":
-			slash_dir = -slash_dir
-			if heavy:
-				play("wave")
-				burst()
-			elif tier >= 2:
-				play("spin", _alt)
-				spin()
-			else:
-				play("slash", slash_dir < 0.0)
+		"punch":
+			play("punch", _alt)
+		"spin":
+			play("spin", _alt)
+			spin()
 		"slam":
-			if heavy:
-				play("meteor")
-				burst()
-			else:
-				play("slam")
-		"kick":
+			play("slam")
+		"meteor":
+			play("meteor")
+			burst()
+		"uppercut":
+			play("uppercut", _alt)
+		"ram":
 			play("kick", _alt)
-			if heavy:
-				spin()
-				burst()
+			burst()
+		"counter":
+			play("wave")
+			burst()
+		"vanish":
+			play("vanish")
+			burst()
+		_:
+			play("punch", _alt)
 
 
 func flip() -> void:
@@ -468,18 +466,10 @@ func _apply_clip(dt: float) -> void:
 			flare = float(pose.get("wing", 0.0)) * w
 			lunge = float(pose.get("lunge", 0.0)) * w
 			bodyoff = (pose.get("body", Vector3.ZERO) as Vector3) * w
-	elif charge_k > 0.0 and HEAVY_CLIP.has(charge_move):
-		# Holding a button: ease into the heavy move's wind-up, and glow.
-		var c: Dictionary = CLIPS[HEAVY_CLIP[charge_move]]
-		var pose := _clip_pose(c, 0.0, false)
-		var w := charge_k * 0.8
-		_set_joints(pose, w)
-		flare = float(pose.get("wing", 0.0)) * w
-		bodyoff = (pose.get("body", Vector3.ZERO) as Vector3) * w
 	body.rotation += bodyoff
 	body.position.z = lunge
 	clip_flare = flare
-	mat_accent.emission_energy_multiplier = lerpf(mat_accent.emission_energy_multiplier, accent_base + charge_k * 4.0, 1.0 - exp(-12.0 * dt))
+	mat_accent.emission_energy_multiplier = lerpf(mat_accent.emission_energy_multiplier, accent_base, 1.0 - exp(-12.0 * dt))
 
 
 func _process(dt: float) -> void:

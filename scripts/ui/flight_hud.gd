@@ -190,20 +190,20 @@ func _on_draw() -> void:
 			if sb.shattered_t > 0.0:
 				tag += " · SHATTERED"
 			else:
-				tag += (" · BLOCKS FRONT (hold △)" if sb.blocks(player.global_position) else " · OPEN")
+				tag += (" · BLOCKS FRONT (go around, or dive on it)" if sb.blocks(player.global_position) else " · OPEN")
 		elif st is Brute:
-			tag += " · ARMOR (△)"
+			tag += " · ARMOR (come in fast, or dive)"
 		elif not (st is Ace):
 			var crowd := 0
 			for e in get_tree().get_nodes_in_group("enemy"):
 				if e.is_alive() and (e as Node3D).global_position.distance_to(st.global_position) < 14.0:
 					crowd += 1
 			if crowd >= 3:
-				tag += " · CROWD (□)"
+				tag += " · CROWD (drift in: SPIN)"
 		elif st is Lancer and (st as Lancer).state == Lancer.State.RECOVER:
 			tag += " · PUNISH"
 		elif st is Ace:
-			tag += (" · STAGGERED" if (st as Ace).staggered() else (" · SPENT, PUNISH" if (st as Ace).spent() else " · △ cracks guard"))
+			tag += (" · STAGGERED" if (st as Ace).staggered() else (" · SPENT, PUNISH" if (st as Ace).spent() else " · pelt it, dodge it: break its FOCUS"))
 		_text(sp2 + Vector2(rr + 6, 4), "%s %dm" % [tag, roundi(dist2)], 12, scol)
 	if hit_t > 0.0:
 		for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
@@ -259,54 +259,16 @@ func _on_draw() -> void:
 	# AP
 	_text(Vector2(c.x - 200, sz.y - 22), "AP", 13, hud)
 	_bar(Rect2(c.x - 175, sz.y - 32, 375, 8), player.ap / tun.ap_max, Color(0.85, 0.9, 0.95) if player.ap > tun.ap_max * 0.3 else Color(1, 0.35, 0.3))
-	# EN: what heavy attacks spend. Ticks mark one heavy's cost.
-	var enr := Rect2(c.x - 175, sz.y - 50, 375, 9)
-	var fail := player.en_fail_t > 0.0 and fmod(t, 0.16) < 0.08
-	var encol := Color(1.0, 0.3, 0.3) if fail else (Color(0.45, 1.0, 0.75) if player.venting else Color(0.35, 0.8, 1.0))
-	_text(Vector2(c.x - 200, sz.y - 40), "EN", 13, encol)
-	_bar(enr, player.en / tun.en_max, encol)
-	var step := tun.cost_vanish / tun.en_max
-	var tick := step
-	while tick < 0.999:
-		var x := enr.position.x + enr.size.x * tick
-		draw.draw_line(Vector2(x, enr.position.y - 1), Vector2(x, enr.end.y + 1), Color(0, 0, 0, 0.7), 2.0)
-		tick += step
-	if player.venting and player.en < tun.en_max - 0.5:
-		_text(Vector2(enr.end.x + 10, sz.y - 40), "VENTING", 12, encol)
-	elif not player.venting and player.en < tun.cost_vanish:
-		_text(Vector2(enr.end.x + 10, sz.y - 40), "back off to vent", 12, Color(1.0, 0.7, 0.4))
 
-	# Face-button moves (bottom right), names change with tier
-	var tier := cb.tier()
-	var fc := Vector2(sz.x - 170, sz.y - 110)
-	var gap := 46.0
-	var tcol: Color = [Color(0.75, 0.8, 0.85), Color(0.5, 1.0, 0.55), Color(1.0, 0.4, 0.35)][tier - 1]
-	_text(fc + Vector2(0, -gap - 58), "TIER %d" % tier, 14, tcol, HORIZONTAL_ALIGNMENT_CENTER)
-	var slots := [["triangle", "slam", Vector2(0, -gap)], ["square", "slash", Vector2(-gap, 0)], ["circle", "kick", Vector2(gap, 0)], ["cross", "strike", Vector2(0, gap)]]
-	for sl in slots:
-		var pos: Vector2 = fc + sl[2]
-		var lit := 1.0 if cb.last_move != sl[1] or cb.recover_t <= 0.0 else 0.6
-		_glyph(pos, sl[0], 11.0, lit)
-		var name := cb.move_name(sl[1], tier)
-		var offs: Vector2 = sl[2]
-		var al := HORIZONTAL_ALIGNMENT_CENTER
-		var tp := pos + Vector2(0, 30)
-		if offs.x < 0.0:
-			al = HORIZONTAL_ALIGNMENT_RIGHT
-			tp = pos + Vector2(-20, 5)
-		elif offs.x > 0.0:
-			al = HORIZONTAL_ALIGNMENT_LEFT
-			tp = pos + Vector2(20, 5)
-		elif offs.y < 0.0:
-			tp = pos + Vector2(0, -20)
-		_text(tp, name, 13, GLYPH_COLORS[sl[0]], al)
-		# The hold version, dimmed when you can't afford it.
-		var hn := "hold " + cb.heavy_name(sl[1])
-		var can := player.en >= cb.cost(sl[1])
-		var hc := Color(0.85, 0.95, 1.0, 0.85) if can else Color(0.6, 0.6, 0.65, 0.45)
-		if player.held == sl[1]:
-			hc = Color(1, 1, 1, 1) if fmod(t, 0.1) < 0.05 else Color(0.6, 0.95, 1.0)
-		_text(tp + (Vector2(0, -15) if offs.y < 0.0 else Vector2(0, 14)), hn, 11, hc, al)
+	# The attack (bottom right): one button, and the move it'll make right now, read
+	# from how you're arriving. The last move you landed flashes underneath.
+	var fc := Vector2(sz.x - 150, sz.y - 96)
+	var nxt := cb.preview()
+	var ncol: Color = cb.MOVE_COLORS.get(nxt, Color.WHITE)
+	_glyph(fc, "cross", 16.0, 1.0)
+	_text(fc + Vector2(0, -30), cb.MOVE_NAMES.get(nxt, nxt), 20, ncol, HORIZONTAL_ALIGNMENT_CENTER)
+	var hint: String = {"punch": "slow + level: mash", "ram": "fast + level", "slam": "dive onto it", "meteor": "fast dive", "uppercut": "rise into it", "spin": "out of a drift", "counter": "after a perfect dodge", "vanish": "it's launched: chase"}.get(nxt, "")
+	_text(fc + Vector2(0, 36), hint, 12, Color(0.8, 0.85, 0.9, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# Overdrive meter (bottom left)
 	var ux := 30.0
@@ -329,9 +291,6 @@ func _on_draw() -> void:
 	_text(Vector2(rx + 50, ry - 50), "TEMPO", 13, Color(rcol.r, rcol.g, rcol.b, 0.8))
 	var tb := Rect2(rx - 70, ry + 14, 140, 8)
 	_bar(tb, player.tempo / 100.0, rcol)
-	for k in [tun.tier2_tempo, tun.tier3_tempo]:
-		var tx: float = tb.position.x + tb.size.x * k / 100.0
-		draw.draw_line(Vector2(tx, tb.position.y - 3), Vector2(tx, tb.position.y + 11), Color(1, 1, 1, 0.7), 1.5)
 	_text(Vector2(rx, ry + 42), "x%.1f DMG   +%d%% SPD" % [player.tempo_mult(), roundi(player.tempo_frac() * tun.tempo_speed_bonus * 100.0)], 13, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
 	var fy := ry + 76.0
 	for f in feed:
@@ -389,7 +348,7 @@ func _on_draw() -> void:
 			["L-stick", "fly (past halfway = boost)"],
 			["R1 / L1", "climb / descend"],
 			["L2", "tap dodge · hold+stick drift · hold brake"],
-			["✕□△○", "tap = free · HOLD = heavy (costs EN)"],
+			["✕", "attack: the move depends on how you arrive (see bottom right)"],
 			["R2", "machine gun (wears down, can't kill)"],
 			["R3", "hard lock (attacks soft-lock where you push the stick)"],
 			["Select", "tuning   D-pad down  enemies on/off   D-pad up  arena/canyon"],
@@ -425,7 +384,7 @@ func _draw_boss(b: Ace, c: Vector2) -> void:
 	draw.draw_line(Vector2(c.x, hb.position.y - 2), Vector2(c.x, hb.end.y + 2), Color(1, 1, 1, 0.6), 2.0)
 	var gb := Rect2(c.x - w * 0.5, y + 26, w * 0.6, 5)
 	_bar(gb, b.guard / b.guard_max, Color(1.0, 0.85, 0.35) if not b.staggered() else Color(1, 1, 1, 0.3))
-	_text(Vector2(gb.end.x + 8, y + 32), "GUARD", 11, Color(1, 0.85, 0.4, 0.8), HORIZONTAL_ALIGNMENT_LEFT)
+	_text(Vector2(gb.end.x + 8, y + 32), "FOCUS", 11, Color(1, 0.85, 0.4, 0.8), HORIZONTAL_ALIGNMENT_LEFT)
 
 
 ## "!" over enemies winding up an attack, and edge arrows for enemies off screen.

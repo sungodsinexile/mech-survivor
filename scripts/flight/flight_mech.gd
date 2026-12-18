@@ -27,6 +27,10 @@ var boosting := false
 
 # movement state
 var dodge_t := 0.0
+var qb_dir := Vector3.ZERO
+var qb_base := Vector3.ZERO
+var qb_active := false
+var qb_origin := Vector3.ZERO
 var dodge_cd := 0.0
 var iframes := 0.0
 var stun_t := 0.0
@@ -58,18 +62,11 @@ var time_at_s := 0.0
 var ult := 0.0
 var last_kill_boost := 0.0
 
-# energy: taps are free, holds (heavy attacks) cost EN; backing off vents it
-var en := 100.0
-## True while no enemy is close: EN refills fast.
-var venting := false
-## Face button being held (deciding tap vs heavy), and for how long.
-var held := ""
-var held_t := 0.0
-## Flashes the EN bar when a heavy was asked for without enough EN.
-var en_fail_t := 0.0
+## After a perfect dodge, the attack is a COUNTER for this long (real time).
+var counter_t := 0.0
+## Seconds since your last drift ended (the attack out of a drift is a SPIN).
+var since_drift := 99.0
 var ricochets := 0
-
-const ATTACKS := [["atk_strike", "strike"], ["atk_slash", "slash"], ["atk_slam", "slam"], ["atk_kick", "kick"]]
 
 
 func _ready() -> void:
@@ -101,7 +98,6 @@ func _ready() -> void:
 	combat.mech = self
 	add_child(combat)
 	ap = tuning.ap_max
-	en = tuning.en_max
 	spawn_xform = global_transform
 	Game.close_call.connect(_on_close_call)
 
@@ -167,51 +163,9 @@ func add_tempo(amount: float, label := "") -> void:
 		Game.style_event.emit(label, amount)
 
 
-## Tap = light attack on release; hold past hold_time = heavy (fires while still held).
-func _attack_input(dt: float) -> void:
-	for a in ATTACKS:
-		if Input.is_action_just_pressed(a[0]):
-			if held != "":
-				combat.press(held)   # a second button turns the first into a tap
-			held = a[1]
-			held_t = 0.0
-	if held == "":
-		model.charge_k = 0.0
-		return
-	if Input.is_action_pressed("atk_" + held):
-		held_t += dt
-		model.charge_k = clampf(held_t / tuning.hold_time, 0.0, 1.0)
-		model.charge_move = held
-		if held_t >= tuning.hold_time:
-			combat.press_heavy(held)
-			held = ""
-			model.charge_k = 0.0
-	else:
-		combat.press(held)
-		held = ""
-		model.charge_k = 0.0
-
-
-func _update_energy(dt: float) -> void:
-	en_fail_t = maxf(0.0, en_fail_t - dt)
-	venting = _nearest_enemy(global_position, tuning.en_clear_distance) == null
-	var rate := tuning.en_regen_clear if venting else tuning.en_regen_near
-	rate += tuning.en_regen_speed * clampf(speed() / maxf(tuning.boost_speed, 1.0), 0.0, 1.5)
-	en = minf(tuning.en_max, en + rate * dt)
-
-
-## Pay for a heavy attack. False (and the EN bar flashes) if you can't afford it.
-func spend_en(cost: float) -> bool:
-	if en + 0.01 < cost:
-		en_fail_t = 0.6
-		Game.style_event.emit("NO ENERGY — back off to vent", 0.0)
-		return false
-	en -= cost
-	return true
-
-
-func add_en(amount: float) -> void:
-	en = minf(tuning.en_max, en + amount)
+func _attack_input(_dt: float) -> void:
+	if Input.is_action_just_pressed("atk_strike"):
+		combat.press()
 
 
 func add_ult(amount: float) -> void:
@@ -241,7 +195,6 @@ func register_kill(e: Node3D, momentum := 0.0) -> void:
 		lock_target = next
 		if next != null:
 			dir = dir.slerp((next.aim_center() - aim_center()).normalized(), tuning.kill_retarget_turn).normalized()
-	add_en(tuning.en_per_kill)
 	# Things bolted to walls (turrets) leave you stopped against rock: ricochet off
 	# toward the next enemy instead. Same if a kill otherwise leaves you crawling.
 	if e is Turret or maxf(speed(), momentum) < tuning.cruise_speed:
@@ -311,13 +264,18 @@ func _physics_process(dt: float) -> void:
 		l2_t = -1.0
 	braking = false
 
-	_update_energy(dt)
 	combat.physics(dt)
 	if not combat.controlling():
 		if stun_t > 0.0:
 			velocity = velocity.move_toward(Vector3.ZERO, tuning.coast_decel * dt)
 		elif dodge_t > 0.0:
-			velocity = velocity.move_toward(velocity.normalized() * top_speed(), tuning.overspeed_decay * dt)
+			# Sharp at the start, easing off; your old momentum carries through.
+			var k := pow(dodge_t / maxf(tuning.dodge_time, 0.01), 0.6)
+			velocity = qb_base * tuning.qb_keep + qb_dir * tuning.qb_speed * k
+		elif qb_active:
+			# Dash over: your momentum comes back (plus a little toward the dodge).
+			qb_active = false
+			velocity = (qb_base + qb_dir * tuning.qb_exit).limit_length(maxf(qb_base.length(), tuning.qb_exit))
 		elif l2_t >= tuning.drift_hold:
 			if stick_mag > 0.3:
 				_drift(dt)
@@ -339,6 +297,8 @@ func _physics_process(dt: float) -> void:
 
 
 func _timers(dt: float) -> void:
+	counter_t = maxf(0.0, counter_t - dt / maxf(Engine.time_scale, 0.05))
+	since_drift += dt
 	dodge_t = maxf(0.0, dodge_t - dt)
 	dodge_cd = maxf(0.0, dodge_cd - dt)
 	iframes = maxf(0.0, iframes - dt)
@@ -411,14 +371,20 @@ func _steer(v: Vector3, dt: float) -> Vector3:
 	return dir * spd
 
 
+## Quick boost: a hard dash the way you're pushing (like AC's quick boost).
 func _dodge() -> void:
 	var right := _flat_right()
 	var dir := wish.normalized() if wish.length() > 0.1 else right
-	# A dodge redirects you, but never adds speed beyond your current (or top) speed:
-	# otherwise chaining L2 presses would be free acceleration.
-	var cap := maxf(speed(), top_speed())
-	velocity = (velocity + dir * tuning.dodge_speed).limit_length(maxf(cap, tuning.dodge_speed))
+	qb_dir = dir
+	qb_origin = aim_center()
+	qb_base = velocity
+	qb_active = true
+	velocity = qb_base * tuning.qb_keep + dir * tuning.qb_speed
 	dodge_t = tuning.dodge_time
+	# Thrusters fire opposite the dash; a streak marks where you were.
+	Game.flash(aim_center() - dir * 2.5, Color(0.55, 0.9, 1.0, 0.8), 2.2, 0.18)
+	Game.beam(aim_center(), aim_center() + dir * 6.0, Color(0.55, 0.9, 1.0, 0.35), 0.9, 0.2)
+	model.burst()
 	iframes = tuning.dodge_iframes
 	dodge_cd = tuning.dodge_time + tuning.dodge_cooldown
 	model.roll(1.0 if dir.dot(right) >= 0.0 else -1.0)
@@ -465,6 +431,7 @@ func _end_drift() -> void:
 			rig.add_shake(0.12)
 	drifting = false
 	drift_t = 0.0
+	since_drift = 0.0
 
 
 func _check_crash(pre: Vector3) -> void:
@@ -686,10 +653,23 @@ func is_dodging() -> bool:
 	return iframes > 0.0 or dodge_t > 0.0
 
 
+## Distance from an attack to you, for perfect-dodge checks: while you're dodging it
+## also counts where you started the quick boost. An attack aimed at you when you
+## dodged is a perfect dodge even though the dash has carried you clear of it.
+func dodge_distance(point: Vector3) -> float:
+	var d := aim_center().distance_to(point)
+	if is_dodging():
+		d = minf(d, qb_origin.distance_to(point))
+	return d
+
+
 ## Dodged through an attack: tempo, and witch time (enemies slow down).
 func perfect_dodge() -> void:
 	perfect_dodges += 1
-	add_en(tuning.en_per_perfect_dodge)
+	counter_t = tuning.counter_window
+	for b in get_tree().get_nodes_in_group("boss"):
+		if b.has_method("on_player_dodged") and (b as Node3D).global_position.distance_to(global_position) < 200.0:
+			b.on_player_dodged()
 	add_tempo(tuning.gain_perfect_dodge, "PERFECT DODGE")
 	if Game.start_witch_time(tuning.witch_time, tuning.witch_slow, tuning.witch_cooldown):
 		Game.style_event.emit("WITCH TIME", 0.0)
@@ -744,6 +724,5 @@ func _die() -> void:
 	else:
 		place_at(spawn_xform)
 	ap = tuning.ap_max
-	en = tuning.en_max
 	dead = false
 	Game.say("Rebooted")

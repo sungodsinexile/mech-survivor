@@ -59,7 +59,7 @@ func _run() -> void:
 			player.rig.yaw = atan2(-to.x, -to.z)
 			player.rig.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 			if tgt.aim_center().distance_to(player.global_position) < 40.0 and i % 3 == 0:
-				await _tap(["atk_strike", "atk_slash", "atk_kick"][i % 3])
+				await _tap("atk_strike")
 		if i == 200:
 			await _shot("a05_wave_fight")
 	_release_all()

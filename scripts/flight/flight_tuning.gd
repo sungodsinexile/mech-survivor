@@ -28,7 +28,15 @@ extends Resource
 @export_range(30, 1440, 10) var body_turn_speed := 900.0
 
 @export_group("Dodge, drift, brake (L2)")
-@export_range(0, 120, 0.5) var dodge_speed := 35.0
+## Quick boost: L2 tap with the stick pushed dashes you hard that way (peak speed;
+## it falls off over dodge_time: about 19 m at the defaults). Your momentum from
+## before comes back afterwards (keep a bit of the dash: qb_exit), so chaining
+## dodges never adds speed.
+@export_range(20, 300, 1) var qb_speed := 115.0
+## How much of your old velocity carries through the dash itself (0 = pure dash).
+@export_range(0, 1, 0.05) var qb_keep := 0.3
+## Speed toward the dodge direction you keep when it ends.
+@export_range(0, 60, 1) var qb_exit := 15.0
 @export_range(0.05, 1, 0.01) var dodge_time := 0.25
 @export_range(0, 1, 0.01) var dodge_iframes := 0.3
 @export_range(0, 2, 0.01) var dodge_cooldown := 0.3
@@ -96,42 +104,21 @@ extends Resource
 @export_range(0, 2, 0.05) var launch_per_speed := 0.5
 @export_range(0, 0.3, 0.005) var hitstop_base := 0.03
 
-@export_group("Tiers")
-## Tempo at or above these makes every attack stronger (same job, bigger).
-@export_range(0, 100, 1) var tier2_tempo := 40.0
-@export_range(0, 100, 1) var tier3_tempo := 80.0
-
-@export_group("Energy + heavy attacks (hold a face button)")
-## Tap a face button = free light attack. Hold it = heavy attack, which costs EN.
-## EN refills slowly while enemies are close, fast once you're clear of them (and
-## faster the faster you fly), and kills / perfect dodges refund some: so you dive
-## in, spend, peel off to vent and build speed, and come back in.
-@export_range(10, 300, 1) var en_max := 100.0
-## How long you hold a face button before it becomes the heavy version (s).
-@export_range(0.08, 0.6, 0.01) var hold_time := 0.22
-@export_range(0, 100, 1) var cost_vanish := 35.0
-@export_range(0, 100, 1) var cost_wave := 35.0
-@export_range(0, 100, 1) var cost_meteor := 40.0
-@export_range(0, 100, 1) var cost_tornado := 35.0
-## EN per second with an enemy within en_clear_distance, and with none.
-@export_range(0, 60, 0.5) var en_regen_near := 5.0
-@export_range(0, 120, 0.5) var en_regen_clear := 30.0
-@export_range(5, 150, 1) var en_clear_distance := 40.0
-## Extra EN per second at boost speed (scales with your speed).
-@export_range(0, 60, 0.5) var en_regen_speed := 10.0
-@export_range(0, 60, 0.5) var en_per_kill := 12.0
-@export_range(0, 60, 0.5) var en_per_perfect_dodge := 20.0
-## ✕ hold VANISH: blink range.
-@export_range(10, 200, 1) var vanish_range := 90.0
-## ○ KICK: you kick off the enemy, rebounding at this fraction of your entry speed
-## (at least kickoff_min) back and up: your way out.
-@export_range(0, 1.5, 0.05) var kickoff_speed := 0.6
-@export_range(0, 100, 1) var kickoff_min := 30.0
-## □ hold BLADE WAVE reach and half-angle.
-@export_range(10, 200, 1) var wave_range := 70.0
-@export_range(2, 60, 1) var wave_cone := 20.0
-## △ hold METEOR shockwave radius, and how long a shattered shield stays down.
-@export_range(2, 40, 0.5) var meteor_radius := 14.0
+@export_group("The attack (one button: the move depends on how you arrive)")
+## Diving at the target steeper than this = SLAM (fast enough = METEOR).
+@export_range(5, 80, 1) var dive_angle := 30.0
+## Rising into it steeper than this = UPPERCUT.
+@export_range(5, 80, 1) var rise_angle := 30.0
+## Closing at least this fast, level = RAM. A dive this fast = METEOR.
+@export_range(10, 200, 1) var ram_speed := 60.0
+@export_range(10, 200, 1) var meteor_speed := 60.0
+## Attack within this long after a drift (or during one) = SPIN.
+@export_range(0, 2, 0.05) var drift_attack_window := 0.5
+## Attack within this long after a perfect dodge = COUNTER (real seconds).
+@export_range(0, 3, 0.05) var counter_window := 1.2
+## VANISH: how far you'll blink to an enemy you launched.
+@export_range(10, 200, 1) var vanish_range := 100.0
+## How long a METEOR-shattered shield stays down.
 @export_range(0.5, 15, 0.5) var shatter_time := 5.0
 
 @export_group("Machine gun (R2)")

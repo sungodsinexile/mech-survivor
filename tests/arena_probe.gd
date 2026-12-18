@@ -36,7 +36,7 @@ func check(name: String, ok: bool, detail: String) -> void:
 
 func _release_all() -> void:
 	for a in ["move_forward", "move_back", "move_left", "move_right", "ascend", "descend", "dodge", "gun",
-			"atk_strike", "atk_slash", "atk_slam", "atk_kick", "ultimate", "lock"]:
+			"atk_strike", "ultimate", "lock"]:
 		Input.action_release(a)
 
 
@@ -292,7 +292,7 @@ func _bot_run() -> void:
 	bot_rng.seed = 5
 	main.set("state", "intro")
 	main.set("state_t", 0.5)
-	var acts := ["atk_strike", "atk_slash", "atk_slam", "atk_kick", "atk_strike", "atk_strike"]
+	var acts := ["atk_strike"]
 	var ran := 0.0
 	Input.action_press("move_forward", 1.0)
 	while (main.results as Dictionary).is_empty() and ran < 400.0:

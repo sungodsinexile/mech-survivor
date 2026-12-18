@@ -76,7 +76,7 @@ func _run() -> void:
 	check("tucked in under the turret you're safe", player.ap == ap0 and tu.threat == 0.0, "AP %.0f" % player.ap)
 	var kv := tu.global_position
 	player.lock_target = tu
-	await _tap("atk_kick")
+	await _tap("atk_strike")
 	for i in 150:
 		await get_tree().physics_frame
 		if tu.hp < tu.max_hp:
@@ -163,7 +163,7 @@ func _run() -> void:
 # arena enemy, mash, and (dodger) dodge wind-ups. Plays the whole level.
 func _bot_run() -> void:
 	bot_rng.seed = 11
-	var acts := ["atk_strike", "atk_strike", "atk_slash", "atk_kick", "atk_slam"]
+	var acts := ["atk_strike"]
 	var ran := 0.0
 	if OS.get_environment("BOT_ACE") != "":
 		# Straight to the ace: arenas 1-2 cleared, arena 3 on its last wave.
@@ -222,20 +222,6 @@ func _bot_run() -> void:
 			player.rig.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 			player.rig.idle_t = 0.0
 			Input.action_press("move_forward", 1.0 if bd > 25.0 else 0.4)
-			var t2 := player.tuning
-			if bot == "dodger" and bot_rng.randf() < 0.1:
-				# Pick the job: guard/shield -> METEOR, crowd -> BLADE WAVE, far -> VANISH.
-				var crowd := 0
-				for e in get_tree().get_nodes_in_group("enemy"):
-					if e.is_alive() and (e as Node3D).global_position.distance_to(tgt.global_position) < 14.0:
-						crowd += 1
-				var open_ace: bool = tgt is Ace and ((tgt as Ace).spent() or (tgt as Ace).staggered())
-				if bd > 45.0 and player.en >= t2.cost_vanish:
-					player.combat.press_heavy("strike")
-				elif bd < 30.0 and player.en >= t2.cost_meteor and ((tgt is Ace and not open_ace) or (tgt is ShieldBearer and (tgt as ShieldBearer).blocks(player.global_position))):
-					player.combat.press_heavy("slam")
-				elif crowd >= 3 and player.en >= t2.cost_wave:
-					player.combat.press_heavy("slash")
 			if bd < 60.0 and bot_rng.randf() < 0.3:
 				var act: String = acts[bot_rng.randi() % acts.size()]
 				Input.action_press(act)
@@ -260,6 +246,7 @@ func _bot_run() -> void:
 		ace_dead = true
 	if ace_seen:
 		print("ACE FIGHT: %.0fs, %s, staggers %d, clashes %d, evades %d, deaths to it %d" % [ace_time, "beaten" if ace_dead else "not beaten", ace_stats[0], ace_stats[1], ace_stats[2], main.deaths - ace_deaths0])
+	print("   moves used: %s" % str(player.combat.move_counts))
 	var r: Dictionary = main.results
 	print("BOT %s: %s in %.1fs (%.0fs in arenas)" % [bot, "finished" if main.finished else "timed out", ran, arena_time])
 	print("   arenas %d/3  deaths %d  damage %.0f (%d hits)  perfect %d  kills %d  avg tempo %.0f  grade %s  ricochets %d  bowled %d" % [

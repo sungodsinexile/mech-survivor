@@ -12,7 +12,7 @@ func _run() -> void:
 	autopilot = true
 	Input.action_press("move_forward", 1.0)
 	var ran := 0.0
-	var acts := ["atk_strike", "atk_slash", "atk_slam", "atk_kick"]
+	var acts := ["atk_strike"]
 	var peak_rank := 0
 	var deaths := 0
 	var was_dead := false

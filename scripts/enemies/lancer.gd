@@ -151,7 +151,7 @@ func _ai(dt: float) -> void:
 						p.perfect_dodge()
 					else:
 						p.take_damage(charge_damage, global_position - charge_dir * 3.0)
-				elif d < 10.0 and p.is_dodging():
+				elif p.is_dodging() and p.dodge_distance(global_position) < 10.0:
 					hit_done = true
 					p.perfect_dodge()
 			if get_slide_collision_count() > 0 and pre.length() > 50.0:

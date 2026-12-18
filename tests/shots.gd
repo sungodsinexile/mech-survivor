@@ -30,9 +30,9 @@ func _run() -> void:
 		var near := player._nearest_enemy(player.global_position, 40.0)
 		if near != null:
 			player.lock_target = near
-			Input.action_press("atk_slash" if i % 2 == 0 else "atk_strike")
+			Input.action_press("atk_strike")
 			await get_tree().physics_frame
-			Input.action_release("atk_slash")
+			Input.action_release("atk_strike")
 			Input.action_release("atk_strike")
 			if not hit_shot and player.combat.combo_n >= 2:
 				hit_shot = true

@@ -160,10 +160,36 @@ func _run() -> void:
 	ace.global_position = player.global_position + f * 6.0
 	ace._go(Ace.S.ORBIT, 99.0)
 	player.combat.combo_t = 0.0
-	await _tap("atk_slam")
+	player.counter_t = 1.2
+	await _tap("atk_strike")
 	await _secs(0.25)
-	var g_slam := ace.guard_max - ace.guard
-	check("△ SLAM cracks its guard far more than ✕ PUNCH", g_slam > g_punch * 2.0 and g_slam > 0.0, "punch %.1f, slam %.1f guard" % [g_punch, g_slam])
+	var g_counter := ace.guard_max - ace.guard
+	check("a COUNTER rattles its FOCUS far more than a PUNCH", g_counter > g_punch * 2.5 and g_counter > 0.0, "punch %.1f, counter %.1f focus" % [g_punch, g_counter])
+	await _secs(1.0)
+
+	# 5d) FOCUS also wears from gunfire (no HP damage) and from any perfect dodge nearby.
+	_reset_player()
+	ace.global_position = player.global_position + f * 40.0
+	ace.velocity = Vector3.ZERO
+	ace._go(Ace.S.ORBIT, 99.0)
+	ace.orbit_speed = 0.1
+	ace.guard = ace.guard_max
+	var hp_g := ace.hp
+	player.lock_target = ace
+	_face_ace()
+	Input.action_press("gun")
+	await _secs(2.0)
+	Input.action_release("gun")
+	var gun_focus := ace.guard_max - ace.guard
+	check("gunfire wears its FOCUS (but not its HP)", gun_focus > 15.0 and ace.hp == hp_g, "focus -%.0f in 2 s of fire" % gun_focus)
+	ace.guard = ace.guard_max
+	ace.guard_regen_t = 0.0
+	player.perfect_dodge()
+	Game.witch_t = 0.0
+	Engine.time_scale = 1.0
+	check("every perfect dodge near it wears its FOCUS", ace.guard <= ace.guard_max - Ace.FOCUS_PER_DODGE + 0.01, "focus %.0f" % ace.guard)
+	player.counter_t = 0.0
+	ace.orbit_speed = 70.0
 	await _secs(1.0)
 
 	# 6) Clash: hitting it during its wind-up.
@@ -199,11 +225,12 @@ func _run() -> void:
 		await get_tree().physics_frame
 		if ace.staggered():
 			break
-	check("breaking its guard STAGGERS it", ace.staggered() and ace.staggers == 1, "state %d" % ace.state)
+	check("breaking its FOCUS STAGGERS it", ace.staggered() and ace.staggers == 1, "state %d" % ace.state)
 	await _secs(0.3)
 	var hp1 := ace.hp
 	_face_ace()
-	await _tap("atk_kick")
+	player.counter_t = 1.2
+	await _tap("atk_strike")
 	for i in 90:
 		await get_tree().physics_frame
 		if ace.hp < hp1:

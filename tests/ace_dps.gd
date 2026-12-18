@@ -37,10 +37,10 @@ func _run() -> void:
 			ace.global_position = player.global_position + f * 6.0
 			ace.velocity = Vector3.ZERO
 			player.lock_target = ace
-			Input.action_press("atk_strike" if int(t * 10) % 3 != 0 else "atk_kick")
+			Input.action_press("atk_strike")
 			await get_tree().physics_frame
 			Input.action_release("atk_strike")
-			Input.action_release("atk_kick")
+			
 			await get_tree().physics_frame
 			t += 2.0 / 60.0
 		print("DPS %s: %.0f per second (guard %.0f/s, repels %d, your AP %.0f)" % [st, (hp0 - ace.hp) / 3.0, (1.0e6 - ace.guard) / 3.0, ace.repels, player.ap])
