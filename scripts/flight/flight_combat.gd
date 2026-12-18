@@ -31,6 +31,8 @@ var queue := 0                 # attack presses waiting
 var move := ""
 var target: Node3D = null
 var dash_t := 0.0
+## Speed when the current chain began (steady_chain experiment).
+var chain_speed := 0.0
 var dash_speed := 0.0
 var recover_t := 0.0
 var stick_t := 0.0
@@ -178,7 +180,9 @@ func _start() -> void:
 	if to.length() <= tun.reach + t.hit_radius():
 		_execute(m, t, to.normalized())
 	else:
-		dash_speed = maxf(mech.speed() + tun.dash_bonus, tun.dash_min_speed)
+		if combo_t <= 0.0 or not tun.steady_chain:
+			chain_speed = mech.speed()
+		dash_speed = maxf((chain_speed if tun.steady_chain else mech.speed()) + tun.dash_bonus, tun.dash_min_speed)
 		if m == "counter":
 			dash_speed = maxf(dash_speed, tun.boost_speed)   # a counter closes instantly
 		dash_t = clampf(to.length() / dash_speed + 0.3, 0.4, 2.5)

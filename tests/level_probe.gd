@@ -165,6 +165,11 @@ func _bot_run() -> void:
 	bot_rng.seed = 11
 	player.tuning.banked_speed = OS.get_environment("EXP_BANKED") != ""
 	player.tuning.steered_exit = OS.get_environment("EXP_STEERED") != ""
+	player.tuning.steady_chain = OS.get_environment("EXP_STEADY") != ""
+	var spd_sum := 0.0
+	var spd_n := 0
+	var spd_peak := 0.0
+	var fast_t := 0.0
 	var acts := ["atk_strike"]
 	var ran := 0.0
 	if OS.get_environment("BOT_ACE") != "":
@@ -204,6 +209,11 @@ func _bot_run() -> void:
 			continue
 		autopilot = false
 		last_cur = main.current
+		spd_sum += player.speed()
+		spd_n += 1
+		spd_peak = maxf(spd_peak, player.speed())
+		if player.speed() > player.tuning.boost_speed * 1.25:
+			fast_t += 1.0 / 60.0
 		arena_time += 1.0 / 60.0
 		if fmod(arena_time, 60.0) < 1.0 / 60.0 and arena_time > 1.0:
 			print("  [%.0fs in arenas] arena %d wave %d, %d enemies left" % [arena_time, main.current + 1, int(main.arenas[main.current]["wave"]) + 1, main.arena_enemies(main.current)])
@@ -258,6 +268,7 @@ func _bot_run() -> void:
 	var r: Dictionary = main.results
 	print("BOT %s: %s in %.1fs (%.0fs in arenas)" % [bot, "finished" if main.finished else "timed out", ran, arena_time])
 	print("   CRASHES BY CAUSE: ", player.crash_log)
+	print("   ARENA SPEED avg %.0f km/h, peak %.0f km/h, %.0fs over %.0f km/h" % [spd_sum / maxf(spd_n, 1) * 3.6, spd_peak * 3.6, fast_t, player.tuning.boost_speed * 1.25 * 3.6])
 	print("   FLOW crashes %d, within 1.5 s of a kill %d, exits slowed for a wall %d, kills %d" % [player.crashes, player.kill_crashes, player.exits_blocked, player.kills])
 	print("   arenas %d/3  deaths %d  damage %.0f (%d hits)  perfect %d  kills %d  avg tempo %.0f  grade %s  ricochets %d  bowled %d" % [
 		main.arenas_cleared, main.deaths, player.damage_taken, player.hits_taken, player.perfect_dodges, player.kills, r.get("avg_tempo", 0.0), r.get("grade", "-"), player.ricochets, player.combat.bowled])

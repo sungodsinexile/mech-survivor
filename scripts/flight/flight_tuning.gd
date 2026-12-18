@@ -10,6 +10,9 @@ extends Resource
 ## After a kill or a ram, you leave the way you're steering (stick and camera),
 ## not the way you dashed in, and the exit swerves around walls it can see.
 @export var steered_exit := false
+## Every dash in a chain uses the speed you had when the chain started, so
+## bouncing through a mob no longer ratchets you faster with each hit.
+@export var steady_chain := false
 @export_range(10, 300, 5) var surge_max := 100.0
 ## Surge spent per second while held (it becomes the same amount of speed).
 @export_range(5, 300, 5) var surge_rate := 70.0

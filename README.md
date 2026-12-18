@@ -18,6 +18,33 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 ![The look](docs/look.jpg)
 
+## Speed and flow test (December 18)
+
+The question: is the "launched into a wall after a mob" feeling the level (tight canyon) or the mechanics? Two levels and three switchable experiments, so you can separate them.
+
+**D-pad up now cycles levels:** canyon, then **OPEN FIELD**, then the arena test.
+- **The open field** is 4.2 km of the moon's surface, built from the same kit as the canyon:
+  - buttes, floating rock fields, habitat domes, comm towers
+  - two elevated maglev lines to weave under or over
+  - survey masts marking the edge, about 620 m out
+  - stakes along the route, to read your speed by
+- Mobs of 3 or 4 enemies sit along the way.
+- **The three arenas are ring fences** (THE RELAY, THE DOMES, OPEN SKY) with the canyon's waves. The ace fight is in open sky.
+- **Soft edges:** past the masts, or above 420 m, you're turned back without losing speed.
+
+**Experiments** sit at the top of the tuning panel (Select / F1). All are off by default, which is today's behaviour:
+- `banked_speed`: kills fill **SURGE** instead of speeding you up. **Hold L3** (Q) to burn it into speed, up to 60 m/s past your top speed. **Overdrive moves to △** (F) while this is on.
+- `steered_exit`: after a kill or a ram you leave the way you're steering, not the way you dashed in. If it sees a wall ahead, it swerves to the nearest clear direction, or leaves slower.
+- `steady_chain`: every dash in a chain uses your speed from when the chain began. Each hit no longer adds 10 m/s.
+
+```
+godot --headless --fixed-fps 60 --path . res://scenes/open_main.tscn -- --test=res://tests/open_probe.gd   # open field: 11 checks
+EXP_STEADY=1 EXP_BANKED=1 EXP_STEERED=1 godot --headless --fixed-fps 60 --path . res://scenes/open_main.tscn -- --test=res://tests/level_probe.gd --bot=dodger
+```
+Bot runs now print crashes by cause (wall, ground, fence, ceiling; and dashing in, after a kill, after a hit, or free flight), plus arena speed (average, peak, and time spent very fast).
+
+![Open field](docs/open_field.jpg)
+
 ## The level kit (new, December 18)
 
 The canyon is no longer boxes. At load, `CanyonDresser` builds real shapes over the same collision boxes, so the gameplay, the racing line and every test are unchanged:
