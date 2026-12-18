@@ -22,17 +22,27 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 The canyon is no longer boxes. At load, `CanyonDresser` builds real shapes over the same collision boxes, so the gameplay, the racing line and every test are unchanged:
 
-- **Cliffs:** continuous sandstone walls with hard and soft strata ledges (they line up with the shader's painted bands), erosion alcoves, and crags on the skyline.
-- **Obstacles:** pillars are now rock columns with a cap rock, overhangs are tapered ledges, boulders are faceted rocks, and the floating islands in the arenas are **hovering ore barges**. The gold arches are now steel truss gantries with lamps.
-- **The trench's industry:**
-  - An ore rail runs the whole canyon. It comes out of a tunnel at the start, goes through the mesa in a tunnel, and leaves through another at the end.
-  - Ore wagons sit on the rail, some of them derailed. They're solid.
-  - Pylons and cables line the rims.
-  - Pipe runs sit in grooves along the walls.
-  - The arena basins have hangar doors.
-  - Every arena barrier has a lock-gate frame.
+- **Cliffs:** continuous sandstone walls with hard and soft strata ledges, erosion alcoves, crags on the skyline, desert-varnish streaks and rubble at their feet.
+- **Obstacles:** pillars are rock columns with a cap rock, overhangs are tapered ledges, boulders are faceted rocks, and the arena islands are **hovering ore tenders**: twin drives, strapped-down ore, maglev pads glowing underneath. The gold arches are truss gantries with crane carriages and light strips.
+- **The trench's machinery (pass 2: future, and filthy):**
+  - **Maglev ore guideway:** a raised beam with glowing guide lines down both shoulders, from a tunnel at the start, through the mesa, to a tunnel at the end. The lines also show you the way at speed.
+  - **Ore pods** ride the guideway. Some have fallen off and lie in scrap. They're solid.
+  - **Masts** with floating rings, joined by rigid conduits with glowing nodes, line the rims.
+  - **Conduits** run in wall grooves, with lit collars and junction boxes.
+  - **Radiator banks** are set into the walls.
+  - **Kilometre plates** read "T-7 KM 1.5".
+  - **Hangar bays:** chamfered doors with light frames ("BAY 2-E1").
+  - **Lock gates** have rams and are stencilled "LOCK 3-A".
+  - **Wrecks:** dead frames half sunk in the sand.
+- **Grime:** the machinery has its own shader:
+  - plate seams and stained plates
+  - grime streaking down
+  - dirt splashed up from the ground
+  - sand settled on tops, and a film of dust over everything
 
-The rule: nothing visible sits in front of a collision surface (you never fly through rock that looks solid), and nothing solid is invisible. It takes about 1 s to build, at around 460k triangles. `--no-dress` skips it.
+  Paint is muted toward steel, and light strips take the palette's light colour.
+
+The rule: nothing visible sits in front of a collision surface, and nothing solid is invisible. It takes about 1.7 s to build, at around 550k triangles. `--no-dress` skips it.
 
 ![The level kit](docs/kit.jpg)
 

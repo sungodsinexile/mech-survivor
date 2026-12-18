@@ -64,12 +64,13 @@ func prism(r0: PackedVector3Array, r1: PackedVector3Array, cap0 := false, cap1 :
 	for i in n:
 		var j := (i + 1) % n
 		quad(r0[i], r0[j], r1[j], r1[i], c)
+	# Caps face away from the other ring (the reference point is inside the solid).
 	if cap0:
 		for i in n:
-			tri(c0, r0[i], r0[(i + 1) % n], c0 + (c0 - c1))
+			tri(c0, r0[i], r0[(i + 1) % n], c1)
 	if cap1:
 		for i in n:
-			tri(c1, r1[i], r1[(i + 1) % n], c1 + (c1 - c0))
+			tri(c1, r1[i], r1[(i + 1) % n], c0)
 
 
 func box(center: Vector3, size: Vector3, basis := Basis.IDENTITY) -> void:
@@ -125,6 +126,52 @@ func blob(center: Vector3, r: float, rng: RandomNumberGenerator, squash := Vecto
 		for i in f:
 			p.append(center + v[i] * r * jit[i] * squash)
 		tri(p[0], p[1], p[2], center)
+
+
+## Octagonal section (chamfered rectangle) in the local XY plane at depth z.
+static func oct(w: float, h: float, ch: float, z: float, off := Vector2.ZERO) -> PackedVector3Array:
+	var x := w * 0.5
+	var y := h * 0.5
+	var c := minf(ch, minf(x, y) * 0.9)
+	var out := PackedVector3Array()
+	for p in [Vector2(-x + c, -y), Vector2(x - c, -y), Vector2(x, -y + c), Vector2(x, y - c), Vector2(x - c, y), Vector2(-x + c, y), Vector2(-x, y - c), Vector2(-x, -y + c)]:
+		out.append(Vector3(p.x + off.x, p.y + off.y, z))
+	return out
+
+
+## A box with every edge bevelled: the sci-fi plate. Local z is the long axis.
+func cbox(center: Vector3, size: Vector3, ch: float, basis := Basis.IDENTITY) -> void:
+	var hz := size.z * 0.5
+	var c := minf(ch, hz * 0.45)
+	var zs := [-hz, -hz + c, hz - c, hz]
+	var rings := []
+	for i in 4:
+		var inset := c if (i == 0 or i == 3) else 0.0
+		var r := oct(size.x - inset * 2.0, size.y - inset * 2.0, ch, zs[i])
+		for j in r.size():
+			r[j] = center + basis * r[j]
+		rings.append(r)
+	for i in 3:
+		prism(rings[i], rings[i + 1], i == 0, i == 2)
+
+
+## A round-ish tube between two points (n sides), with optional end caps.
+func tube(a: Vector3, b: Vector3, r: float, n := 8, caps := true) -> void:
+	var d := b - a
+	if d.length() < 0.01:
+		return
+	var z := d.normalized()
+	var up := Vector3.UP if absf(z.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
+	var x := up.cross(z).normalized()
+	var y := z.cross(x)
+	var r0 := PackedVector3Array()
+	var r1 := PackedVector3Array()
+	for i in n:
+		var t := TAU * i / n + PI / n
+		var o := (x * cos(t) + y * sin(t)) * r
+		r0.append(a + o)
+		r1.append(b + o)
+	prism(r0, r1, caps, caps)
 
 
 static func ring(center: Vector3, r: float, n: int, rot := 0.0) -> PackedVector3Array:

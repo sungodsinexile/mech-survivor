@@ -61,5 +61,27 @@ func _run() -> void:
 		cam.current = true
 		await _frames(4)
 		await _shot("%s_p%d" % [sh[0], pal])
+	# Close-ups of the props (the backface/gap check), from two sides each.
+	var lvl := main.get_node("Level")
+	var targets := []
+	for n in lvl.get_children():
+		if String(n.name).begins_with("Island_") and targets.size() < 1:
+			targets.append(["barge", n, 34.0])
+	for n in lvl.get_node("Dressing").get_children():
+		if String(n.name) == "Wagon_4":
+			targets.append(["pod", n, 14.0])
+		if String(n.name) == "Wagon_7":
+			targets.append(["fallen", n, 16.0])
+	for t in targets:
+		if only.size() > 0 and not (t[0] in only):
+			continue
+		var c: Vector3 = (t[1] as Node3D).global_position
+		for k in 2:
+			var off: Vector3 = Vector3(1.0 if k == 0 else -0.8, 0.45 if k == 0 else -0.25, 0.7 if k == 0 else -1.0).normalized() * t[2]
+			if t[0] != "barge":
+				off.y = absf(off.y) + 1.0
+			cam.global_transform = Transform3D(Basis.looking_at(-off, Vector3.UP), c + off)
+			await _frames(4)
+			await _shot("%s%d_p%d" % [t[0], k, pal])
 	print("=== DONE: 0 failures ===")
 	get_tree().quit()

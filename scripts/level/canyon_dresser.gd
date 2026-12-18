@@ -8,10 +8,11 @@ extends RefCounted
 ##   pillars    -> prismatic rock columns   overhangs -> tapered ledges
 ##   boulders   -> faceted rocks            islands   -> hovering ore barges
 ##   gold arches-> steel truss gantries with lamps
-## and adds the trench's industrial bones: the ore rail down the canyon floor
-## (with wagons, some derailed), pylons and cables along the rims, pipe runs in
-## grooves along the walls, hangar doors in the arena basins, and lock-gate frames
-## around every arena barrier.
+## and adds the trench's machinery: a maglev ore guideway down the canyon floor
+## (pods on it, some fallen off), masts with floating rings and conduits along the
+## rims, conduits in grooves along the walls, radiator banks, kilometre plates,
+## hangar doors in the arena basins, lock-gate frames around every arena barrier,
+## scrap and the wrecks of dead frames. Stencilled labels follow the palette.
 ##
 ## The rule: nothing visible sits in front of a collision surface (so you never
 ## clip through rock that looks solid), and nothing solid is invisible. Every new
@@ -67,6 +68,9 @@ func _run(level: Node3D) -> Node3D:
 	_pylons()
 	_pipes_geo()
 	_doors_geo()
+	_plates_geo()
+	_scrap()
+	_wrecks()
 	_hide_boxes()
 	_flush()
 	level.add_child(out)
@@ -84,6 +88,7 @@ func _materials() -> void:
 	M["steel"] = load("res://materials/kit_steel.tres")
 	M["paint"] = load("res://materials/kit_paint.tres")
 	M["lamp"] = load("res://materials/kit_lamp.tres")
+	M["strip"] = load("res://materials/kit_strip.tres")
 	var hole := StandardMaterial3D.new()
 	hole.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	hole.albedo_color = Color(0.05, 0.03, 0.06)
@@ -176,10 +181,43 @@ func _plan() -> void:
 		# Hangar doors in the arena basins.
 		for n in CanyonPath.NODES:
 			for sd in [n[0] + 70.0, n[1] - 70.0]:
-				cuts[key].append([sd - 19.0, sd + 19.0, 31.0, 2.4, sd])
+				cuts[key].append([sd - 19.0, sd + 19.0, 31.0, 2.4, sd, "door", -100.0])
+	# Trench kilometre plates (alternating walls) and radiator banks.
+	var ps := 500.0
+	var pside := -1.0
+	while ps < CanyonPath.LENGTH:
+		if not CanyonPath.in_branch(ps, 40.0):
+			var key := "L" if pside < 0.0 else "R"
+			var vc := 52.0
+			for g in grooves[key]:
+				if ps > g[0] - 20.0 and ps < g[1] + 20.0 and absf(g[2] - vc) < 12.0:
+					vc = g[2] + 16.0 if g[2] < 70.0 else g[2] - 16.0
+			cuts[key].append([ps - 7.0, ps + 7.0, vc + 4.0, 0.75, ps, "plate", vc - 4.0])
+		pside = -pside
+		ps += 500.0
+	for side in [-1.0, 1.0]:
+		var key := "L" if side < 0.0 else "R"
+		var placed := 0
+		var tries := 0
+		while placed < 3 and tries < 60:
+			tries += 1
+			var rs := rng.randf_range(250.0, CanyonPath.LENGTH - 300.0)
+			if CanyonPath.in_node(rs, 80.0) or CanyonPath.in_branch(rs, 60.0):
+				continue
+			var clash := false
+			for g in grooves[key]:
+				if rs > g[0] - 30.0 and rs < g[1] + 30.0:
+					clash = true
+			for c in cuts[key]:
+				if absf(rs - float(c[4])) < 40.0:
+					clash = true
+			if clash:
+				continue
+			cuts[key].append([rs - 12.0, rs + 12.0, 46.0, 2.3, rs, "radiator", 18.0])
+			placed += 1
 	# Rail tunnel portals: start cap, end cap and both ends of the mesa.
 	for key in ["SC", "EC", "MF", "MB"]:
-		cuts[key] = [[-7.5, 7.5, 12.0, 2.4, 0.0]]
+		cuts[key] = [[-7.5, 7.5, 12.0, 2.4, 0.0, "portal", -100.0]]
 		grooves[key] = []
 	for key in ["ML", "MR"]:
 		cuts[key] = []
@@ -202,7 +240,7 @@ func _recess(key: String, p: float, v: float, at: Vector3) -> float:
 		if fade > 0.0 and absf(v - g[2]) < 3.8:
 			d = maxf(d, g[3] * fade)
 	for c in cuts[key]:
-		if p > c[0] - 1.5 and p < c[1] + 1.5 and v < c[2] + 1.5:
+		if p > c[0] - 1.5 and p < c[1] + 1.5 and v < c[2] + 1.5 and v > c[6] - 1.5:
 			d = c[3]
 	return clampf(d, 0.3, 9.5)
 
@@ -384,96 +422,6 @@ func _talus() -> void:
 	stats["rubble"] = n
 
 
-# --- the ore rail ----------------------------------------------------------------
-func _rail() -> void:
-	var mesa: Array = stats["mesa"]
-	var s := -60.0
-	var last_sleeper := -100.0
-	while s < CanyonPath.LENGTH + 55.0:
-		var s2 := s + DS
-		if s2 > mesa[0] and s < mesa[1]:
-			s = s2
-			continue
-		var f := CanyonPath.frame(s)
-		var f2 := CanyonPath.frame(s2)
-		var r: Vector3 = CanyonPath.right(f[1])
-		var r2: Vector3 = CanyonPath.right(f2[1])
-		var a: Vector3 = f[0]
-		var b: Vector3 = f2[0]
-		_at(a)
-		var bed := _k("dark")
-		var c := (a + b) * 0.5 - Vector3.UP * 5.0
-		var up := Vector3.UP
-		bed.quad(a - r * 2.2 + up * 0.3, b - r2 * 2.2 + up * 0.3, b + r2 * 2.2 + up * 0.3, a + r * 2.2 + up * 0.3, c)
-		bed.quad(a - r * 3.4 - up * 0.5, b - r2 * 3.4 - up * 0.5, b - r2 * 2.2 + up * 0.3, a - r * 2.2 + up * 0.3, c)
-		bed.quad(a + r * 3.4 - up * 0.5, b + r2 * 3.4 - up * 0.5, b + r2 * 2.2 + up * 0.3, a + r * 2.2 + up * 0.3, c)
-		var st := _k("steel")
-		for side in [-0.9, 0.9]:
-			st.beam(a + r * side + up * 0.62, b + r2 * side + up * 0.62, 0.3)
-		if s - last_sleeper >= 2.5:
-			var sb := _k("dark")
-			var fw := CanyonPath.fwd(f[1])
-			sb.box(a + up * 0.38, Vector3(3.0, 0.2, 0.55), Basis(r, up, -fw))
-			last_sleeper = s
-		s = s2
-	_wagons()
-
-
-## Ore wagons on the rail, some derailed. Solid (they bring collision).
-func _wagons() -> void:
-	var layer := 1
-	var wall := lvl.find_child("WallL_*", false, false) as CollisionObject3D
-	if wall:
-		layer = wall.collision_layer
-	var spots := [[300.0, 1, false], [660.0, 3, false], [1340.0, 2, true], [2080.0, 1, true], [2230.0, 3, false], [3020.0, 2, false], [3230.0, 1, true]]
-	var count := 0
-	for sp in spots:
-		for j in int(sp[1]):
-			var s: float = sp[0] + j * 10.5
-			var derail: bool = sp[2] and j == 0
-			var f := CanyonPath.frame(s)
-			var r := CanyonPath.right(f[1])
-			var fw := CanyonPath.fwd(f[1])
-			var basis := Basis(r, Vector3.UP, -fw)
-			var pos: Vector3 = (f[0] as Vector3) + Vector3.UP * 2.3
-			if derail:
-				var sd := 1.0 if rng.randf() < 0.5 else -1.0
-				basis = basis * Basis(Vector3.BACK, sd * deg_to_rad(rng.randf_range(70.0, 100.0)))
-				basis = Basis(Vector3.UP, rng.randf_range(-0.5, 0.5)) * basis
-				pos += r * sd * 6.5 - Vector3.UP * 0.4
-			var xf := Transform3D(basis, pos)
-			var body := StaticBody3D.new()
-			body.name = "Wagon_%d" % count
-			body.collision_layer = layer
-			body.transform = xf
-			var cs := CollisionShape3D.new()
-			var bs := BoxShape3D.new()
-			bs.size = Vector3(4.2, 4.0, 9.6)
-			cs.shape = bs
-			body.add_child(cs)
-			out.add_child(body)
-			_wagon_geo(xf, count)
-			count += 1
-	stats["wagons"] = count
-
-
-func _wagon_geo(xf: Transform3D, i: int) -> void:
-	_at(xf.origin, xf)
-	var st := _k("steel")
-	st.box(Vector3(0, -1.55, 0), Vector3(3.2, 0.5, 9.2))
-	for z in [-3.2, 3.2]:
-		for x in [-1.25, 1.25]:
-			st.box(Vector3(x, -1.75, z), Vector3(0.4, 0.9, 0.9))
-	# The bin: tapered, painted, ribbed.
-	var r0 := PackedVector3Array([Vector3(-1.5, -1.3, -4.4), Vector3(1.5, -1.3, -4.4), Vector3(2.05, 1.6, -4.7), Vector3(-2.05, 1.6, -4.7)])
-	var r1 := PackedVector3Array([Vector3(-1.5, -1.3, 4.4), Vector3(1.5, -1.3, 4.4), Vector3(2.05, 1.6, 4.7), Vector3(-2.05, 1.6, 4.7)])
-	_k("paint" if i % 3 != 1 else "steel").prism(r0, r1, true, true)
-	for z in [-3.0, -1.0, 1.0, 3.0]:
-		st.box(Vector3(-1.95, 0.2, z), Vector3(0.25, 2.6, 0.4))
-		st.box(Vector3(1.95, 0.2, z), Vector3(0.25, 2.6, 0.4))
-	_k("dark").blob(Vector3(0, 1.4, 0), 2.6, rng, Vector3(0.7, 0.32, 1.6))
-
-
 # --- dressing the boxes ------------------------------------------------------------
 func _props() -> void:
 	var n := {}
@@ -595,7 +543,115 @@ func _nearest_frame(p: Vector3) -> Array:
 	return CanyonPath.frame(fine)
 
 
-## Hovering ore barge (box local: x length, y height, z beam).
+# --- the ore line: a maglev guideway ------------------------------------------------
+func _rail() -> void:
+	var mesa: Array = stats["mesa"]
+	var s := -60.0
+	var last_coil := -100.0
+	var last_foot := -100.0
+	var prev := PackedVector3Array()
+	var pa := Vector3.ZERO
+	var pr := Vector3.ZERO
+	var sec := [Vector2(-2.0, -0.4), Vector2(-1.7, 0.7), Vector2(-1.35, 1.0), Vector2(1.35, 1.0), Vector2(1.7, 0.7), Vector2(2.0, -0.4)]
+	while s <= CanyonPath.LENGTH + 55.0:
+		if s > mesa[0] and s < mesa[1]:
+			prev = PackedVector3Array()
+			s += DS
+			continue
+		var f := CanyonPath.frame(s)
+		var r: Vector3 = CanyonPath.right(f[1])
+		var fw := CanyonPath.fwd(f[1])
+		var a: Vector3 = f[0]
+		var ring := PackedVector3Array()
+		for p in sec:
+			ring.append(a + r * p.x + Vector3.UP * p.y)
+		if prev.size() > 0:
+			_at(a)
+			var st := _k("steel")
+			var c := (prev[2] + ring[3]) * 0.5 - Vector3.UP * 3.0
+			for i in sec.size() - 1:
+				st.quad(prev[i], prev[i + 1], ring[i + 1], ring[i], c)
+			# guide lights down both shoulders: leading lines, pointing the way at speed
+			var sp := _k("strip")
+			for side in [-1.0, 1.0]:
+					sp.beam(pa + pr * side * 1.56 + Vector3.UP * 0.86, a + r * side * 1.56 + Vector3.UP * 0.86, 0.16)
+		if s - last_coil >= 6.0:
+			_at(a, Transform3D(Basis(r, Vector3.UP, -fw), a))
+			_k("dark").cbox(Vector3(0, 1.12, 0), Vector3(1.8, 0.26, 1.3), 0.25)
+			last_coil = s
+		if s - last_foot >= 24.0:
+			_at(a, Transform3D(Basis(r, Vector3.UP, -fw), a))
+			_k("steel").cbox(Vector3(0, -0.2, 0), Vector3(5.4, 1.1, 2.2), 0.4)
+			last_foot = s
+		prev = ring
+		pa = a
+		pr = r
+		s += DS
+	_wagons()
+
+
+## Ore pods on the guideway, some fallen off it. Solid (they bring collision).
+func _wagons() -> void:
+	var layer := 1
+	var wall := lvl.find_child("WallL_*", false, false) as CollisionObject3D
+	if wall:
+		layer = wall.collision_layer
+	var spots := [[300.0, 1, false], [660.0, 3, false], [1340.0, 2, true], [2080.0, 1, true], [2230.0, 3, false], [3020.0, 2, false], [3230.0, 1, true]]
+	var count := 0
+	for sp in spots:
+		for j in int(sp[1]):
+			var s: float = sp[0] + j * 10.5
+			var derail: bool = sp[2] and j == 0
+			var f := CanyonPath.frame(s)
+			var r := CanyonPath.right(f[1])
+			var fw := CanyonPath.fwd(f[1])
+			var basis := Basis(r, Vector3.UP, -fw)
+			var pos: Vector3 = (f[0] as Vector3) + Vector3.UP * 2.6
+			if derail:
+				var sd := 1.0 if rng.randf() < 0.5 else -1.0
+				basis = basis * Basis(Vector3.BACK, sd * deg_to_rad(rng.randf_range(70.0, 100.0)))
+				basis = Basis(Vector3.UP, rng.randf_range(-0.5, 0.5)) * basis
+				pos += r * sd * 6.5 - Vector3.UP * 0.9
+			var xf := Transform3D(basis, pos)
+			var body := StaticBody3D.new()
+			body.name = "Wagon_%d" % count
+			body.collision_layer = layer
+			body.transform = xf
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = Vector3(4.2, 4.0, 9.6)
+			cs.shape = bs
+			body.add_child(cs)
+			out.add_child(body)
+			_pod_geo(xf, count, derail)
+			if derail:
+				_scrap_around(pos, 10, 9.0)
+			count += 1
+	stats["wagons"] = count
+
+
+func _pod_geo(xf: Transform3D, i: int, dead: bool) -> void:
+	_at(xf.origin, xf)
+	var zs := [-4.7, -4.1, -3.3, 3.3, 4.1, 4.7]
+	var sc := [0.5, 0.86, 1.0, 1.0, 0.86, 0.5]
+	var body := _k("paint" if i % 3 != 1 else "steel")
+	var rings := []
+	for j in zs.size():
+		rings.append(KitMesh.oct(3.6 * sc[j], 2.8 * sc[j], 0.8 * sc[j], zs[j], Vector2(0, 0.55)))
+	for j in rings.size() - 1:
+		body.prism(rings[j], rings[j + 1], j == 0, j == rings.size() - 2)
+	var st := _k("steel")
+	st.cbox(Vector3(0, -1.0, 0), Vector3(2.4, 0.5, 7.6), 0.2)
+	for z in [-2.3, 0.0, 2.3]:
+		st.cbox(Vector3(0, 0.55, z), Vector3(3.75, 2.95, 0.45), 0.6)
+	if not dead:
+		_k("strip").box(Vector3(0, -1.28, 0), Vector3(1.5, 0.08, 7.0))
+		_k("strip").box(Vector3(0, 0.75, -4.72), Vector3(1.2, 0.2, 0.08))
+	for sd in [-1.0, 1.0]:
+		_label("ORE %04d" % (417 + i * 37), Transform3D(Basis(Vector3(0, 0, -sd), Vector3.UP, Vector3(sd, 0, 0)), Vector3(sd * 1.83, 1.2, 1.1)), 0.75, xf)
+
+
+## Hovering ore barge (box local: x length, y height, z beam). Stern is +x.
 func _barge(xf: Transform3D, size: Vector3) -> void:
 	_at(xf.origin, xf)
 	var L := size.x
@@ -607,35 +663,50 @@ func _barge(xf: Transform3D, size: Vector3) -> void:
 		return PackedVector3Array([Vector3(x, yd, -W * 0.5 * sc), Vector3(x, yd, W * 0.5 * sc), Vector3(x, yb + 0.15 * H + lift, W * 0.46 * sc),
 			Vector3(x, yb + lift, W * 0.3 * sc), Vector3(x, yb + lift, -W * 0.3 * sc), Vector3(x, yb + 0.15 * H + lift, -W * 0.46 * sc)])
 	var st := _k("steel")
-	var xs := [-L * 0.5, -L * 0.36, L * 0.36, L * 0.5]
-	var sc := [0.78, 1.0, 1.0, 0.78]
-	var lift := [0.22 * H, 0.0, 0.0, 0.22 * H]
+	var xs := [-L * 0.5, -L * 0.36, L * 0.3, L * 0.42]
+	var sc := [0.6, 1.0, 1.0, 0.9]
+	var lift := [0.3 * H, 0.0, 0.0, 0.06 * H]
 	for i in 3:
 		st.prism(hull.call(xs[i], sc[i], lift[i]), hull.call(xs[i + 1], sc[i + 1], lift[i + 1]), i == 0, i == 2)
 	var pt := _k("paint")
 	for z in [-1.0, 1.0]:
-		pt.box(Vector3(0, yd - 0.05 * H, z * (W * 0.5 - 0.2)), Vector3(L * 0.7, 0.09 * H, 0.45))
+		pt.cbox(Vector3(-L * 0.03, yd - 0.05 * H, z * (W * 0.5 - 0.25)), Vector3(0.5, 0.1 * H, L * 0.66), 0.15, Basis(Vector3.BACK, Vector3.UP, Vector3.RIGHT))
 		for i in 6:
-			st.box(Vector3(lerpf(-L * 0.33, L * 0.33, i / 5.0), yd - 0.14 * H, z * (W * 0.47)), Vector3(0.7, 0.26 * H, 0.5))
-	# The cargo: a lumpy ore ridge.
+			st.cbox(Vector3(lerpf(-L * 0.33, L * 0.27, i / 5.0), yd - 0.14 * H, z * (W * 0.47)), Vector3(0.8, 0.26 * H, 0.55), 0.2)
+	# Engine block and twin drives at the stern.
+	st.cbox(Vector3(L * 0.44, yb + 0.22 * H, 0), Vector3(W * 0.7, 0.34 * H, L * 0.12), 0.5, Basis(Vector3.BACK, Vector3.UP, Vector3.RIGHT))
+	for z in [-0.26, 0.26]:
+		var r := 0.13 * H
+		st.tube(Vector3(L * 0.3, yb + 0.2 * H, z * W), Vector3(L * 0.49, yb + 0.2 * H, z * W), r, 8)
+		_k("strip").cbox(Vector3(L * 0.493, yb + 0.2 * H, z * W), Vector3(r * 1.3, r * 1.3, 0.14), r * 0.35, Basis(Vector3.BACK, Vector3.UP, Vector3.RIGHT))
+	# The cargo: a lumpy ore ridge, strapped down.
 	var ore := _k("dark")
 	var prev := PackedVector3Array()
 	for i in 6:
-		var x := lerpf(-L * 0.38, L * 0.38, i / 5.0)
-		var pk := yd + (H * 0.5 - yd) * rng.randf_range(0.55, 0.95) * (0.6 if i == 0 or i == 5 else 1.0)
+		var x := lerpf(-L * 0.34, L * 0.26, i / 5.0)
+		var pk := yd + (H * 0.5 - yd) * rng.randf_range(0.55, 0.9) * (0.6 if i == 0 or i == 5 else 1.0)
 		var off := rng.randf_range(-0.1, 0.1) * W
 		var ring := PackedVector3Array([Vector3(x, yd, -0.43 * W), Vector3(x, yd, 0.43 * W), Vector3(x, lerpf(yd, pk, 0.55), 0.3 * W + off),
 			Vector3(x, pk, 0.06 * W + off), Vector3(x, pk, -0.08 * W + off), Vector3(x, lerpf(yd, pk, 0.6), -0.3 * W + off)])
 		if prev.size() > 0:
 			ore.prism(prev, ring, i == 1, i == 5)
 		prev = ring
-	# Maglev pods with lamps underneath.
-	for x in [-L * 0.26, L * 0.26]:
-		st.box(Vector3(x, -H * 0.5 + 0.07 * H, 0), Vector3(0.2 * L, 0.12 * H, 0.42 * W))
-		_k("lamp").box(Vector3(x, -H * 0.5 + 0.008 * H, 0), Vector3(0.15 * L, 0.012 * H + 0.1, 0.3 * W))
+	var top := H * 0.5 - 0.04 * H
+	for x in [-L * 0.22, -L * 0.04, L * 0.14]:
+		for z in [-1.0, 1.0]:
+			st.beam(Vector3(x, yd, z * 0.46 * W), Vector3(x, top, z * 0.3 * W), 0.45)
+		st.beam(Vector3(x, top, -0.3 * W), Vector3(x, top, 0.3 * W), 0.45)
+	# Maglev pads with a glow underneath.
+	for x in [-L * 0.24, L * 0.18]:
+		st.cbox(Vector3(x, -H * 0.5 + 0.07 * H, 0), Vector3(0.42 * W, 0.12 * H, 0.2 * L), 0.3, Basis(Vector3.BACK, Vector3.UP, Vector3.RIGHT))
+		_k("strip").box(Vector3(x, -H * 0.5 + 0.006 * H, 0), Vector3(0.15 * L, 0.05, 0.3 * W))
+	for sd in [-1.0, 1.0]:
+		var b := Basis.IDENTITY if sd > 0.0 else Basis(Vector3(-1, 0, 0), Vector3.UP, Vector3(0, 0, -1))
+		_label("TENDER %02d" % (int(absf(xf.origin.x) + absf(xf.origin.z)) % 60 + 3), Transform3D(b, Vector3(-L * 0.12, yd - 0.05 * H, sd * (W * 0.5 + 0.05))), 0.09 * H, xf)
 
 
-## A steel truss filling a box (local x = length). Painted top chords, lamps below.
+## A steel truss filling a box (local x = length). Painted top chords, light
+## strips along the bottom, a crane carriage riding it.
 func _truss(size: Vector3, lamps: bool) -> void:
 	var hy := size.y * 0.5 - 0.5
 	var hz := size.z * 0.5 - 0.5
@@ -656,8 +727,30 @@ func _truss(size: Vector3, lamps: bool) -> void:
 				st.beam(Vector3(x, -hy if flipd else hy, z), Vector3(x2, hy if flipd else -hy, z), 0.45)
 		st.beam(Vector3(x, hy, -hz), Vector3(x, hy, hz), 0.5)
 		st.beam(Vector3(x, -hy, -hz), Vector3(x, -hy, hz), 0.5)
-		if lamps and i % 3 == 1:
-			_k("lamp").box(Vector3(x, -hy - 0.45, 0), Vector3(1.4, 0.35, 1.0))
+	if lamps:
+		for z in [-hz + 0.7, hz - 0.7]:
+			_k("strip").beam(Vector3(-hx, -hy - 0.4, z), Vector3(hx, -hy - 0.4, z), 0.2)
+		if size.x > 30.0:
+			var cx := hx * (0.6 * rng.randf() - 0.3)
+			_k("paint").cbox(Vector3(cx, 0, 0), Vector3(size.z - 0.3, size.y - 0.4, 7.0), 0.9, Basis(Vector3.BACK, Vector3.UP, Vector3.RIGHT))
+			_k("strip").box(Vector3(cx, -size.y * 0.5 + 0.35, 0), Vector3(4.0, 0.12, size.z * 0.5))
+
+
+func _label(text: String, local: Transform3D, height: float, xf := Transform3D.IDENTITY, alpha := 0.85) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = 192
+	l.pixel_size = height / 160.0
+	l.outline_size = 0
+	l.shaded = true
+	l.double_sided = false
+	l.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	l.transform = xf * local
+	l.set_meta("alpha", alpha)
+	l.add_to_group("kit_label")
+	out.add_child(l)
+	stats["labels"] = int(stats.get("labels", 0)) + 1
 
 
 # --- lock gates (around every arena barrier) ---------------------------------------
@@ -667,33 +760,38 @@ func _lock_gates() -> void:
 		if not lvl.is_ancestor_of(m):
 			continue
 		var xf := _local(m as Node3D)
+		var gx := Transform3D(xf.basis.orthonormalized(), xf.origin)
 		var hw := (float(m.get_meta("width", 100.0)) - 20.0) * 0.5
-		_at(xf.origin, Transform3D(xf.basis.orthonormalized(), xf.origin))
+		_at(xf.origin, gx)
 		var st := _k("steel")
 		var pt := _k("paint")
-		var lp := _k("lamp")
+		var sp := _k("strip")
 		var hh := WALL_H * 0.5
 		for sd in [-1.0, 1.0]:
-			st.box(Vector3(sd * (hw + 6.2), 13.0, 0), Vector3(12.0, WALL_H + 34.0, 11.0))
+			st.cbox(Vector3(sd * (hw + 6.2), 13.0, 0), Vector3(12.0, 11.0, WALL_H + 34.0), 1.6, Basis(Vector3.RIGHT, Vector3.BACK, Vector3.DOWN))
 			var y := -hh + 2.0
 			var band := 0
 			while y < hh:
 				if band % 2 == 0:
-					pt.box(Vector3(sd * (hw + 0.12), y + 3.0, 0), Vector3(0.2, 5.6, 9.0))
-				else:
-					lp.box(Vector3(sd * (hw + 0.1), y + 3.0, 3.6), Vector3(0.2, 1.0, 1.0))
-					lp.box(Vector3(sd * (hw + 0.1), y + 3.0, -3.6), Vector3(0.2, 1.0, 1.0))
+					pt.box(Vector3(sd * (hw + 0.12), y + 3.0, 0), Vector3(0.2, 5.6, 6.0))
 				y += 7.0
 				band += 1
-		pt.box(Vector3(0, hh + 24.0, 0), Vector3(hw * 2.0 + 30.0, 10.0, 10.0))
-		st.box(Vector3(0, hh + 17.5, 0), Vector3(hw * 2.0 + 24.0, 3.0, 13.0))
-		for i in 7:
-			lp.box(Vector3(lerpf(-hw, hw, i / 6.0), hh + 15.6, 0), Vector3(2.4, 0.6, 1.6))
+			for z in [-4.3, 4.3]:
+				sp.beam(Vector3(sd * (hw + 0.12), -hh, z), Vector3(sd * (hw + 0.12), hh + 14.0, z), 0.3)
+			# rams that drive the gate leaf (above the rim, out of the flight space)
+			for z in [-3.0, 3.0]:
+				st.tube(Vector3(sd * (hw + 9.0), hh + 4.0, z), Vector3(sd * (hw + 4.0), hh + 16.0, z), 1.1, 8)
+				st.tube(Vector3(sd * (hw + 4.0), hh + 16.0, z), Vector3(sd * (hw - 2.0), hh + 18.5, z), 0.55, 6)
+		pt.cbox(Vector3(0, hh + 24.0, 0), Vector3(10.0, 10.0, hw * 2.0 + 30.0), 2.0, Basis(Vector3.BACK, Vector3.UP, Vector3.RIGHT))
+		st.cbox(Vector3(0, hh + 17.5, 0), Vector3(13.0, 3.0, hw * 2.0 + 24.0), 0.8, Basis(Vector3.BACK, Vector3.UP, Vector3.RIGHT))
+		sp.box(Vector3(0, hh + 15.9, 0), Vector3(hw * 2.0, 0.3, 1.2))
+		var tag := "LOCK %d-%s" % [int(m.get_meta("arena", 0)) + 1, "A" if String(m.get_meta("kind", "")) == "entry" else "B"]
+		_label(tag, Transform3D(Basis.IDENTITY, Vector3(0, hh + 24.0, 5.08)), 6.0, gx, 0.9)
 		count += 1
 	stats["gates"] = count
 
 
-# --- pylons and cables along the rims ----------------------------------------------
+# --- masts and conduits along the rims ---------------------------------------------
 func _pylons() -> void:
 	var tops := {-1.0: [], 1.0: []}
 	for side in [-1.0, 1.0]:
@@ -708,51 +806,50 @@ func _pylons() -> void:
 			var xf := Transform3D(Basis(r, Vector3.UP, -CanyonPath.fwd(f[1])), base)
 			_at(base, xf)
 			var st := _k("steel")
-			var hgt := 48.0
-			var b := 4.5
-			var tp := 1.3
-			for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-				st.beam(Vector3(c.x * b, 0, c.y * b), Vector3(c.x * tp, hgt, c.y * tp), 0.55)
-			var y := 0.0
-			while y < hgt - 4.0:
-				var y2 := y + 9.0
-				var w0 := lerpf(b, tp, y / hgt)
-				var w1 := lerpf(b, tp, y2 / hgt)
-				for e in [[Vector2(-1, -1), Vector2(1, -1)], [Vector2(1, -1), Vector2(1, 1)], [Vector2(1, 1), Vector2(-1, 1)], [Vector2(-1, 1), Vector2(-1, -1)]]:
-					var a0: Vector2 = e[0]
-					var a1: Vector2 = e[1]
-					st.beam(Vector3(a0.x * w0, y, a0.y * w0), Vector3(a1.x * w1, y2, a1.y * w1), 0.3)
-					st.beam(Vector3(a0.x * w1, y2, a0.y * w1), Vector3(a1.x * w1, y2, a1.y * w1), 0.3)
-				y = y2
-			_k("paint").box(Vector3(0, hgt, 0), Vector3(20.0, 1.2, 1.6))
-			_k("lamp").box(Vector3(0, hgt + 1.4, 0), Vector3(1.2, 1.2, 1.2))
-			tops[side].append([xf * Vector3(-9.5, hgt - 0.4, 0), xf * Vector3(9.5, hgt - 0.4, 0), xf * Vector3(0, hgt, 0)])
+			st.cbox(Vector3(0, 2.0, 0), Vector3(9.0, 9.0, 7.0), 1.5, Basis(Vector3.RIGHT, Vector3.BACK, Vector3.DOWN))
+			# a tapering faceted spire
+			var ys := [5.0, 20.0, 21.0, 34.0, 35.0, 47.0, 48.0, 56.0]
+			var prev := PackedVector3Array()
+			for i in ys.size():
+				var rad := lerpf(2.8, 0.7, ys[i] / 56.0)
+				var ring := KitMesh.ring(Vector3(0, ys[i], 0), rad, 6, 0.3)
+				if prev.size() > 0:
+					(_k("strip") if i % 2 == 0 and i < 7 else st).prism(prev, ring, false, i == ys.size() - 1)
+				prev = ring
+			# the floating ring: no visible support
+			var pr := _k("paint")
+			for i in 8:
+				var a0 := TAU * i / 8.0
+				var a1 := TAU * (i + 1) / 8.0
+				pr.beam(Vector3(cos(a0) * 5.5, 51.0, sin(a0) * 5.5), Vector3(cos(a1) * 5.5, 51.0, sin(a1) * 5.5), 0.6)
+				if i % 2 == 0:
+					_k("strip").box(Vector3(cos(a0) * 5.5, 51.0, sin(a0) * 5.5), Vector3(0.9, 0.9, 0.9))
+			_k("lamp").box(Vector3(0, 57.0, 0), Vector3(1.0, 1.4, 1.0))
+			tops[side].append(xf * Vector3(0, 40.0, 0))
 			s += 170.0
 	var cables := 0
 	for side in [-1.0, 1.0]:
 		var t: Array = tops[side]
 		for i in t.size() - 1:
-			for j in 2:
-				_cable(t[i][j], t[i + 1][j], 7.0)
-				cables += 1
+			_conduit(t[i], t[i + 1], 0.6)
+			cables += 1
 	var tl: Array = tops[-1.0]
 	var tr: Array = tops[1.0]
-	for i in range(0, mini(tl.size(), tr.size()), 2):
-		_cable(tl[i][2], tr[i][2], 16.0)
+	for i in range(0, mini(tl.size(), tr.size()), 3):
+		_conduit(tl[i] + Vector3.UP * 8.0, tr[i] + Vector3.UP * 8.0, 0.35)
 		cables += 1
 	stats["pylons"] = tl.size() + tr.size()
 	stats["cables"] = cables
 
 
-func _cable(a: Vector3, b: Vector3, sag: float) -> void:
+## A rigid, straight conduit with glowing nodes.
+func _conduit(a: Vector3, b: Vector3, r: float) -> void:
 	_at((a + b) * 0.5)
-	var st := _k("steel")
-	var prev := a
-	for i in range(1, 11):
-		var t := i / 10.0
-		var p := a.lerp(b, t) - Vector3.UP * sag * 4.0 * t * (1.0 - t)
-		st.beam(prev, p, 0.35)
-		prev = p
+	_k("steel").tube(a, b, r, 6, false)
+	var n := int(a.distance_to(b) / 24.0)
+	for i in range(1, n):
+		var p := a.lerp(b, float(i) / n)
+		_k("strip").tube(p - (b - a).normalized() * 0.5, p + (b - a).normalized() * 0.5, r * 1.6, 6)
 
 
 # --- pipes in their wall grooves ---------------------------------------------------
@@ -764,6 +861,8 @@ func _pipes_geo() -> void:
 			var s: float = g[0] - 8.0
 			var prev := PackedVector3Array()
 			var last_bracket := -100.0
+			var last_collar: float = g[0]
+			var last_box: float = g[0] + 20.0
 			while s <= g[1] + 8.0:
 				var f := CanyonPath.frame(s)
 				var r := CanyonPath.right(f[1])
@@ -778,10 +877,16 @@ func _pipes_geo() -> void:
 				if prev.size() > 0:
 					_k("steel").prism(prev, ring)
 				prev = ring
+				var bas := Basis(r, Vector3.UP, -fw)
 				if s - last_bracket >= 12.0 and s > g[0] and s < g[1]:
-					var bc: Vector3 = CanyonPath.world(s, side * (w * 0.5 + 1.95), g[2])
-					_k("paint").box(bc, Vector3(3.3, 3.3, 0.8), Basis(r, Vector3.UP, -fw))
+					_k("steel").cbox(CanyonPath.world(s, side * (w * 0.5 + 1.95), g[2]), Vector3(3.3, 3.3, 0.8), 0.4, bas)
 					last_bracket = s
+				if s - last_collar >= 24.0 and s < g[1]:
+					_k("strip").tube(c + fw * 0.4, c - fw * 0.4, 1.42, 6)
+					last_collar = s
+				if s - last_box >= 70.0 and s < g[1] - 10.0:
+					_k("paint").cbox(CanyonPath.world(s, side * (w * 0.5 + 1.75), g[2]), Vector3(3.0, 3.6, 2.8), 0.5, bas)
+					last_box = s
 				s += DS
 			count += 1
 	stats["pipes"] = count
@@ -793,6 +898,8 @@ func _doors_geo() -> void:
 	for side in [-1.0, 1.0]:
 		var key := "L" if side < 0.0 else "R"
 		for c in cuts[key]:
+			if String(c[5]) != "door":
+				continue
 			var sd: float = c[4]
 			var f := CanyonPath.frame(sd)
 			var r := CanyonPath.right(f[1])
@@ -800,24 +907,126 @@ func _doors_geo() -> void:
 			var w := CanyonPath.width(sd)
 			var o: Vector3 = CanyonPath.world(sd, side * w * 0.5, 0.0)
 			# local: x along the canyon, y up, z into the rock
-			_at(o, Transform3D(Basis(fw, Vector3.UP, r * side), o))
+			var dx := Transform3D(Basis(fw, Vector3.UP, r * side), o)
+			_at(o, dx)
 			var hw: float = (c[1] - c[0]) * 0.5
 			var h: float = c[2] - 1.0
 			var st := _k("steel")
 			var pt := _k("paint")
-			st.box(Vector3(-hw - 1.3, h * 0.5, 1.25), Vector3(2.6, h + 2.0, 2.3))
-			st.box(Vector3(hw + 1.3, h * 0.5, 1.25), Vector3(2.6, h + 2.0, 2.3))
-			st.box(Vector3(0, h + 1.6, 1.25), Vector3(hw * 2.0 + 5.2, 3.2, 2.3))
-			var x: float = -hw
+			var sp := _k("strip")
+			var up := Basis(Vector3.RIGHT, Vector3.BACK, Vector3.DOWN)
+			st.cbox(Vector3(-hw - 1.3, h * 0.5, 1.25), Vector3(2.6, 2.3, h + 2.0), 0.5, up)
+			st.cbox(Vector3(hw + 1.3, h * 0.5, 1.25), Vector3(2.6, 2.3, h + 2.0), 0.5, up)
+			st.cbox(Vector3(0, h + 1.6, 1.25), Vector3(2.3, 3.2, hw * 2.0 + 5.2), 0.5, Basis(Vector3.BACK, Vector3.UP, Vector3.RIGHT))
+			for sx in [-1.0, 1.0]:
+				st.cbox(Vector3(sx * (hw - 2.2), h - 2.2, 1.25), Vector3(2.3, 1.8, 6.5), 0.3, Basis(Vector3.BACK, deg_to_rad(sx * 45.0)) * Basis(Vector3.BACK, Vector3.UP, Vector3.RIGHT))
+			var y := 0.0
 			var i := 0
-			while x < hw - 0.1:
-				(pt if i % 2 == 0 else st).box(Vector3(x + 1.0, h * 0.5, 2.15), Vector3(2.0, h, 0.4))
-				x += 2.0
+			while y < h - 0.1:
+				var hh := minf(2.5, h - y)
+				(pt if i % 3 == 0 else st).cbox(Vector3(0, y + hh * 0.5, 2.15), Vector3(0.4, hh - 0.15, hw * 2.0), 0.12, Basis(Vector3.BACK, Vector3.UP, Vector3.RIGHT))
+				y += 2.5
 				i += 1
-			for lx in [-hw * 0.6, 0.0, hw * 0.6]:
-				_k("lamp").box(Vector3(lx, h + 3.6, 0.4), Vector3(2.0, 0.7, 0.7))
+			st.box(Vector3(0, h * 0.5, 1.9), Vector3(0.6, h, 0.2))
+			for sx in [-1.0, 1.0]:
+				sp.beam(Vector3(sx * (hw + 0.1), 0.0, 0.08), Vector3(sx * (hw + 0.1), h, 0.08), 0.22)
+			sp.beam(Vector3(-hw, h + 0.1, 0.08), Vector3(hw, h + 0.1, 0.08), 0.22)
+			var ai := 0
+			for k in CanyonPath.NODES.size():
+				if sd > CanyonPath.NODES[k][0] - 100.0 and sd < CanyonPath.NODES[k][1] + 100.0:
+					ai = k
+			_label("BAY %d-%s%d" % [ai + 1, "W" if side < 0.0 else "E", count % 2 + 1], Transform3D(Basis(Vector3(-1, 0, 0), Vector3.UP, Vector3(0, 0, -1)), Vector3(0, h + 1.6, 0.05)), 2.2, dx)
 			count += 1
 	stats["doors"] = count
+
+
+# --- trench markers, radiator banks, scrap, wrecks -----------------------------------
+func _plates_geo() -> void:
+	for side in [-1.0, 1.0]:
+		var key := "L" if side < 0.0 else "R"
+		for c in cuts[key]:
+			if String(c[5]) == "plate":
+				var s: float = c[4]
+				var f := CanyonPath.frame(s)
+				var r := CanyonPath.right(f[1])
+				var fw := CanyonPath.fwd(f[1])
+				var w := CanyonPath.width(s)
+				var N: Vector3 = r * side
+				var vc: float = (c[2] + c[6]) * 0.5
+				var o: Vector3 = CanyonPath.world(s, side * w * 0.5, vc)
+				var px := Transform3D(Basis(fw, Vector3.UP, N), o)
+				_at(o, px)
+				_k("steel").cbox(Vector3(0, 0, 0.45), Vector3(0.5, 7.0, 13.0), 0.5, Basis(Vector3.BACK, Vector3.UP, Vector3.RIGHT))
+				for y in [-3.7, 3.7]:
+					_k("strip").box(Vector3(0, y, 0.18), Vector3(12.0, 0.22, 0.12))
+				var viewer_right: Vector3 = N.cross(Vector3.UP)
+				var lb := Basis(px.basis.inverse() * viewer_right, Vector3.UP, px.basis.inverse() * -N)
+				_label("T-7  KM %.1f" % (s / 1000.0), Transform3D(lb, Vector3(0, 0.2, 0.15)), 3.6, px, 0.92)
+			elif String(c[5]) == "radiator":
+				var s0: float = c[0]
+				var s1: float = c[1]
+				var s := s0 + 0.6
+				while s < s1:
+					var f := CanyonPath.frame(s)
+					var r := CanyonPath.right(f[1])
+					var fw := CanyonPath.fwd(f[1])
+					var w := CanyonPath.width(s)
+					var o: Vector3 = CanyonPath.world(s, side * w * 0.5, (c[2] + c[6]) * 0.5)
+					_at(o, Transform3D(Basis(r * side, Vector3.UP, -fw), o))
+					_k("steel").cbox(Vector3(1.2, 0, 0), Vector3(2.0, c[2] - c[6] - 2.0, 0.24), 0.08)
+					s += 1.1
+				for vv in [c[6] + 0.6, c[2] - 0.6]:
+					var sm: float = (s0 + s1) * 0.5
+					var f := CanyonPath.frame(sm)
+					var r := CanyonPath.right(f[1])
+					var w := CanyonPath.width(sm)
+					var o: Vector3 = CanyonPath.world(sm, side * w * 0.5, vv)
+					_at(o, Transform3D(Basis(r * side, Vector3.UP, -CanyonPath.fwd(f[1])), o))
+					_k("paint").cbox(Vector3(1.2, 0, 0), Vector3(2.3, 1.2, s1 - s0 + 1.0), 0.3)
+					_k("strip").box(Vector3(0.12, 0.7 if vv < 30.0 else -0.7, 0), Vector3(0.1, 0.15, s1 - s0))
+
+
+## Junk half-buried in the sand: torn plates, conduit lengths, crates.
+func _scrap_around(c: Vector3, n: int, rad: float) -> void:
+	for i in n:
+		var p := c + Vector3(rng.randf_range(-rad, rad), 0, rng.randf_range(-rad, rad))
+		p.y = rng.randf_range(-0.4, 0.1)
+		var b := Basis.from_euler(Vector3(rng.randf_range(-0.6, 0.6), rng.randf() * TAU, rng.randf_range(-0.6, 0.6)))
+		_at(p, Transform3D(b, p))
+		match rng.randi() % 3:
+			0:
+				_k("steel" if rng.randf() < 0.6 else "paint").cbox(Vector3.ZERO, Vector3(rng.randf_range(1.5, 4.0), 0.25, rng.randf_range(1.0, 3.0)), 0.1)
+			1:
+				_k("steel").tube(Vector3(-rng.randf_range(1.0, 3.0), 0, 0), Vector3(rng.randf_range(1.0, 3.0), 0, 0), rng.randf_range(0.3, 0.6), 6)
+			_:
+				var sz := rng.randf_range(0.8, 1.6)
+				_k("paint" if rng.randf() < 0.5 else "steel").cbox(Vector3(0, sz * 0.3, 0), Vector3(sz, sz * 0.8, sz * 1.3), sz * 0.15)
+	stats["scrap"] = int(stats.get("scrap", 0)) + n
+
+
+func _scrap() -> void:
+	var s := 120.0
+	while s < CanyonPath.LENGTH - 60.0:
+		if rng.randf() < 0.45 and not CanyonPath.in_branch(s, 40.0):
+			var w := CanyonPath.width(s)
+			var side := -1.0 if rng.randf() < 0.5 else 1.0
+			_scrap_around(CanyonPath.world(s, side * rng.randf_range(4.0, w * 0.5 - 4.0), 0.0), rng.randi_range(2, 5), 5.0)
+		s += 45.0
+
+
+## Dead frames from earlier fights, half sunk in the sand.
+func _wrecks() -> void:
+	var spots := [[620.0, 18.0, 2.4], [1352.0, 15.0, 2.6], [2480.0, -60.0, 3.0], [2560.0, 70.0, 2.2], [3240.0, -14.0, 2.5]]
+	for sp in spots:
+		var m := FlightModel.new()
+		m.palette = {"body": Color(0.3, 0.28, 0.27), "dark": Color(0.1, 0.09, 0.09), "accent": Color(0.28, 0.1, 0.08),
+			"glow": Color(0.06, 0.06, 0.06), "flame": Color(0, 0, 0)}
+		m.process_mode = Node.PROCESS_MODE_DISABLED
+		var p := CanyonPath.world(sp[0], sp[1], 0.35 * sp[2])
+		m.transform = Transform3D(Basis.from_euler(Vector3(rng.randf_range(-1.7, -1.3), rng.randf() * TAU, rng.randf_range(-0.6, 0.6))).scaled(Vector3.ONE * sp[2]), p)
+		out.add_child(m)
+		_scrap_around(p, 8, 8.0)
+	stats["wrecks"] = spots.size()
 
 
 # --- hide the old box visuals (collision stays) ---------------------------------
