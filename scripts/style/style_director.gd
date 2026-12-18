@@ -134,6 +134,8 @@ func _make_textures() -> void:
 	_tex["metal_r"] = _noise_tex(256, 0.05, 3, [[0.0, Color(0.25, 0.25, 0.25)], [1.0, Color(0.55, 0.55, 0.55)]])
 	# PS2: tiny, nearest-filtered, low-contrast grain.
 	_tex["ps2"] = _noise_tex(64, 0.12, 2, [[0.0, Color(0.78, 0.78, 0.78)], [0.5, Color(0.92, 0.92, 0.92)], [1.0, Color(1, 1, 1)]])
+	# HAZE INK: softer, smoothly filtered grain (PS2 filtered its textures; nearest is PS1).
+	_tex["haze"] = _noise_tex(256, 0.05, 3, [[0.0, Color(0.82, 0.82, 0.82)], [0.5, Color(0.93, 0.93, 0.93)], [1.0, Color(1, 1, 1)]])
 
 
 # --- environment --------------------------------------------------------------------
@@ -311,7 +313,7 @@ func _apply_post() -> void:
 		_screen_rect.material = m2
 		_screen.add_child(_screen_rect)
 		add_child(_screen)
-	_screen.visible = Game.style >= 3
+	_screen.visible = Game.style == 3 or Game.style == 4
 	(_screen_rect.material as ShaderMaterial).set_shader_parameter("mode", 2 if Game.style == 4 else 1)
 
 
@@ -333,7 +335,26 @@ func _style_mesh(mi: MeshInstance3D) -> void:
 			styled = _outlined(styled if styled != null else base, ec, 0.09)
 		elif Game.ink_mode == 1 and _is_player(mi) and (styled is StandardMaterial3D or styled is ShaderMaterial):
 			styled = _outlined(styled, PALETTES[Game.palette]["ink"], 0.05)
+	if Game.style == 5 and styled is StandardMaterial3D and _is_player(mi):
+		styled = _self_lit(styled as StandardMaterial3D)
 	mi.material_override = styled if styled != null else base
+
+
+## Your mech keeps its true colours under coloured ambient light: a little self-light
+## (outline pass kept). It should always be the clearest thing on screen.
+func _self_lit(m: StandardMaterial3D) -> StandardMaterial3D:
+	var key := "self:%d" % m.get_instance_id()
+	if _cache.has(key):
+		return _cache[key]
+	if m.emission_enabled:
+		_cache[key] = m
+		return m
+	var d: StandardMaterial3D = m.duplicate()
+	d.emission_enabled = true
+	d.emission = d.albedo_color * 0.32
+	d.emission_energy_multiplier = 1.0
+	_cache[key] = d
+	return d
 
 
 func _enemy_color(n: Node) -> Color:
@@ -540,7 +561,8 @@ func _make(kind: String, base: Material) -> Material:
 					h.set_shader_parameter("low_color", P["dark_low" if dk else "rock_low"])
 					h.set_shader_parameter("high_color", P["dark_high" if dk else "rock_high"])
 					h.set_shader_parameter("strata_color", P["strata"])
-					h.set_shader_parameter("grain", _tex["ps2"])
+					h.set_shader_parameter("grain", _tex["haze"])
+					h.set_shader_parameter("grain_scale", 0.02)
 					return h
 				"glow":
 					var sm := base as StandardMaterial3D
@@ -554,14 +576,14 @@ func _make(kind: String, base: Material) -> Material:
 					var m := StandardMaterial3D.new()
 					m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 					m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-					m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-					m.albedo_texture = _tex["ps2"]
+					m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					m.albedo_texture = _tex["haze"]
 					m.uv1_triplanar = true
 					m.uv1_world_triplanar = true
 					match kind:
 						"sand":
 							m.albedo_color = P["sand"]
-							m.uv1_scale = Vector3.ONE * 0.08
+							m.uv1_scale = Vector3.ONE * 0.04
 						"gold":
 							m.albedo_color = P["arch"]
 							m.uv1_scale = Vector3.ONE * 0.3

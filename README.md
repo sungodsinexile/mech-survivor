@@ -12,6 +12,12 @@ A fast, flying melee mech. **Forward is the default, speed is damage, and tempo 
 
 The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Mech Survivor" demo is on `main`.
 
+## The look (locked December 18)
+
+**HAZE INK, selective, smooth.** The PS2 haze (vertex lighting, fog, bloom) with vivid palettes, smoothly filtered grain (no pixel or dither filter), and outlines only on what matters for gameplay: your mech in the palette's ink, enemies in their own colors. It's the default. The palette is Dusk desert, and all three palettes are meant for different levels or lighting. The other styles stay in the switcher for reference; neon night is kept for training or "inside the machine" levels.
+
+![The look](docs/look.jpg)
+
 ## Style test (D-pad left / F4)
 
 The build has a live style switcher, for choosing the visual direction. **D-pad left** (F4) cycles the whole game (level, mechs, enemies, sky, post-processing) through:

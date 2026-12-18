@@ -19,13 +19,14 @@ var rng := RandomNumberGenerator.new()
 var ui_open := false
 ## Off = no enemies spawn, for practicing movement. Survives restarts.
 var enemies_enabled := true
-## Visual style (StyleDirector): 0 prototype, 1 comic, 2 realistic, 3 PS2 haze, 4 neon night.
-var style := 0
+## Visual style (StyleDirector): 0 prototype, 1 comic, 2 realistic, 3 PS2 haze, 4 neon night,
+## 5 HAZE INK (the chosen look: the default; selective ink, Dusk desert palette).
+var style := 5
 const STYLE_NAMES := ["PROTOTYPE", "COMIC", "REALISTIC", "PS2 HAZE", "NEON NIGHT", "HAZE INK"]
 ## HAZE INK palette (StyleDirector.PALETTES).
-var palette := 0
+var palette := 1
 ## HAZE INK line mode: 0 full ink, 1 selective (only you + enemies outlined), 2 off.
-var ink_mode := 0
+var ink_mode := 1
 const INK_NAMES := ["FULL INK", "SELECTIVE", "NO INK"]
 ## Best run time this session (seconds), 0 = none yet.
 var best_time := 0.0

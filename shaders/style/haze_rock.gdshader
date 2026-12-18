@@ -6,7 +6,7 @@ render_mode vertex_lighting, specular_disabled;
 uniform vec3 low_color : source_color = vec3(0.9, 0.4, 0.45);
 uniform vec3 high_color : source_color = vec3(1.0, 0.75, 0.62);
 uniform float top = 130.0;
-uniform sampler2D grain : filter_nearest, repeat_enable;
+uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform float grain_scale = 0.05;
 uniform float strata = 0.35;
 uniform vec3 strata_color : source_color = vec3(0.4, 0.1, 0.2);
