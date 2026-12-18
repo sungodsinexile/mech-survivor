@@ -12,7 +12,12 @@ extends Node
 ##   3 PS2 HAZE    vertex lighting, crunchy nearest-filtered textures, bleached haze,
 ##                 heavy bloom, 15-bit dithered colour at half resolution
 ##   4 NEON NIGHT  black basalt traced with glowing survey lines, stars, a dark
-##                 ringed planet, chromatic fringe
+##                 ringed planet, chromatic fringe (kept for training / "inside the
+##                 machine" levels)
+##   5 HAZE INK    the PS2 haze (vertex light, grain, fog, dither) with the comic's
+##                 ink lines (finer, weighted by distance, palette-tinted), rock
+##                 that shifts colour with height, saturated Moebius-style palettes
+##                 (D-pad right / F6 cycles them), enemies outlined in their colour
 ##
 ## Every style puts the gas giant our moon orbits in the sky.
 
@@ -20,6 +25,30 @@ const LEVEL_MATS := {
 	"res://materials/rock.tres": "rock", "res://materials/rock_dark.tres": "rock_dark",
 	"res://materials/sand.tres": "sand", "res://materials/grid_path.tres": "gold",
 }
+
+## HAZE INK palettes. Not blue/orange.
+const PALETTES := [
+	{"name": "ARZACH", "sky_top": Color(0.5, 0.86, 0.74), "horizon": Color(1.0, 0.87, 0.8), "bottom": Color(0.78, 0.55, 0.6),
+		"fog": Color(1.0, 0.83, 0.8), "ambient": Color(0.78, 0.66, 0.92), "sun": Color(1.0, 0.96, 0.88),
+		"rock_low": Color(0.9, 0.38, 0.45), "rock_high": Color(1.0, 0.74, 0.62), "dark_low": Color(0.62, 0.22, 0.38), "dark_high": Color(0.85, 0.45, 0.5),
+		"strata": Color(0.45, 0.12, 0.25), "sand": Color(1.0, 0.92, 0.74), "arch": Color(0.4, 0.88, 0.62), "ink": Color(0.3, 0.07, 0.2),
+		"planet_a": Color(0.62, 0.92, 0.8), "planet_b": Color(0.92, 0.5, 0.72), "ring": Color(1.0, 0.95, 0.85),
+		"accent": Color(1.0, 0.38, 0.42), "glow": Color(1.0, 0.72, 0.62)},
+	{"name": "DUSK DESERT", "sky_top": Color(0.42, 0.26, 0.72), "horizon": Color(0.98, 0.62, 0.74), "bottom": Color(0.5, 0.3, 0.45),
+		"fog": Color(0.9, 0.58, 0.72), "ambient": Color(0.7, 0.52, 0.92), "sun": Color(1.0, 0.92, 0.8),
+		"rock_low": Color(0.82, 0.55, 0.12), "rock_high": Color(1.0, 0.86, 0.42), "dark_low": Color(0.5, 0.44, 0.12), "dark_high": Color(0.72, 0.62, 0.22),
+		"strata": Color(0.4, 0.18, 0.3), "sand": Color(1.0, 0.94, 0.68), "arch": Color(0.98, 0.25, 0.6), "ink": Color(0.2, 0.06, 0.28),
+		"planet_a": Color(0.78, 0.96, 0.42), "planet_b": Color(0.48, 0.28, 0.68), "ring": Color(1.0, 0.85, 0.95),
+		"accent": Color(0.98, 0.25, 0.6), "glow": Color(1.0, 0.62, 0.85)},
+	{"name": "ACID", "sky_top": Color(0.82, 0.92, 0.48), "horizon": Color(0.98, 0.98, 0.84), "bottom": Color(0.6, 0.62, 0.4),
+		"fog": Color(0.9, 0.95, 0.74), "ambient": Color(0.62, 0.8, 0.55), "sun": Color(1.0, 1.0, 0.85),
+		"rock_low": Color(0.5, 0.22, 0.42), "rock_high": Color(0.86, 0.52, 0.6), "dark_low": Color(0.32, 0.14, 0.32), "dark_high": Color(0.55, 0.28, 0.45),
+		"strata": Color(0.2, 0.06, 0.18), "sand": Color(0.78, 0.88, 0.5), "arch": Color(1.0, 0.92, 0.25), "ink": Color(0.12, 0.06, 0.12),
+		"planet_a": Color(0.98, 0.55, 0.62), "planet_b": Color(0.42, 0.2, 0.48), "ring": Color(0.95, 1.0, 0.8),
+		"accent": Color(0.62, 0.95, 0.2), "glow": Color(0.85, 1.0, 0.5)},
+]
+const PLAYER_ACCENT := Color(0.1, 0.55, 1.0)
+const PLAYER_GLOW := Color(0.4, 0.95, 1.0)
 
 var _cache := {}
 var _env: WorldEnvironment
@@ -51,6 +80,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		Game.style = (Game.style + 1) % Game.STYLE_NAMES.size()
 		apply()
 		Game.say("STYLE: " + Game.STYLE_NAMES[Game.style], Color(1, 1, 1))
+	elif event.is_action_pressed("cycle_palette") and Game.style == 5:
+		Game.palette = (Game.palette + 1) % PALETTES.size()
+		apply()
+		Game.say("PALETTE: " + PALETTES[Game.palette]["name"], Color(1, 1, 1))
 
 
 func _on_node_added(n: Node) -> void:
@@ -196,6 +229,27 @@ func _apply_env() -> void:
 			e.fog_light_color = Color(0.06, 0.03, 0.12)
 			e.fog_sky_affect = 0.1
 			_set_sun(Color(0.45, 0.55, 1.0), 0.4, 0.0)
+		5:   # HAZE INK
+			var P: Dictionary = PALETTES[Game.palette]
+			e.sky = _sky({"top_color": P["sky_top"], "horizon_color": P["horizon"], "bottom_color": P["bottom"],
+				"horizon_sharpness": 0.45, "sun_color": P["sun"], "sun_size": 0.045, "sun_energy": 2.5,
+				"planet_a": P["planet_a"], "planet_b": P["planet_b"], "planet_steps": 3.0, "planet_dark": 0.35, "planet_haze": 0.2,
+				"planet_bands": 14.0, "ring_color": P["ring"], "ring_alpha": 0.6})
+			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			e.ambient_light_color = P["ambient"]
+			e.ambient_light_energy = 0.75
+			e.tonemap_mode = Environment.TONE_MAPPER_REINHARDT
+			e.tonemap_white = 1.5
+			e.ssao_enabled = false
+			e.glow_intensity = 0.7
+			e.glow_bloom = 0.12
+			e.glow_hdr_threshold = 0.85
+			e.fog_density = 0.0013
+			e.fog_light_color = P["fog"]
+			e.fog_sky_affect = 0.35
+			e.adjustment_saturation = 1.2
+			e.adjustment_contrast = 1.06
+			_set_sun(P["sun"], 1.45, 0.0)
 	_env.environment = e
 
 
@@ -222,7 +276,22 @@ func _apply_post() -> void:
 		_edges.material_override = m
 		p.rig.cam.add_child(_edges)
 	if _edges != null:
-		_edges.visible = Game.style == 1
+		_edges.visible = Game.style == 1 or Game.style == 5
+		var em := _edges.material_override as ShaderMaterial
+		if Game.style == 5:
+			em.set_shader_parameter("ink", PALETTES[Game.palette]["ink"])
+			em.set_shader_parameter("near_width", 1.6)
+			em.set_shader_parameter("far_width", 0.7)
+			em.set_shader_parameter("ink_alpha", 0.85)
+			em.set_shader_parameter("fade_far", 800.0)
+			em.set_shader_parameter("saturation", 1.0)
+		else:
+			em.set_shader_parameter("ink", Color(0.06, 0.04, 0.08))
+			em.set_shader_parameter("near_width", 1.3)
+			em.set_shader_parameter("far_width", 1.3)
+			em.set_shader_parameter("ink_alpha", 1.0)
+			em.set_shader_parameter("fade_far", 1400.0)
+			em.set_shader_parameter("saturation", 1.15)
 	if _screen == null:
 		_screen = CanvasLayer.new()
 		_screen.layer = 0
@@ -234,8 +303,8 @@ func _apply_post() -> void:
 		_screen_rect.material = m2
 		_screen.add_child(_screen_rect)
 		add_child(_screen)
-	_screen.visible = Game.style == 3 or Game.style == 4
-	(_screen_rect.material as ShaderMaterial).set_shader_parameter("mode", 1 if Game.style == 3 else 2)
+	_screen.visible = Game.style >= 3
+	(_screen_rect.material as ShaderMaterial).set_shader_parameter("mode", 2 if Game.style == 4 else 1)
 
 
 # --- materials ------------------------------------------------------------------------
@@ -248,7 +317,40 @@ func _style_mesh(mi: MeshInstance3D) -> void:
 	if base == null:
 		return
 	var styled := _styled(base)
+	if Game.style == 5:
+		# Outlines as highlights: enemies get a hull in their own colour.
+		var ec := _enemy_color(mi)
+		if ec.a > 0.0:
+			styled = _outlined(styled if styled != null else base, ec)
 	mi.material_override = styled if styled != null else base
+
+
+func _enemy_color(n: Node) -> Color:
+	var p := n.get_parent()
+	for i in 8:
+		if p == null:
+			break
+		if p.is_in_group("enemy") and p.get("hud_color") != null:
+			return p.get("hud_color")
+		p = p.get_parent()
+	return Color(0, 0, 0, 0)
+
+
+func _outlined(m: Material, c: Color) -> Material:
+	var key := "ol:%d:%s" % [m.get_instance_id(), c.to_html()]
+	if _cache.has(key):
+		return _cache[key]
+	var o := StandardMaterial3D.new()
+	o.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	o.cull_mode = BaseMaterial3D.CULL_FRONT
+	o.grow = true
+	o.grow_amount = 0.09
+	o.albedo_color = c
+	o.disable_receive_shadows = true
+	var d: Material = m.duplicate()
+	d.next_pass = o
+	_cache[key] = d
+	return d
 
 
 func _styled(base: Material) -> Material:
@@ -264,7 +366,7 @@ func _styled(base: Material) -> Material:
 		kind = "glow" if sm.emission_enabled and sm.emission_energy_multiplier >= 1.0 else "solid"
 	else:
 		return null
-	var key := "%d:%d" % [base.get_instance_id(), Game.style]
+	var key := "%d:%d:%d" % [base.get_instance_id(), Game.style, Game.palette if Game.style == 5 else 0]
 	if _cache.has(key):
 		return _cache[key]
 	var m := _make(kind, base)
@@ -406,4 +508,52 @@ func _make(kind: String, base: Material) -> Material:
 					m.emission = c * 0.12 + Color(0.02, 0.06, 0.1)
 					m.emission_energy_multiplier = 1.0
 					return m
+		5:   # HAZE INK
+			var P: Dictionary = PALETTES[Game.palette]
+			match kind:
+				"rock", "rock_dark":
+					var h := ShaderMaterial.new()
+					h.shader = load("res://shaders/style/haze_rock.gdshader")
+					var dk := kind == "rock_dark"
+					h.set_shader_parameter("low_color", P["dark_low" if dk else "rock_low"])
+					h.set_shader_parameter("high_color", P["dark_high" if dk else "rock_high"])
+					h.set_shader_parameter("strata_color", P["strata"])
+					h.set_shader_parameter("grain", _tex["ps2"])
+					return h
+				"glow":
+					var sm := base as StandardMaterial3D
+					if _near(sm.albedo_color, PLAYER_GLOW):
+						var g: StandardMaterial3D = sm.duplicate()
+						g.albedo_color = P["glow"]
+						g.emission = P["glow"]
+						return g
+					return base
+				_:
+					var m := StandardMaterial3D.new()
+					m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+					m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+					m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+					m.albedo_texture = _tex["ps2"]
+					m.uv1_triplanar = true
+					m.uv1_world_triplanar = true
+					match kind:
+						"sand":
+							m.albedo_color = P["sand"]
+							m.uv1_scale = Vector3.ONE * 0.08
+						"gold":
+							m.albedo_color = P["arch"]
+							m.uv1_scale = Vector3.ONE * 0.3
+						_:
+							var col := c
+							if _near(c, PLAYER_ACCENT):
+								col = P["accent"]
+							else:
+								col.s = minf(c.s * 1.3, 1.0)
+							m.albedo_color = col
+							m.uv1_scale = Vector3.ONE * 0.8
+					return m
 	return null
+
+
+func _near(a: Color, b: Color) -> bool:
+	return absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) < 0.05

@@ -28,11 +28,23 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--styles="):
 			which = Array(a.substr(9).split(",")).map(func(x): return int(x))
+	var pals := [0]
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--palettes="):
+			pals = Array(a.substr(11).split(",")).map(func(x): return int(x))
+	var runs := []
 	for st in which:
+		for pl in (pals if st == 5 else [0]):
+			runs.append([st, pl])
+	for run in runs:
+		var st: int = run[0]
 		Game.style = st
+		Game.palette = run[1]
 		director.apply()
 		await _secs(0.6)
 		var tag := "s%d_%s" % [st, Game.STYLE_NAMES[st].to_lower().replace(" ", "_")]
+		if st == 5:
+			tag += "_p%d" % Game.palette
 		# 1) flying down the canyon at speed (gameplay camera)
 		cam.current = false
 		player.set_physics_process(true)

@@ -21,6 +21,9 @@ The build has a live style switcher, for choosing the visual direction. **D-pad 
 2. **Realistic:** layered sandstone with normal maps, painted metal, AO and GI, a filmic grade.
 3. **PS2 haze:** vertex lighting, crunchy nearest-filtered textures, bleached haze, heavy bloom, 15-bit dithered color.
 4. **Neon night:** black basalt traced with glowing survey lines, stars, a chromatic fringe.
+5. **Haze ink (the combination):** the PS2 haze (vertex light, grain, fog, dither) with comic ink lines: finer, heavier up close, tinted to the palette. Rock shifts color with height, and enemies are outlined in their own colors. **D-pad right** (F6) cycles three palettes: **Arzach** (coral rock, mint sky, plum ink), **Dusk desert** (mustard rock, violet sky, magenta haze) and **Acid** (plum rock, chartreuse sky, lichen sand).
+
+![Haze ink](docs/haze_ink.jpg)
 
 Every new style puts the gas giant the moon orbits in the sky. The style stays across restarts in a session. The code lives in `scripts/style/style_director.gd` and `shaders/style/`.
 
@@ -120,7 +123,7 @@ So the level asks for dodging from arena 2 on, and arena 3 is the wall for anyon
 | Hard lock-on (attacks soft-lock without it) | R3 | RS | Tab or middle mouse |
 | Tuning panel / enemies on-off / restart | Select / D-pad down / Start | View / D-pad down / Menu | F1 / F2 / F5 |
 | Switch level ↔ arena test | D-pad up | D-pad up | F3 |
-| Cycle visual style (test) | D-pad left | D-pad left | F4 |
+| Cycle visual style (test) / palette (haze ink) | D-pad left / right | D-pad left / right | F4 / F6 |
 
 The ✕ in the bottom-right corner shows which move you'll get if you press it right now, and how you're getting it ("dive onto it", "out of a drift", ...).
 

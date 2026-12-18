@@ -7,6 +7,10 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform sampler2D normal_tex : hint_normal_roughness_texture, filter_nearest;
 uniform vec3 ink : source_color = vec3(0.06, 0.04, 0.08);
 uniform float width = 1.3;
+// Line weight by distance: heavier up close, finer far away (a drawn line, not a filter).
+uniform float near_width = 1.3;
+uniform float far_width = 1.3;
+uniform float ink_alpha = 1.0;
 uniform float depth_thresh = 0.06;
 uniform float normal_thresh = 0.35;
 uniform float fade_far = 1400.0;
@@ -27,9 +31,9 @@ vec3 nrm(vec2 uv) {
 }
 
 void fragment() {
-	vec2 px = width / VIEWPORT_SIZE;
 	vec2 uv = SCREEN_UV;
 	float d0 = lin(uv, INV_PROJECTION_MATRIX);
+	vec2 px = mix(near_width, far_width, smoothstep(8.0, 250.0, d0)) / VIEWPORT_SIZE;
 	float e = 0.0;
 	vec3 n0 = nrm(uv);
 	vec2 offs[4] = vec2[](vec2(px.x, 0.0), vec2(-px.x, 0.0), vec2(0.0, px.y), vec2(0.0, -px.y));
@@ -44,5 +48,5 @@ void fragment() {
 	vec3 c = texture(screen_tex, uv).rgb;
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(vec3(l), c, saturation);
-	ALBEDO = mix(c, ink, e);
+	ALBEDO = mix(c, ink, e * ink_alpha);
 }
