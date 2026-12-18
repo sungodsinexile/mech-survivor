@@ -32,19 +32,26 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--palettes="):
 			pals = Array(a.substr(11).split(",")).map(func(x): return int(x))
+	var inks := [0]
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--inks="):
+			inks = Array(a.substr(7).split(",")).map(func(x): return int(x))
+	var only_ab := "--two-shots" in OS.get_cmdline_user_args()
 	var runs := []
 	for st in which:
 		for pl in (pals if st == 5 else [0]):
-			runs.append([st, pl])
+			for ik in (inks if st == 5 else [0]):
+				runs.append([st, pl, ik])
 	for run in runs:
 		var st: int = run[0]
 		Game.style = st
 		Game.palette = run[1]
+		Game.ink_mode = run[2]
 		director.apply()
 		await _secs(0.6)
 		var tag := "s%d_%s" % [st, Game.STYLE_NAMES[st].to_lower().replace(" ", "_")]
 		if st == 5:
-			tag += "_p%d" % Game.palette
+			tag += "_p%d_i%d" % [Game.palette, Game.ink_mode]
 		# 1) flying down the canyon at speed (gameplay camera)
 		cam.current = false
 		player.set_physics_process(true)
@@ -54,34 +61,40 @@ func _run() -> void:
 		autopilot = true
 		Input.action_press("move_forward", 1.0)
 		await _secs(2.2)
+		# Transparent effects in view (they must survive the ink pass).
+		var ahead := player.global_position - player.global_basis.z * 30.0
+		Game.flash(ahead + Vector3.UP * 3.0, Color(1.0, 0.8, 0.4), 5.0, 1.0)
+		Game.beam(ahead + player.global_basis.x * 8.0, ahead - player.global_basis.x * 8.0, Color(0.6, 1.0, 0.9, 0.8), 1.2, 1.0)
+		await _frames(2)
 		await _shot(tag + "_a_flight")
 		autopilot = false
 		_release_all()
-		# 2) close three-quarter view of the mech, hovering
-		_place_on_path(30)
-		player.global_position += Vector3.UP * 20.0
-		player.velocity = Vector3.ZERO
-		player.reset_physics_interpolation()
-		await _frames(3)
-		player.set_physics_process(false)
-		player.rig.process_mode = Node.PROCESS_MODE_DISABLED
-		await _secs(0.8)
-		var f := -player.global_basis.z
-		var r := player.global_basis.x
-		var c := player.global_position + Vector3.UP * 0.6
-		cam.global_position = c + (f * 0.9 + r * 0.8 + Vector3.UP * 0.25).normalized() * 9.0
-		cam.look_at(c + f * -1.0, Vector3.UP)
-		cam.current = true
-		await _frames(3)
-		await _shot(tag + "_b_mech")
+		if not only_ab:
+			# 2) close three-quarter view of the mech, hovering
+			_place_on_path(30)
+			player.global_position += Vector3.UP * 20.0
+			player.velocity = Vector3.ZERO
+			player.reset_physics_interpolation()
+			await _frames(3)
+			player.set_physics_process(false)
+			player.rig.process_mode = Node.PROCESS_MODE_DISABLED
+			await _secs(0.8)
+			var f0 := -player.global_basis.z
+			var r0 := player.global_basis.x
+			var c := player.global_position + Vector3.UP * 0.6
+			cam.global_position = c + (f0 * 0.9 + r0 * 0.8 + Vector3.UP * 0.25).normalized() * 9.0
+			cam.look_at(c + f0 * -1.0, Vector3.UP)
+			cam.current = true
+			await _frames(3)
+			await _shot(tag + "_b_mech")
 		# 3) a fight: the ace and drones ahead (gameplay camera)
 		cam.current = false
 		player.rig.process_mode = Node.PROCESS_MODE_INHERIT
 		player.set_physics_process(true)
 		_place_on_path(int(float(main.arenas[0]["s0"] + 60.0) / 20.0))
 		await _frames(3)
-		f = -player.global_basis.z
-		r = player.global_basis.x
+		var f := -player.global_basis.z
+		var r := player.global_basis.x
 		var ace := Ace.new()
 		ace.position = player.global_position + f * 45.0 + r * 6.0 + Vector3.UP * 4.0
 		ace.set_meta("arena", -1)

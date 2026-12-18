@@ -34,7 +34,7 @@ func _ready() -> void:
 		hb.add_child(btn)
 	var hb2 := HBoxContainer.new()
 	vb.add_child(hb2)
-	for b in [["Undo unsaved", _revert], ["Baseline (repo values)", _defaults]]:
+	for b in [["Undo unsaved", _revert], ["Baseline (repo values)", _defaults], ["Ink mode (haze ink)", _ink]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.pressed.connect(b[1])
@@ -185,6 +185,14 @@ func _copy() -> void:
 	DisplayServer.clipboard_set(txt)
 	_status.text = "Copied to clipboard — paste it to Claude:\n" + txt
 	print(txt)
+
+
+func _ink() -> void:
+	var ev := InputEventAction.new()
+	ev.action = "cycle_ink"
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	_status.text = "Ink mode: " + Game.INK_NAMES[(Game.ink_mode + 1) % Game.INK_NAMES.size()] + " (style 5 only)"
 
 
 func _open_folder() -> void:

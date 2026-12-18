@@ -25,6 +25,10 @@ The build has a live style switcher, for choosing the visual direction. **D-pad 
 
 ![Haze ink](docs/haze_ink.jpg)
 
+**Ink mode** (F7, or the button in the F1 panel): **full ink**, **selective** (no ink on the world; only you and the enemies are outlined), or **no ink** (vivid haze only). The ink pass draws first among transparent objects, so flashes, trails and barriers draw over it instead of being painted out. That avoids the usual Godot edge-detection-versus-transparency problem without a second viewport, as long as transparent effects themselves don't need ink.
+
+![Ink modes](docs/ink_modes.jpg)
+
 Every new style puts the gas giant the moon orbits in the sky. The style stays across restarts in a session. The code lives in `scripts/style/style_director.gd` and `shaders/style/`.
 
 ![Styles](docs/styles.jpg)

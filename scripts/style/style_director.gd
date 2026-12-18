@@ -80,6 +80,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		Game.style = (Game.style + 1) % Game.STYLE_NAMES.size()
 		apply()
 		Game.say("STYLE: " + Game.STYLE_NAMES[Game.style], Color(1, 1, 1))
+	elif event.is_action_pressed("cycle_ink") and Game.style == 5:
+		Game.ink_mode = (Game.ink_mode + 1) % Game.INK_NAMES.size()
+		apply()
+		Game.say("INK: " + Game.INK_NAMES[Game.ink_mode], Color(1, 1, 1))
 	elif event.is_action_pressed("cycle_palette") and Game.style == 5:
 		Game.palette = (Game.palette + 1) % PALETTES.size()
 		apply()
@@ -273,10 +277,14 @@ func _apply_post() -> void:
 		_edges.set_meta("no_style", true)
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/style/edges.gdshader")
+		# Draw the ink FIRST among transparent things: it composites the opaque scene,
+		# then flashes, trails and barriers draw over it. (Drawn last, as it would be by
+		# depth, it would paint over every transparent effect.)
+		m.render_priority = Material.RENDER_PRIORITY_MIN
 		_edges.material_override = m
 		p.rig.cam.add_child(_edges)
 	if _edges != null:
-		_edges.visible = Game.style == 1 or Game.style == 5
+		_edges.visible = Game.style == 1 or (Game.style == 5 and Game.ink_mode == 0)
 		var em := _edges.material_override as ShaderMaterial
 		if Game.style == 5:
 			em.set_shader_parameter("ink", PALETTES[Game.palette]["ink"])
@@ -317,11 +325,14 @@ func _style_mesh(mi: MeshInstance3D) -> void:
 	if base == null:
 		return
 	var styled := _styled(base)
-	if Game.style == 5:
-		# Outlines as highlights: enemies get a hull in their own colour.
+	if Game.style == 5 and Game.ink_mode < 2:
+		# Outlines as highlights: enemies get a hull in their own colour; in
+		# SELECTIVE mode you get one too (palette ink), so you always read clearly.
 		var ec := _enemy_color(mi)
 		if ec.a > 0.0:
-			styled = _outlined(styled if styled != null else base, ec)
+			styled = _outlined(styled if styled != null else base, ec, 0.09)
+		elif Game.ink_mode == 1 and _is_player(mi) and (styled is StandardMaterial3D or styled is ShaderMaterial):
+			styled = _outlined(styled, PALETTES[Game.palette]["ink"], 0.05)
 	mi.material_override = styled if styled != null else base
 
 
@@ -336,15 +347,26 @@ func _enemy_color(n: Node) -> Color:
 	return Color(0, 0, 0, 0)
 
 
-func _outlined(m: Material, c: Color) -> Material:
-	var key := "ol:%d:%s" % [m.get_instance_id(), c.to_html()]
+func _is_player(n: Node) -> bool:
+	var p := n.get_parent()
+	for i in 8:
+		if p == null:
+			return false
+		if p is FlightMech:
+			return true
+		p = p.get_parent()
+	return false
+
+
+func _outlined(m: Material, c: Color, width := 0.09) -> Material:
+	var key := "ol:%d:%s:%.2f" % [m.get_instance_id(), c.to_html(), width]
 	if _cache.has(key):
 		return _cache[key]
 	var o := StandardMaterial3D.new()
 	o.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	o.cull_mode = BaseMaterial3D.CULL_FRONT
 	o.grow = true
-	o.grow_amount = 0.09
+	o.grow_amount = width
 	o.albedo_color = c
 	o.disable_receive_shadows = true
 	var d: Material = m.duplicate()
