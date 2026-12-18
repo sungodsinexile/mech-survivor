@@ -19,6 +19,9 @@ var rng := RandomNumberGenerator.new()
 var ui_open := false
 ## Off = no enemies spawn, for practicing movement. Survives restarts.
 var enemies_enabled := true
+## Visual style (StyleDirector): 0 prototype, 1 comic, 2 realistic, 3 PS2 haze, 4 neon night.
+var style := 0
+const STYLE_NAMES := ["PROTOTYPE", "COMIC", "REALISTIC", "PS2 HAZE", "NEON NIGHT"]
 ## Best run time this session (seconds), 0 = none yet.
 var best_time := 0.0
 
@@ -263,6 +266,7 @@ func _setup_input() -> void:
 	_add("toggle_enemies", [_key(KEY_F2), _btn(JOY_BUTTON_DPAD_DOWN)])
 	_add("restart", [_key(KEY_F5), _btn(JOY_BUTTON_START)])
 	_add("switch_level", [_key(KEY_F3), _btn(JOY_BUTTON_DPAD_UP)])
+	_add("cycle_style", [_key(KEY_F4), _btn(JOY_BUTTON_DPAD_LEFT)])
 	_add("release_mouse", [_key(KEY_ESCAPE)])
 
 

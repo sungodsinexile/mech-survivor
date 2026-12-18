@@ -12,6 +12,20 @@ A fast, flying melee mech. **Forward is the default, speed is damage, and tempo 
 
 The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Mech Survivor" demo is on `main`.
 
+## Style test (D-pad left / F4)
+
+The build has a live style switcher, for choosing the visual direction. **D-pad left** (F4) cycles the whole game (level, mechs, enemies, sky, post-processing) through:
+
+0. **Prototype:** what we had.
+1. **Comic:** cel bands, halftone dots, ink outlines, sediment strata, a punchy palette.
+2. **Realistic:** layered sandstone with normal maps, painted metal, AO and GI, a filmic grade.
+3. **PS2 haze:** vertex lighting, crunchy nearest-filtered textures, bleached haze, heavy bloom, 15-bit dithered color.
+4. **Neon night:** black basalt traced with glowing survey lines, stars, a chromatic fringe.
+
+Every new style puts the gas giant the moon orbits in the sky. The style stays across restarts in a session. The code lives in `scripts/style/style_director.gd` and `shaders/style/`.
+
+![Styles](docs/styles.jpg)
+
 ## Run it
 
 Open the folder in Godot 4.7 and press F5. Restart any time with Start or F5. To practice movement alone, turn enemies off with **D-pad down**, **F2**, or the F1 panel's Enemies button: no enemies spawn and every gate stays open. The setting stays until you switch it back.
@@ -106,6 +120,7 @@ So the level asks for dodging from arena 2 on, and arena 3 is the wall for anyon
 | Hard lock-on (attacks soft-lock without it) | R3 | RS | Tab or middle mouse |
 | Tuning panel / enemies on-off / restart | Select / D-pad down / Start | View / D-pad down / Menu | F1 / F2 / F5 |
 | Switch level ↔ arena test | D-pad up | D-pad up | F3 |
+| Cycle visual style (test) | D-pad left | D-pad left | F4 |
 
 The ✕ in the bottom-right corner shows which move you'll get if you press it right now, and how you're getting it ("dive onto it", "out of a drift", ...).
 
@@ -164,6 +179,7 @@ BOT_ACE=1 godot --headless --fixed-fps 60 --path . -- --test=res://tests/level_p
 godot --headless --fixed-fps 60 --path . -- --test=res://tests/ace_dps.gd                 # damage per second by ace state
 godot --headless --path . -- --test=res://tests/tuning_test.gd                            # tuning save/load round trip
 godot --path . --fixed-fps 60 --resolution 1280x720 -- --test=res://tests/model_shots.gd  # mech + ace renders
+godot --path . --fixed-fps 60 --resolution 1280x720 -- --test=res://tests/style_shots.gd [--styles=1,2] # same 3 shots per style
 godot --headless --fixed-fps 60 --path . -- --test=res://tests/level_probe.gd              # level: 15 checks
 godot --headless --fixed-fps 60 --path . -- --test=res://tests/level_probe.gd --bot=masher # bots play the whole level
 godot --headless --fixed-fps 60 --path . -- --test=res://tests/level_probe.gd --bot=dodger

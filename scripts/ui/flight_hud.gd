@@ -351,7 +351,7 @@ func _on_draw() -> void:
 			["✕", "attack: the move depends on how you arrive (see bottom right)"],
 			["R2", "machine gun (wears down, can't kill)"],
 			["R3", "hard lock (attacks soft-lock where you push the stick)"],
-			["Select", "tuning   D-pad down  enemies on/off   D-pad up  arena/canyon"],
+			["Select", "tuning   D-pad down  enemies on/off   D-pad up  arena/canyon   D-pad left  STYLE"],
 		]
 		for ln in lines:
 			var w := _pill(Vector2(lx, ly), ln[0])

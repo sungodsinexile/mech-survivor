@@ -65,6 +65,7 @@ func _ready() -> void:
 		player._recalc()
 		player.ap = player.tuning.ap_max
 		Game.say("Your saved tuning: %d change%s loaded (F1 to see them)" % [loaded, "" if loaded == 1 else "s"], Color(0.6, 1.0, 0.7))
+	add_child(StyleDirector.new())
 	var tp := TuningPanel.new()
 	tp.player = player
 	add_child(tp)

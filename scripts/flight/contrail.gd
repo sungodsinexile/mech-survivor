@@ -56,7 +56,9 @@ func _process(dt: float) -> void:
 		var k: float = 1.0 - float(_pts[i][1]) / life
 		var w := width * (0.3 + 0.7 * k)
 		var c := color
-		c.a = k * k * float(_pts[i][2])
+		# Fade out near the camera: a ribbon streaming past your face is a wall, not a trail.
+		var near := smoothstep(4.0, 14.0, p.distance_to(eye))
+		c.a = k * k * float(_pts[i][2]) * near
 		_im.surface_set_color(c)
 		_im.surface_add_vertex(p + side * w)
 		_im.surface_set_color(c)
