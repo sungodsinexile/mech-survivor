@@ -18,6 +18,24 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 ![The look](docs/look.jpg)
 
+## Sound (December 19)
+
+The game has sound now. It plays whatever files exist and stays silent where one is missing, so it runs with any subset of the list.
+
+- **Where files go:** anywhere in the project (`audio/` is the tidy place), named `<key>_NN.<ext>`, e.g. `punch_01.wav … punch_04.wav`. Every numbered file of a key is a variant, picked at random and never the same one twice in a row. Godot imports wav, ogg and mp3. `tools/convert_audio.sh` turns aiff, flac, m4a, wma and opus into wav, and parks the originals in `audio/_originals/` (ignored by Godot).
+- **Wired (the P1 list):**
+  - Flight: the engine loop (its pitch follows your speed), a boost layer that fades in past cruise speed, the wind rush, the dodge, crashes.
+  - Combat: the attack dash, punch impacts on light hits, heavy impacts on the rest, the clang on anything that doesn't take damage, the machine-gun loop while R2 is held, enemies exploding.
+  - You: hit sounds (a huge impact for anything of 200+ AP, like the slam) and the perfect dodge.
+  - Enemies: one shared alarm whenever any enemy winds up (the red "!"), heard from where it is.
+  - The Cutter: its body loop and drilling, heard from where it is; the breakthrough; the vent warning hiss and flame; "weak point open"; weak point destroyed; the mouth opening; the slam's warning (flat, not positional, so you always hear it) and its impact.
+- **Music:** every `ambient_music_NN` plays shuffled, crossfading between tracks, on its own bus.
+- **Mix:** every event's volume, pitch jitter and anti-spam gap is a line in `EVENTS` and `LOOPS` at the top of `scripts/audio/sfx.gd`. The Music bus starts at −12 dB.
+
+```
+godot --headless --fixed-fps 60 --path . res://scenes/cutter_main.tscn -- --test=res://tests/sfx_probe.gd   # 11 checks, incl. "every event has a file"
+```
+
 ## THE CUTTER, step 2 of 4: the boss rework, first half (December 19)
 
 **Weak points only light up when you can hurt them.** A shut valve (venting, or anything while it drills) goes dark steel with a thin ink line, and its lock brackets turn grey. Soft lock skips shut weak points; hard lock still takes them, so you can read *why* it's shut. When one opens, it flashes. Rays through its own hull no longer hide its weak points, and a dash to one on the far side climbs over the hull instead of ploughing into it. (This was the "I can't hit the valves" bug: soft lock was picking shut parts.)

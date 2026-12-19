@@ -219,6 +219,7 @@ func _splat(impact: float, n: Vector3, pre: Vector3) -> void:
 
 func _explode() -> void:
 	alive = false
+	Sfx.play("enemy_explode", global_position, 0.0, 400.0)
 	Game.flash(global_position, Color(1.0, 0.6, 0.25), radius * 5.0, 0.45)
 	Game.shake_at(global_position, 0.35, 50.0)
 	collision_layer = 0

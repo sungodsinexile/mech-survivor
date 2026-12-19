@@ -618,6 +618,7 @@ func _cycle(dt: float) -> void:
 	mouth_t = MOUTH_TIME
 	eye_open_hp = eye.hp
 	Game.say("THE MOUTH IS OPEN — GET IN FRONT OF IT", Color(1.0, 0.9, 0.5))
+	Sfx.play("mouth_open", segs[0].global_position, 0.0, 900.0)
 
 
 ## The weak points that open the mouth this cycle.
@@ -671,6 +672,7 @@ func _start_drilling() -> void:
 
 ## Called by the mission when it's time: through the wall and away.
 func break_through() -> void:
+	Sfx.play("breakthrough", segs[0].global_position + segs[0].global_basis.z * -30.0, 0.0, 1200.0)
 	stage_cycles = 0
 	drilling = false
 	stage += 1
@@ -755,6 +757,7 @@ func _booms(dt: float, p: FlightMech) -> void:
 			bb["hit"] = false
 			bb["yaw"] = _aim_yaw(bb, p)
 			Game.say("⚠ THE ARM IS UP — GET CLEAR OF ITS BACK", Color(1.0, 0.35, 0.25))
+			Sfx.play("slam_warning")   # flat, not positional: you must always hear this one
 		big_cd = (4.0 if wp_set == "shoulders" else 8.0) + rng.randf() * 2.0
 	var seg2 := segs[2].global_transform
 	for b in booms:
@@ -795,6 +798,7 @@ func _booms(dt: float, p: FlightMech) -> void:
 				_slam_hits(b, p)
 				if stt >= SLAM_T:
 					b["state"] = "down"
+					Sfx.play("slam_impact", (b["wheel"] as Node3D).global_position, 0.0, 700.0)
 					b["st_t"] = 0.0
 					var wp := (b["wheel"] as Node3D).global_position
 					Game.shake_at(wp, 1.0, 260.0)
@@ -1154,6 +1158,7 @@ func hit_cap(p: CutterPart) -> float:
 
 func on_part_destroyed(p: CutterPart) -> void:
 	Game.hitstop(0.1, 0.05)
+	Sfx.play("weak_destroyed", p.global_position, 0.0, 600.0)
 	match p.part_kind:
 		"stack":
 			Game.say("VALVE DESTROYED", Color(1.0, 0.85, 0.3))

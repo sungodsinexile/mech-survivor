@@ -118,6 +118,7 @@ func _show_open(o: bool) -> void:
 	var oi := 1 if o else 0
 	if _was_open == 0 and oi == 1:
 		Game.flash(aim_center(), hud_color, visual_r * 1.6, 0.25)   # "now"
+		Sfx.play("weak_open", aim_center(), 0.0, 400.0)
 	_was_open = oi
 
 

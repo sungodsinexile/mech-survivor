@@ -186,6 +186,7 @@ func _start() -> void:
 		if m == "counter":
 			dash_speed = maxf(dash_speed, tun.boost_speed)   # a counter closes instantly
 		dash_t = clampf(to.length() / dash_speed + 0.3, 0.4, 2.5)
+		Sfx.play("dash")
 
 
 func _dash(dt: float) -> void:
@@ -391,7 +392,9 @@ func _apply(e, dmg: float, knock: Vector3, launch: bool, dir: Vector3, col: Colo
 		Game.style_event.emit("BREAK", 0.0)
 	var res: String = e.take_hit(dmg, knock, launch)
 	if res == "clang" or res == "block":
+		Sfx.play("clang", e.aim_center(), 0.0, 400.0)
 		return res
+	Sfx.play("punch" if hit_kind in ["punch", "spin", ""] else "heavy")
 	last_damage = dmg
 	Game.hit_confirmed.emit()
 	Game.damage_number.emit(e.aim_center(), dmg, col)
