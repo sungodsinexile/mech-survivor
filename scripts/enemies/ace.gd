@@ -39,8 +39,15 @@ enum S { INTRO, ORBIT, WINDUP, DASH, GUN, RECOVER, STAGGER, REPEL }
 ## REPEL: this many neutral hits within `repel_window` seconds, and it bursts you off.
 @export var repel_hits := 3
 @export var repel_window := 1.5
-@export var repel_windup := 0.35
-@export var repel_radius := 16.0
+@export var repel_windup := 0.5
+@export var repel_radius := 22.0
+## SWEEP: hug it while its focus is high and it bursts you off. Inside the radius
+## a dodge doesn't save you; getting out does.
+@export var hug_range := 22.0
+@export var hug_time := 1.0
+@export var hug_focus := 0.5
+## Perfect dodges near it drain focus at most this often.
+@export var dodge_drain_gap := 1.5
 @export var repel_damage := 80.0
 ## No single hit takes more than this fraction of its HP (it can't be one-shot).
 @export var max_hit_frac := 0.05
@@ -83,7 +90,10 @@ var stagger_dmg := 0.0
 var boss_immune_bowl := true
 ## Guard damage multiplier by what hit it: the breaker (△) is what cracks a guard.
 ## FOCUS damage multiplier by what hit it: the big contextual hits rattle it most.
-const GUARD_MULT := {"punch": 1.0, "spin": 1.0, "slam": 2.0, "meteor": 0.0, "uppercut": 1.5, "ram": 2.0, "counter": 4.0, "vanish": 2.0, "overdrive": 2.0}
+const GUARD_MULT := {"punch": 1.0, "spin": 1.0, "slam": 2.0, "meteor": 0.0, "uppercut": 1.5, "ram": 2.0, "counter": 4.0, "vanish": 2.0, "overdrive": 0.6}
+## While it's composed (circling, shooting), only arriving hits rattle it: a punch
+## in its face glances off its focus. Punishing it when it's spent still works.
+const NEUTRAL_MULT := {"punch": 0.15, "spin": 0.3, "overdrive": 0.5}
 const METEOR_GUARD := 25.0
 ## Every perfect dodge you pull off near it wears its focus.
 const FOCUS_PER_DODGE := 8.0
@@ -91,6 +101,9 @@ const FOCUS_PER_DODGE := 8.0
 const FOCUS_PER_BULLET := 0.3
 var _neutral_hits: Array[float] = []
 var _clock := 0.0
+var _hug_t := 0.0
+var _last_drain := -99.0
+var sweeps := 0
 
 
 func _init() -> void:
@@ -167,7 +180,7 @@ func take_hit(dmg: float, knock_vel: Vector3, launch: bool) -> String:
 			Game.style_event.emit("PUNISH", 0.0)
 			_guard_kind(6.0 + dmg * 0.04)
 			return _hurt(minf(dmg * punish_mult, cap), knock_vel * 0.15)
-	_guard_kind(2.0 + dmg * 0.01)
+	_guard_kind(2.0 + dmg * 0.01, true)
 	var res2 := _hurt(minf(dmg * neutral_mult, cap), knock_vel * 0.08)
 	_neutral_hits.append(_clock)
 	while not _neutral_hits.is_empty() and _clock - _neutral_hits[0] > repel_window:
@@ -182,6 +195,8 @@ func _repel_start() -> void:
 	repels += 1
 	threat = 1.0
 	model.burst()
+	# show the danger circle for the whole wind-up: get outside it
+	Game.ring(aim_center(), repel_radius, Color(1.0, 0.35, 0.3, 0.55), repel_windup)
 	_go(S.REPEL, repel_windup)
 
 
@@ -208,28 +223,36 @@ func _hurt(dmg: float, push: Vector3) -> String:
 func take_damage(amount: float, _from := Vector3.ZERO, _knock := 0.0) -> void:
 	if not is_alive() or state == S.STAGGER:
 		return
-	_guard_hit(amount * FOCUS_PER_BULLET)
+	_guard_hit(amount * FOCUS_PER_BULLET, "gun")
 	suppress = minf(suppress + 0.08, 1.0)
 	flash_t = 0.03
 
 
 ## Called for every perfect dodge you make nearby.
 func on_player_dodged() -> void:
-	if is_alive():
-		_guard_hit(FOCUS_PER_DODGE)
+	if is_alive() and _clock - _last_drain >= dodge_drain_gap:
+		_last_drain = _clock
+		_guard_hit(FOCUS_PER_DODGE, "perfect dodge")
 
 
-func _guard_kind(amount: float) -> void:
+func _guard_kind(amount: float, neutral := false) -> void:
 	var k := player_hit_kind()
 	if k == "meteor":
 		_guard_hit(METEOR_GUARD)
 	else:
-		_guard_hit(amount * float(GUARD_MULT.get(k, 1.0)))
+		var m := float(GUARD_MULT.get(k, 1.0))
+		if neutral:
+			m *= float(NEUTRAL_MULT.get(k, 1.0))
+		_guard_hit(amount * m)
 
 
-func _guard_hit(amount: float) -> void:
+var focus_log := {}
+
+func _guard_hit(amount: float, src := "") -> void:
 	if state == S.STAGGER:
 		return
+	var key := src if src != "" else "%s in %s" % [player_hit_kind(), S.keys()[state]]
+	focus_log[key] = float(focus_log.get(key, 0.0)) + amount
 	guard -= amount
 	guard_regen_t = 1.5
 	if guard <= 0.0:
@@ -274,7 +297,7 @@ func _clash(p: FlightMech) -> void:
 	threat = 0.0
 	state = S.ORBIT
 	state_t = 1.0
-	_guard_hit(30.0)
+	_guard_hit(8.0 if player_hit_kind() == "punch" else 30.0, "clash (%s)" % player_hit_kind())
 
 
 func _phase_two() -> void:
@@ -367,6 +390,16 @@ func _ai(dt: float) -> void:
 	var d := to.length()
 	var spd_mult := 1.15 if phase == 2 else 1.0
 	_check_evade(p, d)
+	# Hugging it while it's composed gets you swept off.
+	if (state == S.ORBIT or state == S.GUN) and d < hug_range and guard >= guard_max * hug_focus:
+		_hug_t += dt
+		if _hug_t >= hug_time:
+			_hug_t = 0.0
+			sweeps += 1
+			Game.style_event.emit("SWEEP — GET OUT", 0.0)
+			_repel_start()
+	else:
+		_hug_t = maxf(0.0, _hug_t - dt * 0.5)
 	match state:
 		S.INTRO:
 			state_t -= dt
@@ -466,17 +499,16 @@ func _ai(dt: float) -> void:
 				Game.flash(aim_center(), Color(1.0, 0.5, 0.35), 8.0, 0.25)
 				Game.shake_at(aim_center(), 0.4, 60.0)
 				var pd := p.aim_center().distance_to(aim_center())
-				if p.is_dodging() and p.dodge_distance(aim_center()) < repel_radius + p.hit_radius():
+				var reach := repel_radius + p.hit_radius()
+				if pd < reach:
+					# Inside the burst: a dodge in place doesn't save you.
+					p.combat.break_combo()
+					p.take_damage(repel_damage, aim_center(), 0.0, true)
+					p.velocity += (p.global_position - global_position).normalized() * 45.0
+				elif p.is_dodging() and p.qb_origin.distance_to(aim_center()) < reach:
+					# You dashed out of it in time: that's the perfect dodge.
 					p.perfect_dodge()
 					_guard_hit(7.0)
-				elif pd < repel_radius + p.hit_radius():
-					if p.is_dodging():
-						p.perfect_dodge()
-						_guard_hit(7.0)
-					else:
-						p.combat.break_combo()
-						p.take_damage(repel_damage, aim_center())
-						p.velocity += (p.global_position - global_position).normalized() * 45.0
 				model.mat_glow.emission_energy_multiplier = 9.0 if phase == 2 else 5.0
 				if state == S.REPEL:
 					_go(S.ORBIT, rng.randf_range(0.5, 1.0))

@@ -184,10 +184,27 @@ func _run() -> void:
 	check("gunfire wears its FOCUS (but not its HP)", gun_focus > 15.0 and ace.hp == hp_g, "focus -%.0f in 2 s of fire" % gun_focus)
 	ace.guard = ace.guard_max
 	ace.guard_regen_t = 0.0
+	player.dodge_fresh = true
 	player.perfect_dodge()
 	Game.witch_t = 0.0
 	Engine.time_scale = 1.0
-	check("every perfect dodge near it wears its FOCUS", ace.guard <= ace.guard_max - Ace.FOCUS_PER_DODGE + 0.01, "focus %.0f" % ace.guard)
+	check("a committed perfect dodge near it wears its FOCUS", ace.guard <= ace.guard_max - Ace.FOCUS_PER_DODGE + 0.01, "focus %.0f" % ace.guard)
+	# The exploit (Dec 18): perfect dodges drain focus at most once per gap, and a
+	# mashed dodge (too soon after the last) earns nothing at all.
+	var g1 := ace.guard
+	player.dodge_fresh = true
+	player.perfect_dodge()
+	Game.witch_t = 0.0
+	Engine.time_scale = 1.0
+	check("perfect dodges can't drain focus back to back", ace.guard >= g1 - 0.01, "focus %.0f -> %.0f" % [g1, ace.guard])
+	var pd0 := player.perfect_dodges
+	player.since_dodge = 0.1
+	player._dodge()
+	player.perfect_dodge()
+	Game.witch_t = 0.0
+	Engine.time_scale = 1.0
+	check("a mashed dodge (too soon after the last) is never PERFECT", player.perfect_dodges == pd0 and player.iframes < player.tuning.dodge_iframes,
+		"perfects %d -> %d, i-frames %.2f" % [pd0, player.perfect_dodges, player.iframes])
 	player.counter_t = 0.0
 	ace.orbit_speed = 70.0
 	await _secs(1.0)
@@ -208,7 +225,7 @@ func _run() -> void:
 		if ace.clashes > 0:
 			break
 	await _frames(2)
-	check("hitting the wind-up CLASHES: both bounce, guard drops, no damage to you", ace.clashes == 1 and ace.guard <= g0 - 29.0 and player.ap == player.tuning.ap_max and ace.hp == hp0,
+	check("hitting the wind-up CLASHES: both bounce, guard drops, no damage to you (a punch: a little)", ace.clashes == 1 and ace.guard <= g0 - 7.0 and player.ap == player.tuning.ap_max and ace.hp == hp0,
 		"clashes %d guard %.0f -> %.0f" % [ace.clashes, g0, ace.guard])
 	await _secs(1.0)
 
@@ -295,5 +312,31 @@ func _run() -> void:
 			esc += 1
 	check("the escorts go down with the ace, and the arena opens", esc == 0 and a3["state"] == "cleared", "escorts %d, arena %s" % [esc, a3["state"]])
 	Game.enemies_enabled = false
+	# SWEEP: hug it while it's composed and it bursts you off; a dodge in place
+	# inside the burst doesn't save you.
+	_reset_player()
+	var fw := -player.global_basis.z
+	await _spawn_ace(fw * 10.0)
+	await _frames(2)
+	ace.evade_t = 99.0
+	ace.state = Ace.S.ORBIT
+	ace.state_t = 99.0
+	ace.guard = ace.guard_max
+	var sw0 := ace.sweeps
+	var swept := false
+	for i in 240:
+		await get_tree().physics_frame
+		player.velocity = Vector3.ZERO
+		ace.velocity = Vector3.ZERO
+		if ace.state == Ace.S.ORBIT:
+			ace.state_t = 99.0
+		if ace.state == Ace.S.REPEL and ace.state_t < 0.05:
+			player.iframes = 1.0     # dodging in place, inside the burst
+			swept = true
+		if swept and ace.state != Ace.S.REPEL:
+			break
+	await _frames(2)
+	check("hugging it at high focus gets you SWEPT, and a dodge in place doesn't save you", ace.sweeps > sw0 and player.ap < player.tuning.ap_max,
+		"sweeps %d, AP %.0f" % [ace.sweeps - sw0, player.ap])
 	print("=== DONE: %d failures ===" % fails)
 	get_tree().quit(fails)

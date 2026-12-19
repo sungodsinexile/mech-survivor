@@ -193,6 +193,8 @@ func _bot_run() -> void:
 	var ace_time := 0.0
 	var ace_deaths0 := 0
 	var ace_stats := [0, 0, 0]
+	var ace_focus := {}
+	var ace_sweeps := 0
 	var last_cur := -1
 	while not main.finished and ran < float(OS.get_environment("BOT_MAX") if OS.get_environment("BOT_MAX") != "" else "900"):
 		await get_tree().physics_frame
@@ -224,6 +226,8 @@ func _bot_run() -> void:
 					ace_deaths0 = main.deaths
 				ace_time += 1.0 / 60.0
 				ace_stats = [b.staggers, b.clashes, b.evades]
+				ace_focus = b.focus_log
+				ace_sweeps = b.sweeps
 		if ace_seen and get_tree().get_nodes_in_group("boss").is_empty() and main.arenas_cleared == 3:
 			ace_dead = true
 		var tgt: Node3D = null
@@ -245,6 +249,17 @@ func _bot_run() -> void:
 				Input.action_press(act)
 				await get_tree().physics_frame
 				Input.action_release(act)
+			if bot == "hugger":
+				# the exploit: sit in its face, spam dodge and attack
+				Input.action_press("move_forward", 1.0 if bd > 6.0 else 0.2)
+				if player.dodge_cd <= 0.0:
+					Input.action_press("move_right" if bot_rng.randf() < 0.5 else "move_left", 1.0)
+					await _tap("dodge")
+					Input.action_release("move_right")
+					Input.action_release("move_left")
+				Input.action_press("atk_strike")
+				await get_tree().physics_frame
+				Input.action_release("atk_strike")
 			if bot == "dodger" and player.dodge_cd <= 0.0:
 				for e in get_tree().get_nodes_in_group("enemy"):
 					var ed: float = e.global_position.distance_to(player.global_position)
@@ -265,6 +280,10 @@ func _bot_run() -> void:
 	if ace_seen:
 		print("ACE FIGHT: %.0fs, %s, staggers %d, clashes %d, evades %d, deaths to it %d" % [ace_time, "beaten" if ace_dead else "not beaten", ace_stats[0], ace_stats[1], ace_stats[2], main.deaths - ace_deaths0])
 	print("   moves used: %s" % str(player.combat.move_counts))
+	if ace_seen:
+		var fk := ace_focus.keys()
+		fk.sort_custom(func(a, b): return ace_focus[a] > ace_focus[b])
+		print("   FOCUS DAMAGE BY SOURCE: ", fk.map(func(k): return "%s %.0f" % [k, ace_focus[k]]), "   sweeps %d, spam dodges %d" % [ace_sweeps, player.spam_dodges])
 	var r: Dictionary = main.results
 	print("BOT %s: %s in %.1fs (%.0fs in arenas)" % [bot, "finished" if main.finished else "timed out", ran, arena_time])
 	print("   CRASHES BY CAUSE: ", player.crash_log)

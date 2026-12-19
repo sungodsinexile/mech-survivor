@@ -18,6 +18,30 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 ![The look](docs/look.jpg)
 
+## The ace's focus exploit, fixed (December 18)
+
+Spamming dodge and attack in the ace's face beat it in 17 s; the skilled dodging bot took 41 s. The causes:
+- **Mashed dodges were invulnerable about 55% of the time.** Every hit landing in that window counted as a perfect dodge, giving witch time, a counter and focus damage.
+- **Its anti-mash REPEL counted any dodge inside the burst as perfect.**
+- **Point-blank punches and Overdrive wore its focus down** faster than its defences pushed you off.
+
+The fixes:
+- **A dodge is a commitment.** It only earns PERFECT if it starts at least 0.9 s after your last dodge, and only once per dodge. Mashed dodges still move you, with 40% of the i-frames, and earn nothing.
+- **Perfect dodges drain the ace's focus at most once every 1.5 s.**
+- **SWEEP:** hug it for a second while its focus is above half, and it bursts you off. A red circle shows the danger zone for the whole 0.5 s wind-up. Inside it, a dodge doesn't save you; dashing out does, and that counts as the perfect dodge.
+- **While it's composed** (circling or shooting), only arriving hits (ram, slam, meteor, uppercut) rattle its focus. A punch in its face glances off. Punishing it when it's spent still works fully.
+- **A clash from a punch drops focus 8**, down from 30. Fast clashes are unchanged. Overdrive's focus damage drops to 0.6×.
+
+Bots, straight to the ace:
+
+| bot | time | hits | deaths | grade |
+|---|---|---|---|---|
+| skilled dodger | 47 s | 13 | 0 | S |
+| in-its-face spammer | 54 s | 38 | 2 | C |
+| masher | never beats it | | | |
+
+`steered_exit` and `steady_chain` are now on by default. `banked_speed` stays off (it didn't earn its bar).
+
 ## Speed and flow test (December 18)
 
 The question: is the "launched into a wall after a mob" feeling the level (tight canyon) or the mechanics? Two levels and three switchable experiments, so you can separate them.

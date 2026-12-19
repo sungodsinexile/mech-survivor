@@ -75,6 +75,9 @@ var kill_crashes := 0
 var crashes := 0
 var exits_blocked := 0
 var crash_log := {}
+var since_dodge := 99.0
+var dodge_fresh := false
+var spam_dodges := 0
 
 
 func _ready() -> void:
@@ -400,6 +403,7 @@ func _physics_process(dt: float) -> void:
 
 func _timers(dt: float) -> void:
 	since_kill += dt
+	since_dodge += dt
 	counter_t = maxf(0.0, counter_t - dt / maxf(Engine.time_scale, 0.05))
 	since_drift += dt
 	dodge_t = maxf(0.0, dodge_t - dt)
@@ -488,7 +492,11 @@ func _dodge() -> void:
 	Game.flash(aim_center() - dir * 2.5, Color(0.55, 0.9, 1.0, 0.8), 2.2, 0.18)
 	Game.beam(aim_center(), aim_center() + dir * 6.0, Color(0.55, 0.9, 1.0, 0.35), 0.9, 0.2)
 	model.burst()
-	iframes = tuning.dodge_iframes
+	dodge_fresh = since_dodge >= tuning.dodge_fresh_gap
+	since_dodge = 0.0
+	iframes = tuning.dodge_iframes * (1.0 if dodge_fresh else tuning.spam_iframes_mult)
+	if not dodge_fresh:
+		spam_dodges += 1
 	dodge_cd = tuning.dodge_time + tuning.dodge_cooldown
 	model.roll(1.0 if dir.dot(right) >= 0.0 else -1.0)
 
@@ -778,6 +786,10 @@ func dodge_distance(point: Vector3) -> float:
 
 ## Dodged through an attack: tempo, and witch time (enemies slow down).
 func perfect_dodge() -> void:
+	# One reward per dodge, and only for a dodge you committed to (not a mashed one).
+	if not dodge_fresh:
+		return
+	dodge_fresh = false
 	perfect_dodges += 1
 	counter_t = tuning.counter_window
 	for b in get_tree().get_nodes_in_group("boss"):
@@ -793,10 +805,10 @@ func perfect_dodge() -> void:
 # Damage
 # ===========================================================================
 ## A hit staggers you and knocks the speed out of you (and with it your damage).
-func take_damage(amount: float, from := Vector3.ZERO, _knock := 0.0) -> void:
+func take_damage(amount: float, from := Vector3.ZERO, _knock := 0.0, unblockable := false) -> void:
 	if dead:
 		return
-	if iframes > 0.0:
+	if iframes > 0.0 and not unblockable:
 		perfect_dodge()
 		return
 	if hurt_t > 0.0:

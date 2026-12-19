@@ -9,10 +9,10 @@ extends Resource
 @export var banked_speed := false
 ## After a kill or a ram, you leave the way you're steering (stick and camera),
 ## not the way you dashed in, and the exit swerves around walls it can see.
-@export var steered_exit := false
+@export var steered_exit := true
 ## Every dash in a chain uses the speed you had when the chain started, so
 ## bouncing through a mob no longer ratchets you faster with each hit.
-@export var steady_chain := false
+@export var steady_chain := true
 @export_range(10, 300, 5) var surge_max := 100.0
 ## Surge spent per second while held (it becomes the same amount of speed).
 @export_range(5, 300, 5) var surge_rate := 70.0
@@ -62,6 +62,11 @@ extends Resource
 @export_range(0.05, 1, 0.01) var dodge_time := 0.25
 @export_range(0, 1, 0.01) var dodge_iframes := 0.3
 @export_range(0, 2, 0.01) var dodge_cooldown := 0.3
+## A dodge only earns PERFECT (witch time, counter, focus damage) if it starts at
+## least this long after the last one. Mashed dodges still move you, with shorter
+## i-frames, and earn nothing: a dodge is a commitment.
+@export_range(0, 3, 0.05) var dodge_fresh_gap := 0.9
+@export_range(0, 1, 0.05) var spam_iframes_mult := 0.4
 ## Hold L2 this long to drift (with stick) or brake (stick centered).
 @export_range(0, 0.5, 0.01) var drift_hold := 0.15
 ## While drifting your body swings toward the stick this fast (deg/s)...
