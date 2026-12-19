@@ -38,7 +38,7 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 **Still to do in step 2:** the real mouth (the disc parting, a chomp), the other big attacks (flare burst, siphon blast, tentacle lunge) on the same one-at-a-time token, and thicker arms.
 
 ```
-godot --headless --fixed-fps 60 --path . res://scenes/cutter_main.tscn -- --test=res://tests/cutter_probe.gd   # 16 checks
+godot --headless --fixed-fps 60 --path . res://scenes/cutter_main.tscn -- --test=res://tests/cutter_probe.gd   # 18 checks
 godot --path . --fixed-fps 60 --resolution 1280x720 res://scenes/cutter_main.tscn -- --test=res://tests/slam_shots.gd
 ```
 
