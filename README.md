@@ -18,6 +18,50 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 ![The look](docs/look.jpg)
 
+## Sound (December 19)
+
+The game has sound now. It plays whatever files exist and stays silent where one is missing, so it runs with any subset of the list.
+
+- **Where files go:** anywhere in the project (`audio/` is the tidy place), named `<key>_NN.<ext>`, e.g. `punch_01.wav … punch_04.wav`. Every numbered file of a key is a variant, picked at random and never the same one twice in a row. Godot imports wav, ogg and mp3. `tools/convert_audio.sh` turns aiff, flac, m4a, wma and opus into wav, and parks the originals in `audio/_originals/` (ignored by Godot).
+- **Wired (the P1 list):**
+  - Flight: the engine loop (its pitch follows your speed), a boost layer that fades in past cruise speed, the wind rush, the dodge, crashes.
+  - Combat: the attack dash, punch impacts on light hits, heavy impacts on the rest, the clang on anything that doesn't take damage, the machine-gun loop while R2 is held, enemies exploding.
+  - You: hit sounds (a huge impact for anything of 200+ AP, like the slam) and the perfect dodge.
+  - Enemies: one shared alarm whenever any enemy winds up (the red "!"), heard from where it is.
+  - The Cutter: its body loop and drilling, heard from where it is; the breakthrough; the vent warning hiss and flame; "weak point open"; weak point destroyed; the mouth opening; the slam's warning (flat, not positional, so you always hear it) and its impact.
+- **Music:** every `ambient_music_NN` plays shuffled, crossfading between tracks, on its own bus.
+- **Mix:** every event's volume, pitch jitter and anti-spam gap is a line in `EVENTS` and `LOOPS` at the top of `scripts/audio/sfx.gd`. The Music bus starts at −12 dB.
+
+```
+godot --headless --fixed-fps 60 --path . res://scenes/cutter_main.tscn -- --test=res://tests/sfx_probe.gd   # 11 checks, incl. "every event has a file"
+```
+
+## THE CUTTER, step 2 of 4: the boss rework, first half (December 19)
+
+**Weak points only light up when you can hurt them.** A shut valve (venting, or anything while it drills) goes dark steel with a thin ink line, and its lock brackets turn grey. Soft lock skips shut weak points; hard lock still takes them, so you can read *why* it's shut. When one opens, it flashes. Rays through its own hull no longer hide its weak points, and a dash to one on the far side climbs over the hull instead of ploughing into it. (This was the "I can't hit the valves" bug: soft lock was picking shut parts.)
+
+**It takes damage properly now.** No single hit takes more than a share of a weak point: a valve takes about 5 clean hits, a shoulder 3, the eye about 16. Each mouth opening lets you take at most 30% of the eye, and before the last run the eye **seals at 45%**. The fight always reaches the storehouse run, and how much eye you've taken by then is your margin.
+
+**Weak-point sets.** Cycles alternate: **four valves**, then **the two shoulders**. A shoulder only opens after a slam (below), so on the shoulder cycle you have to bait it.
+
+**THE SLAM** is the first big telegraphed attack. The arms now have an **elbow** (shoulder, upper arm, elbow, forearm, bucket wheel). One arm at a time:
+- It **rears up and tracks you for 1.9 s.** The whole body floods red, the pattern races, and red rings close on where the wheel will land.
+- It **commits 0.45 s before** and whips over the top across its back. It hits anything in the arm's path for **330 AP**, about a third of your bar. A dodge as it comes over is a PERFECT.
+- Then it **lies there grinding for 4 s with its shoulder OPEN.**
+
+**It speeds up** by 6 m/s every time it closes its mouth, resetting each phase. It also **snakes**, side to side (about ±28 m in the trench, ±70 m in the basins) and up and down (up to 36 m, 60 m in the basins). It runs straight through the tunnel, the bores and the storehouse approach. The segments follow the real 3D curve, and **bellows sleeves** close the gaps between them. Hull ends are capped, and the head's shield meets the next segment, which fixes the daylight through the model.
+
+**Bots:** neither beats it now. The dodger, which reacts to the wheel coming at it, never gets slammed but struggles with the shoulders. The masher eats slams. Both reach the last run, so the old "dead before wall 2" is gone. Your hands are the real test of whether it's now too hard.
+
+**Still to do in step 2:** the real mouth (the disc parting, a chomp), the other big attacks (flare burst, siphon blast, tentacle lunge) on the same one-at-a-time token, and thicker arms.
+
+```
+godot --headless --fixed-fps 60 --path . res://scenes/cutter_main.tscn -- --test=res://tests/cutter_probe.gd   # 18 checks
+godot --path . --fixed-fps 60 --resolution 1280x720 res://scenes/cutter_main.tscn -- --test=res://tests/slam_shots.gd
+```
+
+![Step 2](docs/slam.jpg)
+
 ## THE CUTTER, the full level: step 1 of 4, the trench (December 19)
 
 This is the user's outline. **Briefing:** the anti-Steward forces have overridden a mining machine's safety measures and sent it at Storehouse 4. **If it reaches the storehouse, you lose.** The player starts on the pro-Steward side.

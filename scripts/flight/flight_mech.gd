@@ -488,6 +488,7 @@ func _dodge() -> void:
 	qb_active = true
 	velocity = qb_base * tuning.qb_keep + dir * tuning.qb_speed
 	dodge_t = tuning.dodge_time
+	Sfx.play("dodge")
 	# Thrusters fire opposite the dash; a streak marks where you were.
 	Game.flash(aim_center() - dir * 2.5, Color(0.55, 0.9, 1.0, 0.8), 2.2, 0.18)
 	Game.beam(aim_center(), aim_center() + dir * 6.0, Color(0.55, 0.9, 1.0, 0.35), 0.9, 0.2)
@@ -567,6 +568,7 @@ func _check_crash(pre: Vector3) -> void:
 			velocity = velocity * tuning.crash_keep_speed + n * 6.0
 			stun_t = tuning.crash_stun
 			add_tempo(-tuning.crash_penalty, "CRASH")
+			Sfx.play("crash")
 			rig.add_shake(0.55)
 			Game.flash(global_position - n * 1.2, Color(1.0, 0.75, 0.5), 5.0, 0.3)
 			return
@@ -682,9 +684,14 @@ func _update_soft_target() -> void:
 		if sp.x < 0.0 or sp.y < 0.0 or sp.x > view.x or sp.y > view.y:
 			continue
 		var score := rad_to_deg(dir.angle_to(to)) + d * tuning.soft_lock_distance_weight
+		# a boss's shut weak points aren't targets (hard lock still can, to read why)
+		if e.has_method("open") and not e.open():
+			continue
 		if score >= best_score:
 			continue
 		var q := PhysicsRayQueryParameters3D.create(aim_center(), e.aim_center(), Game.LAYER_WORLD)
+		if e.has_meta("carrier") and e.get("cutter") != null:
+			q.exclude = e.cutter.body_rids()   # its own hull doesn't hide its weak points
 		if not space.intersect_ray(q).is_empty():
 			continue
 		best_score = score
@@ -796,6 +803,7 @@ func perfect_dodge() -> void:
 		if b.has_method("on_player_dodged") and (b as Node3D).global_position.distance_to(global_position) < 200.0:
 			b.on_player_dodged()
 	add_tempo(tuning.gain_perfect_dodge, "PERFECT DODGE")
+	Sfx.play("perfect_dodge")
 	if Game.start_witch_time(tuning.witch_time, tuning.witch_slow, tuning.witch_cooldown):
 		Game.style_event.emit("WITCH TIME", 0.0)
 		rig.add_shake(0.15)
@@ -815,6 +823,7 @@ func take_damage(amount: float, from := Vector3.ZERO, _knock := 0.0, unblockable
 		return
 	hurt_t = 0.7
 	ap -= amount
+	Sfx.play("big_hit" if amount >= 200.0 else "player_hit")
 	damage_taken += amount
 	hits_taken += 1
 	damaged.emit(amount)

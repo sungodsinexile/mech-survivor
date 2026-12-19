@@ -52,7 +52,7 @@ func _clear_path() -> void:
 		var su := CanyonPath.project(p)
 		var half := maxf(size.x, size.z) * 0.6
 		var lat := absf(su.y - Cutter.u_off(su.x))
-		var low := p.y - size.y * 0.5 < Cutter.RIDE_V + Cutter.R + 60.0
+		var low := p.y - size.y * 0.5 < Cutter.spine(su.x).y + Cutter.R + 60.0
 		var in_basin := CanyonPath.in_node(su.x, 0.0)
 		if low and (lat < Cutter.R + 14.0 + half or (in_basin and nm in ["Island", "Pillar", "Boulder"])):
 			lvl.remove_child(c)

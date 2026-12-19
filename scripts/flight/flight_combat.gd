@@ -186,6 +186,7 @@ func _start() -> void:
 		if m == "counter":
 			dash_speed = maxf(dash_speed, tun.boost_speed)   # a counter closes instantly
 		dash_t = clampf(to.length() / dash_speed + 0.3, 0.4, 2.5)
+		Sfx.play("dash")
 
 
 func _dash(dt: float) -> void:
@@ -196,6 +197,12 @@ func _dash(dt: float) -> void:
 	var to: Vector3 = target.aim_center() - mech.aim_center()
 	var d: float = to.length()
 	var dir: Vector3 = to / maxf(d, 0.01)
+	if target.has_meta("carrier"):
+		# a weak point on the far side of the hull: climb over it, don't plough in
+		var q := PhysicsRayQueryParameters3D.create(mech.aim_center(), target.aim_center(), Game.LAYER_WORLD)
+		var hit := mech.get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty() and target.get("cutter") != null and (hit["rid"] in target.cutter.body_rids()) and d > 6.0:
+			dir = (dir + Vector3.UP * 1.1).normalized()
 	mech.velocity = dir * dash_speed
 	if target.has_meta("carrier"):
 		# riding a moving boss: dash relative to it, so you close at dash speed
@@ -385,7 +392,9 @@ func _apply(e, dmg: float, knock: Vector3, launch: bool, dir: Vector3, col: Colo
 		Game.style_event.emit("BREAK", 0.0)
 	var res: String = e.take_hit(dmg, knock, launch)
 	if res == "clang" or res == "block":
+		Sfx.play("clang", e.aim_center(), 0.0, 400.0)
 		return res
+	Sfx.play("punch" if hit_kind in ["punch", "spin", ""] else "heavy")
 	last_damage = dmg
 	Game.hit_confirmed.emit()
 	Game.damage_number.emit(e.aim_center(), dmg, col)

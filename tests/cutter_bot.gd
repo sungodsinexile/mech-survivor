@@ -45,6 +45,13 @@ func _run() -> void:
 				aim_pt = c.segs[0].global_position + fwd * 45.0 + Vector3.UP * 2.0     # in front of the mouth
 			elif c.drilling:
 				aim_pt = c.segs[2].global_position + Vector3.UP * 50.0 - fwd * 60.0
+			elif c.wp_set == "shoulders":
+				# bait the slam next to a live shoulder
+				aim_pt = c.segs[2].global_position + Vector3.UP * 35.0
+				for b in c.booms:
+					if (b["joint"] as CutterPart).is_alive():
+						aim_pt = (b["joint"] as Node3D).global_position + Vector3.UP * 22.0 + c.segs[2].global_basis.x * float(b["side"]) * 10.0
+						break
 			else:
 				aim_pt = c.segs[2].global_position + Vector3.UP * 40.0 - fwd * 30.0
 			bd = aim_pt.distance_to(player.global_position)
@@ -54,6 +61,12 @@ func _run() -> void:
 		var rel_a := head.affine_inverse() * aim_pt
 		if rel_p.z > -8.0 and rel_a.z < -15.0:
 			aim_pt = head * Vector3(40.0 if rel_p.x >= 0.0 else -40.0, 5.0, -10.0)
+		# the drill walls: go through the bore, not at the rock
+		var ps := CanyonPath.project(player.global_position)
+		var as_ := CanyonPath.project(aim_pt)
+		for w in CanyonPath.DRILL_WALLS:
+			if ps.x < float(w) + CanyonPath.DRILL_T and as_.x > float(w) and ps.x > float(w) - 250.0:
+				aim_pt = CanyonPath.world(float(w) + CanyonPath.DRILL_T + 30.0, 0.0, Cutter.RIDE_V)
 		var to := aim_pt - player.rig.cam.global_position
 		player.rig.yaw = atan2(-to.x, -to.z)
 		player.rig.pitch = atan2(to.y, Vector2(to.x, to.z).length())
@@ -75,6 +88,11 @@ func _run() -> void:
 			if c.jet_on > 0.0 or c.jet_t < 0.4:
 				var rel := player.global_position - c.segs[3].global_position
 				if rel.dot(c.segs[3].global_basis.z) > 0.0 and rel.length() < 90.0:
+					danger = true
+			for b in c.booms:
+				# the slam: dodge as it whips over (the tell is 1.9 s long)
+				# (react to the wheel coming at you, the way you would)
+				if b["state"] == "slam" and player.global_position.distance_to((b["wheel"] as Node3D).global_position) < 34.0:
 					danger = true
 			for e in get_tree().get_nodes_in_group("enemy"):
 				if e.is_alive() and e.get("threat") > 0.75 and (e as Node3D).global_position.distance_to(player.global_position) < 80.0:

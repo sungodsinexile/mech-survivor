@@ -69,7 +69,14 @@ func take_hit(dmg: float, _knock_vel: Vector3, _launch: bool) -> String:
 		Game.flash(aim_center(), Color(0.8, 0.9, 1.0), radius * 1.2, 0.12)
 		Game.style_event.emit("CLANG — " + hud_hint(), 0.0)
 		return "clang"
-	var res := super.take_hit(dmg * cutter.part_mult(self), Vector3.ZERO, false)
+	var amt := minf(dmg * cutter.part_mult(self), cutter.hit_cap(self))
+	if part_kind == "eye":
+		amt = minf(amt, cutter.eye_budget())
+		if amt <= 0.0:
+			Game.flash(aim_center(), Color(0.8, 0.9, 1.0), radius * 1.2, 0.12)
+			Game.style_event.emit("SEALED — " + hud_hint(), 0.0)
+			return "clang"
+	var res := super.take_hit(amt, Vector3.ZERO, false)
 	knock_t = 0.0
 	if res == "kill":
 		dying = true
@@ -83,8 +90,36 @@ func take_damage(amount: float, _from := Vector3.ZERO, _knock := 0.0) -> void:
 	# Gunfire chips an open weak point (never below a sliver), clanks off a shut one.
 	if not is_alive() or not open():
 		return
-	hp = maxf(max_hp * 0.08, hp - amount * 0.5)
+	hp = maxf(max_hp * 0.08, hp - minf(amount * 0.5, cutter.hit_cap(self) * 0.25))
 	flash_t = 0.04
+
+
+## Lit and outlined in its colour only while it can be hurt; shut, it goes dark
+## steel with a thin ink line, so the highlight itself says "attack this now".
+## (The style pass swaps in a duplicate of the glow material, so work on whatever
+## the core is wearing, not the original.)
+var _was_open := -1
+func _show_open(o: bool) -> void:
+	var m := _core.material_override as StandardMaterial3D
+	if m == null:
+		return
+	if o:
+		m.albedo_color = hud_color
+		m.emission = hud_color
+		m.emission_energy_multiplier = 3.0 + sin(Time.get_ticks_msec() * 0.012) * 1.5
+	else:
+		m.albedo_color = Color(0.22, 0.21, 0.2)
+		m.emission = hud_color
+		m.emission_energy_multiplier = 0.0
+	var ol := m.next_pass as StandardMaterial3D
+	if ol != null:
+		ol.albedo_color = hud_color if o else Color(0.08, 0.07, 0.07)
+		ol.grow_amount = 0.09 if o else 0.03
+	var oi := 1 if o else 0
+	if _was_open == 0 and oi == 1:
+		Game.flash(aim_center(), hud_color, visual_r * 1.6, 0.25)   # "now"
+		Sfx.play("weak_open", aim_center(), 0.0, 400.0)
+	_was_open = oi
 
 
 func launched() -> bool:
@@ -98,8 +133,7 @@ func _physics_process(dt: float) -> void:
 	flash_t = maxf(0.0, flash_t - dt)
 	for m in flash_mats:
 		m.emission_enabled = flash_t > 0.0
-	var o := open()
-	_glow.emission_energy_multiplier = (3.0 + sin(Time.get_ticks_msec() * 0.012) * 1.5) if o else 0.35
+	_show_open(open())
 	threat = 0.0
 	if dying:
 		alive = false

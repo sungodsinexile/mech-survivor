@@ -33,6 +33,20 @@ const CHASE_SPEED := [0.0, 50.0, 0.0, 62.0]
 ## head centre to the front of the cutter disc
 const HEAD_FRONT := 30.0
 const BOOM_L := 84.0
+## the arm: shoulder -> upper arm -> ELBOW -> forearm -> bucket wheel
+const UP_L := 34.0
+const FORE_L := 56.0
+## the big telegraphed attacks: about a third of your AP if you eat one
+const BIG_DMG := 330.0
+const RAISE_T := 1.9
+const SLAM_T := 0.42
+const DOWN_T := 4.0
+## each mouth opening it lets you take at most this much of the eye; before the
+## last run it seals at EYE_FLOOR (the fight always reaches the storehouse run)
+const EYE_PER_OPEN := 0.3
+const EYE_FLOOR := 0.45
+## it speeds up every time it closes its mouth, and every phase
+const CYCLE_SPEEDUP := 6.0
 
 var s_head := 520.0
 var stage := 0
@@ -43,6 +57,15 @@ var reached_target := false
 var mouth := false
 var mouth_t := 0.0
 var cycles := 0
+var stage_cycles := 0
+## which weak points open the mouth this cycle: "valves" or "shoulders"
+var wp_set := "valves"
+var eye_open_hp := 0.0
+var big_cd := 6.0
+var big_side := 0
+var seg_len: Array[float] = []
+var seg_back: Array[float] = []
+var sleeves: Array[Node3D] = []
 const MOUTH_TIME := 5.0
 var speed := SPEED
 var carrier_velocity := Vector3.ZERO
@@ -51,7 +74,7 @@ var segs: Array[AnimatableBody3D] = []
 var skins: Array[ShaderMaterial] = []
 var parts: Array[CutterPart] = []
 var stacks := []        # {part, flame, period, offset, venting, warn}
-var booms := []         # {pivot, body, wheel, joint, side, out, alive, hurt_cd}
+var booms := []         # {pivot, elbow, body, body2, wheel, joint, side, out, alive, cd, state, st_t, pose}
 var tentacles := []     # {anchor, nodes (PackedVector3Array), meshes, phase, cd}
 var head_disc: Node3D
 var eye: CutterPart
@@ -84,9 +107,34 @@ var stats := {"flak_hits": 0, "vents_hit": 0, "boom_hits": 0, "jet_hits": 0, "te
 static func u_off(s: float) -> float:
 	# takes the left channel round the mesa
 	if CanyonPath.BRANCH.size() != 2:
-		return 0.0
+		var amp := minf(28.0 if not CanyonPath.in_node(s, 40.0) else 70.0, CanyonPath.width(s) * 0.5 - R - 22.0)
+		return maxf(amp, 0.0) * snake_amp(s) * sin(s / 150.0)
 	var a := smoothstep(1440.0, 1515.0, s) * (1.0 - smoothstep(1885.0, 1960.0, s))
 	return -63.0 * a
+
+
+## It snakes: side to side and up and down, straight only where it has to be
+## (the tunnel, the bores in the drill walls, the storehouse).
+static func snake_amp(s: float) -> float:
+	if CanyonPath.DRILL_WALLS.is_empty():
+		return 0.0
+	var a := 1.0
+	for w in CanyonPath.DRILL_WALLS:
+		a = minf(a, smoothstep(0.0, 240.0, absf(s - (float(w) + CanyonPath.DRILL_T * 0.5)) - 70.0))
+	if CanyonPath.TUNNEL.size() == 2:
+		a = minf(a, smoothstep(float(CanyonPath.TUNNEL[1]), float(CanyonPath.TUNNEL[1]) + 250.0, s))
+	a = minf(a, 1.0 - smoothstep(CanyonPath.LENGTH - 500.0, CanyonPath.LENGTH - 200.0, s))
+	return a
+
+
+static func v_off(s: float) -> float:
+	var amp := (60.0 if CanyonPath.in_node(s, 40.0) else 36.0) * snake_amp(s)
+	return amp * (0.5 - 0.5 * cos(s / 210.0))
+
+
+## Its spine, in the world.
+static func spine(s: float) -> Vector3:
+	return CanyonPath.world(s, u_off(s), RIDE_V + v_off(s))
 
 
 func _ready() -> void:
@@ -143,14 +191,14 @@ func _kits() -> Dictionary:
 	return {"skin": KitMesh.new(), "steel": KitMesh.new(), "paint": KitMesh.new(), "strip": KitMesh.new(), "dark": KitMesh.new(), "lamp": KitMesh.new()}
 
 
-func _hull(k: KitMesh, z0: float, z1: float, r0: float, r1: float, n := 16) -> void:
+func _hull(k: KitMesh, z0: float, z1: float, r0: float, r1: float, n := 16, caps := false) -> void:
 	var a := PackedVector3Array()
 	var b := PackedVector3Array()
 	for i in n:
 		var an := TAU * i / n
 		a.append(Vector3(cos(an) * r0, sin(an) * r0, z0))
 		b.append(Vector3(cos(an) * r1, sin(an) * r1, z1))
-	k.prism(a, b, false, false)
+	k.prism(a, b, caps, caps)
 
 
 func _part(seg: Node3D, kind: String, pos: Vector3, hp: float, r: float) -> CutterPart:
@@ -202,6 +250,8 @@ func _build() -> void:
 		add_child(body)
 		segs.append(body)
 		var L := 54.0 if i in [1, 2, 3] else (38.0 if i == 0 else 58.0)
+		seg_len.append(L)
+		seg_back.append(L * 0.5 + (10.0 if i == 0 else 0.0))
 		var cs := CollisionShape3D.new()
 		var cyl := CylinderShape3D.new()
 		cyl.radius = R
@@ -218,16 +268,19 @@ func _build() -> void:
 		var hz := L * 0.5
 		if i == 4:
 			# the mantle tapering to a point, with fins
-			_hull(k["skin"], -hz, hz * 0.2, R, R * 0.75)
-			_hull(k["skin"], hz * 0.2, hz, R * 0.75, 2.0)
+			_hull(k["skin"], -hz, hz * 0.2, R, R * 0.75, 16, true)
+			_hull(k["skin"], hz * 0.2, hz, R * 0.75, 2.0, 16, true)
 			for sd in [-1.0, 1.0]:
 				var fin := PackedVector3Array([Vector3(sd * R * 0.6, 0, -hz * 0.4), Vector3(sd * R * 2.1, 0, hz * 0.45), Vector3(sd * R * 0.35, 0, hz * 0.95)])
 				var fin2 := PackedVector3Array()
 				for v in fin:
 					fin2.append(v + Vector3(0, 0.8, 0))
 				k["skin"].prism(fin, fin2, true, true)
+		elif i == 0:
+			# the head's shield runs back to meet the next segment (no daylight)
+			_hull(k["skin"], -hz, hz + 10.0, R, R, 16, true)
 		else:
-			_hull(k["skin"], -hz, hz, R, R)
+			_hull(k["skin"], -hz, hz, R, R, 16, true)
 		# bellows rings and bolted bands (the TBM shield)
 		for z in [-hz, hz]:
 			_hull(k["steel"], z - 1.2, z + 1.2, R + 0.6, R + 0.6)
@@ -245,6 +298,20 @@ func _build() -> void:
 		if i == 4:
 			_build_tentacles(body, hz)
 		_commit(body, k)
+	# bellows sleeves (unit length, stretched each frame between segments)
+	for i in SEG_N - 1:
+		var sl := Node3D.new()
+		sl.name = "Sleeve%d" % i
+		sl.top_level = true
+		add_child(sl)
+		var sk := _kits()
+		sk["_skin_mat"] = null
+		_hull(sk["dark"], -0.5, 0.5, R * 0.9, R * 0.9, 16, false)
+		for j in 4:
+			var z := -0.4 + j * 0.27
+			_hull(sk["steel"], z - 0.06, z + 0.06, R * 0.97, R * 0.97, 16, false)
+		_commit(sl, sk)
+		sleeves.append(sl)
 
 
 ## The back is a refinery: pipe racks, lit columns, two flare stacks per deck.
@@ -278,33 +345,47 @@ func _build_booms(body: Node3D, k: Dictionary) -> void:
 		var piv := Node3D.new()
 		piv.position = Vector3(sd * (R - 1.0), R - 3.0, -8.0)
 		body.add_child(piv)
-		k["steel"].cbox(piv.position, Vector3(7.0, 7.0, 9.0), 1.5)
+		k["steel"].cbox(piv.position, Vector3(8.0, 8.0, 10.0), 1.5)
+		k["dark"].tube(piv.position + Vector3(-4.6, 0, 0), piv.position + Vector3(4.6, 0, 0), 3.4, 12)
+		# the upper arm: a heavy box girder with hydraulic rams
+		var uk := _kits()
+		uk["_skin_mat"] = null
+		uk["paint"].cbox(Vector3(0, 0, -UP_L * 0.5), Vector3(6.0, 6.5, UP_L + 2.0), 1.4)
+		uk["steel"].cbox(Vector3(0, 3.6, -UP_L * 0.5), Vector3(4.0, 1.2, UP_L * 0.9), 0.4)
+		for x in [-3.6, 3.6]:
+			uk["steel"].tube(Vector3(x, -2.0, -3.0), Vector3(x, -1.0, -UP_L + 4.0), 0.9, 8)
+			uk["strip"].tube(Vector3(x, -2.0, -UP_L * 0.55), Vector3(x, -1.6, -UP_L * 0.45), 0.95, 8)
+		uk["dark"].tube(Vector3(-3.8, 0, -UP_L), Vector3(3.8, 0, -UP_L), 3.0, 12)
+		_commit(piv, uk)
+		# the ELBOW, then the forearm: the old truss boom, ending in the wheel
+		var elbow := Node3D.new()
+		elbow.position = Vector3(0, 0, -UP_L)
+		piv.add_child(elbow)
 		var bk := _kits()
 		bk["_skin_mat"] = null
-		# the boom: a truss arm out along its -Z, the bucket wheel at the end
-		for x in [-2.8, 2.8]:
-			for y in [-2.8, 2.8]:
-				bk["paint" if y > 0.0 else "steel"].beam(Vector3(x, y, -4.0), Vector3(x * 0.55, y * 0.55, -BOOM_L), 1.1)
-		bk["steel"].cbox(Vector3(0, 0, -10.0), Vector3(6.5, 6.5, 14.0), 1.2)
-		var z := -6.0
+		for x in [-2.6, 2.6]:
+			for y in [-2.6, 2.6]:
+				bk["paint" if y > 0.0 else "steel"].beam(Vector3(x, y, -2.0), Vector3(x * 0.55, y * 0.55, -FORE_L), 1.1)
+		bk["steel"].cbox(Vector3(0, 0, -6.0), Vector3(6.0, 6.0, 10.0), 1.2)
+		var z := -5.0
 		var flip := false
-		while z > -BOOM_L + 4.0:
-			var w := lerpf(2.8, 1.55, -z / BOOM_L)
+		while z > -FORE_L + 4.0:
+			var w := lerpf(2.6, 1.5, -z / FORE_L)
 			bk["steel"].beam(Vector3(-w, -w if flip else w, z), Vector3(w, w if flip else -w, z - 6.0), 0.6)
 			bk["steel"].beam(Vector3(-w, w, z), Vector3(-w, -w, z), 0.6)
 			bk["steel"].beam(Vector3(w, w, z), Vector3(w, -w, z), 0.6)
 			flip = not flip
 			z -= 6.0
-		bk["strip"].beam(Vector3(0, -1.7, -4.0), Vector3(0, -1.1, -BOOM_L + 2.0), 0.2)
-		_commit(piv, bk)
+		bk["strip"].beam(Vector3(0, -1.7, -3.0), Vector3(0, -1.1, -FORE_L + 2.0), 0.2)
+		_commit(elbow, bk)
 		var wheel := Node3D.new()
-		wheel.position = Vector3(0, 0, -BOOM_L)
-		piv.add_child(wheel)
+		wheel.position = Vector3(0, 0, -FORE_L)
+		elbow.add_child(wheel)
 		var wk := _kits()
 		var rim_prev := Vector3.ZERO
 		for j in 13:
-			var a := TAU * j / 12.0
-			var p := Vector3(0, cos(a) * 10.0, sin(a) * 10.0)
+			var an := TAU * j / 12.0
+			var p := Vector3(0, cos(an) * 10.0, sin(an) * 10.0)
 			if j > 0:
 				wk["steel"].beam(rim_prev, p, 1.0)
 			rim_prev = p
@@ -312,23 +393,28 @@ func _build_booms(body: Node3D, k: Dictionary) -> void:
 				break
 			wk["steel"].beam(Vector3.ZERO, p * 0.95, 0.8)
 			# buckets with teeth
-			wk["paint"].cbox(p * 1.08, Vector3(3.4, 3.6, 3.2), 0.6, Basis(Vector3.RIGHT, a))
-			wk["steel"].cbox(p * 1.24, Vector3(2.8, 0.8, 1.0), 0.2, Basis(Vector3.RIGHT, a))
+			wk["paint"].cbox(p * 1.08, Vector3(3.4, 3.6, 3.2), 0.6, Basis(Vector3.RIGHT, an))
+			wk["steel"].cbox(p * 1.24, Vector3(2.8, 0.8, 1.0), 0.2, Basis(Vector3.RIGHT, an))
 		wk["steel"].tube(Vector3(-2.0, 0, 0), Vector3(2.0, 0, 0), 3.0, 10)
 		_commit(wheel, wk)
-		var bb := AnimatableBody3D.new()
-		bb.sync_to_physics = false
-		bb.collision_layer = Game.LAYER_WORLD
-		bb.collision_mask = 0
-		bb.top_level = true
-		var bcs := CollisionShape3D.new()
-		var bsh := BoxShape3D.new()
-		bsh.size = Vector3(3.6, 3.6, BOOM_L - 8.0)
-		bcs.shape = bsh
-		bb.add_child(bcs)
-		add_child(bb)
-		var joint := _part(body, "joint", piv.position + Vector3(sd * 1.5, 4.5, 0), 700.0, 4.0)
-		booms.append({"pivot": piv, "body": bb, "wheel": wheel, "joint": joint, "side": sd, "out": 0.0, "alive": true, "cd": 0.0})
+		var bodies := []
+		for sz in [Vector3(5.0, 5.0, UP_L), Vector3(3.6, 3.6, FORE_L - 6.0)]:
+			var bb := AnimatableBody3D.new()
+			bb.sync_to_physics = false
+			bb.collision_layer = Game.LAYER_WORLD
+			bb.collision_mask = 0
+			bb.top_level = true
+			var bcs := CollisionShape3D.new()
+			var bsh := BoxShape3D.new()
+			bsh.size = sz
+			bcs.shape = bsh
+			bb.add_child(bcs)
+			add_child(bb)
+			bodies.append(bb)
+		var joint := _part(body, "joint", piv.position + Vector3(sd * 1.5, 5.5, 0), 700.0, 4.0)
+		booms.append({"pivot": piv, "elbow": elbow, "body": bodies[0], "body2": bodies[1], "wheel": wheel, "joint": joint,
+			"side": sd, "out": 0.0, "alive": true, "cd": 0.0, "state": "fold", "st_t": 0.0,
+			"pose": Vector3(PI * -sd, 0.1, -0.3), "hit": false})
 
 
 func _build_siphon(body: Node3D, k: Dictionary) -> void:
@@ -425,10 +511,13 @@ func _build_tentacles(body: Node3D, hz: float) -> void:
 
 # --- running ---------------------------------------------------------------------
 func _frame(s: float) -> Transform3D:
-	var f := CanyonPath.frame(s)
-	var r := CanyonPath.right(f[1])
-	var fw := CanyonPath.fwd(f[1])
-	return Transform3D(Basis(r, Vector3.UP, -fw), CanyonPath.world(s, u_off(s), RIDE_V))
+	# follow the spine's real 3D tangent, so it banks and pitches through its curves
+	var o := spine(s)
+	var fw := (spine(s + 4.0) - spine(s - 4.0)).normalized()
+	var z := -fw
+	var x := Vector3.UP.cross(z).normalized()
+	var y := z.cross(x)
+	return Transform3D(Basis(x, y, z), o)
 
 
 func _place(dt: float) -> void:
@@ -440,6 +529,15 @@ func _place(dt: float) -> void:
 		elif i == 0:
 			_prev_head = xf.origin
 		segs[i].global_transform = xf
+	# bellows sleeves close the gaps between segments, however it bends
+	for i in sleeves.size():
+		var a := segs[i].global_transform * Vector3(0, 0, seg_back[i] - 2.0)
+		var b := segs[i + 1].global_transform * Vector3(0, 0, -seg_len[i + 1] * 0.5 + 2.0)
+		var mid := (a + b) * 0.5
+		var d := maxf(a.distance_to(b), 0.5)
+		var sl := sleeves[i]
+		var up := segs[i].global_basis.y
+		sl.global_transform = Transform3D(Basis.looking_at(b - a, up), mid).scaled_local(Vector3(1, 1, d))
 
 
 func _process(dt: float) -> void:
@@ -485,7 +583,7 @@ func _drive(dt: float, _p: FlightMech) -> void:
 		speed = 0.0
 		drill_t += dt
 		return
-	var target: float = CHASE_SPEED[mini(stage, CHASE_SPEED.size() - 1)]
+	var target: float = CHASE_SPEED[mini(stage, CHASE_SPEED.size() - 1)] + CYCLE_SPEEDUP * mini(stage_cycles, 4)
 	if mouth:
 		target = 0.0
 	speed = move_toward(speed, target, (30.0 if mouth else 10.0) * dt)
@@ -510,16 +608,53 @@ func _cycle(dt: float) -> void:
 		if mouth_t <= 0.0:
 			mouth = false
 			cycles += 1
-			for st in stacks:
-				(st["part"] as CutterPart).revive()
-			Game.say("IT'S CLOSING — NEW VALVES", Color(1.0, 0.7, 0.4))
+			stage_cycles += 1
+			_next_set()
 		return
-	for st in stacks:
-		if (st["part"] as CutterPart).is_alive():
+	for p in set_parts():
+		if p.is_alive():
 			return
 	mouth = true
 	mouth_t = MOUTH_TIME
+	eye_open_hp = eye.hp
 	Game.say("THE MOUTH IS OPEN — GET IN FRONT OF IT", Color(1.0, 0.9, 0.5))
+	Sfx.play("mouth_open", segs[0].global_position, 0.0, 900.0)
+
+
+## The weak points that open the mouth this cycle.
+func set_parts() -> Array[CutterPart]:
+	var out: Array[CutterPart] = []
+	if wp_set == "shoulders":
+		for b in booms:
+			out.append(b["joint"])
+	else:
+		for st in stacks:
+			out.append(st["part"])
+	return out
+
+
+## Alternate: four valves, then the two shoulders (which only open after a slam).
+func _next_set() -> void:
+	wp_set = "shoulders" if wp_set == "valves" else "valves"
+	if wp_set == "shoulders":
+		for b in booms:
+			(b["joint"] as CutterPart).revive()
+			b["alive"] = true
+			(b["body"] as AnimatableBody3D).collision_layer = Game.LAYER_WORLD
+			(b["body2"] as AnimatableBody3D).collision_layer = Game.LAYER_WORLD
+		big_cd = minf(big_cd, 2.5)
+		Game.say("IT'S CLOSING — NOW THE SHOULDERS (bait the slam)", Color(1.0, 0.7, 0.4))
+	else:
+		for st in stacks:
+			(st["part"] as CutterPart).revive()
+		Game.say("IT'S CLOSING — NEW VALVES", Color(1.0, 0.7, 0.4))
+
+
+## How much more the eye can take this opening.
+func eye_budget() -> float:
+	var floor_hp := EYE_FLOOR * eye.max_hp if stage < 3 else 0.0
+	var open_floor := eye_open_hp - EYE_PER_OPEN * eye.max_hp
+	return eye.hp - maxf(floor_hp, open_floor)
 
 
 func fail_s() -> float:
@@ -537,6 +672,8 @@ func _start_drilling() -> void:
 
 ## Called by the mission when it's time: through the wall and away.
 func break_through() -> void:
+	Sfx.play("breakthrough", segs[0].global_position + segs[0].global_basis.z * -30.0, 0.0, 1200.0)
+	stage_cycles = 0
 	drilling = false
 	stage += 1
 	Game.shake_at(segs[0].global_position, 0.9, 300.0)
@@ -552,28 +689,148 @@ func _behind(p: FlightMech) -> bool:
 
 
 ## Basins (and the last stand): the arms swing out and sweep.
+## The arms. Folded along its back while it runs; out and sweeping in the basins
+## and while it drills; and, one at a time, THE SLAM: the arm rears up and cocks
+## its wheel (a long, loud tell), whips over the top across its back, and lies
+## there grinding — its shoulder open — before it hauls itself back.
+## pose = (shoulder yaw, shoulder pitch, elbow bend)
+func _pose_fold(sd: float) -> Vector3:
+	return Vector3(PI * -sd, 0.1, -0.3)   # (±PI: both point back, each swings out its own side)
+## (worked out in the arm's plane: shoulder 15 m out, 13 up; reared, the wheel is
+## ~67 m out and ~89 m up; down, it lies ~20 m past the spine, just on the hull)
+func _pose_raise(b: Dictionary) -> Vector3:
+	return Vector3(float(b.get("yaw", PI * 0.5 * -float(b["side"]))), 1.45, -0.6)
+func _pose_down(b: Dictionary) -> Vector3:
+	return Vector3(float(b.get("yaw", PI * 0.5 * -float(b["side"]))), 1.0, 2.43)
+
+
+## It aims the slam at you: swing the arm's plane so the wheel lands where you are.
+func _aim_yaw(b: Dictionary, p: FlightMech) -> float:
+	var sd: float = b["side"]
+	var side_yaw := PI * 0.5 * -sd
+	if p == null:
+		return side_yaw
+	var piv: Node3D = b["pivot"]
+	var rel := segs[2].global_transform.affine_inverse() * p.aim_center() - piv.position
+	rel.y = 0.0
+	if rel.length() < 1.0:
+		return side_yaw
+	var out := -rel.normalized()
+	var yaw := atan2(-out.x, -out.z)
+	return side_yaw + clampf(wrapf(yaw - side_yaw, -PI, PI), -0.85, 0.85)
+
+
+func _arm_wheel_local(b: Dictionary, pose: Vector3) -> Vector3:
+	var piv: Node3D = b["pivot"]
+	var bs := Basis(Vector3.UP, pose.x) * Basis(Vector3.RIGHT, pose.y)
+	return piv.position + bs * (Vector3(0, 0, -UP_L) + Basis(Vector3.RIGHT, pose.z) * Vector3(0, 0, -FORE_L))
+
+
+func slam_available() -> bool:
+	return not drilling and not mouth and not dead and stage in [1, 3]
+
+
 func _booms(dt: float, p: FlightMech) -> void:
 	var s_arms := s_head - 2.0 * SEG_GAP
 	var deploy := drilling
 	for n in CanyonPath.NODES:
 		if s_arms > n[0] + 30.0 and s_arms < n[1] - 30.0:
 			deploy = true
+	# the attack token: one big attack at a time, never during the mouth
+	big_cd -= dt
+	var busy := false
+	for b in booms:
+		if b["state"] in ["raise", "slam", "down"]:
+			busy = true
+	if not busy and big_cd <= 0.0 and slam_available() and p != null and p.aim_center().distance_to(segs[2].global_position) < 160.0:
+		var pick := -1
+		for k in 2:
+			var j := (big_side + k) % 2
+			if booms[j]["alive"]:
+				pick = j
+				break
+		if pick >= 0:
+			big_side = pick + 1
+			var bb: Dictionary = booms[pick]
+			bb["state"] = "raise"
+			bb["st_t"] = 0.0
+			bb["hit"] = false
+			bb["yaw"] = _aim_yaw(bb, p)
+			Game.say("⚠ THE ARM IS UP — GET CLEAR OF ITS BACK", Color(1.0, 0.35, 0.25))
+			Sfx.play("slam_warning")   # flat, not positional: you must always hear this one
+		big_cd = (4.0 if wp_set == "shoulders" else 8.0) + rng.randf() * 2.0
+	var seg2 := segs[2].global_transform
 	for b in booms:
 		var sd: float = b["side"]
-		b["out"] = move_toward(b["out"], 1.0 if (deploy and b["alive"]) else 0.0, dt * 0.6)
-		var o: float = smoothstep(0.0, 1.0, b["out"])
-		var sweep := sin(t * 0.9 + (0.0 if sd < 0.0 else 1.6))
-		var yaw := lerpf(PI, PI * 0.5 * -sd + 0.35 * sweep * -sd, o)
-		var pitch := lerpf(-0.04, -0.15 + 0.45 * sin(t * 0.7 + sd), o)
-		if not b["alive"]:
-			pitch = lerpf(pitch, -1.2, 0.5)
+		b["st_t"] = float(b["st_t"]) + dt
+		var stt: float = b["st_t"]
+		var target := _pose_fold(sd)
+		var rate := 1.6
+		match String(b["state"]):
+			"fold", "out":
+				b["state"] = "out" if (deploy and b["alive"]) else "fold"
+				b["out"] = move_toward(b["out"], 1.0 if b["state"] == "out" else 0.0, dt * 0.6)
+				var o: float = smoothstep(0.0, 1.0, b["out"])
+				var sweep := sin(t * 0.9 + (0.0 if sd < 0.0 else 1.6))
+				var out_pose := Vector3(PI * 0.5 * -sd + 0.35 * sweep * -sd, -0.15 + 0.45 * sin(t * 0.7 + sd), 0.35 * sin(t * 0.8 + sd))
+				target = _pose_fold(sd).lerp(out_pose, o)
+				rate = 40.0   # (o already eases it)
+				if not b["alive"]:
+					target = Vector3(PI * 0.5 * -sd, -1.0, 0.6)   # hanging dead
+					rate = 1.0
+			"raise":
+				# rear up and cock it: slow, loud, unmistakable
+				if stt < RAISE_T - 0.45:
+					b["yaw"] = lerp_angle(float(b["yaw"]), _aim_yaw(b, p), clampf(dt * 3.0, 0.0, 1.0))   # tracks you, then commits
+				target = _pose_raise(b)
+				rate = 2.2
+				var land := seg2 * _arm_wheel_local(b, _pose_down(b))
+				if fmod(stt, 0.3) < dt:
+					Game.ring(land, 22.0 - 10.0 * stt / RAISE_T, Color(1.0, 0.25, 0.2), 0.3)
+				if rng.randf() < dt * 20.0:
+					Game.flash((b["wheel"] as Node3D).global_position, Color(1.0, 0.3, 0.2), 6.0, 0.15)
+				if stt >= RAISE_T:
+					b["state"] = "slam"
+					b["st_t"] = 0.0
+			"slam":
+				target = _pose_down(b)
+				rate = 7.5
+				_slam_hits(b, p)
+				if stt >= SLAM_T:
+					b["state"] = "down"
+					Sfx.play("slam_impact", (b["wheel"] as Node3D).global_position, 0.0, 700.0)
+					b["st_t"] = 0.0
+					var wp := (b["wheel"] as Node3D).global_position
+					Game.shake_at(wp, 1.0, 260.0)
+					Game.ring(wp, 30.0, Color(1.0, 0.7, 0.4), 0.6)
+					Game.flash(wp, Color(1.0, 0.75, 0.4), 18.0, 0.4)
+			"down":
+				# lying across its back, grinding: the shoulder is OPEN
+				target = _pose_down(b) + Vector3(0, 0.05 * sin(t * 9.0), 0)
+				rate = 4.0
+				if rng.randf() < dt * 16.0:
+					Game.flash((b["wheel"] as Node3D).global_position + Vector3(rng.randf_range(-5, 5), -3, rng.randf_range(-5, 5)), Color(1.0, 0.75, 0.4), 3.5, 0.25)
+				if stt >= DOWN_T or not b["alive"]:
+					b["state"] = "back"
+					b["st_t"] = 0.0
+			"back":
+				target = _pose_fold(sd)
+				rate = 1.3
+				if stt > 1.6:
+					b["state"] = "fold"
+		var pose: Vector3 = b["pose"]
+		pose = pose.lerp(target, clampf(rate * dt, 0.0, 1.0)) if rate < 30.0 else target
+		if not b["alive"] and String(b["state"]) in ["fold", "out"]:
+			pose = (b["pose"] as Vector3).lerp(target, clampf(dt, 0.0, 1.0))
+		b["pose"] = pose
 		var piv: Node3D = b["pivot"]
-		piv.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
-		var bb: AnimatableBody3D = b["body"]
-		bb.global_transform = piv.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, 0, -(BOOM_L * 0.5 + 2.0)))
+		piv.basis = Basis(Vector3.UP, pose.x) * Basis(Vector3.RIGHT, pose.y)
+		(b["elbow"] as Node3D).basis = Basis(Vector3.RIGHT, pose.z)
+		(b["body"] as AnimatableBody3D).global_transform = piv.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, 0, -UP_L * 0.5))
+		(b["body2"] as AnimatableBody3D).global_transform = (b["elbow"] as Node3D).global_transform * Transform3D(Basis.IDENTITY, Vector3(0, 0, -(FORE_L * 0.5 + 2.0)))
 		b["cd"] = maxf(0.0, b["cd"] - dt)
 		var wheel_pos: Vector3 = (b["wheel"] as Node3D).global_position
-		if b["alive"] and o > 0.3:
+		if b["alive"] and b["state"] == "out" and float(b["out"]) > 0.3:
 			if wheel_pos.y < 7.0 and rng.randf() < dt * 14.0:
 				Game.flash(wheel_pos + Vector3(rng.randf_range(-4, 4), -2, rng.randf_range(-4, 4)), Color(1.0, 0.75, 0.4), 3.0, 0.25)
 			if p != null and b["cd"] <= 0.0 and p.aim_center().distance_to(wheel_pos) < 12.5:
@@ -581,6 +838,26 @@ func _booms(dt: float, p: FlightMech) -> void:
 				stats["boom_hits"] += 1
 				p.take_damage(80.0, wheel_pos)
 				Game.style_event.emit("THE WHEEL", 0.0)
+
+
+## The slam connects along the whole forearm, and hardest at the wheel.
+func _slam_hits(b: Dictionary, p: FlightMech) -> void:
+	if p == null or b["hit"]:
+		return
+	var el: Node3D = b["elbow"]
+	var pc := p.aim_center()
+	var hit := pc.distance_to((b["wheel"] as Node3D).global_position) < 15.0
+	for k in 6:
+		if hit:
+			break
+		var q := el.global_transform * Vector3(0, 0, -FORE_L * (k + 0.5) / 6.0)
+		hit = pc.distance_to(q) < 7.5
+	if hit:
+		b["hit"] = true
+		stats["slam_hits"] = int(stats.get("slam_hits", 0)) + 1
+		p.take_damage(BIG_DMG, (b["wheel"] as Node3D).global_position, 45.0)
+		Game.hitstop(0.12, 0.05)
+		Game.style_event.emit("SLAMMED", 0.0)
 
 
 func _stacks(dt: float, p: FlightMech) -> void:
@@ -790,6 +1067,10 @@ func _tells() -> void:
 	for b in booms:
 		if float(b["out"]) > 0.05 and float(b["out"]) < 0.95:
 			warn = true
+	var big := false
+	for b in booms:
+		if b["state"] in ["raise", "slam"]:
+			big = true
 	if flak_shots > 0:
 		warn = true
 	for tc in tentacles:
@@ -799,6 +1080,11 @@ func _tells() -> void:
 		col = Color(1.0, 0.25, 0.2)
 		amt = 1.0
 		spd = -30.0
+	if big:
+		# the big one: the whole body floods red and the pattern races to the arm
+		col = Color(1.0, 0.1, 0.05)
+		amt = 2.2
+		spd = -90.0
 	if mouth:
 		col = Color(1.0, 1.0, 1.0)
 		amt = 1.4
@@ -810,6 +1096,16 @@ func _tells() -> void:
 
 
 # --- weak points -----------------------------------------------------------------
+## Every collision body of the machine (rays that ask "is the hull in the way?").
+func body_rids() -> Array[RID]:
+	var ex: Array[RID] = []
+	for sg in segs:
+		ex.append(sg.get_rid())
+	for b in booms:
+		ex.append((b["body"] as AnimatableBody3D).get_rid())
+	return ex
+
+
 func part_open(p: CutterPart) -> bool:
 	if drilling:
 		return false
@@ -821,7 +1117,7 @@ func part_open(p: CutterPart) -> bool:
 		"joint":
 			for b in booms:
 				if b["joint"] == p:
-					return float(b["out"]) > 0.6
+					return b["state"] == "down"
 		"siphon":
 			var pl := Game.player() as FlightMech
 			return stage >= 1 and pl != null and pl.aim_center().y < p.global_position.y - 1.0
@@ -833,17 +1129,19 @@ func part_open(p: CutterPart) -> bool:
 func part_hint(p: CutterPart) -> String:
 	if drilling:
 		return "SHUT WHILE IT DRILLS — clear the enemies"
+	if p.part_kind == "eye" and eye_open and eye_budget() <= 0.0:
+		return "SEALED — it won't open any further here"
 	if part_open(p):
 		return "OPEN — HIT IT"
 	match p.part_kind:
 		"stack":
 			return "VENTING (wait for the flame)"
 		"joint":
-			return "ARMS FOLDED (they swing out in the basins)"
+			return "SHUT (opens when the arm has slammed down)"
 		"siphon":
 			return "get UNDER it" if stage >= 1 else "SHUT (opens once it's moving)"
 		"eye":
-			return "SHUT (take out the valves: it opens its mouth)"
+			return "SHUT (take out the %s: it opens its mouth)" % ("valves" if wp_set == "valves" else "shoulders")
 	return ""
 
 
@@ -851,8 +1149,16 @@ func part_mult(_p: CutterPart) -> float:
 	return 1.0
 
 
+## No single hit takes more than this share of a weak point: a valve needs ~5
+## clean hits, the eye ~16, so one mouth opening can't end the fight.
+const HIT_CAP := {"stack": 0.2, "joint": 0.34, "siphon": 0.15, "eye": 0.065}
+func hit_cap(p: CutterPart) -> float:
+	return p.max_hp * float(HIT_CAP.get(p.part_kind, 0.2))
+
+
 func on_part_destroyed(p: CutterPart) -> void:
 	Game.hitstop(0.1, 0.05)
+	Sfx.play("weak_destroyed", p.global_position, 0.0, 600.0)
 	match p.part_kind:
 		"stack":
 			Game.say("VALVE DESTROYED", Color(1.0, 0.85, 0.3))
@@ -861,6 +1167,7 @@ func on_part_destroyed(p: CutterPart) -> void:
 				if b["joint"] == p:
 					b["alive"] = false
 					(b["body"] as AnimatableBody3D).collision_layer = 0
+					(b["body2"] as AnimatableBody3D).collision_layer = 0
 			Game.say("ARM DOWN", Color(1.0, 0.85, 0.3))
 		"siphon":
 			jet.visible = false
@@ -891,7 +1198,8 @@ func bar_info() -> Dictionary:
 	var start_s: float = CanyonPath.DRILL_WALLS[0] if CanyonPath.DRILL_WALLS.size() > 0 else 0.0
 	return {"name": boss_name(), "status": st, "frac": integrity(),
 		"progress": clampf((s_head - start_s) / maxf(fail_s() - start_s, 1.0), 0.0, 1.0),
-		"sub": "VALVES %d/4 (all four down: it opens)   EYE %d%%" % [alive["stack"], roundi(100.0 * eye.hp / eye.max_hp) if is_instance_valid(eye) else 0]}
+		"sub": ("VALVES %d/4 (all four down: it opens)" % alive["stack"] if wp_set == "valves" else "SHOULDERS %d/2 (bait the slam, hit the shoulder)" % alive["joint"])
+			+ "   EYE %d%%" % (roundi(100.0 * eye.hp / eye.max_hp) if is_instance_valid(eye) else 0)}
 
 
 func _dying(dt: float) -> void:
