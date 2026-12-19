@@ -592,6 +592,9 @@ func _rail() -> void:
 
 ## Ore pods on the guideway, some fallen off it. Solid (they bring collision).
 func _wagons() -> void:
+	if lvl.has_meta("no_wagons"):
+		stats["wagons"] = 0
+		return
 	var layer := 1
 	var wall := lvl.find_child("WallL_*", false, false) as CollisionObject3D
 	if wall:

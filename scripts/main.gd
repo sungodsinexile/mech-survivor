@@ -25,6 +25,12 @@ var player: FlightMech
 var elapsed := 0.0
 var finished := false
 var results := {}
+## Boss missions (scripts/missions/): no arenas or fodder from the level, their own
+## respawn point, finish when the boss dies.
+var boss_mode := false
+var par_time := PAR_TIME
+var finish_title := "FINISH"
+var respawn_override := Callable()
 var path: Array[Node3D] = []
 var path_index := 0
 var best_index := 0
@@ -52,8 +58,9 @@ func _ready() -> void:
 	for n in get_tree().get_nodes_in_group("path"):
 		path.append(n)
 	path.sort_custom(func(a, b): return String(a.name) < String(b.name))
-	_build_arenas()
-	if Game.enemies_enabled:
+	if not boss_mode:
+		_build_arenas()
+	if Game.enemies_enabled and not boss_mode:
 		for m in get_tree().get_nodes_in_group("spawn_wasp"):
 			_spawn("swarm", (m as Node3D).global_transform, -1)
 		for m in get_tree().get_nodes_in_group("spawn_enemy"):
@@ -75,7 +82,8 @@ func _ready() -> void:
 	tp.player = player
 	add_child(tp)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	Game.say("GO. Clear each arena to open the gate." if Game.enemies_enabled else "Enemies OFF — free flight, gates open", Color(0.9, 0.95, 1.0))
+	if not boss_mode:
+		Game.say("GO. Clear each arena to open the gate." if Game.enemies_enabled else "Enemies OFF — free flight, gates open", Color(0.9, 0.95, 1.0))
 	var tests := [["--probe", "res://tests/probe.gd"], ["--shots", "res://tests/shots.gd"]]
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--test="):
@@ -416,6 +424,8 @@ func progress() -> float:
 
 func respawn_point() -> Transform3D:
 	deaths += 1
+	if respawn_override.is_valid():
+		return respawn_override.call()
 	if current >= 0:
 		# Died in an arena: back to its entrance, arena restarts from wave 1.
 		var a: Dictionary = arenas[current]
@@ -471,25 +481,25 @@ func _track_progress() -> void:
 			best = i
 	path_index = best
 	best_index = maxi(best_index, path_index)
-	if not finished and best_index >= path.size() - 1:
+	if not finished and best_index >= path.size() - 1 and not boss_mode:
 		_finish()
 
 
 func _finish() -> void:
 	finished = true
 	var avg_tempo := tempo_sum / maxf(1.0, tempo_samples)
-	var time_pts := clampf(1.0 - (elapsed - PAR_TIME) / PAR_TIME, 0.0, 1.0) * 35.0
+	var time_pts := clampf(1.0 - (elapsed - par_time) / par_time, 0.0, 1.0) * 35.0
 	var dmg_pts := clampf(1.0 - player.damage_taken / (player.tuning.ap_max * 2.0), 0.0, 1.0) * 30.0
 	var tempo_pts := avg_tempo / 100.0 * 35.0
 	var score := (time_pts + dmg_pts + tempo_pts) * (1.0 if deaths == 0 else 0.85)
 	if Game.best_time <= 0.0 or elapsed < Game.best_time:
 		Game.best_time = elapsed
 	results = {
-		"title": "FINISH", "cleared": true, "wave": arenas_cleared, "time": elapsed, "damage": player.damage_taken,
+		"title": finish_title, "cleared": true, "wave": arenas_cleared, "time": elapsed, "damage": player.damage_taken,
 		"hits": player.hits_taken, "perfect": player.perfect_dodges, "kills": player.kills, "deaths": deaths,
 		"avg_tempo": avg_tempo, "time_at_s": player.time_at_s, "score": score, "grade": _grade(score),
 	}
-	Game.say("FINISH", Color(0.5, 1.0, 0.6))
+	Game.say(finish_title, Color(0.5, 1.0, 0.6))
 	print("RUN RESULT ", results)
 	print("FLOW crashes %d (within 1.5 s of a kill: %d), exits that had to slow for a wall %d" % [player.crashes, player.kill_crashes, player.exits_blocked])
 
@@ -505,9 +515,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("restart"):
 		get_tree().reload_current_scene()
 	elif event.is_action_pressed("switch_level"):
-		# canyon -> open field -> arena test -> canyon
+		# canyon -> open field -> THE CUTTER -> arena test -> canyon
 		var open := has_node("Level") and $Level.has_meta("open")
-		get_tree().change_scene_to_file("res://scenes/arena_main.tscn" if open else "res://scenes/open_main.tscn")
+		var next := "res://scenes/open_main.tscn"
+		if open:
+			next = "res://scenes/cutter_main.tscn"
+		elif boss_mode:
+			next = "res://scenes/arena_main.tscn"
+		get_tree().change_scene_to_file(next)
 	elif event.is_action_pressed("toggle_enemies"):
 		Game.enemies_enabled = not Game.enemies_enabled
 		get_tree().reload_current_scene()

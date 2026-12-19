@@ -193,6 +193,8 @@ func _on_draw() -> void:
 				tag += (" · BLOCKS FRONT (go around, or dive on it)" if sb.blocks(player.global_position) else " · OPEN")
 		elif st is Brute:
 			tag += " · ARMOR (come in fast, or dive)"
+		elif st.has_method("hud_hint"):
+			tag += " · " + st.hud_hint()
 		elif not (st is Ace):
 			var crowd := 0
 			for e in get_tree().get_nodes_in_group("enemy"):
@@ -342,6 +344,9 @@ func _on_draw() -> void:
 			_text(Vector2(c.x - 220, 46), "ENEMIES OFF", 13, Color(1, 0.8, 0.4), HORIZONTAL_ALIGNMENT_LEFT)
 	var my := 100.0
 	for b in get_tree().get_nodes_in_group("boss"):
+		if b.has_method("bar_info"):
+			_draw_boss_bar(b.bar_info(), c)
+			continue
 		if b is Ace and (b as Ace).is_alive():
 			_draw_boss(b as Ace, c)
 			my = 162.0
@@ -378,6 +383,16 @@ func _on_draw() -> void:
 
 
 ## Boss bar: name, HP (phase marker at half), guard, and its current opening.
+## A generic boss bar: name, status, integrity, and a line of what's left.
+func _draw_boss_bar(info: Dictionary, c: Vector2) -> void:
+	var w := 420.0
+	var y := 96.0
+	_text(Vector2(c.x - w * 0.5, y), info["name"], 16, Color(1.0, 0.55, 0.35), HORIZONTAL_ALIGNMENT_LEFT)
+	_text(Vector2(c.x + w * 0.5, y), info["status"], 15, Color(1.0, 0.85, 0.4), HORIZONTAL_ALIGNMENT_RIGHT)
+	_bar(Rect2(c.x - w * 0.5, y + 10, w, 12), float(info["frac"]), Color(1.0, 0.6, 0.25))
+	_text(Vector2(c.x - w * 0.5, y + 38), info["sub"], 12, Color(1, 0.9, 0.7, 0.85), HORIZONTAL_ALIGNMENT_LEFT)
+
+
 func _draw_boss(b: Ace, c: Vector2) -> void:
 	var w := 420.0
 	var y := 96.0

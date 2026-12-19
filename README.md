@@ -18,6 +18,37 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 ![The look](docs/look.jpg)
 
+## THE CUTTER: the first spectacle (December 19)
+
+**D-pad up cycles:** canyon, then open field, then **THE CUTTER**, then the arena test.
+
+A boss chase down the canyon. There are no arenas and no fodder; drones pour off the boss instead. It's Claude's design, from the user's references: tunnel-boring machines, the Bagger 293, refineries at night, and reef and giant squid.
+
+- **The machine:** about 280 m long, running on the maglev guideway, bending through the canyon in five segments.
+  - **Head:** a tunnel-boring cutter disc, throwing sparks and grit as it grinds.
+  - **Hull:** a tunnel shield with a squid's skin. Its **chromatophores are its tells:**
+    - calm green ripples running aft
+    - red waves running toward whatever is about to act
+    - white when the eye opens
+  - **Tail:** a squid's fins and four umbilical **tentacles**. They trail and whip, and when you're close the club flares and they **lunge**.
+- **The weak points** are the yellow outlined ones. Each opens on its own terms:
+  1. **Valves** on four **flare stacks** (the refinery deck). They're open between vents; when a stack vents, fire goes 40 m up.
+  2. **Shoulders** of the two **bucket-wheel arms.** The arms swing out and sweep in the basins, and the shoulders are only open then.
+  3. **The siphon,** past the mesa. It jets you backward, and its intake is open **only from below.**
+  4. **The eye.** In the last basin it stops and fights face to face. The disc spins, throwing debris, then slows, and the eye opens.
+
+  Anything you didn't destroy stays in the last fight with you.
+- **No safe perch:** deck flak shoots at anything hovering above its back. Below is the jet, the flanks have arms and tentacles, and the front has the teeth.
+- **Fighting a moving boss:** your dash, closing speed and mashing all work relative to it, so you fight at its speed. Dying puts you back behind its tail. It slows down if you fall far behind. Before it starts, it clears its own path of low obstacles.
+
+```
+godot --headless --fixed-fps 60 --path . res://scenes/cutter_main.tscn -- --test=res://tests/cutter_probe.gd   # 11 checks
+godot --headless --fixed-fps 60 --path . res://scenes/cutter_main.tscn -- --test=res://tests/cutter_bot.gd --bot=dodger
+```
+**Bots:** both the dodger and the masher strip it and kill it in about 75 s, taking 3–8 hits. It's probably easy for now; the numbers are in `cutter.gd`.
+
+![The Cutter](docs/cutter.jpg)
+
 ## The ace's focus exploit, fixed (December 18)
 
 Spamming dodge and attack in the ace's face beat it in 17 s; the skilled dodging bot took 41 s. The causes:

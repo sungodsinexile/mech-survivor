@@ -122,7 +122,8 @@ func _had(label: String) -> bool:
 
 func _clear_enemies() -> void:
 	for e in get_tree().get_nodes_in_group("enemy"):
-		e.queue_free()
+		if not e.has_meta("carrier"):   # a boss's weak points stay on the boss
+			e.queue_free()
 	player.combat.stick_t = 0.0
 	player.combat.target = null
 

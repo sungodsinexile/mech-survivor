@@ -85,3 +85,26 @@ static func in_branch(s: float, margin := -10.0) -> bool:
 static func world(s: float, u: float, v: float) -> Vector3:
 	var f := frame(s)
 	return (f[0] as Vector3) + right(f[1]) * u + Vector3.UP * v
+
+
+## Nearest (s, u) on the canyon for a point (coarse then fine search).
+static func project(p: Vector3) -> Vector2:
+	var best := 0.0
+	var bd := INF
+	var s := -80.0
+	while s <= LENGTH + 80.0:
+		var d := world(s, 0, 0).distance_squared_to(Vector3(p.x, 0, p.z))
+		if d < bd:
+			bd = d
+			best = s
+		s += 20.0
+	var fine := best
+	s = best - 20.0
+	while s <= best + 20.0:
+		var d := world(s, 0, 0).distance_squared_to(Vector3(p.x, 0, p.z))
+		if d < bd:
+			bd = d
+			fine = s
+		s += 1.0
+	var f := frame(fine)
+	return Vector2(fine, (Vector3(p.x, 0, p.z) - (f[0] as Vector3)).dot(right(f[1])))

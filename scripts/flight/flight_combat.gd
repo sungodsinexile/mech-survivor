@@ -197,6 +197,9 @@ func _dash(dt: float) -> void:
 	var d: float = to.length()
 	var dir: Vector3 = to / maxf(d, 0.01)
 	mech.velocity = dir * dash_speed
+	if target.has_meta("carrier"):
+		# riding a moving boss: dash relative to it, so you close at dash speed
+		mech.velocity += target.get("velocity") as Vector3
 	if d <= mech.tuning.reach + target.hit_radius():
 		dash_t = 0.0
 		_execute(move, target, dir)
