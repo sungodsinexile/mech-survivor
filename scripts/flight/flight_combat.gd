@@ -77,6 +77,11 @@ func break_combo() -> void:
 	combo_t = 0.0
 
 
+## A boss weak point that's shut right now: never something to throw an attack at.
+func _shut(e) -> bool:
+	return e != null and e.has_method("open") and not e.open()
+
+
 func _valid(e) -> bool:
 	return e != null and is_instance_valid(e) and e.is_alive()
 
@@ -113,9 +118,9 @@ func physics(dt: float) -> void:
 
 
 func _pick_target(rng: float) -> Node3D:
-	if _valid(target) and combo_t > 0.0 and target.aim_center().distance_to(mech.aim_center()) < rng:
+	if _valid(target) and combo_t > 0.0 and target.aim_center().distance_to(mech.aim_center()) < rng and not _shut(target):
 		return target
-	if _valid(mech.lock_target) and mech.lock_target.aim_center().distance_to(mech.aim_center()) < rng:
+	if _valid(mech.lock_target) and mech.lock_target.aim_center().distance_to(mech.aim_center()) < rng and not _shut(mech.lock_target):
 		return mech.lock_target
 	if _valid(mech.soft_target) and mech.soft_target.aim_center().distance_to(mech.aim_center()) < rng:
 		return mech.soft_target

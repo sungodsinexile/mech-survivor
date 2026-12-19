@@ -83,6 +83,19 @@ func _run() -> void:
 		swing = Vector2(maxf(swing.x, absf(Cutter.u_off(s2))), maxf(swing.y, Cutter.v_off(s2)))
 		s2 += 5.0
 	check("it snakes: side to side and up and down between the walls", swing.x > 20.0 and swing.y > 30.0, "lateral %.0f m, vertical %.0f m" % [swing.x, swing.y])
+	var jump := 0.0
+	var jump_at := 0.0
+	var s3 := 0.0
+	var prev := Cutter.spine(0.0)
+	while s3 < c.fail_s():
+		s3 += 2.0
+		var cur := Cutter.spine(s3)
+		var off := cur.distance_to(prev) - 2.0
+		if off > jump:
+			jump = off
+			jump_at = s3
+		prev = cur
+	check("its spine has no jumps (the basin edge used to teleport it sideways)", jump < 1.0, "worst %.2f m extra per 2 m at s %.0f" % [jump, jump_at])
 	# It stops at the second wall and drills.
 	var w1: float = walls[1]
 	c.s_head = w1 - Cutter.HEAD_FRONT - 5.0
@@ -116,6 +129,9 @@ func _run() -> void:
 	check("valves down: it stops and opens its mouth; the eye takes the hit", c.mouth and c.speed < 15.0 and r == "hit" and c.eye.hp < eye_hp,
 		"mouth %s, %.0f m/s, eye %s %.0f -> %.0f" % [str(c.mouth), c.speed, r, eye_hp, c.eye.hp])
 	var eye_fwd: float = (c.segs[0].global_transform.affine_inverse() * c.eye.global_position).z
+	var vi: Dictionary = c.bar_info()
+	check("while the mouth is open the HUD says so, with time left and where the eye is", vi.has("vuln") and float(vi["vuln"]["frac"]) > 0.5 and c.beacon.visible and c.eye_light.light_energy > 2.0,
+		"vuln %s, beacon %s" % [str(vi.get("vuln", {}).get("text", "")), str(c.beacon.visible)])
 	check("the jaws peel open and the eye rides out in front of them", c.jaw_open > 0.9 and eye_fwd < -c.seg_len[0] * 0.5 - 6.0, "jaws %.2f, eye z %.1f" % [c.jaw_open, eye_fwd])
 	# THE CHOMP: stay in its mouth when it shuts and it bites
 	while c.mouth and c.mouth_t > Cutter.CHOMP_WARN - 0.1:
@@ -273,6 +289,26 @@ func _run() -> void:
 			break
 	Input.action_release("move_forward")
 	check("at chase speed, a dash from 25 m back reaches a valve", sp.hp < hpa, "valve %.0f -> %.0f (it's doing %.0f m/s)" % [hpa, sp.hp, c.carrier_velocity.length()])
+	# Brushing the hull at its speed: you slide along it, no crash, no launch.
+	var hb := c.segs[2].global_transform
+	player.place_at(Transform3D(hb.basis, hb * Vector3(Cutter.R + 3.0, 0, 0)))
+	player.velocity = c.carrier_velocity - hb.basis.x * 15.0
+	player.stun_t = 0.0
+	var crash0: int = player.crashes
+	var worst := 0.0
+	for i in 30:
+		await get_tree().physics_frame
+		worst = maxf(worst, (player.velocity - c.carrier_velocity).length())
+	check("brushing its hull at its speed: no crash, no launch", player.crashes == crash0 and worst < 30.0, "crashes +%d, worst speed relative to it %.0f m/s" % [player.crashes - crash0, worst])
+	# A hard lock on a valve that shuts lets go of it.
+	var lv: CutterPart = c.stacks[1]["part"]
+	lv.revive()
+	player.lock_target = lv
+	c.drilling = true
+	await _frames(3)
+	var released := player.lock_target != lv
+	c.drilling = false
+	check("a hard lock on a weak point that shuts lets go", released, str(player.lock_target))
 	# The gun works on weak points: real damage while open, nothing while shut.
 	var gp: CutterPart = c.stacks[2]["part"]
 	gp.revive()
@@ -330,7 +366,7 @@ func _run() -> void:
 				g_t += 1
 			else:
 				g_m += 1
-	check("the last run is lined: turrets and mobs wake ahead of you, not all at once", cm.gauntlet_on and g_t >= 2 and g_m >= 3 and g_far == 0 and cm._gauntlet_left.size() > 10,
+	check("the last run is lined: turrets and mobs wake ahead of you, not all at once", cm.gauntlet_on and g_t >= 2 and g_m >= 2 and g_m <= CutterMission.GAUNTLET_MAX_MOBS and g_far == 0 and cm._gauntlet_left.size() > 10,
 		"gauntlet %s, %d turrets, %d mobs awake, %d still asleep further on, %d past the wake line" % [str(cm.gauntlet_on), g_t, g_m, cm._gauntlet_left.size(), g_far])
 	var rp: Transform3D = cm._respawn_point()
 	check("respawn puts you behind its tail", CanyonPath.project(rp.origin).x < c.s_head - 250.0, "respawn s %.0f, head %.0f" % [CanyonPath.project(rp.origin).x, c.s_head])

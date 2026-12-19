@@ -553,6 +553,16 @@ func _check_crash(pre: Vector3) -> void:
 		var impact := pre.dot(-n)
 		if c.get_collider() is Node and (c.get_collider() as Node).is_in_group("enemy"):
 			continue
+		if c.get_collider() is Node and (c.get_collider() as Node).has_meta("cutter_body"):
+			# brushing a moving boss: judged by how fast you hit it RELATIVE to it, and
+			# you slide along it at its speed (it used to count your world speed as
+			# the impact, and launch you)
+			var cv: Vector3 = (c.get_collider() as Node).get_parent().get("carrier_velocity")
+			var rel := pre - cv
+			var into := rel.dot(-n)
+			if into > 0.0:
+				velocity = cv + (rel + n * into) * 0.9 + n * 3.0
+			continue
 		if impact > tuning.crash_speed and crash_cd <= 0.0:
 			crash_cd = 0.6
 			crashes += 1
@@ -685,15 +695,19 @@ func _update_soft_target() -> void:
 		if sp.x < 0.0 or sp.y < 0.0 or sp.x > view.x or sp.y > view.y:
 			continue
 		var score := rad_to_deg(dir.angle_to(to)) + d * tuning.soft_lock_distance_weight
-		# a boss's shut weak points aren't targets (hard lock still can, to read why)
-		if e.has_method("open") and not e.open():
-			continue
+		# a boss's shut weak points aren't targets, and its OPEN ones beat the mobs
+		# around it (they're why you're here; the mobs were stealing the lock)
+		if e.has_method("open"):
+			if not e.open():
+				continue
+			score -= 35.0
 		if score >= best_score:
 			continue
 		var q := PhysicsRayQueryParameters3D.create(aim_center(), e.aim_center(), Game.LAYER_WORLD)
-		if e.has_meta("carrier") and e.get("cutter") != null:
-			q.exclude = e.cutter.body_rids()   # its own hull doesn't hide its weak points
-		if not space.intersect_ray(q).is_empty():
+		var hit := space.intersect_ray(q)
+		# blocked: something solid in between. (A weak point's own mount, right at
+		# the point, doesn't count.)
+		if not hit.is_empty() and (hit["position"] as Vector3).distance_to(e.aim_center()) > e.hit_radius() + 4.0:
 			continue
 		best_score = score
 		best = e
@@ -704,7 +718,7 @@ func _nearest_enemy(from: Vector3, range_m: float, exclude: Node3D = null) -> No
 	var best: Node3D = null
 	var bd := range_m
 	for e in get_tree().get_nodes_in_group("enemy"):
-		if e == exclude or not e.is_alive():
+		if e == exclude or not e.is_alive() or (e.has_method("open") and not e.open()):
 			continue
 		var d: float = (e as Node3D).global_position.distance_to(from)
 		if d < bd:
@@ -724,6 +738,9 @@ func _validate_lock() -> void:
 	if lock_target != null and (not is_instance_valid(lock_target) or not lock_target.is_alive()):
 		var last := lock_target.global_position if is_instance_valid(lock_target) else aim_center()
 		lock_target = _nearest_enemy(last, 90.0)
+	# a locked weak point that shuts lets go (onto an open one if you're looking at one)
+	if lock_target != null and lock_target.has_method("open") and not lock_target.open():
+		lock_target = soft_target if soft_target != null and soft_target.has_method("open") else null
 
 
 # ===========================================================================
