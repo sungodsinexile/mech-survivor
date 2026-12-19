@@ -17,7 +17,7 @@ const ARENA_WAVES := [
 const TYPES := {
 	"swarm": "res://scripts/enemies/wasp.gd", "lancer": "res://scripts/enemies/lancer.gd",
 	"shield": "res://scripts/enemies/shield_bearer.gd", "turret": "res://scripts/enemies/turret.gd",
-	"ace": "res://scripts/enemies/ace.gd",
+	"ace": "res://scripts/enemies/ace.gd", "brute": "res://scripts/enemies/brute.gd",
 }
 const PAR_TIME := 240.0
 

@@ -18,6 +18,27 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 ![The look](docs/look.jpg)
 
+## THE CUTTER, step 3 of 4: the encounters (December 19)
+
+The drilling timers are gone. **While it drills, it's guarded, and it breaks through when its defenders are down** (it always drills at least 8 s). The boss bar shows how many defenders are left and which wave you're on.
+- **Wall 1:** three turrets on the basin walls, and one wave (5 wasps and a lancer).
+- **Wall 2:** four turrets, and two waves: 4 wasps and 2 shields, then 2 lancers, a brute and 3 wasps.
+- Its own drones stop while it drills, since the waves are its guard.
+
+**The last run is the gauntlet.** After the second wall, turrets line the trench walls and mobs (wasps, lancers, shields) sit on the line all the way to the storehouse. They wake as you come within about 650 m, never all at once and never more than 12 mobs at a time, so the stretch fills in ahead of you while you chase.
+
+**A placeholder briefing card** shows for 9 s at the start: the situation, what to do while it drills, the weak points and mouth, and that the big attacks tell you first. The text is mine for now; the real briefing and any dialogue are yours.
+
+**Bots, full level:**
+- **The dodger beat it in 190 s:** 0 deaths, 12 hits taken, five mouth openings. It cleared the first wall's wave and the second wall's two waves, and finished it in the gauntlet.
+- **The masher didn't:** five deaths, and it reached the storehouse with the eye at 15%.
+
+That's the spread I'd want: a skilled run wins with a little margin, sloppy play loses close.
+
+```
+godot --headless --fixed-fps 60 --path . res://scenes/cutter_main.tscn -- --test=res://tests/cutter_probe.gd   # 30 checks
+```
+
 ## THE CUTTER, step 2 of 4, second half: the mouth and the big attacks (December 19)
 
 **The real mouth.** The cutter disc is now six **jaws**, each a spoke with its slice of the face and rim. When the mouth opens they peel back like a squid's arms and the eye rides out of the hub on its stalk. **1.3 s before it shuts** the jaws shudder, the body floods red, rings pulse at the mouth and it says "IT'S CLOSING". Then it **SNAPS**: anyone still in its mouth is **CHOMPED** for 330 AP. Hit the eye, and get out on the warning.

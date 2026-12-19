@@ -12,10 +12,32 @@ extends Node
 ## (a 4 km chase), drills, breaks through again, and makes its last run at the
 ## storehouse (4.5 km, lined with turrets and enemies).
 ##
-## Step 1 (the level): the drilling stops are timed. Step 3 replaces the timers
-## with the waves you fight while it drills.
+## While it drills, its weak points are shut and it's guarded: the first wall
+## by one wave and a few turrets, the second by two waves with more kinds of
+## enemy. It breaks through once its defenders are down (it always drills at
+## least MIN_DRILL s). The last run is the gauntlet: turrets on the walls and
+## mobs on the line, waking up as you come.
 
-const DRILL_TIME := [22.0, 30.0]
+## Each wall: a list of waves, each wave {type: count}; then how many turrets.
+const DRILL_WAVES := [
+	[{"swarm": 5, "lancer": 1}],
+	[{"swarm": 4, "shield": 2}, {"lancer": 2, "brute": 1, "swarm": 3}],
+]
+const DRILL_TURRETS := [3, 4]
+const MIN_DRILL := 8.0
+const GAUNTLET_AHEAD := 650.0
+const GAUNTLET_MAX_MOBS := 12
+
+var drill_k := -1
+var drill_t := 0.0
+var drill_wave := -1
+var drill_next_t := 0.0
+var drill_done := false
+var defenders: Array = []
+var _gauntlet_left: Array = []
+var gauntlet_on := false
+var gauntlet_reach := 0.0   # how far ahead it has woken
+var briefing: CanvasLayer
 
 var main: Node
 var lvl: Node3D
@@ -70,17 +92,170 @@ func _start() -> void:
 	cutter = Cutter.new()
 	cutter.mission = self
 	main.add_child(cutter)
-	Game.say("STOP THE CUTTER before it reaches Storehouse 4.", Color(1.0, 0.6, 0.4))
+	_briefing()
 	on_drilling(0)
 
 
+## Placeholder briefing card (the user writes the real one, and the dialogue).
+func _briefing() -> void:
+	briefing = CanvasLayer.new()
+	briefing.layer = 25
+	var pc := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.05, 0.07, 0.9)
+	sb.set_content_margin_all(22)
+	sb.border_color = Color(1.0, 0.6, 0.35)
+	sb.border_width_left = 4
+	pc.add_theme_stylebox_override("panel", sb)
+	pc.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	pc.position = Vector2(-330, 90)
+	pc.custom_minimum_size = Vector2(660, 0)
+	briefing.add_child(pc)
+	var l := Label.new()
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 616
+	l.text = """OPERATION: CUTTER        (placeholder briefing)
+
+Anti-Steward forces have overridden the safety interlocks on a mining cutter and sent it at Storehouse 4, the colony's supply depot. If it gets there, it's over.
+
+It has to drill through two rock walls on the way. While it drills, its weak points are shut: take out its defenders.
+On the chase, break the lit weak points and it stops and opens its mouth. Get in front, hit the eye, and get out before it bites.
+
+Watch for the big attacks: the arm, the stacks, the siphon. They tell you first."""
+	pc.add_child(l)
+	add_child(briefing)
+	get_tree().create_timer(9.0, false).timeout.connect(func():
+		if is_instance_valid(briefing):
+			var tw := create_tween()
+			tw.tween_property(pc, "modulate:a", 0.0, 0.8)
+			tw.tween_callback(briefing.queue_free))
+
+
 func on_drilling(k: int) -> void:
-	Game.say("IT'S DRILLING INTO THE WALL", Color(1.0, 0.7, 0.4))
-	var t := get_tree().create_timer(DRILL_TIME[mini(k, DRILL_TIME.size() - 1)], false)
-	t.timeout.connect(func():
-		if cutter != null and not cutter.dead:
-			_open_wall(k)
-			cutter.break_through())
+	Game.say("IT'S DRILLING INTO THE WALL — TAKE OUT ITS DEFENDERS", Color(1.0, 0.7, 0.4))
+	drill_k = k
+	drill_t = 0.0
+	drill_wave = -1
+	drill_next_t = 1.0
+	drill_done = false
+	defenders.clear()
+	# turrets on the basin walls, spread out
+	var mounts := []
+	for m in get_tree().get_nodes_in_group("turret_mount"):
+		if int(m.get_meta("arena", 0)) == -10 - k:
+			mounts.append(m)
+	var n: int = DRILL_TURRETS[mini(k, DRILL_TURRETS.size() - 1)]
+	for i in mini(n, mounts.size()):
+		var m: Node3D = mounts[int(float(i) * mounts.size() / n)]
+		defenders.append(_spawn("turret", m.global_transform))
+
+
+func _spawn(type: String, xf: Transform3D) -> Enemy:
+	var e: Enemy = main._spawn(type, xf, 90)
+	e.engage_range = 420.0
+	e.leash = 220.0
+	return e
+
+
+func _next_wave() -> void:
+	var waves: Array = DRILL_WAVES[mini(drill_k, DRILL_WAVES.size() - 1)]
+	drill_wave += 1
+	if drill_wave >= waves.size():
+		return
+	var spots := []
+	for m in get_tree().get_nodes_in_group("wave_spawn"):
+		if int(m.get_meta("basin", -1)) == drill_k:
+			spots.append(m)
+	spots.shuffle()
+	var i := 0
+	var wave: Dictionary = waves[drill_wave]
+	for type in wave:
+		for j in int(wave[type]):
+			var m: Node3D = spots[i % spots.size()]
+			i += 1
+			defenders.append(_spawn(type, m.global_transform))
+	Game.say("WAVE %d / %d" % [drill_wave + 1, waves.size()], Color(1.0, 0.8, 0.5))
+
+
+func defenders_left() -> int:
+	defenders = defenders.filter(func(e): return is_instance_valid(e) and e.is_alive())
+	return defenders.size()
+
+
+## For the boss bar while it drills.
+func drill_status() -> String:
+	if drill_done:
+		return "IT'S ALMOST THROUGH"
+	var waves: Array = DRILL_WAVES[mini(maxi(drill_k, 0), DRILL_WAVES.size() - 1)]
+	return "DEFENDERS LEFT %d   WAVE %d/%d" % [defenders_left(), maxi(drill_wave + 1, 1), waves.size()]
+
+
+func _drill(dt: float) -> void:
+	if cutter == null or not cutter.drilling or drill_k < 0:
+		return
+	drill_t += dt
+	if drill_done:
+		return
+	var waves: Array = DRILL_WAVES[mini(drill_k, DRILL_WAVES.size() - 1)]
+	var left := defenders_left()
+	var wave_alive := 0
+	for e in defenders:
+		if not (e is Turret):
+			wave_alive += 1
+	if wave_alive == 0 and drill_wave < waves.size() - 1:
+		drill_next_t -= dt
+		if drill_next_t <= 0.0:
+			drill_next_t = 2.0
+			_next_wave()
+		return
+	if left == 0 and drill_wave >= waves.size() - 1 and drill_t >= MIN_DRILL:
+		drill_done = true
+		Game.say("DEFENDERS DOWN — IT'S BREAKING THROUGH", Color(0.6, 1.0, 0.7))
+		var k := drill_k
+		get_tree().create_timer(2.5, false).timeout.connect(func():
+			if cutter != null and not cutter.dead and cutter.drilling:
+				_open_wall(k)
+				cutter.break_through())
+
+
+## The last run: turrets and mobs along the stretch to the storehouse, woken as
+## you get near them (so the stretch fills in ahead of you, never all at once).
+func _start_gauntlet() -> void:
+	gauntlet_on = true
+	_gauntlet_left.clear()
+	for m in get_tree().get_nodes_in_group("turret_mount"):
+		if int(m.get_meta("arena", 0)) == -20:
+			_gauntlet_left.append(m)
+	for m in get_tree().get_nodes_in_group("gauntlet_enemy"):
+		_gauntlet_left.append(m)
+	Game.say("THE LAST RUN — THEY'VE LINED THE TRENCH", Color(1.0, 0.6, 0.4))
+
+
+func _gauntlet() -> void:
+	if not gauntlet_on or main.player == null:
+		return
+	var ps := CanyonPath.project(main.player.global_position).x
+	gauntlet_reach = maxf(gauntlet_reach, ps + GAUNTLET_AHEAD)
+	var mobs := 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if int(e.get_meta("arena", -1)) == 91 and not (e is Turret):
+			mobs += 1
+	var keep := []
+	for m in _gauntlet_left:
+		var ms := CanyonPath.project((m as Node3D).global_position).x
+		if ms < ps + GAUNTLET_AHEAD and ms > ps - 150.0:
+			var is_turret: bool = m.is_in_group("turret_mount")
+			if not is_turret and mobs >= GAUNTLET_MAX_MOBS:
+				keep.append(m)
+				continue
+			var e: Enemy = main._spawn("turret" if is_turret else String(m.get_meta("type", "swarm")), (m as Node3D).global_transform, 91)
+			e.engage_range = 300.0
+			e.leash = 160.0
+			if not is_turret:
+				mobs += 1
+		elif ms >= ps - 150.0:
+			keep.append(m)
+	_gauntlet_left = keep
 
 
 ## The plug goes: the bore through the wall is open.
@@ -97,6 +272,8 @@ func _open_wall(k: int) -> void:
 func _process(dt: float) -> void:
 	if cutter == null or cutter.dead or main.player == null or failed:
 		return
+	_drill(dt)
+	_gauntlet()
 	_warn_t -= dt
 	var tail := cutter.segs[Cutter.SEG_N - 1].global_position
 	var behind: bool = (main.player.global_position - tail).dot(-cutter.segs[Cutter.SEG_N - 1].global_basis.z) < 0.0

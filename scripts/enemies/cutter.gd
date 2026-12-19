@@ -687,6 +687,8 @@ func _start_drilling() -> void:
 
 ## Called by the mission when it's time: through the wall and away.
 func break_through() -> void:
+	if stage + 1 >= 3 and mission != null and mission.has_method("_start_gauntlet") and not mission.gauntlet_on:
+		mission._start_gauntlet.call_deferred()
 	Sfx.play("breakthrough", segs[0].global_position + segs[0].global_basis.z * -30.0, 0.0, 1200.0)
 	stage_cycles = 0
 	drilling = false
@@ -1255,6 +1257,8 @@ func c_away(p: FlightMech) -> Vector3:
 
 
 func _drones(dt: float) -> void:
+	if drilling:
+		return   # (while it drills, the mission's waves guard it)
 	drone_t -= dt
 	drones = drones.filter(func(d): return is_instance_valid(d) and d.is_alive())
 	if drone_t <= 0.0 and drones.size() < 4 and mission != null:
@@ -1414,11 +1418,13 @@ func bar_info() -> Dictionary:
 	var st: String = names[mini(stage, 3)]
 	if mouth:
 		st = "MOUTH OPEN — HIT THE EYE"
+	var sub := ("VALVES %d/4 (all four down: it opens)" % alive["stack"] if wp_set == "valves" else "SHOULDERS %d/2 (bait the slam, hit the shoulder)" % alive["joint"])
+	if drilling and mission != null and mission.has_method("drill_status"):
+		sub = mission.drill_status()
 	var start_s: float = CanyonPath.DRILL_WALLS[0] if CanyonPath.DRILL_WALLS.size() > 0 else 0.0
 	return {"name": boss_name(), "status": st, "frac": integrity(),
 		"progress": clampf((s_head - start_s) / maxf(fail_s() - start_s, 1.0), 0.0, 1.0),
-		"sub": ("VALVES %d/4 (all four down: it opens)" % alive["stack"] if wp_set == "valves" else "SHOULDERS %d/2 (bait the slam, hit the shoulder)" % alive["joint"])
-			+ "   EYE %d%%" % (roundi(100.0 * eye.hp / eye.max_hp) if is_instance_valid(eye) else 0)}
+		"sub": sub + "   EYE %d%%" % (roundi(100.0 * eye.hp / eye.max_hp) if is_instance_valid(eye) else 0)}
 
 
 func _dying(dt: float) -> void:
