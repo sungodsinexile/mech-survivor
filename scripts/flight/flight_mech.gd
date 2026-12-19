@@ -682,9 +682,14 @@ func _update_soft_target() -> void:
 		if sp.x < 0.0 or sp.y < 0.0 or sp.x > view.x or sp.y > view.y:
 			continue
 		var score := rad_to_deg(dir.angle_to(to)) + d * tuning.soft_lock_distance_weight
+		# a boss's shut weak points aren't targets (hard lock still can, to read why)
+		if e.has_method("open") and not e.open():
+			continue
 		if score >= best_score:
 			continue
 		var q := PhysicsRayQueryParameters3D.create(aim_center(), e.aim_center(), Game.LAYER_WORLD)
+		if e.has_meta("carrier") and e.get("cutter") != null:
+			q.exclude = e.cutter.body_rids()   # its own hull doesn't hide its weak points
 		if not space.intersect_ray(q).is_empty():
 			continue
 		best_score = score

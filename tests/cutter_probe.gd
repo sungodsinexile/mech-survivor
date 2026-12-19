@@ -9,12 +9,7 @@ var cut: Cutter
 func _ray_clear(a: Vector3, b: Vector3) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(a, b, Game.LAYER_WORLD)
 	if cut != null:
-		var ex := []
-		for sg in cut.segs:
-			ex.append(sg.get_rid())
-		for b2 in cut.booms:
-			ex.append((b2["body"] as AnimatableBody3D).get_rid())
-		q.exclude = ex
+		q.exclude = cut.body_rids()
 	return player.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
@@ -32,6 +27,16 @@ func _run() -> void:
 	check("a drill wall blocks the trench until it's bored", not _ray_clear(thru_a, thru_b), "")
 	check("the Cutter starts at the first wall, drilling, every weak point shut", c.drilling and c.stage == 0 and absf(c.s_head - (w0 - Cutter.HEAD_FRONT)) < 1.0 and not c.stacks[0]["part"].open(),
 		"stage %d, head at %.0f (wall %.0f)" % [c.stage, c.s_head, w0])
+	# Shut weak points aren't highlighted and soft lock won't pick them.
+	var v0: CutterPart = c.stacks[0]["part"]
+	var eye_pos := v0.global_position + c.segs[1].global_basis.z * 40.0 + Vector3.UP * 25.0
+	player.place_at(Transform3D(Basis.looking_at(v0.global_position - eye_pos, Vector3.UP), eye_pos))
+	player.velocity = Vector3.ZERO
+	await _frames(3)
+	player._update_soft_target()
+	var core_m := v0._core.material_override as StandardMaterial3D
+	check("a shut valve is dark and soft lock skips it", not (player.soft_target is CutterPart) and core_m.emission_energy_multiplier < 0.1,
+		"soft %s, glow %.2f" % [str(player.soft_target), core_m.emission_energy_multiplier])
 	# Break through (the mission does this after the drilling stop)
 	cm._open_wall(0)
 	c.break_through()
@@ -46,21 +51,22 @@ func _run() -> void:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = sh
 	q.collision_mask = Game.LAYER_WORLD
-	var ex := []
-	for sg in c.segs:
-		ex.append(sg.get_rid())
-	for b in c.booms:
-		ex.append((b["body"] as AnimatableBody3D).get_rid())
-	q.exclude = ex
+	q.exclude = c.body_rids()
 	var hits := []
 	var s := w0 - 60.0
 	while s <= c.fail_s():
-		q.transform = Transform3D(Basis.IDENTITY, CanyonPath.world(s, Cutter.u_off(s), Cutter.RIDE_V))
+		q.transform = Transform3D(Basis.IDENTITY, Cutter.spine(s))
 		for h in space.intersect_shape(q, 4):
 			if not (h["collider"] is CharacterBody3D):
 				hits.append("%s@%.0f" % [h["collider"].name, s])
 		s += 10.0
 	check("its line to the storehouse is clear (through both bores)", hits.is_empty(), "%d overlaps %s" % [hits.size(), str(hits.slice(0, 6))])
+	var swing := Vector2.ZERO
+	var s2 := w0 + 300.0
+	while s2 < c.fail_s():
+		swing = Vector2(maxf(swing.x, absf(Cutter.u_off(s2))), maxf(swing.y, Cutter.v_off(s2)))
+		s2 += 5.0
+	check("it snakes: side to side and up and down between the walls", swing.x > 20.0 and swing.y > 30.0, "lateral %.0f m, vertical %.0f m" % [swing.x, swing.y])
 	# It stops at the second wall and drills.
 	var w1: float = walls[1]
 	c.s_head = w1 - Cutter.HEAD_FRONT - 5.0
@@ -76,8 +82,15 @@ func _run() -> void:
 		st["offset"] = 0.0
 	c.t = 0.0
 	c._stacks(0.0, null)
+	var hits_to_kill := 0
 	for st in c.stacks:
-		(st["part"] as CutterPart).take_hit(99999.0, Vector3.ZERO, false)
+		var vp := st["part"] as CutterPart
+		for i in 20:
+			if not vp.is_alive() or vp.dying:
+				break
+			vp.take_hit(99999.0, Vector3.ZERO, false)
+			hits_to_kill += 1
+	check("no one hit kills a weak point (a valve takes ~5)", hits_to_kill >= 16, "%d hits for 4 valves" % hits_to_kill)
 	await _secs(1.5)
 	var eye_hp := c.eye.hp
 	var r := c.eye.take_hit(200.0, Vector3.ZERO, false)
@@ -88,14 +101,60 @@ func _run() -> void:
 	for st in c.stacks:
 		if (st["part"] as CutterPart).is_alive():
 			alive += 1
-	check("then it closes, fresh valves rise, and it runs again", not c.mouth and alive == 4 and c.cycles == 1 and c.eye.take_hit(50.0, Vector3.ZERO, false) == "clang",
-		"mouth %s, valves %d, cycles %d" % [str(c.mouth), alive, c.cycles])
+	var jalive := 0
+	for b in c.booms:
+		if (b["joint"] as CutterPart).is_alive():
+			jalive += 1
+	check("then it closes, the next set (the shoulders) is up, and it runs again", not c.mouth and c.wp_set == "shoulders" and jalive == 2 and c.cycles == 1 and c.eye.take_hit(50.0, Vector3.ZERO, false) == "clang",
+		"mouth %s, set %s, shoulders %d, cycles %d" % [str(c.mouth), c.wp_set, jalive, c.cycles])
+	check("the eye took at most a third this opening", c.eye.hp >= c.eye.max_hp * (1.0 - Cutter.EYE_PER_OPEN) - 1.0, "eye %.0f/%.0f" % [c.eye.hp, c.eye.max_hp])
+	# THE SLAM: a long tell, then a third of your AP if you sit on its back; the shoulder opens after.
+	var bm: Dictionary = c.booms[0]
+	c.big_cd = 0.0
+	player.place_at(Transform3D(Basis.IDENTITY, c.segs[2].global_position + Vector3.UP * 60.0))
+	await _frames(3)
+	var raised := String(bm["state"]) == "raise" or String(c.booms[1]["state"]) == "raise"
+	if String(c.booms[1]["state"]) == "raise":
+		bm = c.booms[1]
+	var ap0 := player.ap
+	var tell := 0.0
+	while String(bm["state"]) == "raise" and tell < 5.0:
+		# sit exactly where the wheel will land
+		var land: Vector3 = c.segs[2].global_transform * c._arm_wheel_local(bm, c._pose_down(bm))
+		player.place_at(Transform3D(Basis.IDENTITY, land))
+		player.velocity = c.carrier_velocity
+		player.hurt_t = 0.0
+		player.iframes = 0.0
+		await get_tree().physics_frame
+		tell += 1.0 / 60.0
+	for i in 40:
+		var wp: Vector3 = (bm["wheel"] as Node3D).global_position
+		player.place_at(Transform3D(Basis.IDENTITY, wp))
+		player.iframes = 0.0
+		await get_tree().physics_frame
+		if player.ap < ap0:
+			break
+	check("the arm rears up with a long tell, then the slam takes about a third of your AP", raised and tell > 1.5 and ap0 - player.ap > 250.0,
+		"raised %s, tell %.1f s, AP %.0f -> %.0f" % [str(raised), tell, ap0, player.ap])
+	await _secs(0.6)
+	check("after the slam it lies there and its shoulder is OPEN", String(bm["state"]) == "down" and (bm["joint"] as CutterPart).open(), "state %s" % bm["state"])
+	player.ap = player.tuning.ap_max
+	await _secs(5.0)
 	# Fight it at its speed.
 	await _secs(2.0)
 	var sp: CutterPart = c.stacks[1]["part"]
+	sp.revive()
+	c.big_cd = 999.0   # (no slam mid-test)
+	c.stacks[1]["offset"] = -c.t   # not venting for a while
+	c._stacks(0.0, null)
 	var behind := sp.global_position + c.segs[1].global_basis.z * 25.0 + Vector3.UP * 6.0
 	player.place_at(Transform3D(Basis.looking_at(-c.segs[1].global_basis.z, Vector3.UP), behind))
 	player.velocity = c.carrier_velocity
+	await _frames(2)
+	player._update_soft_target()
+	var sm := sp._core.material_override as StandardMaterial3D
+	check("an open valve is lit and soft lock takes a weak point", player.soft_target is CutterPart and sm.emission_energy_multiplier > 1.0,
+		"soft %s, glow %.2f" % [str(player.soft_target), sm.emission_energy_multiplier])
 	player.lock_target = sp
 	var hpa := sp.hp
 	Input.action_press("move_forward", 1.0)

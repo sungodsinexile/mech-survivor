@@ -176,6 +176,8 @@ func _on_draw() -> void:
 		var dist2 := player.global_position.distance_to(st.aim_center())
 		var rr := clampf(900.0 / maxf(dist2, 1.0), 14.0, 46.0)
 		var scol: Color = st.get("hud_color")
+		if st.has_method("open") and not st.open():
+			scol = Color(0.62, 0.66, 0.72, 0.75)   # shut weak point: grey, not a target
 		for sx in [-1.0, 1.0]:
 			for sy in [-1.0, 1.0]:
 				var corner := sp2 + Vector2(rr * sx, rr * sy)
