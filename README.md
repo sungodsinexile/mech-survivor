@@ -18,23 +18,39 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 ![The look](docs/look.jpg)
 
-## Sound (December 19)
+## Sound and the mixer (December 19)
 
-The game has sound now. It plays whatever files exist and stays silent where one is missing, so it runs with any subset of the list.
+**Every sound is a node on the sound board, `sounds/sound_board.tscn`.** The node's name is what the game asks for (`Sfx.play("punch")`), and the node holds its whole mix:
+- **Volume Db**, the main thing you'll touch.
+- **Bus**, which group fader it goes through: Flight, Combat, Player, Enemies, Boss or Music.
+- **Max Polyphony**, how many copies can overlap.
+- Pitch jitter, the anti-spam gap, positional (3D) or flat, range, loop, and notes on when it plays.
 
-- **Where files go:** anywhere in the project (`audio/` is the tidy place), named `<key>_NN.<ext>`, e.g. `punch_01.wav … punch_04.wav`. Every numbered file of a key is a variant, picked at random and never the same one twice in a row. Godot imports wav, ogg and mp3. `tools/convert_audio.sh` turns aiff, flac, m4a, wma and opus into wav, and parks the originals in `audio/_originals/` (ignored by Godot).
-- **Wired (the P1 list):**
-  - Flight: the engine loop (its pitch follows your speed), a boost layer that fades in past cruise speed, the wind rush, the dodge, crashes.
-  - Combat: the attack dash, punch impacts on light hits, heavy impacts on the rest, the clang on anything that doesn't take damage, the machine-gun loop while R2 is held, enemies exploding.
-  - You: hit sounds (a huge impact for anything of 200+ AP, like the slam) and the perfect dodge.
-  - Enemies: one shared alarm whenever any enemy winds up (the red "!"), heard from where it is.
-  - The Cutter: its body loop and drilling, heard from where it is; the breakthrough; the vent warning hiss and flame; "weak point open"; weak point destroyed; the mouth opening; the slam's warning (flat, not positional, so you always hear it) and its impact.
-- **Music:** every `ambient_music_NN` plays shuffled, crossfading between tracks, on its own bus.
-- **Mix:** every event's volume, pitch jitter and anti-spam gap is a line in `EVENTS` and `LOOPS` at the top of `scripts/audio/sfx.gd`. The Music bus starts at −12 dB.
+The stream is an AudioStreamRandomizer holding every variant (no repeats).
+
+**Two ways to mix, one set of files:**
+1. **In game: F8** (or "Sound mixer" in the F1 panel). It shows faders for every bus and every sound, with ▶ to preview. The game keeps running, so you hear the mix in context: changes to engines and loops are heard immediately. **Save mix** writes straight into `sounds/sound_board.tscn` and `default_bus_layout.tres`. Revert goes back to the last save.
+2. **In the editor:** open `sounds/sound_board.tscn` and select a sound. Tick **Playing** in the Inspector to preview it, and drag **Volume Db**. The bottom **Audio** panel holds the bus faders (it's `default_bus_layout.tres`).
+
+If you save from the game while the board is open in the editor, the editor will offer to reload it: say yes.
+
+**Adding sounds (scalable):**
+1. Drop files named `<key>_NN.wav` (ogg, mp3) into `sounds/`.
+2. Let the editor import them.
+3. Press **Sync audio files**, on the SoundBoard root in the Inspector or in the F8 mixer.
+
+New variants join their sound. A new key appears as a node under **New**, ready for me to hook up when you tell me what it's for. Your volumes are never touched by a sync.
+
+**Formats:** `tools/convert_audio.sh` fixes what Godot can't import: aiff, flac, m4a, wma and opus, plus wavs that aren't plain PCM or use ffmpeg's "extensible" header (that's why `cockpit_atmos_01.wav` was silent). Originals go to `sounds/_originals/`, which Godot ignores.
+
+**The starting mix** was set from measured loudness: each file was pulled toward a target level for its role (engines and wind as quiet beds, impacts and warnings forward), and the Flight bus starts at −4 dB. The engines dropped about 20 dB from where they were. From here it's your ears.
 
 ```
-godot --headless --fixed-fps 60 --path . res://scenes/cutter_main.tscn -- --test=res://tests/sfx_probe.gd   # 11 checks, incl. "every event has a file"
+godot --headless --fixed-fps 60 --path . res://scenes/cutter_main.tscn -- --test=res://tests/sfx_probe.gd   # 15 checks
+godot --headless --path . -s res://tools/build_sound_board.gd -- --force   # rebuilds the board from scratch (overwrites your mix!)
 ```
+
+![The F8 mixer](docs/mixer.jpg)
 
 ## THE CUTTER, step 2 of 4: the boss rework, first half (December 19)
 

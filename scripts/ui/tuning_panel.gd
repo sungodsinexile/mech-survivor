@@ -34,7 +34,9 @@ func _ready() -> void:
 		hb.add_child(btn)
 	var hb2 := HBoxContainer.new()
 	vb.add_child(hb2)
-	for b in [["Undo unsaved", _revert], ["Baseline (repo values)", _defaults], ["Ink mode (haze ink)", _ink]]:
+	for b in [["Undo unsaved", _revert], ["Baseline (repo values)", _defaults], ["Ink mode (haze ink)", _ink], ["Sound mixer (F8)", func():
+			visible = false
+			Sfx.mixer.toggle()]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.pressed.connect(b[1])
