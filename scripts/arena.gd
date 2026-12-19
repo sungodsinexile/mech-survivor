@@ -1,6 +1,6 @@
 extends Node3D
 ## Arena test: a sealed arena, five escalating waves, graded at the end.
-## Going down ends the run. Enemies-off (D-pad down / F2) = free flight in the arena.
+## Going down ends the run. Enemies-off (D-pad down / Esc menu) = free flight in the arena.
 ## Level markers (groups): player_spawn, arena_spawn.
 
 const WAVES := [
@@ -45,7 +45,7 @@ func _ready() -> void:
 	if loaded > 0:
 		player._recalc()
 		player.ap = player.tuning.ap_max
-		Game.say("Your saved tuning: %d change%s loaded (F1 to see them)" % [loaded, "" if loaded == 1 else "s"], Color(0.6, 1.0, 0.7))
+		Game.say("Your saved tuning: %d change%s loaded (Esc → Flight tuning to see them)" % [loaded, "" if loaded == 1 else "s"], Color(0.6, 1.0, 0.7))
 	add_child(StyleDirector.new())
 	var tp := TuningPanel.new()
 	tp.player = player
@@ -181,7 +181,5 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_enemies"):
 		Game.enemies_enabled = not Game.enemies_enabled
 		get_tree().reload_current_scene()
-	elif event.is_action_pressed("release_mouse"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not Game.ui_open:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

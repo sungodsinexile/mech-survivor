@@ -139,6 +139,27 @@ func _run() -> void:
 	await _secs(0.6)
 	check("after the slam it lies there and its shoulder is OPEN", String(bm["state"]) == "down" and (bm["joint"] as CutterPart).open(), "state %s" % bm["state"])
 	player.ap = player.tuning.ap_max
+	# ...and you can actually hit it: attack from wherever you are after dodging
+	# the slam (above its back, beside it, behind it).
+	var jt: CutterPart = bm["joint"]
+	var jhp0 := jt.hp
+	var tried := []
+	for off in [Vector3(0, 30, 20), Vector3(float(bm["side"]) * 35.0, 8, 0), Vector3(float(bm["side"]) * 26.0, 6, 32)]:
+		if not jt.open():
+			break
+		var from_pt: Vector3 = c.segs[2].global_transform * off
+		player.place_at(Transform3D(Basis.looking_at(jt.global_position - from_pt, Vector3.UP), from_pt))
+		player.velocity = c.carrier_velocity
+		player.lock_target = jt
+		var h0 := jt.hp
+		await _tap("atk_strike")
+		for i in 50:
+			await get_tree().physics_frame
+			if jt.hp < h0:
+				break
+		tried.append("%.0f" % (h0 - jt.hp))
+		await _secs(0.3)
+	check("the open shoulder can be hit (attacks from above, the side, behind)", jt.hp < jhp0 and not ("0" in tried), "damage per try %s" % str(tried))
 	await _secs(5.0)
 	# Fight it at its speed.
 	await _secs(2.0)
@@ -165,6 +186,46 @@ func _run() -> void:
 			break
 	Input.action_release("move_forward")
 	check("at chase speed, a dash from 25 m back reaches a valve", sp.hp < hpa, "valve %.0f -> %.0f (it's doing %.0f m/s)" % [hpa, sp.hp, c.carrier_velocity.length()])
+	# The gun works on weak points: real damage while open, nothing while shut.
+	var gp: CutterPart = c.stacks[2]["part"]
+	gp.revive()
+	c.stacks[2]["offset"] = -c.t
+	c._stacks(0.0, null)
+	await _frames(2)
+	var g0 := gp.hp
+	for i in 60:
+		gp.take_damage(player.tuning.gun_damage, gp.global_position)
+	var g1 := gp.hp
+	for i in 400:
+		gp.take_damage(player.tuning.gun_damage, gp.global_position)
+	await _frames(2)
+	check("gunfire damages an open weak point, and can finish it", g1 < g0 - 0.2 * gp.max_hp and not gp.is_alive(), "valve %.0f -> %.0f after 60 rounds, alive %s after more" % [g0, g1, str(gp.is_alive())])
+	# real rounds, chasing it at its speed, locked on
+	var fp: CutterPart = c.stacks[0]["part"]
+	fp.revive()
+	c.stacks[0]["offset"] = -c.t
+	c._stacks(0.0, null)
+	var f0 := fp.hp
+	var fpos := fp.global_position + c.segs[1].global_basis.x * 40.0 + c.segs[1].global_basis.z * 15.0 + Vector3.UP * 10.0
+	player.place_at(Transform3D(Basis.looking_at(fp.global_position - fpos, Vector3.UP), fpos))
+	player.velocity = c.carrier_velocity
+	player.lock_target = fp
+	Input.action_press("gun")
+	var fired := 0
+	for i in 90:
+		player.velocity = c.carrier_velocity
+		await get_tree().physics_frame
+	Input.action_release("gun")
+	print("    gun test: player-valve dist %.0f, rel speed %.1f" % [player.aim_center().distance_to(fp.aim_center()), (player.velocity - c.carrier_velocity).length()])
+	await _frames(10)
+	check("firing at a weak point while chasing it at its speed lands rounds", fp.hp < f0 - 0.25 * fp.max_hp, "valve %.0f -> %.0f in 1.5 s of fire" % [f0, fp.hp])
+	var shut: CutterPart = c.stacks[3]["part"]
+	c.drilling = true
+	var s0 := shut.hp
+	for i in 60:
+		shut.take_damage(player.tuning.gun_damage, shut.global_position)
+	c.drilling = false
+	check("…and nothing to a shut one", is_equal_approx(shut.hp, s0), "%.0f -> %.0f" % [s0, shut.hp])
 	var rp: Transform3D = cm._respawn_point()
 	check("respawn puts you behind its tail", CanyonPath.project(rp.origin).x < c.s_head - 250.0, "respawn s %.0f, head %.0f" % [CanyonPath.project(rp.origin).x, c.s_head])
 	# The last run: if it reaches the storehouse, you lose.

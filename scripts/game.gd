@@ -269,14 +269,14 @@ func _setup_input() -> void:
 	_add("ultimate", [_key(KEY_F), _btn(JOY_BUTTON_Y)])
 	_add("surge", [_key(KEY_Q), _btn(JOY_BUTTON_LEFT_STICK)])
 	_add("lock", [_key(KEY_TAB), _mouse(MOUSE_BUTTON_MIDDLE), _btn(JOY_BUTTON_RIGHT_STICK)])
-	_add("toggle_tuning", [_key(KEY_F1), _btn(JOY_BUTTON_BACK)])
-	_add("toggle_enemies", [_key(KEY_F2), _btn(JOY_BUTTON_DPAD_DOWN)])
-	_add("restart", [_key(KEY_F5), _btn(JOY_BUTTON_START)])
-	_add("switch_level", [_key(KEY_F3), _btn(JOY_BUTTON_DPAD_UP)])
-	_add("cycle_style", [_key(KEY_F4), _btn(JOY_BUTTON_DPAD_LEFT)])
-	_add("cycle_palette", [_key(KEY_F6), _btn(JOY_BUTTON_DPAD_RIGHT)])
-	_add("cycle_ink", [_key(KEY_F7)])
-	_add("release_mouse", [_key(KEY_ESCAPE)])
+	# No F-keys: Godot's editor grabs them while the game runs inside it (F8
+	# stops the game). Keyboard players use the Esc menu (DevMenu) for all of these.
+	_add("toggle_enemies", [_btn(JOY_BUTTON_DPAD_DOWN)])
+	_add("restart", [_btn(JOY_BUTTON_START)])
+	_add("switch_level", [_btn(JOY_BUTTON_DPAD_UP)])
+	_add("cycle_style", [_btn(JOY_BUTTON_DPAD_LEFT)])
+	_add("cycle_palette", [_btn(JOY_BUTTON_DPAD_RIGHT)])
+	_add("cycle_ink", [])
 
 
 func _add(action: String, events: Array, deadzone := 0.25) -> void:

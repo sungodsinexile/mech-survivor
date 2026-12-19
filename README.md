@@ -18,6 +18,10 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 ![The look](docs/look.jpg)
 
+## The menu: Esc / Select (December 19)
+
+There are no F-keys any more: Godot's editor owns them while the game runs inside it, and F8 stopped the game. **Esc** on the keyboard, or **Select** on the controller, opens a menu with every dev tool as a button: Resume, Flight tuning, Sound mixer, Enemies on/off, Restart, Next level, Next style, Next palette, Next ink, Quit. Esc closes whatever is open. The controller's D-pad shortcuts still work.
+
 ## Sound and the mixer (December 19)
 
 **Every sound is a node on the sound board, `sounds/sound_board.tscn`.** The node's name is what the game asks for (`Sfx.play("punch")`), and the node holds its whole mix:
@@ -29,7 +33,7 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 The stream is an AudioStreamRandomizer holding every variant (no repeats).
 
 **Two ways to mix, one set of files:**
-1. **In game: F8** (or "Sound mixer" in the F1 panel). It shows faders for every bus and every sound, with ▶ to preview. The game keeps running, so you hear the mix in context: changes to engines and loops are heard immediately. **Save mix** writes straight into `sounds/sound_board.tscn` and `default_bus_layout.tres`. Revert goes back to the last save.
+1. **In game: Esc → Sound mixer** (Select on the controller). It shows faders for every bus and every sound, with ▶ to preview. The game keeps running, so you hear the mix in context: changes to engines and loops are heard immediately. **Save mix** writes straight into `sounds/sound_board.tscn` and `default_bus_layout.tres`. Revert goes back to the last save.
 2. **In the editor:** open `sounds/sound_board.tscn` and select a sound. Tick **Playing** in the Inspector to preview it, and drag **Volume Db**. The bottom **Audio** panel holds the bus faders (it's `default_bus_layout.tres`).
 
 If you save from the game while the board is open in the editor, the editor will offer to reload it: say yes.
@@ -50,7 +54,7 @@ godot --headless --fixed-fps 60 --path . res://scenes/cutter_main.tscn -- --test
 godot --headless --path . -s res://tools/build_sound_board.gd -- --force   # rebuilds the board from scratch (overwrites your mix!)
 ```
 
-![The F8 mixer](docs/mixer.jpg)
+![The mixer](docs/mixer.jpg)
 
 ## THE CUTTER, step 2 of 4: the boss rework, first half (December 19)
 

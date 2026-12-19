@@ -1,5 +1,5 @@
 extends CanvasLayer
-## F8: the sound mixer, live while you play.
+## Esc menu → Sound mixer: live while you play.
 ## Bus faders on top (whole groups: Music, Flight, Combat…), then every sound
 ## on the board with its own fader and a ▶ preview. Save writes straight back
 ## into sounds/sound_board.tscn and default_bus_layout.tres, the same files
@@ -29,11 +29,11 @@ func _ready() -> void:
 	var vb := VBoxContainer.new()
 	_panel.add_child(vb)
 	var title := Label.new()
-	title.text = "SOUND MIXER  (F8 to close)   the game keeps running so you can hear it"
+	title.text = "SOUND MIXER   (Esc to close)   the game keeps running so you can hear it"
 	vb.add_child(title)
 	var hb := HBoxContainer.new()
 	vb.add_child(hb)
-	for b in [["Save mix", _save], ["Revert to saved", _revert], ["Sync audio files", _sync], ["Stop previews", _stop]]:
+	for b in [["Close", close], ["Save mix", _save], ["Revert to saved", _revert], ["Sync audio files", _sync], ["Stop previews", _stop]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.pressed.connect(b[1])
@@ -172,16 +172,21 @@ func _stop() -> void:
 		Sfx.board.stop_all()
 
 
+func open() -> void:
+	visible = true
+	Game.ui_open = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_rebuild()
+	_status.text = "Unsaved changes." if _dirty else "Faders are in dB: -6 is about half as loud, +6 about twice. Hover a name for what it is."
+
+
+func close() -> void:
+	visible = false
+	DevMenu.panel_closed()
+
+
 func toggle() -> void:
-	visible = not visible
-	Game.ui_open = visible
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if visible else Input.MOUSE_MODE_CAPTURED
 	if visible:
-		_rebuild()
-		_status.text = "Unsaved changes." if _dirty else "Faders are in dB: -6 is about half as loud, +6 about twice. Hover a name for what it is."
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8:
-		toggle()
-		get_viewport().set_input_as_handled()
+		close()
+	else:
+		open()

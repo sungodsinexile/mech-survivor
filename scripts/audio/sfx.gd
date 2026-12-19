@@ -3,7 +3,7 @@ extends Node
 ##
 ## Every sound is a SoundEvent node on the sound board (sounds/sound_board.tscn):
 ## its volume, bus, variants, polyphony, pitch jitter and so on live there, and
-## you mix them in the editor or live in game with the F8 mixer. Game code only
+## you mix them in the editor or live in game with the mixer (Esc menu). Game code only
 ## names the sound: Sfx.play("punch"), or Sfx.play("clang", where).
 ## Loops (engine, wind, gun, the Cutter) are driven here from game state.
 ## A sound with no files is just silent.

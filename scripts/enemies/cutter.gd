@@ -411,7 +411,10 @@ func _build_booms(body: Node3D, k: Dictionary) -> void:
 			bb.add_child(bcs)
 			add_child(bb)
 			bodies.append(bb)
-		var joint := _part(body, "joint", piv.position + Vector3(sd * 1.5, 5.5, 0), 700.0, 4.0)
+		# the shoulder hub sticks out the side, clear of the arm's own bulk in every
+		# pose (on top of the pivot it sat inside the upper arm: unhittable)
+		k["dark"].tube(piv.position + Vector3(sd * 4.0, 0, 0), piv.position + Vector3(sd * 8.5, 0, 0), 3.8, 12)
+		var joint := _part(body, "joint", piv.position + Vector3(sd * 10.0, 0.0, 0), 700.0, 4.5)
 		booms.append({"pivot": piv, "elbow": elbow, "body": bodies[0], "body2": bodies[1], "wheel": wheel, "joint": joint,
 			"side": sd, "out": 0.0, "alive": true, "cd": 0.0, "state": "fold", "st_t": 0.0,
 			"pose": Vector3(PI * -sd, 0.1, -0.3), "hit": false})
