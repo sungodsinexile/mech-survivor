@@ -18,6 +18,31 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 ![The look](docs/look.jpg)
 
+## Playtest fixes: targeting, the "it's open now" tell, collisions (December 19)
+
+From the user's and partner's playtest:
+- **Targeting:**
+  - Soft lock never picks a shut weak point, and now **prefers an open weak point over the mobs around it**. The mobs were stealing the lock.
+  - It **won't pick one hidden behind solid geometry**. A weak point's own mount doesn't count as hiding it.
+  - A **hard lock lets go** of a weak point the moment it shuts, moving to an open one if you're looking at one.
+  - A combo never carries on into a part that just shut.
+- **Fewer mobs around the boss:** at most 6 gauntlet mobs at a time (was 12), and none wake within 320 m of the Cutter. Turrets are unchanged.
+- **The vulnerable window is louder and longer:** the mouth stays open **8 s** (was 5). When it opens:
+  - a beat of slow-mo, a flash and a shake;
+  - the eye lights the canyon;
+  - a pink **beacon** stands over the head, visible from anywhere;
+  - a big HUD banner, "THE EYE IS EXPOSED — HIT IT", with the time left draining;
+  - the eye is ringed on screen, or an arrow at the screen edge points to it.
+
+  At the chomp warning, all of it turns red: "GET OUT — IT'S BITING". While the banner is up, the message feed shrinks to one line, and messages no longer sit on top of the boss bar.
+- **Collisions:**
+  - Touching the hull is now judged by your speed **relative to the boss**. It used to count your world speed (60+ m/s) as the impact, so a gentle touch counted as a crash and could fling you. Now you slide along it at its speed.
+  - The arms no longer have solid collision. A box swung at 100 m/s was launching people; the slam still hits you through its own hit check.
+  - The spinning teeth shove you off (18 m/s) instead of throwing you 40 m/s forward.
+- **The snake glitch:** the sideways wiggle jumped from ±28 m to ±70 m at the basin edge, so the spine teleported sideways entering the second basin. It now eases across the edge (the probe checks the spine has no jumps).
+
+![The open tell](docs/vuln.jpg)
+
 ## THE CUTTER, step 3 of 4: the encounters (December 19)
 
 The drilling timers are gone. **While it drills, it's guarded, and it breaks through when its defenders are down** (it always drills at least 8 s). The boss bar shows how many defenders are left and which wave you're on.

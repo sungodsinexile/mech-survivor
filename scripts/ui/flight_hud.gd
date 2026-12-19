@@ -345,15 +345,21 @@ func _on_draw() -> void:
 		if not Game.enemies_enabled:
 			_text(Vector2(c.x - 220, 46), "ENEMIES OFF", 13, Color(1, 0.8, 0.4), HORIZONTAL_ALIGNMENT_LEFT)
 	var my := 100.0
+	var max_msgs := 4
 	for b in get_tree().get_nodes_in_group("boss"):
 		if b.has_method("bar_info"):
-			_draw_boss_bar(b.bar_info(), c)
+			var bi: Dictionary = b.bar_info()
+			_draw_boss_bar(bi, c)
+			my = 186.0   # messages below the boss bar, not over it
+			if bi.has("vuln"):
+				max_msgs = 1   # (the banner is the message that matters now)
 			continue
 		if b is Ace and (b as Ace).is_alive():
 			_draw_boss(b as Ace, c)
 			my = 162.0
 			break
-	for m in messages:
+	for mi in mini(messages.size(), max_msgs):
+		var m: Array = messages[mi]
 		var mc: Color = m[1]
 		mc.a = clampf(m[2], 0.0, 1.0)
 		_text(Vector2(c.x, my), m[0], 18, mc, HORIZONTAL_ALIGNMENT_CENTER)
@@ -399,6 +405,49 @@ func _draw_boss_bar(info: Dictionary, c: Vector2) -> void:
 		var pr := float(info["progress"])
 		_bar(pb, pr, Color(1.0, 0.35, 0.3) if pr > 0.75 else Color(1.0, 0.75, 0.4))
 		_text(Vector2(c.x + w * 0.5, y + 68), "STOREHOUSE %d%%" % roundi(pr * 100.0), 11, Color(1, 0.8, 0.7, 0.9), HORIZONTAL_ALIGNMENT_RIGHT)
+	if info.has("vuln"):
+		_draw_vuln(info["vuln"], c)
+
+
+## A boss is open to you RIGHT NOW: a big banner with the time left draining,
+## and the target ringed on screen (or a big arrow at the edge pointing to it).
+func _draw_vuln(v: Dictionary, c: Vector2) -> void:
+	var sz := draw.size
+	var t := Time.get_ticks_msec() / 1000.0
+	var warn: bool = v["warn"]
+	var col := Color(1.0, 0.25, 0.2) if warn else Color(1.0, 0.55, 0.85)
+	var pulse := 0.65 + 0.35 * sin(t * (18.0 if warn else 7.0))
+	var y := 250.0
+	_text(Vector2(c.x, y), String(v["text"]), 34, Color(col.r, col.g, col.b, pulse), HORIZONTAL_ALIGNMENT_CENTER)
+	var bw := 360.0
+	_bar(Rect2(c.x - bw * 0.5, y + 14, bw, 8), float(v["frac"]), col)
+	var cam := player.rig.cam
+	var pos: Vector3 = v["pos"]
+	var d := cam.global_position.distance_to(pos)
+	var margin := 60.0
+	if not cam.is_position_behind(pos):
+		var sp := cam.unproject_position(pos)
+		if sp.x > margin and sp.x < sz.x - margin and sp.y > margin and sp.y < sz.y - margin:
+			var r := clampf(2600.0 / maxf(d, 1.0), 26.0, 95.0)
+			draw.draw_arc(sp, r, 0.0, TAU, 40, Color(col.r, col.g, col.b, pulse), 4.0)
+			for k in 4:
+				var a := t * 2.0 + k * PI * 0.5
+				var dd := Vector2(cos(a), sin(a))
+				draw.draw_line(sp + dd * (r + 6.0), sp + dd * (r + 22.0), col, 4.0)
+			_text(sp + Vector2(0, -r - 12.0), String(v["label"]), 18, col, HORIZONTAL_ALIGNMENT_CENTER)
+			return
+	var local := cam.global_basis.inverse() * (pos - cam.global_position)
+	var dir2 := Vector2(local.x, -local.y)
+	if dir2.length() < 0.001:
+		dir2 = Vector2(0, 1)
+	dir2 = dir2.normalized()
+	var half := sz * 0.5 - Vector2(margin, margin)
+	var k2 := minf(half.x / maxf(absf(dir2.x), 0.001), half.y / maxf(absf(dir2.y), 0.001))
+	var ep := c + dir2 * k2
+	var s := 34.0 + 6.0 * pulse
+	var perp := Vector2(-dir2.y, dir2.x)
+	draw.draw_colored_polygon(PackedVector2Array([ep + dir2 * s, ep - dir2 * s * 0.6 + perp * s * 0.75, ep - dir2 * s * 0.6 - perp * s * 0.75]), col)
+	_text(ep - dir2 * (s + 18.0) + Vector2(0, 6), String(v["label"]), 18, col, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _draw_boss(b: Ace, c: Vector2) -> void:

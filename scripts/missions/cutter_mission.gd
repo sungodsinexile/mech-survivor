@@ -26,7 +26,9 @@ const DRILL_WAVES := [
 const DRILL_TURRETS := [3, 4]
 const MIN_DRILL := 8.0
 const GAUNTLET_AHEAD := 650.0
-const GAUNTLET_MAX_MOBS := 12
+const GAUNTLET_MAX_MOBS := 6
+## mobs don't wake up this close to the Cutter: around the boss they only steal your lock
+const GAUNTLET_BOSS_CLEAR := 320.0
 
 var drill_k := -1
 var drill_t := 0.0
@@ -231,6 +233,15 @@ func _start_gauntlet() -> void:
 	Game.say("THE LAST RUN — THEY'VE LINED THE TRENCH", Color(1.0, 0.6, 0.4))
 
 
+func _near_cutter(p: Vector3) -> bool:
+	if cutter == null:
+		return false
+	for sg in cutter.segs:
+		if (sg as Node3D).global_position.distance_to(p) < GAUNTLET_BOSS_CLEAR:
+			return true
+	return false
+
+
 func _gauntlet() -> void:
 	if not gauntlet_on or main.player == null:
 		return
@@ -245,7 +256,7 @@ func _gauntlet() -> void:
 		var ms := CanyonPath.project((m as Node3D).global_position).x
 		if ms < ps + GAUNTLET_AHEAD and ms > ps - 150.0:
 			var is_turret: bool = m.is_in_group("turret_mount")
-			if not is_turret and mobs >= GAUNTLET_MAX_MOBS:
+			if not is_turret and (mobs >= GAUNTLET_MAX_MOBS or _near_cutter((m as Node3D).global_position)):
 				keep.append(m)
 				continue
 			var e: Enemy = main._spawn("turret" if is_turret else String(m.get_meta("type", "swarm")), (m as Node3D).global_transform, 91)

@@ -66,7 +66,7 @@ var big_side := 0
 var seg_len: Array[float] = []
 var seg_back: Array[float] = []
 var sleeves: Array[Node3D] = []
-const MOUTH_TIME := 5.0
+const MOUTH_TIME := 8.0
 var speed := SPEED
 var carrier_velocity := Vector3.ZERO
 var mission: Node
@@ -79,6 +79,8 @@ var tentacles := []     # {anchor, nodes (PackedVector3Array), meshes, phase, cd
 var head_disc: Node3D
 var eye: CutterPart
 var jaws: Array[Node3D] = []
+var eye_light: OmniLight3D
+var beacon: MeshInstance3D
 var eye_rig: Node3D
 var jaw_open := 0.0
 var chomp_warned := false
@@ -115,10 +117,19 @@ var stats := {"flak_hits": 0, "vents_hit": 0, "boom_hits": 0, "jet_hits": 0, "te
 static func u_off(s: float) -> float:
 	# takes the left channel round the mesa
 	if CanyonPath.BRANCH.size() != 2:
-		var amp := minf(28.0 if not CanyonPath.in_node(s, 40.0) else 70.0, CanyonPath.width(s) * 0.5 - R - 22.0)
+		var amp := minf(lerpf(28.0, 70.0, node_blend(s)), CanyonPath.width(s) * 0.5 - R - 22.0)
 		return maxf(amp, 0.0) * snake_amp(s) * sin(s / 150.0)
 	var a := smoothstep(1440.0, 1515.0, s) * (1.0 - smoothstep(1885.0, 1960.0, s))
 	return -63.0 * a
+
+
+## 0 in the trench, 1 inside a basin, easing across the edges (a hard switch
+## here made the spine jump sideways as it entered the second basin).
+static func node_blend(s: float) -> float:
+	var b := 0.0
+	for n in CanyonPath.NODES:
+		b = maxf(b, smoothstep(float(n[0]) - 40.0, float(n[0]) + 160.0, s) * (1.0 - smoothstep(float(n[1]) - 160.0, float(n[1]) + 40.0, s)))
+	return b
 
 
 ## It snakes: side to side and up and down, straight only where it has to be
@@ -136,7 +147,7 @@ static func snake_amp(s: float) -> float:
 
 
 static func v_off(s: float) -> float:
-	var amp := (60.0 if CanyonPath.in_node(s, 40.0) else 36.0) * snake_amp(s)
+	var amp := lerpf(36.0, 60.0, node_blend(s)) * snake_amp(s)
 	return amp * (0.5 - 0.5 * cos(s / 210.0))
 
 
@@ -257,6 +268,7 @@ func _build() -> void:
 		body.top_level = true
 		add_child(body)
 		segs.append(body)
+		body.set_meta("cutter_body", true)
 		var L := 54.0 if i in [1, 2, 3] else (38.0 if i == 0 else 58.0)
 		seg_len.append(L)
 		seg_back.append(L * 0.5 + (10.0 if i == 0 else 0.0))
@@ -411,7 +423,9 @@ func _build_booms(body: Node3D, k: Dictionary) -> void:
 		for sz in [Vector3(8.0, 8.0, UP_L), Vector3(6.0, 6.0, FORE_L - 6.0)]:
 			var bb := AnimatableBody3D.new()
 			bb.sync_to_physics = false
-			bb.collision_layer = Game.LAYER_WORLD
+			# the arms don't shove you around (a box swung at 100 m/s launched people);
+			# they hurt you through the slam's own hit check instead
+			bb.collision_layer = 0
 			bb.collision_mask = 0
 			bb.top_level = true
 			var bcs := CollisionShape3D.new()
@@ -491,6 +505,34 @@ func _build_head(body: Node3D, k: Dictionary, hz: float) -> void:
 	ek["dark"].cbox(Vector3(0, 0, -3.9), Vector3(5.8, 1.6, 0.6), 0.5)  # the W pupil band
 	ek["dark"].tube(Vector3(0, 0, 2.0), Vector3(0, 0, 9.0), 6.8, 14)   # the stalk it rides out on
 	_commit(eye_rig, ek)
+	# while the mouth is open: the eye lights the canyon, and a beacon stands over
+	# the head you can see from anywhere (where to go, right now)
+	eye_light = OmniLight3D.new()
+	eye_light.light_color = Color(1.0, 0.45, 0.7)
+	eye_light.omni_range = 70.0
+	eye_light.light_energy = 0.0
+	eye_light.position = Vector3(0, 0, -6.0)
+	eye_rig.add_child(eye_light)
+	beacon = MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.6
+	bm.bottom_radius = 3.5
+	bm.height = 260.0
+	bm.radial_segments = 12
+	bm.cap_top = false
+	bm.cap_bottom = false
+	beacon.mesh = bm
+	var bmat := StandardMaterial3D.new()
+	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bmat.albedo_color = Color(1.0, 0.45, 0.75, 0.55)
+	beacon.material_override = bmat
+	beacon.set_meta("no_style", true)
+	beacon.top_level = true
+	beacon.visible = false
+	add_child(beacon)
 	# lamps around the bearing, like a TBM working face
 	for j in 8:
 		var a := TAU * j / 8.0
@@ -634,6 +676,10 @@ func _cycle(dt: float) -> void:
 	eye_open_hp = eye.hp
 	Game.say("THE MOUTH IS OPEN — GET IN FRONT OF IT", Color(1.0, 0.9, 0.5))
 	Sfx.play("mouth_open", segs[0].global_position, 0.0, 900.0)
+	# make the moment land: a beat of slow-mo, a flash you see from anywhere
+	Game.hitstop(0.22, 0.2)
+	Game.flash(head_disc.global_position, Color(1.0, 0.5, 0.75), R * 3.0, 0.6)
+	Game.shake_at(head_disc.global_position, 0.5, 400.0)
 
 
 ## The weak points that open the mouth this cycle.
@@ -655,8 +701,6 @@ func _next_set() -> void:
 		for b in booms:
 			(b["joint"] as CutterPart).revive()
 			b["alive"] = true
-			(b["body"] as AnimatableBody3D).collision_layer = Game.LAYER_WORLD
-			(b["body2"] as AnimatableBody3D).collision_layer = Game.LAYER_WORLD
 		big_cd = minf(big_cd, 2.5)
 		Game.say("IT'S CLOSING — NOW THE SHOULDERS (bait the slam)", Color(1.0, 0.7, 0.4))
 	else:
@@ -1201,7 +1245,7 @@ func _head(dt: float, p: FlightMech) -> void:
 			head_cd = 0.8
 			stats["head_hits"] += 1
 			p.take_damage(70.0, head_disc.global_position)
-			p.velocity += -segs[0].global_basis.z * 40.0
+			p.velocity = carrier_velocity - segs[0].global_basis.z * 18.0   # shoved off the teeth, not flung
 
 
 ## The jaws peel open over 0.8 s and the eye rides out. CHOMP_WARN seconds before
@@ -1248,6 +1292,15 @@ func _jaws(dt: float, p: FlightMech) -> void:
 	if eye_rig != null:
 		var hz := seg_len[0] * 0.5
 		eye_rig.position.z = lerpf(EYE_HIDDEN_Z, EYE_OUT_Z, o) - hz
+	if eye_light != null:
+		var pulse := 0.5 + 0.5 * sin(t * (16.0 if mouth and mouth_t < CHOMP_WARN else 6.0))
+		eye_light.light_energy = (4.0 + 6.0 * pulse) * o
+		eye_light.light_color = Color(1.0, 0.2, 0.15) if mouth and mouth_t < CHOMP_WARN else Color(1.0, 0.45, 0.7)
+	if beacon != null:
+		beacon.visible = mouth and o > 0.2
+		if beacon.visible:
+			beacon.global_position = head_disc.global_position + Vector3.UP * 140.0
+			(beacon.material_override as StandardMaterial3D).albedo_color = (Color(1.0, 0.2, 0.15, 0.6) if mouth_t < CHOMP_WARN else Color(1.0, 0.45, 0.75, 0.35 + 0.25 * sin(t * 6.0)))
 
 
 func c_away(p: FlightMech) -> Vector3:
@@ -1422,9 +1475,14 @@ func bar_info() -> Dictionary:
 	if drilling and mission != null and mission.has_method("drill_status"):
 		sub = mission.drill_status()
 	var start_s: float = CanyonPath.DRILL_WALLS[0] if CanyonPath.DRILL_WALLS.size() > 0 else 0.0
-	return {"name": boss_name(), "status": st, "frac": integrity(),
+	var info := {"name": boss_name(), "status": st, "frac": integrity(),
 		"progress": clampf((s_head - start_s) / maxf(fail_s() - start_s, 1.0), 0.0, 1.0),
 		"sub": sub + "   EYE %d%%" % (roundi(100.0 * eye.hp / eye.max_hp) if is_instance_valid(eye) else 0)}
+	if mouth and is_instance_valid(eye):
+		var chomp := mouth_t < CHOMP_WARN
+		info["vuln"] = {"text": "GET OUT — IT'S BITING" if chomp else ("THE EYE IS EXPOSED — HIT IT" if eye_budget() > 0.0 else "SEALED — GET CLEAR"),
+			"frac": mouth_t / MOUTH_TIME, "pos": eye.aim_center(), "warn": chomp, "label": "EYE"}
+	return info
 
 
 func _dying(dt: float) -> void:

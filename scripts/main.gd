@@ -456,7 +456,7 @@ func arena_status() -> String:
 		if a["state"] == "intro" and int(a["wave"]) < 0:
 			return "ARENA %d / %d — LOCKED" % [current + 1, arenas.size()]
 		return "ARENA %d / %d    WAVE %d / %d    enemies %d" % [current + 1, arenas.size(), int(a["wave"]) + 1, n, arena_enemies(current)]
-	if not results.is_empty():
+	if not results.is_empty() or boss_mode:
 		return ""
 	return "arenas cleared %d / %d" % [arenas_cleared, arenas.size()]
 
