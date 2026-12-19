@@ -1,6 +1,6 @@
 class_name TuningPanel
 extends CanvasLayer
-## F1: live sliders for every FlightTuning value.
+## Esc menu → Flight tuning: live sliders for every FlightTuning value.
 ## Save keeps your changes in user://tuning_changes.cfg (see TuningStore), which
 ## loads automatically every time the game starts. Copy puts a report of your
 ## changes on the clipboard, ready to paste to Claude.
@@ -15,6 +15,7 @@ var _base: Resource
 
 
 func _ready() -> void:
+	add_to_group("tuning_panel")
 	layer = 20
 	_panel = PanelContainer.new()
 	_panel.position = Vector2(12, 12)
@@ -23,26 +24,26 @@ func _ready() -> void:
 	var vb := VBoxContainer.new()
 	_panel.add_child(vb)
 	var title := Label.new()
-	title.text = "FLIGHT TUNING  (F1 to close)"
+	title.text = "FLIGHT TUNING   (Esc to close)"
 	vb.add_child(title)
 	var hb := HBoxContainer.new()
 	vb.add_child(hb)
-	for b in [["Save", _save], ["Copy changes", _copy], ["Open folder", _open_folder]]:
+	for b in [["Close", close], ["Save", _save], ["Copy changes", _copy], ["Open folder", _open_folder]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.pressed.connect(b[1])
 		hb.add_child(btn)
 	var hb2 := HBoxContainer.new()
 	vb.add_child(hb2)
-	for b in [["Undo unsaved", _revert], ["Baseline (repo values)", _defaults], ["Ink mode (haze ink)", _ink], ["Sound mixer (F8)", func():
-			visible = false
-			Sfx.mixer.toggle()]]:
+	for b in [["Undo unsaved", _revert], ["Baseline (repo values)", _defaults], ["Ink mode (haze ink)", _ink], ["Sound mixer", func():
+			close()
+			Sfx.mixer.open()]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.pressed.connect(b[1])
 		hb2.add_child(btn)
 	var en := Button.new()
-	en.text = "Enemies: %s  (F2 / D-pad down)" % ("ON" if Game.enemies_enabled else "OFF")
+	en.text = "Enemies: %s  (D-pad down)" % ("ON" if Game.enemies_enabled else "OFF")
 	en.pressed.connect(func():
 		Game.enemies_enabled = not Game.enemies_enabled
 		Game.ui_open = false
@@ -201,9 +202,13 @@ func _open_folder() -> void:
 	OS.shell_open(ProjectSettings.globalize_path("user://"))
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_tuning"):
-		visible = not visible
-		Game.ui_open = visible
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if visible else Input.MOUSE_MODE_CAPTURED
-		get_viewport().set_input_as_handled()
+func open() -> void:
+	visible = true
+	Game.ui_open = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_refresh()
+
+
+func close() -> void:
+	visible = false
+	DevMenu.panel_closed()

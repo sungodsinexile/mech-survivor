@@ -86,12 +86,31 @@ func take_hit(dmg: float, _knock_vel: Vector3, _launch: bool) -> String:
 	return res
 
 
-func take_damage(amount: float, _from := Vector3.ZERO, _knock := 0.0) -> void:
-	# Gunfire chips an open weak point (never below a sliver), clanks off a shut one.
-	if not is_alive() or not open():
+## Gunfire: real damage to an open weak point (it's what the gun is for on a
+## boss: hitting what you can't reach yet), enough to finish one; sparks off a
+## shut one. The eye takes it slower, and only within its budget.
+const GUN_MULT := {"stack": 3.0, "joint": 2.5, "siphon": 2.5, "eye": 1.0}
+func take_damage(amount: float, from := Vector3.ZERO, _knock := 0.0) -> void:
+	if not is_alive() or dying:
 		return
-	hp = maxf(max_hp * 0.08, hp - minf(amount * 0.5, cutter.hit_cap(self) * 0.25))
-	flash_t = 0.04
+	if not open():
+		if randf() < 0.35:
+			Game.flash(from if from != Vector3.ZERO else aim_center(), Color(0.75, 0.8, 0.9), 0.8, 0.06)
+		return
+	var amt := amount * float(GUN_MULT.get(part_kind, 2.0))
+	if part_kind == "eye":
+		amt = minf(amt, cutter.eye_budget())
+		if amt <= 0.0:
+			return
+	hp -= amt
+	flash_t = 0.06
+	if randf() < 0.5:
+		Game.flash(from if from != Vector3.ZERO else aim_center(), hud_color, 1.1, 0.07)
+	if hp <= 0.0:
+		hp = 0.0
+		dying = true
+		Game.style_event.emit("SHOT DOWN", 0.0)
+		cutter.on_part_destroyed(self)
 
 
 ## Lit and outlined in its colour only while it can be hurt; shut, it goes dark

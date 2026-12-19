@@ -1,6 +1,6 @@
 extends "res://tests/probe.gd"
 ## Sound: the board, variants, one-shots, loops driven by state and mixed live
-## from the board, music, save round-trip, the F8 mixer.
+## from the board, music, save round-trip, the mixer.
 ##   godot --headless --fixed-fps 60 --path . res://scenes/cutter_main.tscn -- --test=res://tests/sfx_probe.gd
 
 
@@ -67,7 +67,7 @@ func _run() -> void:
 	var sliders := 0
 	for c in Sfx.mixer.find_children("*", "HSlider", true, false):
 		sliders += 1
-	check("F8 mixer: a fader per bus and per sound", sliders >= Sfx.events.size() + AudioServer.bus_count, "%d faders" % sliders)
+	check("the mixer: a fader per bus and per sound", sliders >= Sfx.events.size() + AudioServer.bus_count, "%d faders" % sliders)
 	Sfx.mixer.toggle()
 	print("=== DONE: %d failures ===" % fails)
 	get_tree().quit()

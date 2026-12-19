@@ -602,7 +602,8 @@ func _gun(_dt: float) -> void:
 	var target := _aim_point()
 	if lock_target != null:
 		var tt := muzzle.distance_to(lock_target.aim_center()) / tuning.gun_speed
-		target = lock_target.aim_center() + (lock_target.get("velocity") as Vector3) * tt
+		# lead by the target's motion RELATIVE to you: the rounds already carry your velocity
+		target = lock_target.aim_center() + ((lock_target.get("velocity") as Vector3) - velocity) * tt
 	var dir := (target - muzzle).normalized()
 	var perp := dir.cross(Vector3.UP)
 	if perp.length() < 0.01:

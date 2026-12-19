@@ -370,7 +370,7 @@ func _on_draw() -> void:
 			["✕", "attack: the move depends on how you arrive (see bottom right)"],
 			["R2", "machine gun (wears down, can't kill)"],
 			["R3", "hard lock (attacks soft-lock where you push the stick)"],
-			["Select", "tuning (EXPERIMENTS at the top)   D-pad down  enemies on/off   D-pad up  next level   D-pad left  STYLE"],
+			["Select", "menu: tuning, sound mixer, levels (Esc on keyboard)   D-pad down  enemies on/off   D-pad up  next level"],
 		]
 		if player.tuning.banked_speed:
 			lines.insert(3, ["L3", "hold: SURGE (kills bank speed)   △ OVERDRIVE"])
@@ -495,4 +495,4 @@ func _draw_results(res: Dictionary, sz: Vector2, c: Vector2) -> void:
 		_text(Vector2(rect.position.x + 40, y), row[0], 15, Color(1, 1, 1, 0.7))
 		_text(Vector2(rect.end.x - 40, y), row[1], 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_RIGHT)
 		y += 24.0
-	_text(Vector2(c.x, rect.end.y - 16), "Start / F5 to go again", 13, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_CENTER)
+	_text(Vector2(c.x, rect.end.y - 16), "Start (or Esc → Restart) to go again", 13, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_CENTER)
