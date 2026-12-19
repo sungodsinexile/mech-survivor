@@ -18,6 +18,23 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 ![The look](docs/look.jpg)
 
+## THE CUTTER, step 2 of 4, second half: the mouth and the big attacks (December 19)
+
+**The real mouth.** The cutter disc is now six **jaws**, each a spoke with its slice of the face and rim. When the mouth opens they peel back like a squid's arms and the eye rides out of the hub on its stalk. **1.3 s before it shuts** the jaws shudder, the body floods red, rings pulse at the mouth and it says "IT'S CLOSING". Then it **SNAPS**: anyone still in its mouth is **CHOMPED** for 330 AP. Hit the eye, and get out on the warning.
+
+**Three big attacks share one token,** so there's only ever one at a time. They start every 7.5–10 s, or more often on the shoulder cycle, never during the mouth or while it drills. Each opens with the same warning sound and its own long, readable tell, then does about a third of your AP:
+- **SLAM** (as before): an arm rears up, tracks you and whips over its back. The shoulder is open afterwards. On the shoulder cycle the token favours slams, since you need them.
+- **BURST** (new): the flare stacks build for 1.8 s, with growing flames and red rings climbing the columns where the fire will be. Then they **erupt**: columns of fire 17 m wide and 75 m tall above every live valve for 1.1 s. Get off its back, or dodge through it.
+- **BLAST** (new, from the second phase on, while the siphon lives): the siphon swings round and **paints you with a red line**. The line **locks 0.45 s before** it fires a thick jet 280 m along it. Step off the line.
+
+The deck flak goes quiet during a big attack, so the tell reads cleanly.
+
+**The arms are about 50% heavier:** thicker girders, rams and wheel.
+
+**Bot check:** with reactions to every tell, the dodger takes 0 slams but still eats some chomps and blasts. The masher gets the eye down to 15% over five mouth cycles and dies three times. Neither wins, but both get close. Your hands decide.
+
+![The mouth and the big attacks](docs/attacks.jpg)
+
 ## The menu: Esc / Select (December 19)
 
 There are no F-keys any more: Godot's editor owns them while the game runs inside it, and F8 stopped the game. **Esc** on the keyboard, or **Select** on the controller, opens a menu with every dev tool as a button: Resume, Flight tuning, Sound mixer, Enemies on/off, Restart, Next level, Next style, Next palette, Next ink, Quit. Esc closes whatever is open. The controller's D-pad shortcuts still work.

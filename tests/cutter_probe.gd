@@ -96,7 +96,24 @@ func _run() -> void:
 	var r := c.eye.take_hit(200.0, Vector3.ZERO, false)
 	check("valves down: it stops and opens its mouth; the eye takes the hit", c.mouth and c.speed < 15.0 and r == "hit" and c.eye.hp < eye_hp,
 		"mouth %s, %.0f m/s, eye %s %.0f -> %.0f" % [str(c.mouth), c.speed, r, eye_hp, c.eye.hp])
-	await _secs(Cutter.MOUTH_TIME)
+	var eye_fwd: float = (c.segs[0].global_transform.affine_inverse() * c.eye.global_position).z
+	check("the jaws peel open and the eye rides out in front of them", c.jaw_open > 0.9 and eye_fwd < -c.seg_len[0] * 0.5 - 6.0, "jaws %.2f, eye z %.1f" % [c.jaw_open, eye_fwd])
+	# THE CHOMP: stay in its mouth when it shuts and it bites
+	while c.mouth and c.mouth_t > Cutter.CHOMP_WARN - 0.1:
+		await get_tree().physics_frame
+	var warned := c.chomp_warned
+	var ap_c := player.ap
+	while c.mouth:
+		var in_mouth: Vector3 = c.segs[0].global_transform * Vector3(0, 0, -34.0)
+		player.place_at(Transform3D(Basis.IDENTITY, in_mouth))
+		player.velocity = Vector3.ZERO
+		player.iframes = 0.0
+		player.hurt_t = 0.0
+		await get_tree().physics_frame
+	await _frames(3)
+	check("it warns, then CHOMPS whoever is still in its mouth (about a third of your AP)", warned and ap_c - player.ap > 250.0, "warned %s, AP %.0f -> %.0f" % [str(warned), ap_c, player.ap])
+	player.ap = player.tuning.ap_max
+	await _secs(1.0)
 	var alive := 0
 	for st in c.stacks:
 		if (st["part"] as CutterPart).is_alive():
@@ -110,8 +127,11 @@ func _run() -> void:
 	check("the eye took at most a third this opening", c.eye.hp >= c.eye.max_hp * (1.0 - Cutter.EYE_PER_OPEN) - 1.0, "eye %.0f/%.0f" % [c.eye.hp, c.eye.max_hp])
 	# THE SLAM: a long tell, then a third of your AP if you sit on its back; the shoulder opens after.
 	var bm: Dictionary = c.booms[0]
-	c.big_cd = 0.0
+	c.big_cd = 999.0   # (the attacks are forced one at a time below)
+	c.big_name = ""
 	player.place_at(Transform3D(Basis.IDENTITY, c.segs[2].global_position + Vector3.UP * 60.0))
+	c.big_side = 0
+	c._start_slam(player)
 	await _frames(3)
 	var raised := String(bm["state"]) == "raise" or String(c.booms[1]["state"]) == "raise"
 	if String(c.booms[1]["state"]) == "raise":
@@ -161,6 +181,54 @@ func _run() -> void:
 		await _secs(0.3)
 	check("the open shoulder can be hit (attacks from above, the side, behind)", jt.hp < jhp0 and not ("0" in tried), "damage per try %s" % str(tried))
 	await _secs(5.0)
+	# THE BURST: the stacks build (no damage yet), then erupt above the deck.
+	c.big_cd = 999.0
+	var vs: CutterPart = c.stacks[0]["part"]
+	vs.revive()
+	c.big_name = "burst"
+	c.big_t = 0.0
+	c.big_hit = false
+	c.stacks[0]["offset"] = -c.t   # (not venting: its own small flame would muddy the test)
+	var ap_b := player.ap
+	var ap_tell := ap_b
+	var hurt_in_tell := false
+	while c.big_name == "burst":
+		player.place_at(Transform3D(Basis.IDENTITY, vs.global_position + Vector3.UP * 30.0))
+		player.velocity = c.carrier_velocity
+		player.iframes = 0.0
+		player.hurt_t = 0.0
+		await get_tree().physics_frame
+		if c.big_t < Cutter.BURST_TELL - 0.05:
+			ap_tell = player.ap
+			if ap_b - player.ap > 200.0:
+				hurt_in_tell = true
+	check("BURST: a long tell, then fire above the deck for about a third of your AP", not hurt_in_tell and ap_tell - player.ap > 250.0, "big hit during tell %s, AP %.0f -> %.0f (tell end) -> %.0f" % [str(hurt_in_tell), ap_b, ap_tell, player.ap])
+	player.ap = player.tuning.ap_max
+	await _secs(0.5)
+	# THE BLAST: the siphon paints you, locks, fires down the line. Stay: hit. Step off: miss.
+	for dodge_it in [false, true]:
+		c.big_name = "blast"
+		c.big_t = 0.0
+		c.big_hit = false
+		c.blast_dir = Vector3.UP
+		var ap_l := player.ap
+		var spot: Vector3 = c.segs[3].global_transform * Vector3(0, -10.0, 90.0)
+		while c.big_name == "blast":
+			var sp_now := spot
+			if dodge_it and c.big_t > Cutter.BLAST_TELL - Cutter.BLAST_LOCK + 0.1:
+				sp_now += c.segs[3].global_basis.x * 25.0
+			player.place_at(Transform3D(Basis.IDENTITY, sp_now))
+			player.velocity = c.carrier_velocity
+			player.iframes = 0.0
+			player.hurt_t = 0.0
+			await get_tree().physics_frame
+			spot += c.carrier_velocity / 60.0
+		if dodge_it:
+			check("BLAST: step off the locked line and it misses", is_equal_approx(player.ap, ap_l), "AP %.0f -> %.0f" % [ap_l, player.ap])
+		else:
+			check("BLAST: stay on the line and it hits hard", ap_l - player.ap > 250.0, "AP %.0f -> %.0f" % [ap_l, player.ap])
+		player.ap = player.tuning.ap_max
+		await _secs(0.3)
 	# Fight it at its speed.
 	await _secs(2.0)
 	var sp: CutterPart = c.stacks[1]["part"]

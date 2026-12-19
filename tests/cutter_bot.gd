@@ -94,6 +94,21 @@ func _run() -> void:
 				# (react to the wheel coming at you, the way you would)
 				if b["state"] == "slam" and player.global_position.distance_to((b["wheel"] as Node3D).global_position) < 34.0:
 					danger = true
+			# the other big attacks: dodge as the tell runs out, if you're where it lands
+			if c.big_name == "burst" and c.big_t > Cutter.BURST_TELL - 0.2 and c.big_t < Cutter.BURST_TELL + 0.2:
+				for st in c.stacks:
+					var rel: Vector3 = player.aim_center() - (st["part"] as Node3D).global_position
+					if (st["part"] as CutterPart).is_alive() and rel.y > -6.0 and Vector2(rel.x, rel.z).length() < Cutter.BURST_R + 4.0:
+						danger = true
+			if c.big_name == "blast" and c.big_t > Cutter.BLAST_TELL - 0.2 and c.big_t < Cutter.BLAST_TELL + 0.2:
+				var rel2: Vector3 = player.aim_center() - c._nozzle()
+				var al := rel2.dot(c.blast_dir)
+				if al > 0.0 and (rel2 - c.blast_dir * al).length() < 10.0:
+					danger = true
+			if c.mouth and c.mouth_t < 0.25:
+				var relm := c.segs[0].global_transform.affine_inverse() * player.aim_center()
+				if relm.z < -10.0 and relm.z > -56.0 and Vector2(relm.x, relm.y).length() < Cutter.R + 9.0:
+					danger = true
 			for e in get_tree().get_nodes_in_group("enemy"):
 				if e.is_alive() and e.get("threat") > 0.75 and (e as Node3D).global_position.distance_to(player.global_position) < 80.0:
 					danger = true

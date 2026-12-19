@@ -78,7 +78,15 @@ var booms := []         # {pivot, elbow, body, body2, wheel, joint, side, out, a
 var tentacles := []     # {anchor, nodes (PackedVector3Array), meshes, phase, cd}
 var head_disc: Node3D
 var eye: CutterPart
-var petals: Array[Node3D] = []
+var jaws: Array[Node3D] = []
+var eye_rig: Node3D
+var jaw_open := 0.0
+var chomp_warned := false
+var chomp_hit := false
+## the eye's z on its rig (minus half the head length): hidden inside the hub, out in front
+const EYE_HIDDEN_Z := 2.0
+const EYE_OUT_Z := -9.5
+const CHOMP_WARN := 1.3
 var siphon: CutterPart
 var jet: MeshInstance3D
 var jet_t := 3.0
@@ -345,17 +353,17 @@ func _build_booms(body: Node3D, k: Dictionary) -> void:
 		var piv := Node3D.new()
 		piv.position = Vector3(sd * (R - 1.0), R - 3.0, -8.0)
 		body.add_child(piv)
-		k["steel"].cbox(piv.position, Vector3(8.0, 8.0, 10.0), 1.5)
-		k["dark"].tube(piv.position + Vector3(-4.6, 0, 0), piv.position + Vector3(4.6, 0, 0), 3.4, 12)
+		k["steel"].cbox(piv.position, Vector3(10.0, 10.0, 12.0), 1.8)
+		k["dark"].tube(piv.position + Vector3(-5.6, 0, 0), piv.position + Vector3(5.6, 0, 0), 4.4, 12)
 		# the upper arm: a heavy box girder with hydraulic rams
 		var uk := _kits()
 		uk["_skin_mat"] = null
-		uk["paint"].cbox(Vector3(0, 0, -UP_L * 0.5), Vector3(6.0, 6.5, UP_L + 2.0), 1.4)
-		uk["steel"].cbox(Vector3(0, 3.6, -UP_L * 0.5), Vector3(4.0, 1.2, UP_L * 0.9), 0.4)
-		for x in [-3.6, 3.6]:
-			uk["steel"].tube(Vector3(x, -2.0, -3.0), Vector3(x, -1.0, -UP_L + 4.0), 0.9, 8)
-			uk["strip"].tube(Vector3(x, -2.0, -UP_L * 0.55), Vector3(x, -1.6, -UP_L * 0.45), 0.95, 8)
-		uk["dark"].tube(Vector3(-3.8, 0, -UP_L), Vector3(3.8, 0, -UP_L), 3.0, 12)
+		uk["paint"].cbox(Vector3(0, 0, -UP_L * 0.5), Vector3(9.0, 9.5, UP_L + 3.0), 2.0)
+		uk["steel"].cbox(Vector3(0, 5.2, -UP_L * 0.5), Vector3(6.0, 1.6, UP_L * 0.9), 0.5)
+		for x in [-5.4, 5.4]:
+			uk["steel"].tube(Vector3(x, -3.0, -3.0), Vector3(x, -1.5, -UP_L + 4.0), 1.4, 8)
+			uk["strip"].tube(Vector3(x, -2.9, -UP_L * 0.55), Vector3(x, -2.4, -UP_L * 0.45), 1.45, 8)
+		uk["dark"].tube(Vector3(-5.6, 0, -UP_L), Vector3(5.6, 0, -UP_L), 4.4, 12)
 		_commit(piv, uk)
 		# the ELBOW, then the forearm: the old truss boom, ending in the wheel
 		var elbow := Node3D.new()
@@ -363,17 +371,17 @@ func _build_booms(body: Node3D, k: Dictionary) -> void:
 		piv.add_child(elbow)
 		var bk := _kits()
 		bk["_skin_mat"] = null
-		for x in [-2.6, 2.6]:
-			for y in [-2.6, 2.6]:
-				bk["paint" if y > 0.0 else "steel"].beam(Vector3(x, y, -2.0), Vector3(x * 0.55, y * 0.55, -FORE_L), 1.1)
-		bk["steel"].cbox(Vector3(0, 0, -6.0), Vector3(6.0, 6.0, 10.0), 1.2)
+		for x in [-3.8, 3.8]:
+			for y in [-3.8, 3.8]:
+				bk["paint" if y > 0.0 else "steel"].beam(Vector3(x, y, -2.0), Vector3(x * 0.6, y * 0.6, -FORE_L), 1.7)
+		bk["steel"].cbox(Vector3(0, 0, -6.0), Vector3(8.5, 8.5, 11.0), 1.6)
 		var z := -5.0
 		var flip := false
 		while z > -FORE_L + 4.0:
-			var w := lerpf(2.6, 1.5, -z / FORE_L)
-			bk["steel"].beam(Vector3(-w, -w if flip else w, z), Vector3(w, w if flip else -w, z - 6.0), 0.6)
-			bk["steel"].beam(Vector3(-w, w, z), Vector3(-w, -w, z), 0.6)
-			bk["steel"].beam(Vector3(w, w, z), Vector3(w, -w, z), 0.6)
+			var w := lerpf(3.8, 2.3, -z / FORE_L)
+			bk["steel"].beam(Vector3(-w, -w if flip else w, z), Vector3(w, w if flip else -w, z - 6.0), 0.9)
+			bk["steel"].beam(Vector3(-w, w, z), Vector3(-w, -w, z), 0.9)
+			bk["steel"].beam(Vector3(w, w, z), Vector3(w, -w, z), 0.9)
 			flip = not flip
 			z -= 6.0
 		bk["strip"].beam(Vector3(0, -1.7, -3.0), Vector3(0, -1.1, -FORE_L + 2.0), 0.2)
@@ -385,20 +393,22 @@ func _build_booms(body: Node3D, k: Dictionary) -> void:
 		var rim_prev := Vector3.ZERO
 		for j in 13:
 			var an := TAU * j / 12.0
-			var p := Vector3(0, cos(an) * 10.0, sin(an) * 10.0)
+			var p := Vector3(0, cos(an) * 12.0, sin(an) * 12.0)
 			if j > 0:
-				wk["steel"].beam(rim_prev, p, 1.0)
+				wk["steel"].beam(rim_prev, p, 1.5)
+				wk["steel"].beam(rim_prev + Vector3(2.4, 0, 0), p + Vector3(2.4, 0, 0), 1.1)
+				wk["steel"].beam(rim_prev - Vector3(2.4, 0, 0), p - Vector3(2.4, 0, 0), 1.1)
 			rim_prev = p
 			if j == 12:
 				break
-			wk["steel"].beam(Vector3.ZERO, p * 0.95, 0.8)
+			wk["steel"].beam(Vector3.ZERO, p * 0.95, 1.1)
 			# buckets with teeth
-			wk["paint"].cbox(p * 1.08, Vector3(3.4, 3.6, 3.2), 0.6, Basis(Vector3.RIGHT, an))
-			wk["steel"].cbox(p * 1.24, Vector3(2.8, 0.8, 1.0), 0.2, Basis(Vector3.RIGHT, an))
-		wk["steel"].tube(Vector3(-2.0, 0, 0), Vector3(2.0, 0, 0), 3.0, 10)
+			wk["paint"].cbox(p * 1.08, Vector3(5.0, 4.4, 4.0), 0.8, Basis(Vector3.RIGHT, an))
+			wk["steel"].cbox(p * 1.25, Vector3(4.2, 1.0, 1.2), 0.25, Basis(Vector3.RIGHT, an))
+		wk["steel"].tube(Vector3(-3.0, 0, 0), Vector3(3.0, 0, 0), 4.0, 10)
 		_commit(wheel, wk)
 		var bodies := []
-		for sz in [Vector3(5.0, 5.0, UP_L), Vector3(3.6, 3.6, FORE_L - 6.0)]:
+		for sz in [Vector3(8.0, 8.0, UP_L), Vector3(6.0, 6.0, FORE_L - 6.0)]:
 			var bb := AnimatableBody3D.new()
 			bb.sync_to_physics = false
 			bb.collision_layer = Game.LAYER_WORLD
@@ -428,58 +438,59 @@ func _build_siphon(body: Node3D, k: Dictionary) -> void:
 	jet.rotation = Vector3(-PI * 0.5 + 0.08, 0, 0)
 
 
+## The head: a TBM cutter disc made of six JAWS (each a spoke and its slice of
+## the face and rim). Shut, it's a disc. When the mouth opens the jaws peel back
+## like a squid's arms, and the eye pushes forward out of the hub.
 func _build_head(body: Node3D, k: Dictionary, hz: float) -> void:
 	head_disc = Node3D.new()
 	head_disc.position = Vector3(0, 0, -hz - 3.0)
 	body.add_child(head_disc)
-	var hk := _kits()
 	var DR := R + 1.2
-	# the face plate behind the spokes, and the bearing hub
-	_hull(hk["dark"], 1.0, 2.6, DR - 0.5, DR - 0.5, 24)
-	var face := PackedVector3Array()
-	var face2 := PackedVector3Array()
-	for j in 24:
-		var a := TAU * j / 24.0
-		face.append(Vector3(cos(a), sin(a), 0) * (DR - 0.5) + Vector3(0, 0, 1.0))
-		face2.append(Vector3(cos(a), sin(a), 0) * (DR - 0.5) + Vector3(0, 0, 2.6))
-	hk["dark"].prism(face, face2, true, false)
-	hk["steel"].tube(Vector3(0, 0, 1.0), Vector3(0, 0, -2.5), 6.0, 12)
 	for j in 6:
 		var a := TAU * j / 6.0
 		var dir := Vector3(cos(a), sin(a), 0)
-		hk["steel"].cbox(dir * (DR * 0.55), Vector3(DR * 0.9, 3.6, 3.4), 0.7, Basis(Vector3.BACK, a))
-		# cutter discs and scrapers along each spoke
+		var hinge := Node3D.new()
+		hinge.position = dir * (DR - 1.0)
+		head_disc.add_child(hinge)
+		jaws.append(hinge)
+		var jk := _kits()
+		var o := -hinge.position   # build in disc space, offset to the hinge
+		# the face wedge
+		var face := PackedVector3Array([o + Vector3(0, 0, 1.0)])
+		var face2 := PackedVector3Array([o + Vector3(0, 0, 2.6)])
+		for q in 5:
+			var aq := a - PI / 6.0 + (PI / 3.0) * q / 4.0
+			face.append(o + Vector3(cos(aq), sin(aq), 0) * (DR - 0.5) + Vector3(0, 0, 1.0))
+			face2.append(o + Vector3(cos(aq), sin(aq), 0) * (DR - 0.5) + Vector3(0, 0, 2.6))
+		jk["dark"].prism(face, face2, true, true)
+		# the spoke, with cutter discs and scrapers along it
+		jk["steel"].cbox(o + dir * (DR * 0.55), Vector3(DR * 0.9, 3.6, 3.4), 0.7, Basis(Vector3.BACK, a))
 		for tk in 6:
-			var rr := 6.5 + tk * (DR - 7.5) / 5.0
-			hk["paint" if tk % 2 == 0 else "steel"].cbox(dir * rr + Vector3(0, 0, -2.2), Vector3(1.6, 1.6, 1.8), 0.4, Basis(Vector3.BACK, a))
-	# scrapers between spokes
-	for j in 6:
-		var a := TAU * (j + 0.5) / 6.0
+			var rr := 2.5 + tk * (DR - 3.5) / 5.0
+			jk["paint" if tk % 2 == 0 else "steel"].cbox(o + dir * rr + Vector3(0, 0, -2.2), Vector3(1.6, 1.6, 1.8), 0.4, Basis(Vector3.BACK, a))
+		var ab := a + PI / 6.0
 		for tk in 3:
-			var rr := 9.0 + tk * 3.0
-			hk["steel"].cbox(Vector3(cos(a), sin(a), 0) * rr + Vector3(0, 0, -0.2), Vector3(2.4, 0.9, 1.4), 0.25, Basis(Vector3.BACK, a + PI * 0.5))
-	for j in 32:
-		var a0 := TAU * j / 32.0
-		var a1 := TAU * (j + 1) / 32.0
-		hk["steel"].beam(Vector3(cos(a0), sin(a0), -0.5) * Vector3(DR, DR, 1), Vector3(cos(a1), sin(a1), -0.5) * Vector3(DR, DR, 1), 2.0)
-		if j % 2 == 0:
-			hk["paint"].cbox(Vector3(cos(a0), sin(a0), 0) * DR + Vector3(0, 0, -1.8), Vector3(1.4, 1.4, 1.6), 0.3, Basis(Vector3.BACK, a0))
-	_commit(head_disc, hk)
-	eye = _part(body, "eye", Vector3(0, 0, -hz - 6.5), 1400.0, 5.5)
-	# the eye's socket: an iridescent ring and a dark W pupil band, like a cuttlefish
+			var rr := 7.0 + tk * 3.0
+			jk["steel"].cbox(o + Vector3(cos(ab), sin(ab), 0) * rr + Vector3(0, 0, -0.2), Vector3(2.4, 0.9, 1.4), 0.25, Basis(Vector3.BACK, ab + PI * 0.5))
+		# the jaw's slice of the rim, with its teeth (a hooked tooth at the tip, like a sucker ring)
+		for q in 6:
+			var a0 := a - PI / 6.0 + (PI / 3.0) * q / 6.0
+			var a1 := a - PI / 6.0 + (PI / 3.0) * (q + 1) / 6.0
+			jk["steel"].beam(o + Vector3(cos(a0) * DR, sin(a0) * DR, -0.5), o + Vector3(cos(a1) * DR, sin(a1) * DR, -0.5), 2.0)
+			if q % 2 == 0:
+				jk["paint"].cbox(o + Vector3(cos(a0), sin(a0), 0) * DR + Vector3(0, 0, -1.8), Vector3(1.4, 1.4, 1.6), 0.3, Basis(Vector3.BACK, a0))
+		jk["paint"].cbox(o + Vector3(0, 0, -2.8), Vector3(2.2, 2.2, 2.6), 0.5)   # the tooth at the hub
+		_commit(hinge, jk)
+	# the eye, on a rig that slides forward out of the hub when the mouth opens
+	eye_rig = Node3D.new()
+	eye_rig.position = Vector3(0, 0, EYE_HIDDEN_Z - hz)
+	body.add_child(eye_rig)
+	eye = _part(eye_rig, "eye", Vector3.ZERO, 1400.0, 5.5)
 	var ek := _kits()
-	ek["strip"].tube(Vector3(0, 0, -hz - 4.8), Vector3(0, 0, -hz - 5.4), 6.4, 16)
-	ek["dark"].cbox(Vector3(0, 0, -hz - 10.4), Vector3(5.8, 1.6, 0.6), 0.5)
-	_commit(body, ek)
-	for j in 4:
-		var pet := Node3D.new()
-		pet.position = Vector3(0, 0, -hz - 7.5)
-		pet.rotation = Vector3(0, 0, TAU * j / 4.0)
-		body.add_child(pet)
-		var pk := _kits()
-		pk["paint"].cbox(Vector3(0, 3.2, 0), Vector3(6.4, 6.6, 1.0), 1.0)
-		_commit(pet, pk)
-		petals.append(pet)
+	ek["strip"].tube(Vector3(0, 0, 1.7), Vector3(0, 0, 1.1), 6.4, 16)   # iridescent socket ring
+	ek["dark"].cbox(Vector3(0, 0, -3.9), Vector3(5.8, 1.6, 0.6), 0.5)  # the W pupil band
+	ek["dark"].tube(Vector3(0, 0, 2.0), Vector3(0, 0, 9.0), 6.8, 14)   # the stalk it rides out on
+	_commit(eye_rig, ek)
 	# lamps around the bearing, like a TBM working face
 	for j in 8:
 		var a := TAU * j / 8.0
@@ -567,6 +578,7 @@ func _physics_process(dt: float) -> void:
 	_cycle(dt)
 	_drive(dt, p)
 	_place(dt)
+	_big(dt, p)
 	_booms(dt, p)
 	_stacks(dt, p)
 	_siphon(dt, p)
@@ -739,29 +751,6 @@ func _booms(dt: float, p: FlightMech) -> void:
 	for n in CanyonPath.NODES:
 		if s_arms > n[0] + 30.0 and s_arms < n[1] - 30.0:
 			deploy = true
-	# the attack token: one big attack at a time, never during the mouth
-	big_cd -= dt
-	var busy := false
-	for b in booms:
-		if b["state"] in ["raise", "slam", "down"]:
-			busy = true
-	if not busy and big_cd <= 0.0 and slam_available() and p != null and p.aim_center().distance_to(segs[2].global_position) < 160.0:
-		var pick := -1
-		for k in 2:
-			var j := (big_side + k) % 2
-			if booms[j]["alive"]:
-				pick = j
-				break
-		if pick >= 0:
-			big_side = pick + 1
-			var bb: Dictionary = booms[pick]
-			bb["state"] = "raise"
-			bb["st_t"] = 0.0
-			bb["hit"] = false
-			bb["yaw"] = _aim_yaw(bb, p)
-			Game.say("⚠ THE ARM IS UP — GET CLEAR OF ITS BACK", Color(1.0, 0.35, 0.25))
-			Sfx.play("slam_warning")   # flat, not positional: you must always hear this one
-		big_cd = (4.0 if wp_set == "shoulders" else 8.0) + rng.randf() * 2.0
 	var seg2 := segs[2].global_transform
 	for b in booms:
 		var sd: float = b["side"]
@@ -844,6 +833,176 @@ func _booms(dt: float, p: FlightMech) -> void:
 
 
 ## The slam connects along the whole forearm, and hardest at the wheel.
+func _start_slam(p: FlightMech) -> bool:
+	for k in 2:
+		var j := (big_side + k) % 2
+		if booms[j]["alive"]:
+			big_side = j + 1
+			var bb: Dictionary = booms[j]
+			bb["state"] = "raise"
+			bb["st_t"] = 0.0
+			bb["hit"] = false
+			bb["yaw"] = _aim_yaw(bb, p)
+			Game.say("⚠ THE ARM IS UP — GET CLEAR OF ITS BACK", Color(1.0, 0.35, 0.25))
+			Sfx.play("slam_warning")   # flat, not positional: you must always hear this one
+			return true
+	return false
+
+
+func _arm_busy() -> bool:
+	for b in booms:
+		if b["state"] in ["raise", "slam", "down"]:
+			return true
+	return false
+
+
+# --- the big attacks ----------------------------------------------------------
+## One big, telegraphed attack at a time (the token), about a third of your AP
+## each, never during the mouth or while it drills. Every one opens with the same
+## warning sound and a long tell you can read:
+##   SLAM   an arm rears up and whips over its back (opens the shoulder)
+##   BURST  the flare stacks build and erupt: columns of fire above the deck
+##   BLAST  the siphon swings round, paints you with a line, and fires along it
+const BURST_TELL := 1.8
+const BURST_ON := 1.1
+const BURST_R := 17.0
+const BLAST_TELL := 1.7
+const BLAST_LOCK := 0.45
+const BLAST_ON := 0.7
+const BLAST_LEN := 280.0
+var big_name := ""
+var big_t := 0.0
+var big_last := ""
+var big_hit := false
+var blast_dir := Vector3.FORWARD
+
+
+func big_active() -> bool:
+	return big_name != "" or _arm_busy()
+
+
+func _big(dt: float, p: FlightMech) -> void:
+	big_cd -= dt
+	if big_name == "" and not _arm_busy() and big_cd <= 0.0 and slam_available() and p != null \
+			and p.aim_center().distance_to(segs[2].global_position) < 170.0:
+		var opts: Array[String] = []
+		for b in booms:
+			if b["alive"]:
+				opts.append("slam")
+				break
+		if wp_set == "shoulders" and not opts.is_empty():
+			opts.append("slam")   # the shoulders need slams: weight them
+			opts.append("slam")
+		for st in stacks:
+			if (st["part"] as CutterPart).is_alive():
+				opts.append("burst")
+				break
+		if stage >= 1 and siphon.is_alive():
+			opts.append("blast")
+		if opts.size() > 1:
+			opts = opts.filter(func(o): return o != big_last) if opts.any(func(o): return o != big_last) else opts
+		if not opts.is_empty():
+			var pick: String = opts[rng.randi() % opts.size()]
+			big_last = pick
+			match pick:
+				"slam":
+					_start_slam(p)
+				"burst":
+					big_name = "burst"
+					big_t = 0.0
+					big_hit = false
+					Game.say("⚠ THE STACKS ARE BUILDING — GET OFF ITS BACK", Color(1.0, 0.35, 0.25))
+					Sfx.play("slam_warning")
+				"blast":
+					big_name = "blast"
+					big_t = 0.0
+					big_hit = false
+					blast_dir = (p.aim_center() - _nozzle()).normalized()
+					Game.say("⚠ THE SIPHON IS ON YOU — MOVE OFF THE LINE", Color(1.0, 0.35, 0.25))
+					Sfx.play("slam_warning")
+		big_cd = (4.5 if wp_set == "shoulders" else 7.5) + rng.randf() * 2.5
+	if big_name == "":
+		return
+	big_t += dt
+	if mouth or drilling or dead:
+		big_name = ""
+		return
+	match big_name:
+		"burst":
+			_burst(dt, p)
+		"blast":
+			_blast(dt, p)
+
+
+func burst_erupting() -> bool:
+	return big_name == "burst" and big_t >= BURST_TELL
+
+
+func _burst(dt: float, p: FlightMech) -> void:
+	var live: Array[Vector3] = []
+	for st in stacks:
+		if (st["part"] as CutterPart).is_alive():
+			live.append((st["part"] as Node3D).global_position)
+	if big_t < BURST_TELL:
+		# rings climb the columns where the fire will be
+		if fmod(big_t, 0.3) < dt:
+			var h := 12.0 + 40.0 * big_t / BURST_TELL
+			for lp in live:
+				Game.ring(lp + Vector3.UP * h, BURST_R * (0.6 + 0.4 * big_t / BURST_TELL), Color(1.0, 0.3, 0.15), 0.3)
+		return
+	if big_t - dt < BURST_TELL:
+		Game.shake_at(segs[2].global_position, 0.7, 260.0)
+		for lp in live:
+			Game.flash(lp + Vector3.UP * 20.0, Color(1.0, 0.6, 0.25), BURST_R * 1.5, 0.5)
+		Sfx.play("slam_impact", segs[2].global_position)
+	if p != null and not big_hit:
+		for lp in live:
+			var rel := p.aim_center() - lp
+			if rel.y > -6.0 and rel.y < 75.0 and Vector2(rel.x, rel.z).length() < BURST_R:
+				big_hit = true
+				stats["burst_hits"] = int(stats.get("burst_hits", 0)) + 1
+				p.take_damage(BIG_DMG, lp, 40.0)
+				p.velocity += Vector3.UP * 30.0
+				Game.style_event.emit("BURNED", 0.0)
+				break
+	if big_t >= BURST_TELL + BURST_ON:
+		big_name = ""
+
+
+func _nozzle() -> Vector3:
+	return segs[3].global_transform * Vector3(0, -R - 3.5, 21.0)
+
+
+func _blast(dt: float, p: FlightMech) -> void:
+	var from := _nozzle()
+	if big_t < BLAST_TELL:
+		# it tracks you, then commits BLAST_LOCK s before it fires
+		if p != null and big_t < BLAST_TELL - BLAST_LOCK:
+			var want := (p.aim_center() + p.velocity * 0.15 - from).normalized()
+			blast_dir = blast_dir.slerp(want, clampf(dt * 4.0, 0.0, 1.0)).normalized()
+		var locked := big_t >= BLAST_TELL - BLAST_LOCK
+		Game.beam(from, from + blast_dir * BLAST_LEN, Color(1.0, 0.15, 0.1, 0.95 if locked else 0.6), 1.8 if locked else 0.8, dt * 1.5)
+		if fmod(big_t, 0.15) < dt:
+			Game.flash(from, Color(1.0, 0.3, 0.2), 4.0 + 4.0 * big_t / BLAST_TELL, 0.15)
+		return
+	if big_t - dt < BLAST_TELL:
+		Sfx.play("slam_impact", from)
+		Game.flash(from, Color(0.7, 0.9, 1.0), 10.0, 0.3)
+	Game.beam(from, from + blast_dir * BLAST_LEN, Color(0.75, 0.9, 1.0, 0.95), 7.0, dt * 1.5)
+	if p != null and not big_hit:
+		var rel := p.aim_center() - from
+		var along := rel.dot(blast_dir)
+		var lat := (rel - blast_dir * along).length()
+		if along > 0.0 and along < BLAST_LEN and lat < 8.0:
+			big_hit = true
+			stats["blast_hits"] = int(stats.get("blast_hits", 0)) + 1
+			p.take_damage(BIG_DMG, from, 45.0)
+			p.velocity += blast_dir * 60.0
+			Game.style_event.emit("BLASTED", 0.0)
+	if big_t >= BLAST_TELL + BLAST_ON:
+		big_name = ""
+
+
 func _slam_hits(b: Dictionary, p: FlightMech) -> void:
 	if p == null or b["hit"]:
 		return
@@ -871,8 +1030,15 @@ func _stacks(dt: float, p: FlightMech) -> void:
 		st["venting"] = alive and ph > float(st["period"]) - 1.6
 		st["warn"] = alive and ph > float(st["period"]) - 2.4 and not st["venting"]
 		var fl: MeshInstance3D = st["flame"]
-		fl.visible = st["venting"]
-		if fl.visible:
+		var erupt := alive and burst_erupting()
+		var building := alive and big_name == "burst" and not erupt
+		fl.visible = st["venting"] or erupt or building
+		if erupt:
+			fl.scale = Vector3(4.2 + 0.4 * sin(t * 40.0), 3.6 + 0.3 * sin(t * 23.0), 4.2 + 0.4 * cos(t * 37.0))
+		elif building:
+			var g := 0.3 + 0.5 * big_t / BURST_TELL
+			fl.scale = Vector3(g + 0.1 * sin(t * 60.0), g, g + 0.1 * cos(t * 55.0))
+		elif fl.visible:
 			fl.scale = Vector3(1.0 + 0.15 * sin(t * 40.0), 0.9 + 0.2 * sin(t * 23.0), 1.0 + 0.15 * cos(t * 37.0))
 		st["cd"] = maxf(0.0, float(st["cd"]) - dt)
 		if st["venting"] and p != null and st["cd"] <= 0.0:
@@ -886,7 +1052,7 @@ func _stacks(dt: float, p: FlightMech) -> void:
 
 
 func _siphon(dt: float, p: FlightMech) -> void:
-	var active := stage >= 1 and siphon.is_alive()
+	var active := stage >= 1 and siphon.is_alive() and big_name != "blast"
 	jet_cd = maxf(0.0, jet_cd - dt)
 	if not active:
 		jet.visible = false
@@ -985,7 +1151,7 @@ func _tentacles(dt: float, p: FlightMech) -> void:
 ## There's no safe perch: above is flak, the flanks are arms and tentacles,
 ## behind is the siphon jet, in front are the teeth.
 func _flak(dt: float, p: FlightMech) -> void:
-	if p == null or mouth:
+	if p == null or mouth or big_name != "":   # (quiet during a big attack, so its tell reads)
 		return
 	var deck := segs[2]
 	var rel := deck.global_transform.affine_inverse() * p.aim_center()
@@ -1025,13 +1191,7 @@ func _head(dt: float, p: FlightMech) -> void:
 	else:
 		eye_open = false
 		spin = 1.0
-	for j in petals.size():
-		var pet: Node3D = petals[j]
-		var target := 1.0 if eye_open else 0.0
-		var cur: float = pet.get_meta("open", 0.0)
-		cur = move_toward(cur, target, dt * 2.5)
-		pet.set_meta("open", cur)
-		pet.rotation = Vector3(cur * 1.2, 0, TAU * j / 4.0)
+	_jaws(dt, p)
 	# the teeth: don't hang in front of a spinning disc
 	if p != null and spin > 0.3 and head_cd <= 0.0:
 		var rel := segs[0].global_transform.affine_inverse() * p.aim_center()
@@ -1040,6 +1200,58 @@ func _head(dt: float, p: FlightMech) -> void:
 			stats["head_hits"] += 1
 			p.take_damage(70.0, head_disc.global_position)
 			p.velocity += -segs[0].global_basis.z * 40.0
+
+
+## The jaws peel open over 0.8 s and the eye rides out. CHOMP_WARN seconds before
+## the mouth shuts they shudder, everything goes red and it says so; then they
+## SNAP. Anyone still inside the mouth eats a big hit.
+func _jaws(dt: float, p: FlightMech) -> void:
+	var target := 0.0
+	var rate := 2.0
+	if mouth:
+		target = 1.0
+		if mouth_t < CHOMP_WARN:
+			if not chomp_warned:
+				chomp_warned = true
+				chomp_hit = false
+				Game.say("⚠ IT'S CLOSING — GET OUT OF ITS MOUTH", Color(1.0, 0.35, 0.25))
+				Sfx.play("slam_warning")
+			target = 0.82 + 0.08 * sin(t * 40.0)   # the shudder
+			rate = 6.0
+			if fmod(mouth_t, 0.25) < dt:
+				Game.ring(head_disc.global_position - segs[0].global_basis.z * 8.0, R + 6.0, Color(1.0, 0.2, 0.15), 0.25, segs[0].global_basis.z)
+	else:
+		if chomp_warned:
+			# the snap
+			chomp_warned = false
+			rate = 14.0
+			Game.flash(head_disc.global_position - segs[0].global_basis.z * 6.0, Color(1.0, 0.6, 0.4), R * 1.4, 0.3)
+			Game.shake_at(head_disc.global_position, 0.8, 200.0)
+			Sfx.play("slam_impact", head_disc.global_position)
+			if p != null and not chomp_hit:
+				var rel := segs[0].global_transform.affine_inverse() * p.aim_center()
+				if rel.z < -14.0 and rel.z > -52.0 and Vector2(rel.x, rel.y).length() < R + 7.0:
+					chomp_hit = true
+					stats["chomp_hits"] = int(stats.get("chomp_hits", 0)) + 1
+					p.take_damage(BIG_DMG, head_disc.global_position, 45.0)
+					p.velocity = c_away(p) * 55.0 + carrier_velocity
+					Game.style_event.emit("CHOMPED", 0.0)
+		rate = maxf(rate, 14.0) if jaw_open > 0.3 else 2.0
+	jaw_open = move_toward(jaw_open, target, dt * rate)
+	var o := smoothstep(0.0, 1.0, jaw_open)
+	for j in jaws.size():
+		var a := TAU * j / 6.0
+		var tng := Vector3(-sin(a), cos(a), 0)
+		jaws[j].basis = Basis(tng, -1.75 * o)
+	if eye_rig != null:
+		var hz := seg_len[0] * 0.5
+		eye_rig.position.z = lerpf(EYE_HIDDEN_Z, EYE_OUT_Z, o) - hz
+
+
+func c_away(p: FlightMech) -> Vector3:
+	var d := p.aim_center() - head_disc.global_position
+	d -= segs[0].global_basis.z * d.dot(segs[0].global_basis.z) * 0.5
+	return (d.normalized() - segs[0].global_basis.z).normalized()
 
 
 func _drones(dt: float) -> void:
@@ -1070,7 +1282,7 @@ func _tells() -> void:
 	for b in booms:
 		if float(b["out"]) > 0.05 and float(b["out"]) < 0.95:
 			warn = true
-	var big := false
+	var big := big_name != ""
 	for b in booms:
 		if b["state"] in ["raise", "slam"]:
 			big = true
@@ -1092,6 +1304,10 @@ func _tells() -> void:
 		col = Color(1.0, 1.0, 1.0)
 		amt = 1.4
 		spd = 70.0
+		if mouth_t < CHOMP_WARN:
+			col = Color(1.0, 0.1, 0.05)   # the chomp
+			amt = 2.4
+			spd = 120.0
 	for m in skins:
 		m.set_shader_parameter("tell_color", col)
 		m.set_shader_parameter("tell_amount", amt)
