@@ -18,9 +18,9 @@ extends RefCounted
 ## clip through rock that looks solid), and nothing solid is invisible. Every new
 ## solid thing (the wagons) brings its own collision.
 
-const WALL_H := CanyonPath.WALL_H
-const DS := 5.0            # wall column spacing along the canyon
-const DV := 2.5            # wall row spacing
+var WALL_H := 130.0
+var DS := 5.0              # wall column spacing along the canyon (coarser on long levels)
+var DV := 2.5              # wall row spacing
 const CHUNK := 24          # columns per wall mesh (frustum culling)
 const STRATA := 11.0       # layer thickness; matches haze_rock's painted bands
 const BUCKET := 250.0
@@ -52,6 +52,10 @@ func _run(level: Node3D) -> Node3D:
 	lvl = level
 	to_local = lvl.global_transform.affine_inverse()
 	rng.seed = 7171
+	WALL_H = CanyonPath.WALL_H
+	if CanyonPath.LENGTH > 5000.0:
+		DS = 7.0
+		DV = 3.5
 	_materials()
 	_noises()
 	out = Node3D.new()
@@ -60,6 +64,9 @@ func _run(level: Node3D) -> Node3D:
 	_walls()
 	_mesa()
 	_caps()
+	_tunnel_roof()
+	_drill_walls()
+	_storehouse()
 	_floor()
 	_talus()
 	_rail()
@@ -219,9 +226,11 @@ func _plan() -> void:
 	for key in ["SC", "EC", "MF", "MB"]:
 		cuts[key] = [[-7.5, 7.5, 12.0, 2.4, 0.0, "portal", -100.0]]
 		grooves[key] = []
-	for key in ["ML", "MR"]:
+	for key in ["ML", "MR", "DW", "PL", "TR"]:
 		cuts[key] = []
 		grooves[key] = []
+	if CanyonPath.DRILL_WALLS.size() > 0:
+		cuts["EC"].append([-62.0, 62.0, 118.0, 3.6, 0.0, "store", -100.0])
 
 
 ## How far a rock face sits behind its collision plane at param p, height v.
@@ -318,8 +327,11 @@ func _emit_wall(cols: Array, s: float, side: float) -> void:
 
 
 func _mesa() -> void:
-	var s0 := CanyonPath.BRANCH[0] + 30.0 - 4.0
-	var s1 := CanyonPath.BRANCH[1] - 70.0 + 44.0
+	if CanyonPath.BRANCH.size() != 2:
+		stats["mesa"] = [-1e9, -1e9]
+		return
+	var s0: float = CanyonPath.BRANCH[0] + 30.0 - 4.0
+	var s1: float = CanyonPath.BRANCH[1] - 70.0 + 44.0
 	var hw := CanyonPath.MESA_W * 0.5
 	for side in [-1.0, 1.0]:
 		var key := "ML" if side < 0.0 else "MR"
@@ -379,6 +391,204 @@ func _portal(base: Vector3, r: Vector3, into: Vector3) -> void:
 	h.quad(Vector3(-7.5, 0.0, 2.2), Vector3(7.5, 0.0, 2.2), Vector3(7.5, 12.0, 2.2), Vector3(-7.5, 12.0, 2.2), Vector3(0, 6, 8))
 
 
+## Stitch columns, skipping quads `keep` rejects (holes).
+func _face_masked(cols: Array, out_dir: Vector3, tang: Vector3, mat: String, keep: Callable) -> void:
+	var flip := tang.cross(Vector3.UP).dot(out_dir) < 0.0
+	var k := _k(mat)
+	for i in cols.size() - 1:
+		var a: PackedVector3Array = cols[i]
+		var b: PackedVector3Array = cols[i + 1]
+		for r in a.size() - 1:
+			if not keep.call(i, r):
+				continue
+			if flip:
+				k.tri_raw(a[r], b[r + 1], b[r])
+				k.tri_raw(a[r], a[r + 1], b[r + 1])
+			else:
+				k.tri_raw(a[r], b[r], b[r + 1])
+				k.tri_raw(a[r], b[r + 1], a[r + 1])
+
+
+## The bored approach: a rock ceiling (seen from below), lit like a working bore.
+func _tunnel_roof() -> void:
+	if CanyonPath.TUNNEL.size() != 2:
+		return
+	var th := CanyonPath.TUNNEL_H
+	var s: float = CanyonPath.TUNNEL[0] - 10.0
+	var prev := PackedVector3Array()
+	var n := 16
+	while s <= CanyonPath.TUNNEL[1] + 4.0:
+		var w := CanyonPath.width(s) * 0.5 + 6.0
+		var row := PackedVector3Array()
+		for i in n + 1:
+			var u := lerpf(-w, w, float(i) / n)
+			var d := 0.4 + (n_ero.get_noise_2d(s * 2.0, u * 2.0) * 0.5 + 0.5) * 3.0
+			row.append(CanyonPath.world(s, u, th - d))
+		if prev.size() > 0:
+			_at(row[n / 2])
+			var k := _k("rock")
+			for i in n:
+				k.quad(prev[i], prev[i + 1], row[i + 1], row[i], (prev[i] + row[i + 1]) * 0.5 + Vector3.UP * 20.0)
+		prev = row
+		s += DS
+	# light strips down the bore, every 14 m, and the mouth's rock face above the opening
+	s = CanyonPath.TUNNEL[0]
+	while s < CanyonPath.TUNNEL[1]:
+		var f := CanyonPath.frame(s)
+		var r := CanyonPath.right(f[1])
+		for u in [-14.0, 14.0]:
+			var p := CanyonPath.world(s, u, th - 3.2)
+			_at(p, Transform3D(Basis(r, Vector3.UP, -CanyonPath.fwd(f[1])), p))
+			_k("strip").box(Vector3.ZERO, Vector3(0.5, 0.3, 6.0))
+		s += 14.0
+	var e: float = CanyonPath.TUNNEL[1] + 4.0
+	var fe := CanyonPath.frame(e)
+	var re := CanyonPath.right(fe[1])
+	var fwe := CanyonPath.fwd(fe[1])
+	var cols := []
+	var w2 := CanyonPath.width(e) * 0.5 + 4.0
+	var u2 := -w2
+	while u2 <= w2 + 0.01:
+		var col := PackedVector3Array()
+		var v := th
+		while v <= WALL_H + 0.01:
+			col.append(CanyonPath.world(e, u2, v) - fwe * (0.4 + (n_ero.get_noise_2d(u2 * 3.0, v * 3.0) * 0.5 + 0.5) * 3.0))
+			v += DV * 2.0
+		cols.append(col)
+		u2 += 6.0
+	_at(fe[0])
+	_face_masked(cols, fwe, re, "rock", func(_i, _r): return true)
+
+
+## Drill walls: rock right across the trench with the plug the Cutter bores out.
+## The plug's dressing is its own node (PlugVis_k) so the mission can drop it.
+func _drill_walls() -> void:
+	var k := 0
+	for ws in CanyonPath.DRILL_WALLS:
+		var hw := CanyonPath.BORE_HW
+		var bh := CanyonPath.BORE_H
+		for face in [[float(ws), 1.0], [float(ws) + CanyonPath.DRILL_T, -1.0]]:
+			var fs: float = face[0]
+			var f := CanyonPath.frame(fs)
+			var r := CanyonPath.right(f[1])
+			var fw: Vector3 = CanyonPath.fwd(f[1]) * float(face[1])
+			var w := CanyonPath.width(fs) * 0.5 + 5.0
+			var cols := []
+			var us := []
+			var u := -w
+			while u <= w + 0.01:
+				cols.append(_column("DW", u + fs, CanyonPath.world(fs, u, 0.0), fw, 30.0, 0.5))
+				us.append(u)
+				u += 4.0
+			_at(f[0])
+			var rows_v := []
+			var v := -6.0
+			while v <= WALL_H + 0.01:
+				rows_v.append(v)
+				v += DV
+			_face_masked(cols, -fw, r, "rock", func(i: int, ri: int) -> bool:
+				if ri >= rows_v.size() - 1:
+					return true
+				var uc: float = (us[i] + us[i + 1]) * 0.5
+				return not (absf(uc) < hw - 1.0 and rows_v[ri] < bh - 1.0))
+		# the bore's lining (visible once the plug is gone), grooved by the cutter
+		var s: float = ws
+		var prev := PackedVector3Array()
+		var n := 14
+		while s <= ws + CanyonPath.DRILL_T + 0.01:
+			var row := PackedVector3Array()
+			var groove := 0.6 if int(s / 4.0) % 2 == 0 else 0.0
+			for i in n + 1:
+				var t := float(i) / n
+				var pt: Vector3
+				if t < 0.3:
+					pt = CanyonPath.world(s, -hw - 0.5 - groove, lerpf(0.0, bh, t / 0.3))
+				elif t < 0.7:
+					pt = CanyonPath.world(s, lerpf(-hw, hw, (t - 0.3) / 0.4), bh + 0.5 + groove)
+				else:
+					pt = CanyonPath.world(s, hw + 0.5 + groove, lerpf(bh, 0.0, (t - 0.7) / 0.3))
+				row.append(pt)
+			if prev.size() > 0:
+				_at(row[n / 2])
+				var kk := _k("dark")
+				var c := CanyonPath.world(s, 0.0, bh * 0.45)
+				for i in n:
+					# faces point into the bore (toward its centre line)
+					kk.quad(prev[i], prev[i + 1], row[i + 1], row[i], c + (prev[i] + row[i + 1] - c * 2.0) * 3.0)
+			prev = row
+			s += 4.0
+		# the plug: fresh dark rock filling the bore, both faces; its own node
+		var pk := KitMesh.new()
+		for face in [[float(ws), 1.0], [float(ws) + CanyonPath.DRILL_T, -1.0]]:
+			var fs2: float = face[0]
+			var fw2: Vector3 = CanyonPath.fwd(CanyonPath.frame(fs2)[1]) * float(face[1])
+			var rr := PackedVector3Array()
+			var cols2 := []
+			var u3 := -hw
+			while u3 <= hw + 0.01:
+				var col := PackedVector3Array()
+				var v3 := -2.0
+				while v3 <= bh + 0.01:
+					col.append(CanyonPath.world(fs2, u3, v3) + fw2 * (0.3 + (n_fine.get_noise_2d(u3 * 4.0, v3 * 4.0) * 0.5 + 0.5) * 1.6))
+					v3 += 4.0
+				cols2.append(col)
+				u3 += 4.0
+			var cen: Vector3 = CanyonPath.world(fs2, 0.0, bh * 0.5) + fw2 * 30.0
+			for i in cols2.size() - 1:
+				var a: PackedVector3Array = cols2[i]
+				var b: PackedVector3Array = cols2[i + 1]
+				for ri in a.size() - 1:
+					pk.quad(a[ri], b[ri], b[ri + 1], a[ri + 1], cen)
+		var mi := MeshInstance3D.new()
+		mi.name = "PlugVis_%d" % k
+		mi.mesh = pk.commit()
+		mi.material_override = M["dark"]
+		out.add_child(mi)
+		k += 1
+	stats["drill_walls"] = k
+
+
+## The storehouse at the end of the trench: what the Cutter is aimed at.
+func _storehouse() -> void:
+	if CanyonPath.DRILL_WALLS.size() == 0:
+		return
+	var s := CanyonPath.LENGTH + 55.0
+	var f := CanyonPath.frame(s)
+	var r := CanyonPath.right(f[1])
+	var fw := CanyonPath.fwd(f[1])
+	var o: Vector3 = f[0]
+	# local: x across, y up, z into the rock
+	var xf := Transform3D(Basis(r, Vector3.UP, fw), o)
+	_at(o, xf)
+	var st := _k("steel")
+	var pt := _k("paint")
+	var sp := _k("strip")
+	st.cbox(Vector3(0, 58.0, 2.6), Vector3(124.0, 116.0, 1.6), 4.0, Basis.IDENTITY)
+	for sx in [-1.0, 1.0]:
+		# the doors, chevroned, and a light frame
+		var y := 0.0
+		var i := 0
+		while y < 82.0:
+			(pt if i % 2 == 0 else st).cbox(Vector3(sx * 22.0, y + 3.0, 1.8), Vector3(42.0, 5.6, 0.6), 0.3)
+			y += 6.0
+			i += 1
+		sp.beam(Vector3(sx * 44.5, 0.0, 1.2), Vector3(sx * 44.5, 86.0, 1.2), 0.5)
+		st.cbox(Vector3(sx * 52.0, 58.0, 1.4), Vector3(14.0, 116.0, 2.0), 1.2)
+	sp.beam(Vector3(-44.5, 86.0, 1.2), Vector3(44.5, 86.0, 1.2), 0.5)
+	st.cbox(Vector3(0, 92.0, 1.2), Vector3(100.0, 10.0, 2.2), 1.0)
+	for i in 9:
+		sp.box(Vector3(lerpf(-48.0, 48.0, i / 8.0), 104.0, 1.0), Vector3(6.0, 2.4, 0.2))
+	_label("STOREHOUSE 4 · COLONY SUPPLY", Transform3D(Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD), Vector3(0, 92.0, 0.05)), 6.5, xf, 0.95)
+	# silos and a flare on the rim above it
+	for i in 5:
+		var x := lerpf(-90.0, 90.0, i / 4.0)
+		var b := Vector3(x, WALL_H - 4.0, 40.0)
+		st.tube(b, b + Vector3.UP * (36.0 + 10.0 * (i % 2)), 11.0, 12)
+		sp.tube(b + Vector3.UP * 20.0, b + Vector3.UP * 21.0, 11.3, 12)
+	st.tube(Vector3(0, WALL_H - 4.0, 70.0), Vector3(0, WALL_H + 90.0, 70.0), 3.5, 8)
+	_k("lamp").box(Vector3(0, WALL_H + 91.0, 70.0), Vector3(3, 3, 3))
+
+
 # --- floor -----------------------------------------------------------------------
 func _floor() -> void:
 	var prev := PackedVector3Array()
@@ -418,7 +628,7 @@ func _talus() -> void:
 				_at(p, Transform3D(Basis(Vector3.UP, rng.randf() * TAU), p))
 				_k("dark").blob(Vector3.ZERO, r, rng, Vector3(1.3, 0.7, 1.0))
 				n += 1
-			s += 9.0
+			s += 9.0 if CanyonPath.LENGTH < 5000.0 else 15.0
 	stats["rubble"] = n
 
 
@@ -1039,7 +1249,8 @@ func _hide_boxes() -> void:
 		if not (c is StaticBody3D):
 			continue
 		var nm := String(c.name).get_slice("_", 0)
-		if nm in ["WallL", "WallR", "Floor", "Mesa", "Pillar", "Overhang", "Boulder", "Island", "Arch", "FinishPostL", "FinishPostR", "FinishBar", "StartCap", "EndCap"]:
+		if nm in ["WallL", "WallR", "Floor", "Mesa", "Pillar", "Overhang", "Boulder", "Island", "Arch", "FinishPostL", "FinishPostR", "FinishBar", "StartCap", "EndCap",
+				"Roof", "DrillWallL", "DrillWallR", "DrillWallT", "Plug"]:
 			var mi := c.get_node_or_null("Mesh") as MeshInstance3D
 			if mi:
 				mi.visible = false

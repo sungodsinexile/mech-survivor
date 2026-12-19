@@ -1,7 +1,7 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
-[ext_resource type="PackedScene" path="res://scenes/canyon.tscn" id="2_city"]
+[ext_resource type="PackedScene" path="res://scenes/trench.tscn" id="2_city"]
 [ext_resource type="PackedScene" path="res://scenes/flight_mech.tscn" id="3_player"]
 [ext_resource type="Script" path="res://scripts/missions/cutter_mission.gd" id="4_mission"]
 

@@ -18,6 +18,31 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 ![The look](docs/look.jpg)
 
+## THE CUTTER, the full level: step 1 of 4, the trench (December 19)
+
+This is the user's outline. **Briefing:** the anti-Steward forces have overridden a mining machine's safety measures and sent it at Storehouse 4. **If it reaches the storehouse, you lose.** The player starts on the pro-Steward side.
+
+`scenes/cutter_main.tscn` now runs in **trench.tscn**, a 9.9 km level about 130 m wide with 200 m walls:
+1. **A bored tunnel approach,** lit, about 460 m long.
+2. **The first basin.** The Cutter is **drilling into a rock wall**, and its weak points are shut while it drills. (Step 1 uses a 22 s timer; step 3 replaces it with waves and turrets.) It **breaks through:** the plug in the wall goes, leaving a bore.
+3. **A 4 km chase** to the second wall. It drills there too (30 s), then breaks through.
+4. **The last run, 4.5 km** to the storehouse doors. Turret mounts and mob markers line this stretch for step 3. A **STOREHOUSE %** bar under the boss bar shows how close it is to winning.
+
+**The cycle** (a first version of step 2): on the chase, destroy all four valves, and it **stops and opens its mouth** for 5 s. Get in front and hit the eye. Then it closes, fresh valves rise, and it runs on. The eye's damage carries across cycles.
+
+**Under the hood:**
+- The canyon's shape is now a **profile** in `CanyonPath` ("canyon" or "trench"), shared by the builder, the dresser, the Cutter and the missions.
+- `tools/build_canyon.gd -- --profile=trench` bakes the trench. Rebuilding the demo canyon gives identical geometry.
+- The dresser adds the tunnel ceiling, the drill walls (with the bore lining and the plug as its own node) and the storehouse facade. It builds long levels coarser: about 2.5 s to build.
+
+```
+godot --headless --fixed-fps 60 --path . res://scenes/cutter_main.tscn -- --test=res://tests/cutter_probe.gd   # 11 checks
+godot --path . --fixed-fps 60 --resolution 1280x720 res://scenes/cutter_main.tscn -- --test=res://tests/trench_shots.gd
+```
+**Bots:** the dodger stops it in 39 s (one mouth opening); the masher takes 96 s (three openings). Neither comes near the storehouse, so it's too easy for now. Threat and damage are steps 2 and 4.
+
+![The trench](docs/trench.jpg)
+
 ## THE CUTTER: the first spectacle (December 19)
 
 **D-pad up cycles:** canyon, then open field, then **THE CUTTER**, then the arena test.

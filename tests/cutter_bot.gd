@@ -16,16 +16,19 @@ func _run() -> void:
 	var t := 0.0
 	var dodge_cd := 0.0
 	var alive_prev := 8
-	while t < 360.0 and not c.dead:
+	while t < 480.0 and not c.dead and not main.get_node("CutterMission").failed:
 		await get_tree().physics_frame
 		t += 1.0 / 60.0
 		dodge_cd -= 1.0 / 60.0
 		# target: nearest open weak point
-		var tgt: CutterPart = null
+		var tgt: Enemy = null
 		var bd := INF
-		for p in c.parts:
-			if is_instance_valid(p) and p.is_alive() and p.open():
-				var d := p.global_position.distance_to(player.global_position)
+		var pool: Array = c.parts.duplicate()
+		if c.drilling:
+			pool = get_tree().get_nodes_in_group("enemy").filter(func(e): return not e.has_meta("carrier"))
+		for p in pool:
+			if is_instance_valid(p) and p.is_alive() and (not (p is CutterPart) or p.open()):
+				var d: float = p.global_position.distance_to(player.global_position)
 				if d < bd:
 					bd = d
 					tgt = p
@@ -33,15 +36,15 @@ func _run() -> void:
 		if tgt != null:
 			aim_pt = tgt.aim_center()
 			# the siphon: come at it from below
-			if tgt.part_kind == "siphon" and bd > 25.0:
+			if tgt is CutterPart and tgt.part_kind == "siphon" and bd > 25.0:
 				aim_pt += Vector3(0, -6, 0)
 		else:
 			# hold station where the next weak point will open
 			var fwd := -c.segs[0].global_basis.z
-			if c.phase == "D":
-				aim_pt = c.segs[0].global_position + fwd * 45.0 + Vector3.UP * 2.0     # in front of the eye
-			elif c.phase == "C" and c.siphon.is_alive():
-				aim_pt = c.siphon.global_position + Vector3.DOWN * 6.0 - fwd * 4.0      # under the belly
+			if c.mouth:
+				aim_pt = c.segs[0].global_position + fwd * 45.0 + Vector3.UP * 2.0     # in front of the mouth
+			elif c.drilling:
+				aim_pt = c.segs[2].global_position + Vector3.UP * 50.0 - fwd * 60.0
 			else:
 				aim_pt = c.segs[2].global_position + Vector3.UP * 40.0 - fwd * 30.0
 			bd = aim_pt.distance_to(player.global_position)
@@ -82,17 +85,18 @@ func _run() -> void:
 				Input.action_release("move_up")
 				dodge_cd = 1.0
 		if int(t * 60.0) % 1200 == 0:
-			print("  t %.0f  cutter s %.0f v %.0f phase %s | bot s %.0f u %.0f v %.0f, speed %.0f, target %s" % [t, c.s_head, c.speed, c.phase,
-				CanyonPath.project(player.global_position).x, CanyonPath.project(player.global_position).y, player.global_position.y, player.speed(), tgt.part_kind if tgt else "-"])
+			print("  t %.0f  cutter s %.0f v %.0f stage %d | bot s %.0f u %.0f v %.0f, speed %.0f, target %s" % [t, c.s_head, c.speed, c.stage,
+				CanyonPath.project(player.global_position).x, CanyonPath.project(player.global_position).y, player.global_position.y, player.speed(), tgt.kind_name if tgt else "-"])
 		var alive_now := 0
 		for p in c.parts:
 			if is_instance_valid(p) and p.is_alive():
 				alive_now += 1
 		if alive_now < alive_prev:
-			log.append("%.0fs: part down (%d left, phase %s)" % [t, alive_now, c.phase])
+			log.append("%.0fs: part down (%d left, stage %d)" % [t, alive_now, c.stage])
 			alive_prev = alive_now
 	_release_all()
-	print("CUTTER BOT %s: %s in %.0fs, deaths %d, damage %.0f (%d hits), parts left %d" % [bot, "BEAT IT" if c.dead else "did not finish", t, main.deaths, player.damage_taken, player.hits_taken, alive_prev])
+	print("   eye %.0f/%.0f, mouth cycles %d, stage %d" % [c.eye.hp, c.eye.max_hp, c.cycles, c.stage])
+	print("CUTTER BOT %s: %s in %.0fs, deaths %d, damage %.0f (%d hits), parts left %d" % [bot, "BEAT IT" if c.dead else ("FAILED (it reached the storehouse)" if main.get_node("CutterMission").failed else "did not finish"), t, main.deaths, player.damage_taken, player.hits_taken, alive_prev])
 	print("   ", log)
 	print("   hazards that hit: ", c.stats, "   crashes ", player.crash_log)
 	print("=== DONE: 0 failures ===")

@@ -391,6 +391,12 @@ func _draw_boss_bar(info: Dictionary, c: Vector2) -> void:
 	_text(Vector2(c.x + w * 0.5, y), info["status"], 15, Color(1.0, 0.85, 0.4), HORIZONTAL_ALIGNMENT_RIGHT)
 	_bar(Rect2(c.x - w * 0.5, y + 10, w, 12), float(info["frac"]), Color(1.0, 0.6, 0.25))
 	_text(Vector2(c.x - w * 0.5, y + 38), info["sub"], 12, Color(1, 0.9, 0.7, 0.85), HORIZONTAL_ALIGNMENT_LEFT)
+	if info.has("progress"):
+		# how close it is to winning: the storehouse at the right end
+		var pb := Rect2(c.x - w * 0.5, y + 48, w, 6)
+		var pr := float(info["progress"])
+		_bar(pb, pr, Color(1.0, 0.35, 0.3) if pr > 0.75 else Color(1.0, 0.75, 0.4))
+		_text(Vector2(c.x + w * 0.5, y + 68), "STOREHOUSE %d%%" % roundi(pr * 100.0), 11, Color(1, 0.8, 0.7, 0.9), HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 func _draw_boss(b: Ace, c: Vector2) -> void:
@@ -468,7 +474,7 @@ func _draw_results(res: Dictionary, sz: Vector2, c: Vector2) -> void:
 	draw.draw_rect(rect, Color(1, 1, 1, 0.3), false, 1.5)
 	var y := rect.position.y + 44.0
 	var cleared: bool = res["cleared"]
-	var title: String = res.get("title", "ARENA CLEAR") if cleared else "DOWN ON WAVE %d" % res["wave"]
+	var title: String = res.get("title", "ARENA CLEAR") if cleared else (res["title"] if res.has("title") and res["title"] != "FINISH" else "DOWN ON WAVE %d" % res["wave"])
 	_text(Vector2(c.x, y), title, 26, Color(0.5, 1.0, 0.6) if cleared else Color(1, 0.4, 0.35), HORIZONTAL_ALIGNMENT_CENTER)
 	y += 64.0
 	if cleared:

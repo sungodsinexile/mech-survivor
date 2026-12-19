@@ -28,10 +28,22 @@ const R := 16.0
 const RIDE_V := 29.0
 const SPEED := 58.0
 const SLOW := 20.0
-const FINAL_S := 3500.0
+## chase speed per stage (stage 0 and 2 are drilling)
+const CHASE_SPEED := [0.0, 50.0, 0.0, 62.0]
+## head centre to the front of the cutter disc
+const HEAD_FRONT := 30.0
 const BOOM_L := 84.0
 
 var s_head := 520.0
+var stage := 0
+var drilling := true
+var drill_t := 0.0
+var reached_target := false
+## the vulnerability cycle: all valves down -> it stops and opens its mouth
+var mouth := false
+var mouth_t := 0.0
+var cycles := 0
+const MOUTH_TIME := 5.0
 var speed := SPEED
 var carrier_velocity := Vector3.ZERO
 var mission: Node
@@ -71,12 +83,16 @@ var stats := {"flak_hits": 0, "vents_hit": 0, "boom_hits": 0, "jet_hits": 0, "te
 
 static func u_off(s: float) -> float:
 	# takes the left channel round the mesa
+	if CanyonPath.BRANCH.size() != 2:
+		return 0.0
 	var a := smoothstep(1440.0, 1515.0, s) * (1.0 - smoothstep(1885.0, 1960.0, s))
 	return -63.0 * a
 
 
 func _ready() -> void:
 	add_to_group("boss")
+	if CanyonPath.DRILL_WALLS.size() > 0:
+		s_head = float(CanyonPath.DRILL_WALLS[0]) - HEAD_FRONT
 	rng.seed = 1919
 	_build()
 	_place(0.0)
@@ -447,6 +463,7 @@ func _physics_process(dt: float) -> void:
 	if dead:
 		_dying(dt)
 		return
+	_cycle(dt)
 	_drive(dt, p)
 	_place(dt)
 	_booms(dt, p)
@@ -459,36 +476,74 @@ func _physics_process(dt: float) -> void:
 	_tells()
 
 
-func _drive(dt: float, p: FlightMech) -> void:
-	var s_arms := s_head - 2.0 * SEG_GAP
-	var target := SPEED
-	for n in CanyonPath.NODES:
-		if s_arms > n[0] + 20.0 and s_arms < n[1] - 30.0:
-			target = SLOW
-	var exposed := 0
+## The run: drilling at the first wall when you arrive; break through, chase to
+## the second wall; drill; break through; the last run at the storehouse.
+## stage 0 drill wall 1 / 1 chase / 2 drill wall 2 / 3 final run.
+func _drive(dt: float, _p: FlightMech) -> void:
+	var walls: Array = CanyonPath.DRILL_WALLS
+	if drilling:
+		speed = 0.0
+		drill_t += dt
+		return
+	var target: float = CHASE_SPEED[mini(stage, CHASE_SPEED.size() - 1)]
+	if mouth:
+		target = 0.0
+	speed = move_toward(speed, target, (30.0 if mouth else 10.0) * dt)
+	s_head += speed * dt
+	if stage == 1 and walls.size() > 1 and s_head >= float(walls[1]) - HEAD_FRONT:
+		s_head = float(walls[1]) - HEAD_FRONT
+		_start_drilling()
+	if stage >= 3 and s_head >= fail_s():
+		s_head = fail_s()
+		speed = 0.0
+		if mission != null and not reached_target:
+			reached_target = true
+			mission.fail()
+
+
+## Valves down -> it stops, the mouth opens (MOUTH_TIME), then fresh valves rise.
+func _cycle(dt: float) -> void:
+	if drilling:
+		return
+	if mouth:
+		mouth_t -= dt
+		if mouth_t <= 0.0:
+			mouth = false
+			cycles += 1
+			for st in stacks:
+				(st["part"] as CutterPart).revive()
+			Game.say("IT'S CLOSING — NEW VALVES", Color(1.0, 0.7, 0.4))
+		return
 	for st in stacks:
 		if (st["part"] as CutterPart).is_alive():
-			exposed += 1
-	for b in booms:
-		if b["alive"]:
-			exposed += 1
-	if exposed == 0 and target > SLOW:
-		target = 85.0      # stripped: it makes a run for the last basin
-	if s_head >= FINAL_S - 1.0:
-		target = 0.0
-	if p != null and phase != "D":
-		# don't run off and leave you: it waits a bit if you fall far behind
-		var gap := CanyonPath.world(s_head - 4.0 * SEG_GAP, 0, 0).distance_to(Vector3(p.global_position.x, 0, p.global_position.z))
-		if gap > 450.0 and _behind(p):
-			target *= 0.5
-	speed = move_toward(speed, target, 14.0 * dt)
-	s_head = minf(s_head + speed * dt, FINAL_S)
-	if s_head >= FINAL_S - 1.0:
-		phase = "D"
-	elif s_head > CanyonPath.BRANCH[0]:
-		phase = "C"
-	elif s_head > CanyonPath.NODES[0][0] + 40.0:
-		phase = "B"
+			return
+	mouth = true
+	mouth_t = MOUTH_TIME
+	Game.say("THE MOUTH IS OPEN — GET IN FRONT OF IT", Color(1.0, 0.9, 0.5))
+
+
+func fail_s() -> float:
+	return CanyonPath.LENGTH + 20.0 - HEAD_FRONT
+
+
+func _start_drilling() -> void:
+	drilling = true
+	drill_t = 0.0
+	stage = 2 if stage == 1 else stage
+	speed = 0.0
+	if mission != null:
+		mission.on_drilling(stage / 2)
+
+
+## Called by the mission when it's time: through the wall and away.
+func break_through() -> void:
+	drilling = false
+	stage += 1
+	Game.shake_at(segs[0].global_position, 0.9, 300.0)
+	for i in 14:
+		var pos := segs[0].global_transform * Vector3(rng.randf_range(-R * 1.6, R * 1.6), rng.randf_range(-R, R * 2.0), -30.0 - rng.randf() * 30.0)
+		Game.flash(pos, Color(0.85, 0.7, 0.5), rng.randf_range(8.0, 18.0), 0.9)
+	Game.say("IT'S THROUGH — CATCH IT", Color(1.0, 0.6, 0.4))
 
 
 func _behind(p: FlightMech) -> bool:
@@ -499,7 +554,7 @@ func _behind(p: FlightMech) -> bool:
 ## Basins (and the last stand): the arms swing out and sweep.
 func _booms(dt: float, p: FlightMech) -> void:
 	var s_arms := s_head - 2.0 * SEG_GAP
-	var deploy := phase == "D"
+	var deploy := drilling
 	for n in CanyonPath.NODES:
 		if s_arms > n[0] + 30.0 and s_arms < n[1] - 30.0:
 			deploy = true
@@ -551,7 +606,7 @@ func _stacks(dt: float, p: FlightMech) -> void:
 
 
 func _siphon(dt: float, p: FlightMech) -> void:
-	var active := phase in ["C", "D"] and siphon.is_alive()
+	var active := stage >= 1 and siphon.is_alive()
 	jet_cd = maxf(0.0, jet_cd - dt)
 	if not active:
 		jet.visible = false
@@ -584,7 +639,7 @@ func _siphon(dt: float, p: FlightMech) -> void:
 
 
 func _tentacles(dt: float, p: FlightMech) -> void:
-	var angry := 1.0 if phase == "A" else (2.2 if phase == "B" else 3.5)
+	var angry := 1.0 if stage == 0 else (2.2 if stage == 1 else 3.5)
 	for tc in tentacles:
 		var body: Node3D = tc["body"]
 		var nodes: PackedVector3Array = tc["nodes"]
@@ -650,7 +705,7 @@ func _tentacles(dt: float, p: FlightMech) -> void:
 ## There's no safe perch: above is flak, the flanks are arms and tentacles,
 ## behind is the siphon jet, in front are the teeth.
 func _flak(dt: float, p: FlightMech) -> void:
-	if p == null or phase == "D" and eye_open:
+	if p == null or mouth:
 		return
 	var deck := segs[2]
 	var rel := deck.global_transform.affine_inverse() * p.aim_center()
@@ -675,11 +730,12 @@ func _flak(dt: float, p: FlightMech) -> void:
 ## The last stand: the head spins (teeth, flying debris), slows, opens the eye.
 func _head(dt: float, p: FlightMech) -> void:
 	head_cd = maxf(0.0, head_cd - dt)
-	if phase == "D":
-		eye_cycle += dt
-		var c := fposmod(eye_cycle, 8.5)
-		eye_open = c > 4.5
-		spin = 1.0 if c < 3.5 else (lerpf(1.0, 0.0, c - 3.5) if c < 4.5 else 0.0)
+	if mouth:
+		eye_open = mouth_t < MOUTH_TIME - 0.8
+		spin = maxf(0.0, spin - dt * 1.5)
+	elif drilling:
+		eye_open = false
+		spin = 1.0
 		debris_t -= dt
 		if spin > 0.9 and debris_t <= 0.0 and p != null:
 			debris_t = 0.8
@@ -707,8 +763,6 @@ func _head(dt: float, p: FlightMech) -> void:
 
 
 func _drones(dt: float) -> void:
-	if phase == "D" and not eye_open:
-		pass
 	drone_t -= dt
 	drones = drones.filter(func(d): return is_instance_valid(d) and d.is_alive())
 	if drone_t <= 0.0 and drones.size() < 4 and mission != null:
@@ -731,7 +785,7 @@ func _tells() -> void:
 	for st in stacks:
 		if st["warn"] or st["venting"]:
 			warn = true
-	if jet_t < 1.2 and phase in ["C", "D"] and siphon.is_alive():
+	if jet_t < 1.2 and stage >= 1 and siphon.is_alive():
 		warn = true
 	for b in booms:
 		if float(b["out"]) > 0.05 and float(b["out"]) < 0.95:
@@ -745,7 +799,7 @@ func _tells() -> void:
 		col = Color(1.0, 0.25, 0.2)
 		amt = 1.0
 		spd = -30.0
-	if phase == "D" and (eye_open or spin < 0.9):
+	if mouth:
 		col = Color(1.0, 1.0, 1.0)
 		amt = 1.4
 		spd = 70.0
@@ -757,6 +811,8 @@ func _tells() -> void:
 
 # --- weak points -----------------------------------------------------------------
 func part_open(p: CutterPart) -> bool:
+	if drilling:
+		return false
 	match p.part_kind:
 		"stack":
 			for st in stacks:
@@ -768,13 +824,15 @@ func part_open(p: CutterPart) -> bool:
 					return float(b["out"]) > 0.6
 		"siphon":
 			var pl := Game.player() as FlightMech
-			return phase in ["C", "D"] and pl != null and pl.aim_center().y < p.global_position.y - 1.0
+			return stage >= 1 and pl != null and pl.aim_center().y < p.global_position.y - 1.0
 		"eye":
 			return eye_open
 	return false
 
 
 func part_hint(p: CutterPart) -> String:
+	if drilling:
+		return "SHUT WHILE IT DRILLS — clear the enemies"
 	if part_open(p):
 		return "OPEN — HIT IT"
 	match p.part_kind:
@@ -783,9 +841,9 @@ func part_hint(p: CutterPart) -> String:
 		"joint":
 			return "ARMS FOLDED (they swing out in the basins)"
 		"siphon":
-			return "get UNDER it" if phase in ["C", "D"] else "SHUT (opens past the mesa)"
+			return "get UNDER it" if stage >= 1 else "SHUT (opens once it's moving)"
 		"eye":
-			return "SHUT (it opens between spins)" if phase == "D" else "IN THE HEAD (the last stand)"
+			return "SHUT (take out the valves: it opens its mouth)"
 	return ""
 
 
@@ -822,16 +880,18 @@ func integrity() -> float:
 
 
 func bar_info() -> Dictionary:
-	var names := {"A": "THE RIGS", "B": "THE ARMS", "C": "THE SIPHON", "D": "THE EYE"}
+	var names := ["DRILLING — WALL 1", "BREAKING OUT", "DRILLING — WALL 2", "LAST RUN — THE STOREHOUSE"]
 	var alive := {"stack": 0, "joint": 0, "siphon": 0}
 	for p in parts:
 		if is_instance_valid(p) and p.is_alive() and alive.has(p.part_kind):
 			alive[p.part_kind] += 1
-	var st: String = names[phase]
-	if phase == "D":
-		st = "EYE OPEN — HIT IT" if eye_open else ("SLOWING..." if spin < 0.95 else "SPINNING")
+	var st: String = names[mini(stage, 3)]
+	if mouth:
+		st = "MOUTH OPEN — HIT THE EYE"
+	var start_s: float = CanyonPath.DRILL_WALLS[0] if CanyonPath.DRILL_WALLS.size() > 0 else 0.0
 	return {"name": boss_name(), "status": st, "frac": integrity(),
-		"sub": "VALVES %d/4   ARMS %d/2   SIPHON %d/1" % [alive["stack"], alive["joint"], alive["siphon"]]}
+		"progress": clampf((s_head - start_s) / maxf(fail_s() - start_s, 1.0), 0.0, 1.0),
+		"sub": "VALVES %d/4 (all four down: it opens)   EYE %d%%" % [alive["stack"], roundi(100.0 * eye.hp / eye.max_hp) if is_instance_valid(eye) else 0]}
 
 
 func _dying(dt: float) -> void:

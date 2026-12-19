@@ -1,7 +1,9 @@
 extends SceneTree
-## Generates res://scenes/canyon.tscn: a long, linear, branching canyon built for
-## speed. Run:  godot --headless --script res://tools/build_canyon.gd
-## Re-running OVERWRITES canyon.tscn (same SEED = same canyon).
+## Generates a canyon level from a profile in CanyonPath.PROFILES:
+##   godot --headless --script res://tools/build_canyon.gd                       -> canyon.tscn (the demo)
+##   godot --headless --script res://tools/build_canyon.gd -- --profile=trench   -> trench.tscn (THE CUTTER)
+## Re-running OVERWRITES the scene (same SEED = same canyon). The path maths is
+## CanyonPath's, shared with the runtime (dresser, Cutter, missions).
 ##
 ## The canyon follows a meandering centerline for LENGTH meters (forward = away
 ## from the start). Steep walls, no way over the top (invisible ceiling at the
@@ -16,18 +18,19 @@ extends SceneTree
 ## finish and respawns.
 
 const SEED := 4242
-const LENGTH := 4000.0
 const SEG := 40.0
-const WALL_H := 130.0
 const WALL_T := 60.0
 const CLEAR := 10.0
-## Arena nodes: open areas that lock (barriers at both ends) until their waves are cleared.
-const NODES := [[800.0, 1100.0], [2350.0, 2650.0], [3350.0, 3650.0]]
-const BRANCH := [1500.0, 1900.0]
-const MESA_W := 64.0
-const NODE_W := 240.0
-const BRANCH_W := 190.0
-const RAMP := 200.0
+
+var LENGTH := 4000.0
+var WALL_H := 130.0
+var NODES: Array = []
+var BRANCH: Array = []
+var MESA_W := 64.0
+var NODE_W := 240.0
+var BRANCH_W := 190.0
+var profile := "canyon"
+var hk := 1.0          # height scale vs the demo canyon
 
 var lvl: Node3D
 var rng := RandomNumberGenerator.new()
@@ -41,6 +44,18 @@ var pts := {}   # s -> [pos, yaw]
 
 func _initialize() -> void:
 	rng.seed = SEED
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--profile="):
+			profile = a.substr(10)
+	CanyonPath.use(profile)
+	LENGTH = CanyonPath.LENGTH
+	WALL_H = CanyonPath.WALL_H
+	NODES = CanyonPath.NODES
+	BRANCH = CanyonPath.BRANCH
+	MESA_W = CanyonPath.MESA_W
+	NODE_W = CanyonPath.NODE_W
+	BRANCH_W = CanyonPath.BRANCH_W
+	hk = WALL_H / 130.0
 	DirAccess.make_dir_recursive_absolute("res://materials")
 	m_rock = _mat("res://materials/rock.tres", Color(0.6, 0.38, 0.27), Color(0.48, 0.3, 0.21), 4.0)
 	m_rock_dark = _mat("res://materials/rock_dark.tres", Color(0.42, 0.27, 0.21), Color(0.33, 0.21, 0.16), 4.0)
@@ -48,17 +63,20 @@ func _initialize() -> void:
 	m_gold = load("res://materials/grid_path.tres")
 	lvl = Node3D.new()
 	lvl.name = "Canyon"
+	lvl.set_meta("profile", profile)
 	_environment()
-	_integrate_path()
 	_walls()
 	_mesa()
+	_tunnel()
+	_drill_walls()
 	_obstacles()
 	_node_islands()
 	_gates()
 	_markers()
 	var ps := PackedScene.new()
 	ps.pack(lvl)
-	var err := ResourceSaver.save(ps, "res://scenes/canyon.tscn")
+	var out := "res://scenes/canyon.tscn" if profile == "canyon" else "res://scenes/%s.tscn" % profile
+	var err := ResourceSaver.save(ps, out)
 	print("canyon saved: ", err, "  bodies: ", _n)
 	quit()
 
@@ -74,85 +92,49 @@ func _mat(path: String, base: Color, line: Color, cell: float) -> Material:
 	return load(path)
 
 
-# --- path ----------------------------------------------------------------------
-func yaw_at(s: float) -> float:
-	return 0.32 * sin(s / 520.0) + 0.18 * sin(s / 210.0 + 1.3)
-
-
-func _integrate_path() -> void:
-	var p := Vector3.ZERO
-	var s := -80.0
-	while s <= LENGTH + 120.0:
-		pts[s] = [p, yaw_at(s)]
-		var y := yaw_at(s + SEG * 0.5)
-		p += Vector3(-sin(y), 0.0, -cos(y)) * SEG
-		s += SEG
-
-
+# --- path (CanyonPath's maths) ---------------------------------------------------
 func frame(s: float) -> Array:
-	# Interpolate position and yaw at arc length s.
-	var s0 := floorf(s / SEG) * SEG
-	s0 = clampf(s0, -80.0, LENGTH + 80.0)
-	var a: Array = pts[s0]
-	var b: Array = pts.get(s0 + SEG, a)
-	var t := clampf((s - s0) / SEG, 0.0, 1.0)
-	var pos: Vector3 = (a[0] as Vector3).lerp(b[0], t)
-	var yaw := lerp_angle(a[1], b[1], t)
-	return [pos, yaw]
+	return CanyonPath.frame(s)
 
 
 func fwd(yaw: float) -> Vector3:
-	return Vector3(-sin(yaw), 0.0, -cos(yaw))
+	return CanyonPath.fwd(yaw)
 
 
 func right(yaw: float) -> Vector3:
-	return fwd(yaw).cross(Vector3.UP).normalized()
+	return CanyonPath.right(yaw)
 
 
 func _ramp_in(s: float, a: float, b: float) -> float:
-	# 0 outside [a, b], 1 inside, smooth RAMP on each side.
-	if s < a - RAMP or s > b + RAMP:
-		return 0.0
-	if s < a:
-		return smoothstep(a - RAMP, a, s)
-	if s > b:
-		return 1.0 - smoothstep(b, b + RAMP, s)
-	return 1.0
+	return CanyonPath._ramp_in(s, a, b)
 
 
 func width(s: float) -> float:
-	var w := 72.0 + 8.0 * sin(s / 300.0)
-	for n in NODES:
-		w = lerpf(w, NODE_W, _ramp_in(s, n[0], n[1]))
-	w = lerpf(w, BRANCH_W, _ramp_in(s, BRANCH[0], BRANCH[1]))
-	if s < 160.0:
-		w = 90.0
-	return w
+	return CanyonPath.width(s)
 
 
 func in_node(s: float) -> bool:
-	for n in NODES:
-		if s > n[0] - 60.0 and s < n[1] + 60.0:
-			return true
-	return false
+	return CanyonPath.in_node(s)
 
 
 func in_branch(s: float) -> bool:
-	return s > BRANCH[0] + 10.0 and s < BRANCH[1] - 10.0
+	return CanyonPath.in_branch(s)
 
 
 ## Racing line (lateral u, height v) at s.
 func line(s: float) -> Vector2:
 	var u := 10.0 * sin(s / 170.0)
-	var v := 32.0 + 14.0 * sin(s / 260.0 + 0.7)
-	var bf := _ramp_in(s, BRANCH[0] + 30.0, BRANCH[1] - 30.0)
-	u = lerpf(u, -(MESA_W * 0.5 + (BRANCH_W * 0.5 - MESA_W * 0.5) * 0.5), bf)
+	var v := (32.0 + 14.0 * sin(s / 260.0 + 0.7)) * hk
+	if BRANCH.size() == 2:
+		var bf := _ramp_in(s, BRANCH[0] + 30.0, BRANCH[1] - 30.0)
+		u = lerpf(u, -(MESA_W * 0.5 + (BRANCH_W * 0.5 - MESA_W * 0.5) * 0.5), bf)
+	if CanyonPath.in_tunnel(s - 40.0) or CanyonPath.in_tunnel(s + 40.0):
+		v = minf(v, CanyonPath.TUNNEL_H * 0.5)
 	return Vector2(u, v)
 
 
 func world(s: float, u: float, v: float) -> Vector3:
-	var f := frame(s)
-	return (f[0] as Vector3) + right(f[1]) * u + Vector3.UP * v
+	return CanyonPath.world(s, u, v)
 
 
 # --- building blocks ----------------------------------------------------------
@@ -209,12 +191,43 @@ func _walls() -> void:
 
 
 func _mesa() -> void:
-	var s := BRANCH[0] + 30.0
+	if BRANCH.size() != 2:
+		return
+	var s: float = BRANCH[0] + 30.0
 	while s < BRANCH[1] - 30.0:
 		pbox("Mesa", s + SEG * 0.5, 0.0, WALL_H * 0.5, Vector3(MESA_W, WALL_H, SEG + 8.0), m_rock_dark)
 		s += SEG
-	# Tunnel through the mesa near its middle: a hole you can thread.
 	print("mesa from ", BRANCH[0] + 30.0, " to ", BRANCH[1] - 30.0)
+
+
+## The bored approach (trench): a rock roof over the first stretch.
+func _tunnel() -> void:
+	if CanyonPath.TUNNEL.size() != 2:
+		return
+	var s: float = CanyonPath.TUNNEL[0]
+	while s < CanyonPath.TUNNEL[1]:
+		var sm := s + SEG * 0.5
+		var w := width(sm)
+		var th := WALL_H - CanyonPath.TUNNEL_H
+		pbox("Roof", sm, 0.0, CanyonPath.TUNNEL_H + th * 0.5, Vector3(w + WALL_T * 2.0, th, SEG + 8.0), m_rock)
+		s += SEG
+
+
+## Drill walls (trench): rock walls right across the trench, each with a plug
+## where the Cutter bores through. The plug is removed when it breaks through.
+func _drill_walls() -> void:
+	var k := 0
+	for ws in CanyonPath.DRILL_WALLS:
+		var sm: float = ws + CanyonPath.DRILL_T * 0.5
+		var w := width(sm) + WALL_T * 2.0
+		var hw := CanyonPath.BORE_HW
+		var bh := CanyonPath.BORE_H
+		var side_w := (w - hw * 2.0) * 0.5
+		pbox("DrillWallL_%d" % k, sm, -(hw + side_w * 0.5), WALL_H * 0.5, Vector3(side_w, WALL_H, CanyonPath.DRILL_T), m_rock)
+		pbox("DrillWallR_%d" % k, sm, hw + side_w * 0.5, WALL_H * 0.5, Vector3(side_w, WALL_H, CanyonPath.DRILL_T), m_rock)
+		pbox("DrillWallT_%d" % k, sm, 0.0, bh + (WALL_H - bh) * 0.5, Vector3(hw * 2.0, WALL_H - bh, CanyonPath.DRILL_T), m_rock)
+		pbox("Plug_%d" % k, sm, 0.0, bh * 0.5, Vector3(hw * 2.0, bh, CanyonPath.DRILL_T), m_rock_dark)
+		k += 1
 
 
 # --- obstacles ----------------------------------------------------------------
@@ -228,7 +241,16 @@ func _overlaps_line(s0: float, s1: float, u0: float, u1: float, v0: float, v1: f
 	return false
 
 
+func _near_drill(s: float) -> bool:
+	for ws in CanyonPath.DRILL_WALLS:
+		if s > ws - 40.0 and s < ws + CanyonPath.DRILL_T + 40.0:
+			return true
+	return false
+
+
 func _try_place(s: float, kind: String) -> bool:
+	if CanyonPath.in_tunnel(s - 30.0) or CanyonPath.in_tunnel(s + 30.0) or _near_drill(s):
+		return false
 	var w := width(s)
 	var half := w * 0.5
 	if in_branch(s):
@@ -243,7 +265,7 @@ func _try_place(s: float, kind: String) -> bool:
 			"overhang":
 				var d := rng.randf_range(14.0, w * 0.5)
 				var t := rng.randf_range(5.0, 10.0)
-				var v := rng.randf_range(6.0, 105.0)
+				var v := rng.randf_range(6.0, 105.0) * hk
 				if rng.randf() < 0.5:
 					u0 = -half - 2.0
 					u1 = -half + d
@@ -258,12 +280,12 @@ func _try_place(s: float, kind: String) -> bool:
 				u0 = c - pw * 0.5
 				u1 = c + pw * 0.5
 				v0 = -1.0
-				v1 = rng.randf_range(30.0, 115.0)
+				v1 = rng.randf_range(30.0, 115.0) * hk
 				ln = pw
 			"boulder":
 				var bs := rng.randf_range(7.0, 15.0)
 				var c := rng.randf_range(-half + bs, half - bs)
-				var v := rng.randf_range(8.0, 110.0)
+				var v := rng.randf_range(8.0, 110.0) * hk
 				# Conservative bound for a randomly rotated cube.
 				u0 = c - bs * 0.87
 				u1 = c + bs * 0.87
@@ -271,7 +293,7 @@ func _try_place(s: float, kind: String) -> bool:
 				v1 = v + bs * 0.87
 				ln = bs
 			"arch":
-				var v := rng.randf_range(15.0, 95.0)
+				var v := rng.randf_range(15.0, 95.0) * hk
 				u0 = -half - 2.0
 				u1 = half + 2.0
 				v0 = v
@@ -321,13 +343,15 @@ func _node_islands() -> void:
 			for k in 2:
 				var bs := rng.randf_range(14.0, 28.0)
 				var u := rng.randf_range(-NODE_W * 0.45, NODE_W * 0.45)
-				var v := rng.randf_range(20.0, 100.0)
+				var v := rng.randf_range(20.0, 100.0) * hk
 				if not _overlaps_line(s - bs, s + bs, u - bs, u + bs, v - bs, v + bs):
 					pbox("Island", s, u, v, Vector3(bs * 1.6, bs * 0.6, bs), m_rock_dark, Vector3(0, rng.randf() * TAU, rng.randf_range(-0.2, 0.2)))
 			s += 70.0
 
 
 func _gates() -> void:
+	if profile != "canyon":
+		return   # the trench ends at the storehouse, not a finish gate
 	# Finish gate: a gold frame across the canyon.
 	var s := LENGTH - 120.0
 	var w := width(s)
@@ -369,6 +393,9 @@ func _markers() -> void:
 		i += 1
 		s += 20.0
 	_marker("Finish", "finish", world(LENGTH - 120.0, 0.0, 60.0), frame(LENGTH - 120.0)[1])
+	if profile != "canyon":
+		_trench_markers(i)
+		return
 	# Enemy groups along the canyon: 3 wasps near the racing line every ~330 m.
 	var k := 0
 	s = 420.0
@@ -413,6 +440,40 @@ func _markers() -> void:
 			var f2 := frame(ss)
 			_marker_meta("ArenaTurret_%d_%d" % [ai, j], "turret_mount", world(ss, sd * (NODE_W * 0.5 - 2.5), rng.randf_range(30.0, 80.0)), right(f2[1]) * -sd, {"arena": ai})
 	print("enemy markers: ", k, "  path markers: ", i)
+
+
+## The trench's encounter markers (used by the Cutter mission, not main.gd):
+## wave spawns and turret mounts at each drilling basin, and the gauntlet: turrets
+## and mobs lining the final stretch to the storehouse.
+func _trench_markers(paths: int) -> void:
+	var k := 0
+	for bi in NODES.size():
+		var n: Array = NODES[bi]
+		for j in 16:
+			var ss := lerpf(n[0] + 30.0, n[1] - 40.0, rng.randf())
+			_marker_meta("WaveSpawn_%d_%d" % [bi, j], "wave_spawn", world(ss, rng.randf_range(-NODE_W * 0.4, NODE_W * 0.4), rng.randf_range(25.0, 150.0)), Vector3.FORWARD, {"basin": bi})
+		for j in 6:
+			var ss := lerpf(n[0] + 20.0, n[1] - 20.0, (j + 0.5) / 6.0)
+			var sd := -1.0 if j % 2 == 0 else 1.0
+			var f2 := frame(ss)
+			_marker_meta("BasinTurret_%d_%d" % [bi, j], "turret_mount", world(ss, sd * (NODE_W * 0.5 - 2.5), rng.randf_range(40.0, 120.0)), right(f2[1]) * -sd, {"arena": -10 - bi})
+	# the gauntlet: last stretch, from the second wall to the storehouse
+	var g0: float = CanyonPath.DRILL_WALLS[-1] + CanyonPath.DRILL_T + 200.0
+	var s := g0
+	var side := 1.0
+	while s < LENGTH - 250.0:
+		var w := width(s)
+		var f := frame(s)
+		_marker_meta("GauntletTurret_%d" % k, "turret_mount", world(s, side * (w * 0.5 - 2.5), rng.randf_range(50.0, 140.0)), right(f[1]) * -side, {"arena": -20})
+		side = -side
+		k += 1
+		if k % 2 == 0:
+			var l := line(s)
+			for j in 3:
+				_marker_meta("GauntletMob_%d_%d" % [k, j], "gauntlet_enemy", world(s + rng.randf_range(-20.0, 20.0), l.x + rng.randf_range(-30.0, 30.0), l.y + rng.randf_range(-10.0, 30.0)), Vector3.FORWARD,
+					{"type": ["swarm", "swarm", "lancer", "shield"][rng.randi() % 4]})
+		s += rng.randf_range(160.0, 240.0)
+	print("trench markers: gauntlet turrets ", k, "  path markers: ", paths)
 
 
 func _environment() -> void:

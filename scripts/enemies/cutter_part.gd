@@ -42,6 +42,18 @@ func _build() -> void:
 	body_root.add_child(_core)
 
 
+## A fresh weak point rises (the vulnerability cycle).
+func revive() -> void:
+	alive = true
+	dying = false
+	hp = max_hp
+	visible = true
+	if not is_in_group("enemy"):
+		add_to_group("enemy")
+		add_to_group("damageable")
+	Game.flash(aim_center(), hud_color, visual_r * 2.0, 0.4)
+
+
 func open() -> bool:
 	return cutter != null and cutter.part_open(self)
 
@@ -62,6 +74,8 @@ func take_hit(dmg: float, _knock_vel: Vector3, _launch: bool) -> String:
 	if res == "kill":
 		dying = true
 		cutter.on_part_destroyed(self)
+	elif part_kind == "eye":
+		dying = false   # the eye lives across cycles; it dies only at 0
 	return res
 
 

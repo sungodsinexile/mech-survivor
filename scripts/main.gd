@@ -49,6 +49,8 @@ func _ready() -> void:
 	if "--no-enemies" in OS.get_cmdline_user_args():
 		Game.enemies_enabled = false
 	player = $Player
+	if has_node("Level") and not $Level.has_meta("open"):
+		CanyonPath.use(String($Level.get_meta("profile", "canyon")))
 	if not "--no-dress" in OS.get_cmdline_user_args() and has_node("Level") and not $Level.has_meta("open"):
 		var d := CanyonDresser.dress($Level)
 		print("level kit: ", d.get_meta("stats"))
@@ -485,7 +487,9 @@ func _track_progress() -> void:
 		_finish()
 
 
-func _finish() -> void:
+func _finish(cleared := true, title := "") -> void:
+	if finished:
+		return
 	finished = true
 	var avg_tempo := tempo_sum / maxf(1.0, tempo_samples)
 	var time_pts := clampf(1.0 - (elapsed - par_time) / par_time, 0.0, 1.0) * 35.0
@@ -495,11 +499,12 @@ func _finish() -> void:
 	if Game.best_time <= 0.0 or elapsed < Game.best_time:
 		Game.best_time = elapsed
 	results = {
-		"title": finish_title, "cleared": true, "wave": arenas_cleared, "time": elapsed, "damage": player.damage_taken,
+		"title": title if title != "" else finish_title, "cleared": cleared, "wave": arenas_cleared, "time": elapsed, "damage": player.damage_taken,
 		"hits": player.hits_taken, "perfect": player.perfect_dodges, "kills": player.kills, "deaths": deaths,
 		"avg_tempo": avg_tempo, "time_at_s": player.time_at_s, "score": score, "grade": _grade(score),
 	}
-	Game.say(finish_title, Color(0.5, 1.0, 0.6))
+	if cleared:
+		Game.say(finish_title, Color(0.5, 1.0, 0.6))
 	print("RUN RESULT ", results)
 	print("FLOW crashes %d (within 1.5 s of a kill: %d), exits that had to slow for a wall %d" % [player.crashes, player.kill_crashes, player.exits_blocked])
 
