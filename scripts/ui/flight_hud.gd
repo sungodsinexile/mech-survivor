@@ -203,7 +203,7 @@ func _on_draw() -> void:
 		elif st is Lancer and (st as Lancer).state == Lancer.State.RECOVER:
 			tag += " · PUNISH"
 		elif st is Ace:
-			tag += (" · STAGGERED" if (st as Ace).staggered() else (" · SPENT, PUNISH" if (st as Ace).spent() else " · pelt it, dodge it: break its FOCUS"))
+			tag += (" · STAGGERED" if (st as Ace).staggered() else (" · SPENT, PUNISH" if (st as Ace).spent() else " · pelt it, hit it fast, punish it spent: don't hug it"))
 		_text(sp2 + Vector2(rr + 6, 4), "%s %dm" % [tag, roundi(dist2)], 12, scol)
 	if hit_t > 0.0:
 		for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
