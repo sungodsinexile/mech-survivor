@@ -83,6 +83,8 @@ If you save from the game while the board is open in the editor, the editor will
 
 New variants join their sound. A new key appears as a node under **New**, ready for me to hook up when you tell me what it's for. Your volumes are never touched by a sync.
 
+**New attacks, their own sounds:** `chomp`, `burst` and `blast` are on the board (Boss) with no files yet. Until you add `chomp_NN`, `flare_burst_NN` or `siphon_blast_NN` files, they play the slam impact (`Sfx.FALLBACK`). `tools/add_board_sounds.gd` adds board entries without touching your mix.
+
 **Formats:** `tools/convert_audio.sh` fixes what Godot can't import: aiff, flac, m4a, wma and opus, plus wavs that aren't plain PCM or use ffmpeg's "extensible" header (that's why `cockpit_atmos_01.wav` was silent). Originals go to `sounds/_originals/`, which Godot ignores.
 
 **The starting mix** was set from measured loudness: each file was pulled toward a target level for its role (engines and wind as quiet beds, impacts and warnings forward), and the Flight bus starts at −4 dB. The engines dropped about 20 dB from where they were. From here it's your ears.
