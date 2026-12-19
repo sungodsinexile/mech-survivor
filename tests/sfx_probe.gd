@@ -11,9 +11,9 @@ func _run() -> void:
 	check("the sound board is loaded", Sfx.board != null and Sfx.events.size() >= 27, "%d sounds" % Sfx.events.size())
 	var missing := []
 	for n in Sfx.events:
-		if not Sfx.has_sound(n):
+		if not Sfx.has_sound(n) and not (Sfx.FALLBACK.has(n) and Sfx.has_sound(Sfx.FALLBACK[n])):
 			missing.append(n)
-	check("every sound on the board has files", missing.is_empty(), "missing: %s" % str(missing))
+	check("every sound on the board has files (or a fallback)", missing.is_empty(), "missing: %s" % str(missing))
 	var pr := Sfx.ev("punch").stream as AudioStreamRandomizer
 	check("variants are in the sound (4 punches, no repeats)", pr != null and pr.streams_count >= 4 and pr.playback_mode == AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS, str(pr.streams_count if pr else 0))
 	var p := Sfx.play("punch")

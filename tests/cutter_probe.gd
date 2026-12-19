@@ -37,10 +37,26 @@ func _run() -> void:
 	var core_m := v0._core.material_override as StandardMaterial3D
 	check("a shut valve is dark and soft lock skips it", not (player.soft_target is CutterPart) and core_m.emission_energy_multiplier < 0.1,
 		"soft %s, glow %.2f" % [str(player.soft_target), core_m.emission_energy_multiplier])
-	# Break through (the mission does this after the drilling stop)
-	cm._open_wall(0)
-	c.break_through()
-	await _secs(3.0)
+	# It's guarded while it drills: turrets, then the wave; it won't break through
+	# while any defender lives, and breaks through once they're down.
+	await _secs(2.0)
+	var turrets := 0
+	var mobs := 0
+	for e in cm.defenders:
+		if is_instance_valid(e):
+			if e is Turret:
+				turrets += 1
+			else:
+				mobs += 1
+	check("while it drills, it's guarded: turrets and a wave", turrets >= 3 and mobs >= 5, "%d turrets, %d mobs" % [turrets, mobs])
+	await _secs(Cutter.HEAD_FRONT * 0.0 + CutterMission.MIN_DRILL)
+	check("…and it doesn't break through while they live", c.drilling and c.stage == 0, "drilling %s, stage %d" % [str(c.drilling), c.stage])
+	for e in cm.defenders:
+		if is_instance_valid(e):
+			e.queue_free()
+	await _secs(4.5)
+	check("defenders down: it breaks through on its own", c.stage == 1, "stage %d" % c.stage)
+	await _secs(2.0)
 	check("it breaks through: the bore is open and it runs for the next wall", _ray_clear(thru_a, thru_b) and c.stage == 1 and c.speed > 20.0,
 		"stage %d, %.0f m/s" % [c.stage, c.speed])
 	# Its whole line, plugs out, is clear of the level.
@@ -73,6 +89,9 @@ func _run() -> void:
 	await _secs(1.0)
 	check("it stops at the second wall and drills", c.drilling and c.stage == 2 and c.speed == 0.0, "stage %d drilling %s" % [c.stage, str(c.drilling)])
 	c.break_through()
+	for e in cm.defenders:
+		if is_instance_valid(e):
+			e.queue_free()
 	await _frames(5)
 	Game.enemies_enabled = false
 	_clear_enemies()
@@ -294,6 +313,25 @@ func _run() -> void:
 		shut.take_damage(player.tuning.gun_damage, shut.global_position)
 	c.drilling = false
 	check("…and nothing to a shut one", is_equal_approx(shut.hp, s0), "%.0f -> %.0f" % [s0, shut.hp])
+	# The last run is lined: turrets and mobs wake up ahead of you.
+	var gs: float = CanyonPath.DRILL_WALLS[-1] + CanyonPath.DRILL_T + 600.0
+	var gf := CanyonPath.frame(gs)
+	player.place_at(Transform3D(Basis.looking_at(CanyonPath.fwd(gf[1]), Vector3.UP), CanyonPath.world(gs, 0.0, 60.0)))
+	await _frames(5)
+	var g_t := 0
+	var g_m := 0
+	var g_far := 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if int(e.get_meta("arena", -1)) == 91:
+			var es := CanyonPath.project(e.global_position).x
+			if es > cm.gauntlet_reach + 60.0:
+				g_far += 1
+			if e is Turret:
+				g_t += 1
+			else:
+				g_m += 1
+	check("the last run is lined: turrets and mobs wake ahead of you, not all at once", cm.gauntlet_on and g_t >= 2 and g_m >= 3 and g_far == 0 and cm._gauntlet_left.size() > 10,
+		"gauntlet %s, %d turrets, %d mobs awake, %d still asleep further on, %d past the wake line" % [str(cm.gauntlet_on), g_t, g_m, cm._gauntlet_left.size(), g_far])
 	var rp: Transform3D = cm._respawn_point()
 	check("respawn puts you behind its tail", CanyonPath.project(rp.origin).x < c.s_head - 250.0, "respawn s %.0f, head %.0f" % [CanyonPath.project(rp.origin).x, c.s_head])
 	# The last run: if it reaches the storehouse, you lose.

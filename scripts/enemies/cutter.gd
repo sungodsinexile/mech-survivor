@@ -687,6 +687,8 @@ func _start_drilling() -> void:
 
 ## Called by the mission when it's time: through the wall and away.
 func break_through() -> void:
+	if stage + 1 >= 3 and mission != null and mission.has_method("_start_gauntlet") and not mission.gauntlet_on:
+		mission._start_gauntlet.call_deferred()
 	Sfx.play("breakthrough", segs[0].global_position + segs[0].global_basis.z * -30.0, 0.0, 1200.0)
 	stage_cycles = 0
 	drilling = false
@@ -954,7 +956,7 @@ func _burst(dt: float, p: FlightMech) -> void:
 		Game.shake_at(segs[2].global_position, 0.7, 260.0)
 		for lp in live:
 			Game.flash(lp + Vector3.UP * 20.0, Color(1.0, 0.6, 0.25), BURST_R * 1.5, 0.5)
-		Sfx.play("slam_impact", segs[2].global_position)
+		Sfx.play("burst", segs[2].global_position)
 	if p != null and not big_hit:
 		for lp in live:
 			var rel := p.aim_center() - lp
@@ -986,7 +988,7 @@ func _blast(dt: float, p: FlightMech) -> void:
 			Game.flash(from, Color(1.0, 0.3, 0.2), 4.0 + 4.0 * big_t / BLAST_TELL, 0.15)
 		return
 	if big_t - dt < BLAST_TELL:
-		Sfx.play("slam_impact", from)
+		Sfx.play("blast", from)
 		Game.flash(from, Color(0.7, 0.9, 1.0), 10.0, 0.3)
 	Game.beam(from, from + blast_dir * BLAST_LEN, Color(0.75, 0.9, 1.0, 0.95), 7.0, dt * 1.5)
 	if p != null and not big_hit:
@@ -1227,7 +1229,7 @@ func _jaws(dt: float, p: FlightMech) -> void:
 			rate = 14.0
 			Game.flash(head_disc.global_position - segs[0].global_basis.z * 6.0, Color(1.0, 0.6, 0.4), R * 1.4, 0.3)
 			Game.shake_at(head_disc.global_position, 0.8, 200.0)
-			Sfx.play("slam_impact", head_disc.global_position)
+			Sfx.play("chomp", head_disc.global_position)
 			if p != null and not chomp_hit:
 				var rel := segs[0].global_transform.affine_inverse() * p.aim_center()
 				if rel.z < -14.0 and rel.z > -52.0 and Vector2(rel.x, rel.y).length() < R + 7.0:
@@ -1255,6 +1257,8 @@ func c_away(p: FlightMech) -> Vector3:
 
 
 func _drones(dt: float) -> void:
+	if drilling:
+		return   # (while it drills, the mission's waves guard it)
 	drone_t -= dt
 	drones = drones.filter(func(d): return is_instance_valid(d) and d.is_alive())
 	if drone_t <= 0.0 and drones.size() < 4 and mission != null:
@@ -1414,11 +1418,13 @@ func bar_info() -> Dictionary:
 	var st: String = names[mini(stage, 3)]
 	if mouth:
 		st = "MOUTH OPEN — HIT THE EYE"
+	var sub := ("VALVES %d/4 (all four down: it opens)" % alive["stack"] if wp_set == "valves" else "SHOULDERS %d/2 (bait the slam, hit the shoulder)" % alive["joint"])
+	if drilling and mission != null and mission.has_method("drill_status"):
+		sub = mission.drill_status()
 	var start_s: float = CanyonPath.DRILL_WALLS[0] if CanyonPath.DRILL_WALLS.size() > 0 else 0.0
 	return {"name": boss_name(), "status": st, "frac": integrity(),
 		"progress": clampf((s_head - start_s) / maxf(fail_s() - start_s, 1.0), 0.0, 1.0),
-		"sub": ("VALVES %d/4 (all four down: it opens)" % alive["stack"] if wp_set == "valves" else "SHOULDERS %d/2 (bait the slam, hit the shoulder)" % alive["joint"])
-			+ "   EYE %d%%" % (roundi(100.0 * eye.hp / eye.max_hp) if is_instance_valid(eye) else 0)}
+		"sub": sub + "   EYE %d%%" % (roundi(100.0 * eye.hp / eye.max_hp) if is_instance_valid(eye) else 0)}
 
 
 func _dying(dt: float) -> void:
