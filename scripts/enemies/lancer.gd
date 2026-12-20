@@ -31,6 +31,7 @@ var _line_mat: StandardMaterial3D
 
 
 func _init() -> void:
+	tell_sound = true
 	max_hp = 180.0
 	radius = 2.2
 	move_speed = 38.0
@@ -148,12 +149,12 @@ func _ai(dt: float) -> void:
 				if d < contact_reach + p.hit_radius():
 					hit_done = true
 					if p.is_dodging():
-						p.perfect_dodge()
+						p.perfect_dodge(charge_damage)
 					else:
 						p.take_damage(charge_damage, global_position - charge_dir * 3.0)
 				elif p.is_dodging() and p.dodge_distance(global_position) < 10.0:
 					hit_done = true
-					p.perfect_dodge()
+					p.perfect_dodge(charge_damage)
 			if get_slide_collision_count() > 0 and pre.length() > 50.0:
 				Game.flash(global_position + charge_dir * radius, Color(1, 0.7, 0.4), 6.0, 0.3)
 				Game.shake_at(global_position, 0.3, 60.0)

@@ -281,8 +281,10 @@ func _drive_flight(pl: FlightMech) -> void:
 	set_loop("gun", 1.0 if pl.firing else 0.0)
 
 
-## Any enemy winding up (its threat crossing into the red "!") gets the one
-## shared warning sound, from where it is.
+## An enemy winding up an attack worth telegraphing (its threat crossing into the
+## red "!") plays the one shared warning sound. Only enemies with `tell_sound` (the
+## ace's lunge and burst, lancer charges, shield bashes, brute orbs, turrets), and
+## it plays flat, from your own cockpit, not from where the enemy is (the user, Dec 19).
 func _drive_tells() -> void:
 	var seen := {}
 	for e in get_tree().get_nodes_in_group("enemy"):
@@ -293,8 +295,10 @@ func _drive_tells() -> void:
 			continue
 		var id: int = e.get_instance_id()
 		seen[id] = true
-		if float(th) > 0.75 and float(_threat_prev.get(id, 0.0)) <= 0.75 and e.call("is_alive"):
-			play("tell", (e as Node3D).global_position)
+		if not e.get("tell_sound"):
+			continue
+		if float(th) > 0.85 and float(_threat_prev.get(id, 0.0)) <= 0.85 and e.call("is_alive"):
+			play("tell")
 		_threat_prev[id] = float(th)
 	for id in _threat_prev.keys():
 		if not seen.has(id):

@@ -18,6 +18,23 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 ![The look](docs/look.jpg)
 
+## THE FOX × WASP ACE (December 20)
+
+**The first designed ace** (the user's references: a black/silver fox, mud-dauber and tarantula hawk wasps, a big-rifle Gundam). It replaces the old ace everywhere, and it's 1.5× in the duel.
+
+- **Fox:** a pointed snout with a silver muzzle, tall ears with silver tips, amber eye slits, a silver chest ruff and cheeks, three-claw hands, a long brush tail with a silver tip.
+- **Wasp:** a thread-thin waist, long thin limbs with orange joint bands, two pairs of broad orange wings, a stinger on the end of the tail.
+- **Gundam:** an oversized twin-barrel rifle along the left forearm, with gold radiator fins and a pink beam line. Its shots are pink now.
+- **The tell:** winding up a lunge or burst, its **tail curls up over its back like a wasp lining up its sting**, its **ears flatten**, and its eyes flare.
+
+`scripts/flight/fox_ace_model.gd` builds on the player's rig, so every attack clip plays on it.
+
+**Warning sound:** plays flat from your own cockpit (not from where the enemy is), and only for wind-ups worth telegraphing: the ace's lunge and burst, lancer charges, shield bashes, brute orbs and turrets. It no longer plays for mob bullets. It's per enemy, `tell_sound`.
+
+**Witch time** comes only from dodging a **powerful** attack: `witch_min_damage`, 80 by default. That covers the ace's lunge (120) and burst, lancer charges (150), shield bashes, brute orbs (90) and the Cutter's big attacks. Dodging ordinary bullets (30–55) still gives a PERFECT DODGE and its tempo, but no slow-mo. Cooldown is 4 s (was 1). Both are in the tuning panel.
+
+![The fox × wasp ace](docs/fox_ace.jpg)
+
 ## THE DUEL: a 1v1 arena (December 19)
 
 **Esc → Ace duel** (or Next level after the Cutter) drops you straight into a 1v1, with no canyon run first. The level is a crater about a kilometre across:

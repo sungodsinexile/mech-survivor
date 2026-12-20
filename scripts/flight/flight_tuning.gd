@@ -98,10 +98,15 @@ extends Resource
 @export_range(0, 60, 1) var hit_knockback := 14.0
 
 @export_group("Perfect dodge / witch time")
-## Dodging through an attack (shot, charge, bash) slows every enemy and enemy shot.
+## Dodging through a POWERFUL attack (charge, lunge, bash, big orb, boss slam) slows
+## every enemy and enemy shot. Ordinary bullets still give PERFECT DODGE tempo, but
+## no witch time (the user, Dec 19: "or else it's not really special").
 @export_range(0, 6, 0.1) var witch_time := 2.5
 @export_range(0.05, 1, 0.01) var witch_slow := 0.25
-@export_range(0, 10, 0.1) var witch_cooldown := 1.0
+@export_range(0, 20, 0.1) var witch_cooldown := 4.0
+## An attack must hit this hard to earn witch time when dodged (mob shots are 30-55;
+## the ace's lunge 120, a lancer's charge 150, a brute's orb 90).
+@export_range(0, 400, 5) var witch_min_damage := 80.0
 
 @export_group("Soft lock")
 ## Attacks go to the best on-screen enemy in the direction you push the stick (camera
