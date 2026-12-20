@@ -299,7 +299,7 @@ notes = "Loop. Fades in above cruise speed (the auto-boost)."
 
 [node name="wind" type="AudioStreamPlayer" parent="Flight" unique_id=858023041]
 stream = SubResource("AudioStreamRandomizer_2m4ln")
-volume_db = -6.5
+volume_db = -10.5
 bus = &"Flight"
 script = ExtResource("4_056b5")
 key = "wind_rush"
@@ -319,7 +319,7 @@ notes = "Loop. Cockpit bed, always on, quiet."
 
 [node name="dodge" type="AudioStreamPlayer" parent="Flight" unique_id=465571601]
 stream = SubResource("AudioStreamRandomizer_pxwgo")
-volume_db = 8.5
+volume_db = 4.5
 max_polyphony = 3
 bus = &"Flight"
 script = ExtResource("4_056b5")
@@ -331,7 +331,7 @@ notes = "Quick boost (L2 tap)."
 
 [node name="crash" type="AudioStreamPlayer" parent="Flight" unique_id=1852786122]
 stream = SubResource("AudioStreamRandomizer_ehtra")
-volume_db = 4.5
+volume_db = 2.0
 max_polyphony = 2
 bus = &"Flight"
 script = ExtResource("4_056b5")
@@ -354,7 +354,7 @@ notes = "The moment you cross into boost (the burner lighting)."
 
 [node name="drift" type="AudioStreamPlayer" parent="Flight" unique_id=954612305]
 stream = SubResource("AudioStreamRandomizer_svleb")
-volume_db = -10.0
+volume_db = -2.0
 bus = &"Flight"
 script = ExtResource("4_056b5")
 key = "drift"
@@ -376,7 +376,7 @@ notes = "Letting go of a drift that turned you: DRIFT BOOST."
 
 [node name="flyby" type="AudioStreamPlayer" parent="Flight" unique_id=685200617]
 stream = SubResource("AudioStreamRandomizer_u8xrl")
-volume_db = -10.0
+volume_db = 1.0
 max_polyphony = 2
 bus = &"Flight"
 script = ExtResource("4_056b5")
@@ -474,7 +474,7 @@ notes = "The SPIN attack (attacking out of a drift)."
 
 [node name="overdrive" type="AudioStreamPlayer" parent="Combat" unique_id=1493068739]
 stream = SubResource("AudioStreamRandomizer_ota03")
-volume_db = -10.0
+volume_db = 3.0
 bus = &"Combat"
 script = ExtResource("4_056b5")
 key = "overdrive"
