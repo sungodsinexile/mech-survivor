@@ -18,9 +18,12 @@ func _ready() -> void:
 	add_to_group("tuning_panel")
 	layer = 20
 	_panel = PanelContainer.new()
-	_panel.position = Vector2(12, 12)
-	_panel.custom_minimum_size = Vector2(470, 0)
 	add_child(_panel)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	_panel.offset_left = 12
+	_panel.offset_top = 12
+	_panel.offset_right = 520
+	_panel.offset_bottom = -12
 	var vb := VBoxContainer.new()
 	_panel.add_child(vb)
 	var title := Label.new()
@@ -51,7 +54,9 @@ func _ready() -> void:
 	_changes.modulate = Color(1.0, 0.85, 0.5)
 	vb.add_child(_changes)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(460, 760)
+	scroll.custom_minimum_size = Vector2(460, 0)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	vb.add_child(scroll)
 	var list := VBoxContainer.new()

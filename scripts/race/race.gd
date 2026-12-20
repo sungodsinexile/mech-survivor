@@ -39,7 +39,9 @@ var _fade := 0.0
 
 func _ready() -> void:
 	_environment()
-	course = Course.new()
+	if "--technical" in OS.get_cmdline_user_args():
+		Game.course_id = "technical"
+	course = TechnicalCourse.new() if Game.course_id == "technical" else Course.new()
 	course.name = "Course"
 	add_child(course)
 	player = RacerMech.new()
@@ -102,7 +104,11 @@ func _grid() -> void:
 
 
 func _ghost_path() -> String:
-	return "user://best_no_drift_%s.dat" % Game.frame_id
+	return ghost_path_for(Game.course_id, Game.frame_id)
+
+
+static func ghost_path_for(course_id: String, frame_id: String) -> String:
+	return "user://best_technical_%s.dat" % frame_id if course_id == "technical" else "user://best_no_drift_%s.dat" % frame_id
 
 
 func _load_best() -> void:
@@ -147,7 +153,11 @@ func switch_frame(id := "") -> void:
 	get_tree().reload_current_scene()
 
 
+
 func _physics_process(dt: float) -> void:
+	player.set_physics_process(not Game.ui_open)
+	if Game.ui_open:
+		return
 	_fade = maxf(0.0, _fade - dt * 2.0)
 	delta_t = maxf(0.0, delta_t - dt)
 	if state == "countdown":

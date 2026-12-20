@@ -122,6 +122,7 @@ func _on_draw() -> void:
 		draw.draw_rect(Rect2(Vector2.ZERO, sz), Color(0, 0, 0, race._fade * 0.7))
 
 	# Lap timer.
+	_text(Vector2(c.x, 23), "TECHNICAL CIRCUIT" if Game.course_id == "technical" else "PROVING GROUND", 14, hud, HORIZONTAL_ALIGNMENT_CENTER)
 	_text(Vector2(c.x, 52), Race.fmt_time(race.lap_t) if race.state == "run" else "0:00.00", 34, hud, HORIZONTAL_ALIGNMENT_CENTER)
 	_text(Vector2(c.x, 78), "LAP %d     LAST %s     BEST %s" % [race.lap, Race.fmt_time(race.last_lap), Race.fmt_time(race.best_lap)], 15, Color(0.75, 0.85, 0.95, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
 	if race.delta_t > 0.0:
@@ -182,7 +183,7 @@ func _on_draw() -> void:
 		var x := 40.0
 		var yy := sz.y - 150.0
 		var rows := [
-			["R2", "throttle"], ["L2", "brake   ·   steer hard, THEN press: DRIFT (let go: boost)"],
+			["R2", "throttle"], ["L2", "brake   ·   steer hard, THEN press: DRIFT (release: normal grip)"],
 			["cross", "tap: hop   ·   hold in the air: JUMP JETS (booster)"], ["square", "QUICK BOOST (with the stick: sidestep)"],
 			["triangle", "hold: back to the track"], ["D◀▶", "switch frame     START restart     SELECT menu"],
 		]

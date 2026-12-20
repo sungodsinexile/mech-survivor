@@ -20,7 +20,7 @@ func _settings() -> Dictionary:
 	for prop in TuningStore.props(player.tuning):
 		values[prop] = player.tuning.get(prop)
 	return {"frame": player.tuning.frame_id, "tuning": values, "active_recovery": player.active_recovery,
-		"air_alignment_rate": player.air_alignment_rate, "camera_mode": player.rig.framing_mode,
+		"air_alignment_rate": player.air_alignment_rate, "camera_mode": player.rig.framing_mode, "camera_settings": Game.camera_settings.snapshot(),
 		"physics_hz": Engine.physics_ticks_per_second}
 
 

@@ -8,14 +8,14 @@ extends Node3D
 
 var player: RacerMech
 var cam: Camera3D
-var yaw := 0.0
-var pitch := -0.12
 var look_yaw := 0.0
 var look_pitch := 0.0
 var shake := 0.0
 var _dir := Vector3.FORWARD
-# Lab-only framing modes: stock blend, heading, trajectory, speed-adaptive.
-var framing_mode := 0
+# Framing mode is shared across scenes via camera settings.
+var framing_mode: int:
+	get: return Game.camera_settings.mode
+	set(value): Game.camera_settings.mode = clampi(value, 0, 3)
 
 
 func _ready() -> void:
@@ -40,6 +40,7 @@ func _process(dt: float) -> void:
 		return
 	var p := player.get_global_transform_interpolated().origin
 	var t := player.tuning
+	var settings = Game.camera_settings
 	var spd := player.speed()
 	var k := clampf(spd / maxf(t.top_speed, 1.0), 0.0, 1.3)
 	var vel := player.velocity
@@ -47,7 +48,7 @@ func _process(dt: float) -> void:
 	var face := Vector3(player.heading.x, 0, player.heading.z).normalized()
 	var want := face
 	if flat_v.length() > 8.0 and player.spin_t <= 0.0:
-		var weight := 0.55
+		var weight: float = settings.number("velocity_weight")
 		match framing_mode:
 			1: weight = 0.0
 			2: weight = 1.0
@@ -58,29 +59,29 @@ func _process(dt: float) -> void:
 		want = _dir   # hold still through a spin-out
 	# Yaw-only interpolation avoids ambiguous slerp when heading reverses.
 	if want.length_squared() > 0.001:
-		_dir = _dir.rotated(Vector3.UP, _dir.signed_angle_to(want, Vector3.UP) * (1.0 - exp(-(6.0 + 4.0 * k) * dt))).normalized()
+		_dir = _dir.rotated(Vector3.UP, _dir.signed_angle_to(want, Vector3.UP) * (1.0 - exp(-lerpf(settings.number("yaw_low"), settings.number("yaw_high"), minf(k, 1.0)) * dt))).normalized()
 	# Look around (right stick), springing back.
 	var look := Input.get_vector("look_left", "look_right", "look_up", "look_down") if not Game.ui_open else Vector2.ZERO
-	look_yaw = lerpf(look_yaw, -look.x * 2.4, 1.0 - exp(-(8.0 if look.length() > 0.1 else 4.0) * dt))
-	look_pitch = lerpf(look_pitch, -look.y * 0.5, 1.0 - exp(-6.0 * dt))
+	look_yaw = lerpf(look_yaw, -look.x * deg_to_rad(settings.number("look_yaw_range")), 1.0 - exp(-settings.number("look_response") * dt))
+	look_pitch = lerpf(look_pitch, -look.y, 1.0 - exp(-settings.number("look_response") * dt))
 	var d := _dir.rotated(Vector3.UP, look_yaw)
 	# Height follows the road's pitch a little (climbs and descents read).
 	var vy := clampf(vel.y / maxf(spd, 1.0), -0.5, 0.5) if player.grounded else 0.0
-	var dist := lerpf(9.5, 14.0, minf(k, 1.0))
-	var height := lerpf(3.6, 4.6, minf(k, 1.0)) + look_pitch * 6.0
-	var cam_pos := p + Vector3.UP * height - d * dist + Vector3.UP * (-vy * dist * 0.5)
+	var dist := lerpf(settings.number("distance_low"), settings.number("distance_high"), minf(k, 1.0))
+	var height := lerpf(settings.number("height_low"), settings.number("height_high"), minf(k, 1.0)) + look_pitch * settings.number("look_pitch_range")
+	var cam_pos := p + Vector3.UP * height - d * dist + d.cross(Vector3.UP) * settings.number("side_offset") + Vector3.UP * (-vy * dist * 0.5 * settings.number("slope_follow"))
 	# Don't dip below the road behind you.
 	if player.course != null:
 		var ry := player.course.center(player.progress_s).y
 		cam_pos.y = maxf(cam_pos.y, ry + 1.5)
 	global_position = cam_pos
-	var target := p + Vector3.UP * 2.0 + d * 18.0 + Vector3.UP * vy * 10.0
+	var target := p + Vector3.UP * settings.number("aim_height") + d * settings.number("look_ahead") + Vector3.UP * vy * 10.0 * settings.number("slope_follow")
 	look_at(target, Vector3.UP)
-	cam.fov = lerpf(cam.fov, 70.0 + 24.0 * clampf((spd - 25.0) / 75.0, 0.0, 1.0), 1.0 - exp(-4.0 * dt))
+	cam.fov = lerpf(cam.fov, lerpf(settings.number("fov_low"), settings.number("fov_high"), clampf((spd - 25.0) / 75.0, 0.0, 1.0)), 1.0 - exp(-settings.number("fov_response") * dt))
 	if shake > 0.0:
 		shake = maxf(0.0, shake - dt * 1.6)
-		cam.h_offset = (randf() - 0.5) * shake * 0.8
-		cam.v_offset = (randf() - 0.5) * shake * 0.8
+		cam.h_offset = (randf() - 0.5) * shake * 0.8 * settings.number("shake_amount")
+		cam.v_offset = (randf() - 0.5) * shake * 0.8 * settings.number("shake_amount")
 	else:
 		cam.h_offset = 0.0
 		cam.v_offset = 0.0
@@ -93,4 +94,4 @@ func reset_lab_camera() -> void:
 	shake = 0.0
 	cam.h_offset = 0.0
 	cam.v_offset = 0.0
-	cam.fov = 70.0 + 24.0 * clampf((player.speed() - 25.0) / 75.0, 0.0, 1.0)
+	cam.fov = lerpf(Game.camera_settings.number("fov_low"), Game.camera_settings.number("fov_high"), clampf((player.speed() - 25.0) / 75.0, 0.0, 1.0))

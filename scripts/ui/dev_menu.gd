@@ -28,11 +28,20 @@ func _ready() -> void:
 	sb.set_content_margin_all(14)
 	sb.set_corner_radius_all(4)
 	_panel.add_theme_stylebox_override("panel", sb)
-	_panel.set_anchors_preset(Control.PRESET_CENTER)
 	add_child(_panel)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	_panel.offset_left = 12
+	_panel.offset_top = 12
+	_panel.offset_right = 400
+	_panel.offset_bottom = -12
+	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_panel.add_child(scroll)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 6)
-	_panel.add_child(_box)
+	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_box)
 	var title := Label.new()
 	title.text = "MENU   (Esc / Select to close)"
 	title.modulate = Color(1.0, 0.85, 0.5)
@@ -51,6 +60,9 @@ func _ready() -> void:
 			if lab != null:
 				lab.call(method)
 			close()))
+	_button("Technical circuit", func(): _select_course("technical"))
+	_button("Original proving ground", func(): _select_course("original"))
+	_button("Camera tuning", _open_camera_panel)
 	_button("Frame tuning", func(): _open_panel(get_tree().get_first_node_in_group("tuning_panel")))
 	_button("Sound mixer", func(): _open_panel(Sfx.mixer))
 	_button("Restart   (Start)", func():
@@ -72,7 +84,7 @@ func _ready() -> void:
 		for h in get_tree().get_nodes_in_group("race_hud"):
 			h.show_help = not h.show_help))
 	_race_buttons.append(_button("Clear best lap + ghost (this frame)", func():
-		var path := "user://best_no_drift_%s.dat" % Game.frame_id
+		var path := Race.ghost_path_for(Game.course_id, Game.frame_id)
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 		close()
@@ -82,6 +94,20 @@ func _ready() -> void:
 	_race_buttons.append(_button("Next ink mode", func(): _action("cycle_ink")))
 	_button("Quit game", func(): get_tree().quit())
 	visible = false
+
+
+func _select_course(id: String) -> void:
+	close()
+	Game.course_id = id
+	get_tree().change_scene_to_file("res://scenes/race.tscn")
+
+
+func _open_camera_panel() -> void:
+	var p := get_tree().get_first_node_in_group("camera_panel")
+	if p == null:
+		p = preload("res://scripts/ui/camera_panel.gd").new()
+		get_tree().current_scene.add_child(p)
+	_open_panel(p)
 
 
 func _button(text: String, cb: Callable) -> Button:
@@ -140,7 +166,8 @@ func panel_closed() -> void:
 
 func _any_panel_open() -> bool:
 	var tp := get_tree().get_first_node_in_group("tuning_panel")
-	return (tp != null and tp.visible) or (Sfx.mixer != null and Sfx.mixer.visible)
+	var cp := get_tree().get_first_node_in_group("camera_panel")
+	return (tp != null and tp.visible) or (cp != null and cp.visible) or (Sfx.mixer != null and Sfx.mixer.visible)
 
 
 func _input(event: InputEvent) -> void:
@@ -148,7 +175,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		# Esc closes whatever is open; with nothing open, it opens the menu.
 		var tp := get_tree().get_first_node_in_group("tuning_panel")
-		if tp != null and tp.visible:
+		var cp := get_tree().get_first_node_in_group("camera_panel")
+		if cp != null and cp.visible:
+			cp.close()
+		elif tp != null and tp.visible:
 			tp.close()
 		elif Sfx.mixer != null and Sfx.mixer.visible:
 			Sfx.mixer.close()

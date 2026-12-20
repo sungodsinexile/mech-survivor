@@ -21,6 +21,8 @@ var ink_mode := 1
 const INK_NAMES := ["FULL INK", "SELECTIVE", "NO INK"]
 ## Which frame you're driving ("light" / "heavy"); survives restarts.
 var frame_id := "light"
+var course_id := "original"
+var camera_settings := preload("res://scripts/racer/camera_settings.gd").new()
 
 var _flash_mesh: SphereMesh
 
@@ -29,6 +31,11 @@ func _ready() -> void:
 	rng.randomize()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
+	var testing := "--lab-test" in OS.get_cmdline_user_args()
+	for a in OS.get_cmdline_user_args():
+		testing = testing or a.begins_with("--test=")
+	if not testing:
+		camera_settings.load_saved()
 	_flash_mesh = SphereMesh.new()
 	_flash_mesh.radius = 0.5
 	_flash_mesh.height = 1.0

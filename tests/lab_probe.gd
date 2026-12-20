@@ -100,5 +100,32 @@ func _run() -> void:
 			b.pressed.emit()
 			break
 	check("menu scenario action routes and closes menu", lab.scenario == (previous + 1) % lab.NAMES.size() and not Game.ui_open)
+	DevMenu.open()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	get_tree().root.size = Vector2i(800, 600)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var bounds: Rect2 = DevMenu._panel.get_global_rect()
+	var viewport := get_viewport().get_visible_rect()
+	check("menu stays within viewport", viewport.encloses(bounds) and bounds.position.is_equal_approx(Vector2(12, 12)))
+	var last_button: Button = DevMenu._box.get_child(DevMenu._box.get_child_count() - 1)
+	last_button.grab_focus()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var scroll := DevMenu._box.get_parent() as ScrollContainer
+	check("menu scrolls to focused bottom option", scroll.scroll_vertical > 0 and scroll.get_global_rect().intersects(last_button.get_global_rect()))
+	DevMenu._open_camera_panel()
+	await get_tree().process_frame
+	var cp := get_tree().get_first_node_in_group("camera_panel")
+	check("camera menu opens and keeps lab paused", cp != null and cp.visible and Game.ui_open)
+	var camera_panel := cp.get_child(0) as Control
+	check("camera panel fits small viewport", viewport.encloses(camera_panel.get_global_rect()))
+	var old_distance: float = Game.camera_settings.number("distance_low")
+	cp._controls["distance_low"][0].value = old_distance + 4.0
+	check("camera slider modifies live settings", is_equal_approx(Game.camera_settings.number("distance_low"), old_distance + 4.0))
+	cp.close()
+	await frames(2)
+	check("camera tuning restarts telemetry with snapshot", lab.telemetry.rows.is_empty() and not lab.telemetry.tuning_changed())
 	print("[lab test] %d failures" % failures)
 	get_tree().quit(1 if failures else 0)
