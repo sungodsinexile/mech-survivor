@@ -45,7 +45,7 @@ static func fire(parent: Node, pos: Vector3, velocity: Vector3, dmg: float, play
 
 
 func _ready() -> void:
-	_mask = Game.LAYER_WORLD | (Game.LAYER_ENEMY if from_player else Game.LAYER_PLAYER)
+	_mask = Game.LAYER_WORLD | ((Game.LAYER_ENEMY | Game.LAYER_MISSILE) if from_player else Game.LAYER_PLAYER)
 	var mi := MeshInstance3D.new()
 	var mat := Game.glow_mat(color, 6.0)
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

@@ -8,6 +8,16 @@ var _panel: PanelContainer
 var _box: VBoxContainer
 var _enemies_btn: Button
 var _first: Button
+var _spawn_btn: Button
+var _spawn_box: VBoxContainer
+const SPAWN_PATHS := {
+	"swarm": "res://scripts/enemies/wasp.gd", "brute": "res://scripts/enemies/brute.gd",
+	"lancer": "res://scripts/enemies/lancer.gd", "shield": "res://scripts/enemies/shield_bearer.gd",
+	"turret": "res://scripts/enemies/turret.gd", "gyre": "res://scripts/enemies/gyre.gd",
+	"grappler": "res://scripts/enemies/grappler.gd", "bombard": "res://scripts/enemies/bombard.gd",
+	"silo": "res://scripts/enemies/silo.gd", "spotter": "res://scripts/enemies/spotter.gd",
+}
+const SPAWNABLE := [["gyre", "grappler", "bombard"], ["silo", "spotter", "lancer"], ["swarm", "brute", "shield", "turret"]]
 
 
 func _ready() -> void:
@@ -48,9 +58,28 @@ func _ready() -> void:
 		get_tree().reload_current_scene())
 	_button("Ace duel (1v1 arena)", func():
 		close()
+		Game.mob_lab = false
 		get_tree().change_scene_to_file("res://scenes/duel_main.tscn"))
+	_button("Mob lab (empty crater)", func():
+		close()
+		Game.mob_lab = true
+		get_tree().change_scene_to_file("res://scenes/duel_main.tscn"))
+	_spawn_btn = _button("Spawn enemy  ▸", func(): _spawn_box.visible = not _spawn_box.visible)
+	_spawn_box = VBoxContainer.new()
+	_spawn_box.visible = false
+	_box.add_child(_spawn_box)
+	for row in SPAWNABLE:
+		var hb := HBoxContainer.new()
+		_spawn_box.add_child(hb)
+		for type in row:
+			var b := Button.new()
+			b.text = "+ " + type
+			b.custom_minimum_size = Vector2(104, 30)
+			b.pressed.connect(spawn.bind(type))
+			hb.add_child(b)
 	_button("The Cutter", func():
 		close()
+		Game.mob_lab = false
 		get_tree().change_scene_to_file("res://scenes/cutter_main.tscn"))
 	_button("Next level   (D-pad up)", func():
 		close()
@@ -60,6 +89,33 @@ func _ready() -> void:
 	_button("Next ink mode", func(): _action("cycle_ink"))
 	_button("Quit game", func(): get_tree().quit())
 	visible = false
+
+
+## Drop an enemy into the current level, ahead of you (a turret or silo faces you).
+func spawn(type: String) -> Enemy:
+	var p := Game.player() as Node3D
+	var scene := get_tree().current_scene
+	if p == null or scene == null or not SPAWN_PATHS.has(type):
+		return null
+	var fwd := -p.global_basis.z
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		fwd = -cam.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length() > 0.1 else Vector3.FORWARD
+	var dist: float = {"silo": 140.0, "bombard": 110.0, "spotter": 120.0, "turret": 100.0}.get(type, 70.0)
+	var pos: Vector3 = p.global_position + fwd * float(dist) + Vector3.UP * (10.0 if type in ["spotter", "bombard"] else 0.0)
+	var e: Enemy = load(SPAWN_PATHS[type]).new()
+	if e is Turret:
+		(e as Turret).facing = -fwd
+	e.engage_range = 400.0
+	e.leash = 220.0
+	scene.add_child(e)
+	e.global_position = pos
+	e.home = pos
+	Game.flash(pos, e.hud_color, 6.0, 0.4)
+	Game.say("+ " + e.kind_name, e.hud_color)
+	return e
 
 
 func _button(text: String, cb: Callable) -> Button:

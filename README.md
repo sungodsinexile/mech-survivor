@@ -18,6 +18,37 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 ![The look](docs/look.jpg)
 
+## NEW MOBS (December 20)
+
+New challenges to learn, for later levels; one-hit fodder is already solved. Try them in **Esc → Mob lab** (the duel crater, empty), then **Esc → Spawn enemy ▸** adds any type ahead of you. The spawn list works in every level.
+
+| Mob | Its rule | The answer it teaches |
+|---|---|---|
+| **GYRE** (user's idea) | A small drone in a flat spinning ring shield. The ring blocks anything coming level, the gun included. It tries to stay level with you, but its altitude lags. Its **ring pulse** is a flat shock ring that sweeps outward in its own plane. | Come at it **from above or below**: climb or dive fast to get the angle, then strike. Its glowing poles are the hint. Dodge the pulse by being off its plane. |
+| **LANCER**, redesigned (user's idea) | Now a big white-and-red humanoid (1.5× the grunt frame) with a lance on its arm, and **twice the HP** (360). Same jousting AI: it couches the lance on wind-up and flies lance-first on the charge. | Dodge the charge, punish the recovery. |
+| **GRAPPLER** (user's idea) | A stocky orange grunt with big claws. It hunts you down, spreads its arms (the warning sound) and **lunges**. If it connects, it **grabs** you: crush damage every half second, then a big throw. | Dodge the lunge (perfect dodge, it sails past spent; PUNISH). Grabbed? **Mash ✕** to BREAK FREE, which leaves it stunned and wide open. Hitting its wind-up interrupts it. |
+| **BOMBARD** (user's idea) | The swarm drone's big sibling: a slow, heavy box with flank missile racks. **900 HP**; hits barely move it, so you stay on it. It locks on (racks open, warning sound), then fires a salvo of 4 homing missiles. | Gun it to BROKEN, then the heavy. Handle the missiles (below). |
+| **SILO** (user's idea) | A missile turret, on a wall or the ground. Locks on from far away and lobs 3 homing missiles. **It can't fire inside 45 m.** | The opposite of the laser turret: **close the distance and get in its face.** |
+| **SPOTTER** (Claude's own) | A skittish recon drone that hangs back and **paints** you with a green beam. While you're PAINTED, missiles turn much harder and launchers fire twice as often. Hold the paint long enough and it calls a **STRIKE**: a marker where you're headed, then an explosion. Dash at it and it **blinks away**. | **The gun.** Gunfire spoils its paint and wears it to BROKEN, and a broken spotter can't blink. Or break line of sight. Priority: kill the spotter and the missiles stop hunting. |
+
+**Missiles** (shared by the Bombard and the Silo) have four answers, all things you already do:
+1. **Outrun** them: they top out just under your boost speed and turn wide.
+2. **Quick-boost** as one closes (inside 24 m): it loses you (MISSILE SHAKEN, a perfect dodge).
+3. **Shoot them down:** the gun aims at an incoming missile in front of you by itself (MISSILE DOWN).
+4. **Break line of sight:** they hit the rock.
+
+The HUD marks incoming missiles (a red diamond, or an edge arrow, plus a MISSILE ×N count) and shows PAINTED. The grab shows a mash prompt and a struggle bar.
+
+The lancer and grappler share **MobFrame** (`scripts/enemies/mob_frame.gd`), a boxy humanoid in the spirit of the first prototype's mech, with poses (fly, couch, charge, reach, clutch, throw, slump).
+
+**New sound slots** (each falls back to an existing sound for now): `missile_launch`, `missile_boom`, `missile_down`, `grapple`, `break_free`, `ring_pulse`, `strike`, `blink`, `paint`.
+
+```
+godot --headless --fixed-fps 60 --path . res://scenes/duel_main.tscn -- --test=res://tests/mob_probe.gd   # 21 checks
+```
+
+![The new mobs: you, gyre, grappler, lancer, spotter, bombard, silo](docs/mobs.jpg)
+
 ## THE FOX × WASP ACE (December 20)
 
 **The first designed ace** (the user's references: a black/silver fox, mud-dauber and tarantula hawk wasps, a big-rifle Gundam). It replaces the old ace everywhere, and it's 1.5× in the duel.
