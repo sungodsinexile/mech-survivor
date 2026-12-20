@@ -15,7 +15,7 @@ enum State { ORBIT, WINDUP, CHARGE, RECOVER }
 @export var charge_time := 1.3
 @export var recover_time := 1.4
 @export var charge_damage := 150.0
-@export var contact_reach := 4.0
+@export var contact_reach := 5.0
 @export var punish_mult := 1.5
 
 var state := State.ORBIT
@@ -28,12 +28,13 @@ var alt_offset := 8.0
 var _glow: StandardMaterial3D
 var _line: MeshInstance3D
 var _line_mat: StandardMaterial3D
+var frame: MobFrame
 
 
 func _init() -> void:
 	tell_sound = true
-	max_hp = 180.0
-	radius = 2.2
+	max_hp = 360.0   # twice the old jet's (Dec 20)
+	radius = 3.2
 	move_speed = 38.0
 	engage_range = 220.0
 	leash = 140.0
@@ -42,19 +43,28 @@ func _init() -> void:
 
 
 func _build() -> void:
+	# A big humanoid jouster (redesign, Dec 20): the grunt frame at 1.5x, white and red,
+	# with a lance on its right arm. It couches the lance while it winds up and flies
+	# lance-first, flat out, when it charges.
 	var shell := _flash_mat(Color(0.88, 0.86, 0.84), 0.5)
-	var red := Game.standard_mat(Color(0.85, 0.15, 0.15), 0.4, 0.4)
-	_box(Vector3(1.4, 1.2, 6.0), Vector3.ZERO, shell)
-	_box(Vector3(1.45, 0.3, 4.0), Vector3(0, 0.45, 0.4), red)
-	_box(Vector3(0.5, 0.5, 2.5), Vector3(0, 0, -4.0), red)
-	_box(Vector3(4.5, 0.15, 1.6), Vector3(0, 0, 1.8), shell)
-	_box(Vector3(0.15, 1.8, 1.4), Vector3(0, 1.0, 2.2), red)
-	_glow = Game.glow_mat(Color(1.0, 0.3, 0.2), 2.0)
-	var tip := _box(Vector3(0.6, 0.6, 0.6), Vector3(0, 0, -5.4), _glow)
+	frame = MobFrame.new()
+	body_root.add_child(frame)
+	frame.setup(shell, Color(0.85, 0.15, 0.15), Color(1.0, 0.3, 0.2))
+	frame.scale = Vector3.ONE * 1.5
+	_glow = frame.mat_glow
+	var hand: Node3D = frame.arm["R"]["hand"]
+	var red := frame.mat_trim
+	# The lance: along the forearm (-Y in the hand's space), well past the fist.
+	frame.box(hand, Vector3(0.7, 0.5, 0.7), Vector3(0, -0.35, 0), red)
+	frame.box(hand, Vector3(0.36, 3.6, 0.36), Vector3(0, -2.2, 0), shell)
+	frame.box(hand, Vector3(0.9, 0.5, 0.9), Vector3(0, -0.75, 0), shell)   # vamplate
+	var tip := frame.box(hand, Vector3(0.24, 1.2, 0.24), Vector3(0, -4.5, 0), _glow)
 	tip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Red fins on the shoulders and a crest: it reads as the "red laser jet" at range.
 	for sx in [-1.0, 1.0]:
-		var eng := _box(Vector3(0.5, 0.5, 0.3), Vector3(0.5 * sx, 0, 3.1), _glow)
-		eng.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var sh: Node3D = frame.arm["R" if sx > 0 else "L"]["shoulder"]
+		frame.box(sh, Vector3(0.12, 0.9, 1.4), Vector3(0.35 * sx, 0.6, 0.3), red)
+	frame.box(frame.head, Vector3(0.12, 0.6, 0.8), Vector3(0, 0.5, 0.1), red)
 	# Charge line: shows where it's about to go.
 	_line = MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -81,8 +91,7 @@ func take_hit(dmg: float, knock_vel: Vector3, launch: bool) -> String:
 		Game.style_event.emit("PUNISH", 0.0)
 	var res := super.take_hit(dmg, knock_vel, launch)
 	if res == "hit" or res == "kill":
-		state = State.RECOVER
-		state_t = recover_time
+		_set_state(State.RECOVER, recover_time)
 		_line.visible = false
 	return res
 
@@ -91,6 +100,12 @@ func _set_state(s: State, t: float) -> void:
 	state = s
 	state_t = t
 	hit_done = false
+	if frame != null:
+		match s:
+			State.ORBIT: frame.pose("fly", 6.0)
+			State.WINDUP: frame.pose("couch", 10.0)
+			State.CHARGE: frame.pose("charge", 18.0)
+			State.RECOVER: frame.pose("slump", 5.0)
 
 
 func _ai(dt: float) -> void:

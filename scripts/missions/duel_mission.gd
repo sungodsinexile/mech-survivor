@@ -14,6 +14,11 @@ var started := false   # (a freed ace compares equal to null, so track this)
 
 func _ready() -> void:
 	main = get_parent()
+	if Game.mob_lab:
+		# MOB LAB: the same crater, empty. Spawn enemies from the Esc menu.
+		main.respawn_override = _lab_respawn
+		Game.say.call_deferred("MOB LAB — Esc → Spawn to add enemies", Color(0.6, 1.0, 0.8))
+		return
 	main.boss_mode = true
 	main.par_time = 150.0
 	main.finish_title = "ACE DOWN"
@@ -51,6 +56,11 @@ func _process(_dt: float) -> void:
 	if not is_instance_valid(ace) or not ace.is_alive():
 		done = true
 		main._finish(true, "ACE DOWN")
+
+
+func _lab_respawn() -> Transform3D:
+	var m := get_tree().get_first_node_in_group("player_spawn") as Node3D
+	return m.global_transform if m != null else Transform3D(Basis.IDENTITY, Vector3(0, 70, 400))
 
 
 func _respawn_point() -> Transform3D:

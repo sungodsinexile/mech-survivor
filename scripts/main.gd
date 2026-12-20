@@ -18,6 +18,10 @@ const TYPES := {
 	"swarm": "res://scripts/enemies/wasp.gd", "lancer": "res://scripts/enemies/lancer.gd",
 	"shield": "res://scripts/enemies/shield_bearer.gd", "turret": "res://scripts/enemies/turret.gd",
 	"ace": "res://scripts/enemies/ace.gd", "brute": "res://scripts/enemies/brute.gd",
+	# The new mobs (Dec 20)
+	"gyre": "res://scripts/enemies/gyre.gd", "grappler": "res://scripts/enemies/grappler.gd",
+	"bombard": "res://scripts/enemies/bombard.gd", "silo": "res://scripts/enemies/silo.gd",
+	"spotter": "res://scripts/enemies/spotter.gd",
 }
 const PAR_TIME := 240.0
 
@@ -524,6 +528,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var order := ["res://scenes/main.tscn", "res://scenes/open_main.tscn", "res://scenes/cutter_main.tscn",
 			"res://scenes/duel_main.tscn", "res://scenes/arena_main.tscn"]
 		var i := order.find(scene_file_path)
+		Game.mob_lab = false
 		get_tree().change_scene_to_file(order[(i + 1) % order.size()])
 	elif event.is_action_pressed("toggle_enemies"):
 		Game.enemies_enabled = not Game.enemies_enabled

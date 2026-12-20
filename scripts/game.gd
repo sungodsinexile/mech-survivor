@@ -4,6 +4,8 @@ extends Node
 const LAYER_WORLD := 1
 const LAYER_PLAYER := 2
 const LAYER_ENEMY := 4
+## Enemy missiles: the player's gun hits them; the player's body doesn't collide with them.
+const LAYER_MISSILE := 8
 
 signal message(text: String, color: Color)
 signal hit_confirmed
@@ -36,6 +38,10 @@ signal witch_time_started
 var witch_t := 0.0
 var witch_slow := 0.25
 var _witch_cd := 0.0
+## A SPOTTER has you painted: missiles turn harder, launchers fire sooner.
+var painted_t := 0.0
+## The duel crater with no ace: an empty room to spawn enemies into (Esc menu).
+var mob_lab := false
 
 var _flash_mesh: SphereMesh
 
@@ -54,6 +60,11 @@ func _ready() -> void:
 func _physics_process(dt: float) -> void:
 	witch_t = maxf(0.0, witch_t - dt)
 	_witch_cd = maxf(0.0, _witch_cd - dt)
+	painted_t = maxf(0.0, painted_t - dt)
+
+
+func painted() -> bool:
+	return painted_t > 0.0
 
 
 ## Time scale for enemies and their shots (1.0 normally).

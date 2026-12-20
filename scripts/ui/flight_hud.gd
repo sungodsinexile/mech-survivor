@@ -146,6 +146,16 @@ func _on_draw() -> void:
 		_text(Vector2(c.x, c.y - 120), "WITCH TIME", 26, Color(0.8, 0.6, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 		_bar(Rect2(c.x - 80, c.y - 110, 160, 5), Game.witch_t / maxf(tun.witch_time, 0.1), Color(0.8, 0.6, 1.0))
 	_draw_threats(sz, c, t)
+	_draw_missiles(sz, c, t)
+	if Game.painted():
+		var pa := 0.6 + 0.4 * sin(t * 12.0)
+		draw.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.4, 1.0, 0.3, 0.06 * pa), false, 10.0)
+		_text(Vector2(c.x, c.y - 150), "PAINTED", 20, Color(0.55, 1.0, 0.45, pa), HORIZONTAL_ALIGNMENT_CENTER)
+	if player.held_by != null and is_instance_valid(player.held_by) and player.held_by.has_method("struggle_k"):
+		var k: float = player.held_by.call("struggle_k")
+		_text(Vector2(c.x, c.y + 70), "GRABBED — MASH", 26, Color(1.0, 0.65, 0.25), HORIZONTAL_ALIGNMENT_CENTER)
+		_glyph(Vector2(c.x + 128, c.y + 82), "cross", 13.0, 0.6 + 0.4 * sin(t * 30.0))
+		_bar(Rect2(c.x - 110, c.y + 102, 220, 8), k, Color(1.0, 0.65, 0.25))
 
 	# Crosshair / lock-on
 	var lt := player.lock_target
@@ -482,6 +492,37 @@ func _draw_boss(b: Ace, c: Vector2) -> void:
 
 
 ## "!" over enemies winding up an attack, and edge arrows for enemies off screen.
+## Incoming missiles: a red diamond on each (or an arrow at the screen edge), and a count.
+func _draw_missiles(sz: Vector2, c: Vector2, t: float) -> void:
+	var cam := player.rig.cam
+	var n := 0
+	for m in get_tree().get_nodes_in_group("missile"):
+		if not is_instance_valid(m) or m.get("lost") or not m.is_alive():
+			continue
+		var mp: Vector3 = (m as Node3D).global_position
+		var d := mp.distance_to(player.global_position)
+		if d > 160.0:
+			continue
+		n += 1
+		var col := Color(1.0, 0.25, 0.2, 0.9 if d < Missile.SHAKE_RANGE else 0.6)
+		if not cam.is_position_behind(mp):
+			var sp := cam.unproject_position(mp)
+			if Rect2(Vector2.ZERO, sz).has_point(sp):
+				var r := 9.0 if d < Missile.SHAKE_RANGE else 6.0
+				draw.draw_polyline(PackedVector2Array([sp + Vector2(0, -r), sp + Vector2(r, 0), sp + Vector2(0, r), sp + Vector2(-r, 0), sp + Vector2(0, -r)]), col, 2.0)
+				continue
+		var local := cam.global_basis.inverse() * (mp - cam.global_position)
+		var dir2 := Vector2(local.x, -local.y).normalized()
+		if dir2.length() < 0.1:
+			dir2 = Vector2.DOWN
+		var e := c + dir2 * minf(sz.x, sz.y) * 0.42
+		draw.draw_line(e, e - dir2.rotated(0.5) * 14.0, col, 3.0)
+		draw.draw_line(e, e - dir2.rotated(-0.5) * 14.0, col, 3.0)
+	if n > 0:
+		var a := 0.65 + 0.35 * sin(t * 16.0)
+		_text(Vector2(c.x, sz.y - 150), "MISSILE ×%d" % n if n > 1 else "MISSILE", 18, Color(1.0, 0.3, 0.25, a), HORIZONTAL_ALIGNMENT_CENTER)
+
+
 func _draw_threats(sz: Vector2, c: Vector2, t: float) -> void:
 	var cam := player.rig.cam
 	var margin := 40.0

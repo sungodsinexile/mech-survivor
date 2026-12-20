@@ -48,6 +48,8 @@ var drift_turned := 0.0
 var damage_taken := 0.0
 var hits_taken := 0
 var perfect_dodges := 0
+## A GRAPPLER holding you (see Grappler.is_holding / hold_point / struggle).
+var held_by: Node3D = null
 ## Brief invulnerability after being hit, so one burst can't stun-lock you.
 var hurt_t := 0.0
 var gun_t := 0.0
@@ -338,6 +340,18 @@ func _physics_process(dt: float) -> void:
 		velocity = velocity.move_toward(Vector3.ZERO, 20.0 * dt)
 		move_and_slide()
 		return
+	if held_by != null:
+		if is_instance_valid(held_by) and held_by.call("is_holding"):
+			# Grabbed (a GRAPPLER): carried in its hands. Mash ✕ (or dodge, or △) to struggle.
+			_timers(dt)
+			if not Game.ui_open and (Input.is_action_just_pressed("atk_strike") or Input.is_action_just_pressed("dodge") or Input.is_action_just_pressed("ultimate")):
+				held_by.call("struggle")
+			if held_by == null:
+				return   # broke free this frame (Grappler._release let go)
+			global_position = held_by.call("hold_point")
+			velocity = held_by.get("velocity")
+			return
+		held_by = null
 	_timers(dt)
 	_read_input()
 	_validate_lock()
@@ -614,7 +628,12 @@ func _gun(_dt: float) -> void:
 	gun_t = tuning.gun_interval
 	var muzzle := model.gun_muzzle()
 	var target := _aim_point()
-	if lock_target != null:
+	var ms := _incoming_missile(muzzle)
+	if ms != null and (lock_target == null or ms.global_position.distance_to(global_position) < 40.0):
+		# Aim assist on an incoming missile in front of you: shoot it down.
+		var mt := muzzle.distance_to(ms.global_position) / tuning.gun_speed
+		target = ms.global_position + (ms.vel - velocity) * mt
+	elif lock_target != null:
 		var tt := muzzle.distance_to(lock_target.aim_center()) / tuning.gun_speed
 		# lead by the target's motion RELATIVE to you: the rounds already carry your velocity
 		target = lock_target.aim_center() + ((lock_target.get("velocity") as Vector3) - velocity) * tt
@@ -628,6 +647,23 @@ func _gun(_dt: float) -> void:
 		Color(1.0, 0.9, 0.45), 0.7, 0.0, tuning.gun_range / tuning.gun_speed)
 	Game.flash(muzzle, Color(1.0, 0.85, 0.4), 0.6, 0.05)
 	model.gun_recoil()
+
+
+## The nearest enemy missile coming at you, within 75 m and 28 degrees of where you aim.
+func _incoming_missile(muzzle: Vector3) -> Missile:
+	var fwd := -rig.cam.global_basis.z
+	var best: Missile = null
+	var bd := 75.0
+	for m in get_tree().get_nodes_in_group("missile"):
+		var mm := m as Missile
+		if mm == null or not mm.is_alive() or mm.lost:
+			continue
+		var to := mm.global_position - muzzle
+		var d := to.length()
+		if d < bd and d > 2.0 and rad_to_deg(fwd.angle_to(to)) < 28.0:
+			bd = d
+			best = mm
+	return best
 
 
 func _aim_point() -> Vector3:
