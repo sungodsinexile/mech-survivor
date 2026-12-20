@@ -14,7 +14,7 @@ const BUS_PATH := "res://default_bus_layout.tres"
 const USER_BUS := "user://bus_layout.tres"
 const MUSIC_FADE := 4.0
 ## A sound with no files yet plays this one instead (so new attacks aren't silent).
-const FALLBACK := {"chomp": "slam_impact", "burst": "slam_impact", "blast": "slam_impact", "flare_blast": "slam_impact"}
+const FALLBACK := {"chomp": "slam_impact", "burst": "slam_impact", "blast": "slam_impact", "flare_blast": "slam_impact", "flare_dump": "slam_impact", "grab": "heavy", "throw": "dash"}
 
 var board: SoundBoard
 var events := {}          # name -> SoundEvent

@@ -5,10 +5,11 @@ extends SceneTree
 ## falls back to the sound named in Sfx.FALLBACK until you add some.)
 
 const NEW := [
+	["Combat", "heavy_charge", "heavy_charge", "Combat", -6.0, false, 0, 0.0, 0.3, 1, "Holding ✕ past the tap: the HEAVY starts charging."],
+	["Combat", "grab", "grab", "Combat", -6.0, false, 0, 0.05, 0.2, 1, "△ GRAB catches its target. Falls back to the heavy impact."],
+	["Combat", "throw", "throw", "Combat", -6.0, false, 0, 0.05, 0.2, 1, "The GRAB's throw. Falls back to the dash whoosh."],
 	# category, name, key, bus, volume dB, positional, range, jitter, gap, polyphony, notes
 	["Boss", "chomp", "chomp", "Boss", 0.0, true, 900, 0.0, 0.5, 1, "The mouth SNAPS shut (CHOMPED if you're in it). Falls back to slam_impact."],
-	["Boss", "burst", "flare_burst", "Boss", 0.0, true, 800, 0.0, 0.5, 1, "The flare stacks erupt (the BURST). Falls back to slam_impact."],
-	["Boss", "blast", "siphon_blast", "Boss", 0.0, true, 900, 0.0, 0.5, 1, "The siphon fires its jet (the BLAST). Falls back to slam_impact."],
 ]
 
 

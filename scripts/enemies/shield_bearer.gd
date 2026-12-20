@@ -76,13 +76,13 @@ func blocks(from: Vector3) -> bool:
 
 func take_hit(dmg: float, knock_vel: Vector3, launch: bool) -> String:
 	var p := Game.player() as Node3D
-	if is_alive() and p != null and blocks(p.global_position) and player_hit_kind() == "meteor":
+	if is_alive() and p != null and blocks(p.global_position) and player_hit_kind() in ["meteor", "heavy"]:
 		shattered_t = (p as FlightMech).tuning.shatter_time
 		_shield.visible = false
 		for i in 6:
 			Game.flash(global_position + facing * 3.0 + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 6.0, Color(0.5, 0.9, 1.0), 1.5, 0.4)
 		Game.style_event.emit("SHIELD SHATTERED", 0.0)
-	if is_alive() and p != null and blocks(p.global_position):
+	if is_alive() and p != null and blocks(p.global_position) and player_hit_kind() != "grab":
 		Game.flash(global_position + facing * 3.0, Color(0.5, 0.9, 1.0), 4.0, 0.15)
 		_shield_mat.albedo_color = Color(0.7, 1.0, 1.0, 0.9)
 		return "block"

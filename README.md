@@ -18,6 +18,28 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 ![The look](docs/look.jpg)
 
+## COMBAT v2: you choose the move (December 19)
+
+The user asked for more depth in melee ("one attack button with no control feels shallow"), inspired by fighting games: directional attacks, combos, specials. The last multi-button try (prototype 6) failed because nothing in the game asked you to choose. This time the enemies ask. Shields block a jab but not a hook, armor stops a jab but not a heavy, and the next ace will read your habits.
+
+| Input | Move | What it's for |
+|---|---|---|
+| ✕ | **JAB** | Fast, keeps you on the target. Three in a row is the **RUSH** string (a flurry finisher). |
+| stick sideways + ✕ | **HOOK** | Swings round to that flank and strikes from the side, so **shields can't block it**. Knocks the target across. **JAB JAB HOOK = TWIST** (it launches). |
+| R1 + ✕ | **LAUNCHER** | Knocks the target upward. ✕ again blinks after it, and right after a launcher that chase is a **CATCH**: it hangs there for you. |
+| L1 + ✕ | **SPIKE** | Drives the target down. A fast one is a **METEOR**. **LAUNCHER, CATCH, SPIKE = DRIVE** (a bigger spike with a shockwave). |
+| hold ✕, release | **HEAVY** | Charges up to 0.9 s, then breaks **armor and shields**. Slow to recover, so it's punishable. |
+| △ | **GRAB** | Spends 12 tempo. Dash in, catch it, swing it, **throw it where you push the stick** (or at the nearest other enemy). Shields don't stop it. On a weak point or turret it's a **RIP**; on the ace it's a big hit to its focus. |
+| L2 dodge | — | **Cancels any attack's recovery.** |
+
+How you arrive still counts: a perfect dodge gives a COUNTER, attacking out of a drift a SPIN, a fast level approach a RAM, a dive or a rise a spike or launcher. A tap attacks when you let go (so a hold can become a heavy). The HUD shows the move you'll get, the combo route so far, and the heavy's charge. **Overdrive is L3 only** now, since △ is the grab.
+
+**New sound slots** (they fall back to existing sounds until you add files): `heavy_charge`, `grab`, `throw`. They're also rows in the sound sheet. The burst and blast now play your `flare_dump` and `flare_blast` files, as mapped in the sheet.
+
+```
+godot --headless --fixed-fps 60 --path . -- --test=res://tests/combat_probe.gd   # 10 checks: every move, string, cancel and the grab
+```
+
 ## THE CUTTER: mostly complete for now (December 19)
 
 From the user's last sessions: "so playable", won and lost a few times each, so the difficulty is about right. Final changes:

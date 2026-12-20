@@ -513,7 +513,7 @@ func _run() -> void:
 		od.append(_wasp(player.global_position + fwd * (20.0 + k * 12.0) + side * (k * 8.0 - 12.0), 300.0))
 	await _frames(3)
 	player.ult = 100.0
-	await _tap("ultimate")
+	await _tap("surge")   # (L3: △ is the grab now)
 	await _secs(1.5)
 	var hit := od.filter(func(e): return not is_instance_valid(e) or not e.is_alive() or e.hp < 300.0).size()
 	check("L3 OVERDRIVE hits every enemy in range", hit == 4 and Engine.time_scale == 1.0 and player.ult == 0.0, "%d/4 hit" % hit)

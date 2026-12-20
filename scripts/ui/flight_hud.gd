@@ -271,7 +271,12 @@ func _on_draw() -> void:
 	var ncol: Color = cb.MOVE_COLORS.get(nxt, Color.WHITE)
 	_glyph(fc, "cross", 16.0, 1.0)
 	_text(fc + Vector2(0, -30), cb.MOVE_NAMES.get(nxt, nxt), 20, ncol, HORIZONTAL_ALIGNMENT_CENTER)
-	var hint: String = {"punch": "slow + level: mash", "ram": "fast + level", "slam": "dive onto it", "meteor": "fast dive", "uppercut": "rise into it", "spin": "out of a drift", "counter": "after a perfect dodge", "vanish": "it's launched: chase"}.get(nxt, "")
+	var hint: String = {"punch": "mash · sideways HOOK · R1 LAUNCH · L1 SPIKE", "ram": "fast + level", "slam": "L1 / dive onto it", "meteor": "fast dive", "uppercut": "R1 / rise into it", "spin": "out of a drift", "counter": "after a perfect dodge", "vanish": "it's launched: chase", "hook": "round its flank", "heavy": "release to hit (%d%%)" % roundi(cb.charge() * 100.0)}.get(nxt, "")
+	if cb.route.size() > 0 and cb.combo_t > 0.0:
+		var names := []
+		for r in cb.route:
+			names.append(cb.MOVE_NAMES.get(r, r))
+		_text(fc + Vector2(0, -54), " › ".join(names), 12, Color(1, 1, 1, 0.7), HORIZONTAL_ALIGNMENT_CENTER)
 	_text(fc + Vector2(0, 36), hint, 12, Color(0.8, 0.85, 0.9, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# Overdrive meter (bottom left)
@@ -373,7 +378,8 @@ func _on_draw() -> void:
 			["L-stick", "fly (past halfway = boost)"],
 			["R1 / L1", "climb / descend"],
 			["L2", "tap dodge · hold+stick drift · hold brake"],
-			["✕", "attack: the move depends on how you arrive (see bottom right)"],
+			["✕", "JAB (×3 = RUSH) · stick sideways: HOOK · +R1: LAUNCHER · +L1: SPIKE · hold: HEAVY"],
+			["△", "GRAB: catch it, throw it where you push (spends tempo)"],
 			["R2", "machine gun (wears down, can't kill)"],
 			["R3", "hard lock (attacks soft-lock where you push the stick)"],
 			["Select", "menu: tuning, sound mixer, levels (Esc on keyboard)   D-pad down  enemies on/off   D-pad up  next level"],

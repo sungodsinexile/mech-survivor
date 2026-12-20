@@ -12,8 +12,8 @@ const FILE := {
 	"spin": ["Combat", "Combat", false, 0, false, 0.06, 0.1, 2, "The SPIN attack (attacking out of a drift)."],
 	"overdrive": ["Combat", "Combat", false, 0, false, 0.0, 0.5, 1, "Overdrive fires (L3): the blink-chain."],
 	"player_death": ["Player", "Player", false, 0, false, 0.0, 1.0, 1, "MECH DOWN."],
-	"flare_dump": ["Boss", "Boss", true, 350, false, 0.06, 0.15, 4, "A valve starts venting its flame (the small, regular vents)."],
-	"flare_blast": ["Boss", "Boss", true, 800, false, 0.0, 0.5, 1, "The BURST: the flare stacks erupt after their tell."],
+	"flare_dump": ["Boss", "Boss", true, 800, false, 0.0, 0.5, 1, "The BURST: the flare stacks erupt after their tell."],
+	"flare_blast": ["Boss", "Boss", true, 900, false, 0.0, 0.5, 1, "The BLAST: the siphon fires its jet along the locked line."],
 }
 
 
@@ -40,12 +40,13 @@ func _init() -> void:
 		e.min_gap = f[6]
 		e.max_polyphony = f[7]
 		e.notes = f[8]
-	# the old "burst" slot is superseded by flare_blast
-	var old := board.find_child("burst", true, false)
-	if old != null and (old.stream == null or (old.stream is AudioStreamRandomizer and (old.stream as AudioStreamRandomizer).streams_count == 0)):
-		old.get_parent().remove_child(old)
-		old.free()
-		moved.append("(removed empty burst)")
+	# the old empty slots are superseded by the user's files
+	for nm in ["burst", "blast"]:
+		var old := board.find_child(nm, true, false)
+		if old != null and (old.stream == null or (old.stream is AudioStreamRandomizer and (old.stream as AudioStreamRandomizer).streams_count == 0)):
+			old.get_parent().remove_child(old)
+			old.free()
+			moved.append("(removed empty %s)" % nm)
 	var newcat := board.get_node_or_null("New")
 	if newcat != null and newcat.get_child_count() == 0:
 		board.remove_child(newcat)

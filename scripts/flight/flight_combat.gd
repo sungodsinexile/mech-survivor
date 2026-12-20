@@ -1,7 +1,26 @@
 class_name FlightCombat
 extends Node
-## ONE attack button (✕). The move it makes depends on how you arrive:
+## COMBAT v2 (Dec 19): you choose the move with the stick and buttons, and HOW
+## YOU ARRIVE still shapes it. The user asked for depth like a fighting game; the
+## last multi-button try failed because nothing asked you to choose, so this time
+## the enemies do (shields block a jab but not a hook; the ace will read you).
 ##
+##   ✕            JAB: fast, sticks you to the target; three in a row is a string
+##   stick sideways + ✕   HOOK: curves round that side and hits from the flank
+##                        (shields can't block it); knocks them across
+##   R1 + ✕       LAUNCHER: knocks them upward (then ✕ again blinks after them)
+##   L1 + ✕       SPIKE: drives them down; a fast one is a METEOR
+##   hold ✕       HEAVY: charge, release; breaks guards, armor and shields;
+##                slow to recover, so it's punishable
+##   △            GRAB (spends tempo): catch it, swing it, throw it the way you
+##                push the stick (into walls and other enemies)
+##   L2 dodge     cancels any attack's recovery
+##
+## STRINGS (moves chained inside the combo window) get a finisher:
+##   JAB JAB JAB = RUSH (a flurry, knocks back)   JAB JAB HOOK = TWIST (launches)
+##   LAUNCHER, then the chase, then SPIKE = DRIVE (a bigger spike + shockwave)
+##
+## The rest still comes from how you arrive (no button needed):
 ##   COUNTER   right after a perfect dodge: a two-blade X-cut, the biggest hit.
 ##   VANISH    at an enemy you launched: blink to it and spike it (DBZ chase).
 ##   SPIN      out of a drift (or during one): a 360° slash, hits everything around you.
@@ -16,14 +35,26 @@ extends Node
 ## The HUD shows which move you'll get right now. Damage is impact speed, times tempo.
 ## L3 OVERDRIVE (meter full): blink through every enemy nearby.
 
+const HOLD_T := 0.2           # held past this, ✕ becomes a HEAVY charge
+const HEAVY_FULL := 0.9       # full charge after this long
+const GRAB_COST := 12.0       # tempo the grab spends
+const GRAB_HOLD := 0.45       # the swing before the throw
+## strings: the route that ends in a finisher, and its name
+const ROUTES := [
+	[["punch", "punch", "punch"], "RUSH"],
+	[["punch", "punch", "hook"], "TWIST"],
+	[["uppercut", "vanish", "slam"], "DRIVE"],
+	[["uppercut", "vanish", "meteor"], "DRIVE"],
+]
 const MOVE_COLORS := {
+	"hook": Color(0.55, 1.0, 0.75), "heavy": Color(1.0, 0.35, 0.25), "grab": Color(0.95, 0.6, 1.0),
 	"punch": Color(1.0, 0.85, 0.45), "spin": Color(0.45, 0.9, 1.0), "slam": Color(1.0, 0.5, 0.2),
 	"meteor": Color(1.0, 0.45, 0.15), "uppercut": Color(1.0, 0.7, 0.35), "ram": Color(0.8, 1.0, 0.45),
 	"counter": Color(0.7, 0.95, 1.0), "vanish": Color(0.6, 0.95, 1.0), "overdrive": Color(1.0, 0.85, 0.4),
 }
 const MOVE_NAMES := {
-	"punch": "PUNCH", "spin": "SPIN", "slam": "SLAM", "meteor": "METEOR", "uppercut": "UPPERCUT",
-	"ram": "RAM", "counter": "COUNTER", "vanish": "VANISH",
+	"punch": "JAB", "spin": "SPIN", "slam": "SPIKE", "meteor": "METEOR", "uppercut": "LAUNCHER",
+	"ram": "RAM", "counter": "COUNTER", "vanish": "VANISH", "hook": "HOOK", "heavy": "HEAVY", "grab": "GRAB",
 }
 
 var mech: FlightMech
@@ -49,10 +80,21 @@ var overdrive_running := false
 var hit_kind := ""
 var bowled := 0
 var move_counts := {}
+## ✕ held (for the heavy)
+var held := false
+var held_t := 0.0
+var next_heavy := -1.0        # >= 0: the queued attack is a heavy at this charge (0..1)
+var hook_side := Vector3.ZERO
+## the moves of the current combo, oldest first (strings read this)
+var route: Array[String] = []
+var finisher := ""
+## the grab: "", "reach", "hold"
+var grab_phase := ""
+var grab_t := 0.0
 
 
 func controlling() -> bool:
-	return dash_t > 0.0 or overdrive_running or (stick_t > 0.0 and _valid(target))
+	return dash_t > 0.0 or overdrive_running or grab_phase != "" or (stick_t > 0.0 and _valid(target))
 
 
 func focus_target() -> Node3D:
@@ -67,6 +109,32 @@ func press() -> void:
 	queue = mini(queue + 1, 2)
 
 
+## ✕ down: a tap (released before HOLD_T) attacks on release; held longer, it
+## charges a HEAVY that goes on release.
+func press_down() -> void:
+	held = true
+	held_t = 0.0
+
+
+func press_up() -> void:
+	if not held:
+		return
+	held = false
+	if held_t >= HOLD_T:
+		next_heavy = clampf((held_t - HOLD_T) / (HEAVY_FULL - HOLD_T), 0.0, 1.0)
+		queue = 1
+	else:
+		press()
+
+
+func charging() -> bool:
+	return held and held_t >= HOLD_T
+
+
+func charge() -> float:
+	return clampf((held_t - HOLD_T) / (HEAVY_FULL - HOLD_T), 0.0, 1.0) if charging() else 0.0
+
+
 ## Getting hit breaks your combo and cancels whatever you were doing.
 func break_combo() -> void:
 	queue = 0
@@ -75,6 +143,10 @@ func break_combo() -> void:
 	stick_t = 0.0
 	combo_n = 0
 	combo_t = 0.0
+	route.clear()
+	held = false
+	next_heavy = -1.0
+	_grab_release(false)
 
 
 ## A boss weak point that's shut right now: never something to throw an attack at.
@@ -93,6 +165,19 @@ func physics(dt: float) -> void:
 	if combo_t <= 0.0:
 		combo_n = 0
 		momentum = 0.0
+		route.clear()
+	if held:
+		var was := charging()
+		held_t += dt
+		if charging():
+			if not was:
+				Game.style_event.emit("HEAVY…", 0.0)
+				Sfx.play("heavy_charge")
+			if fmod(held_t, 0.12) < dt:
+				Game.flash(mech.aim_center(), Color(1.0, 0.35 + 0.4 * charge(), 0.25), 1.5 + 2.5 * charge(), 0.1)
+	if grab_phase != "":
+		_grab(dt)
+		return
 	_pending(dt)
 	if overdrive_running:
 		return
@@ -127,15 +212,43 @@ func _pick_target(rng: float) -> Node3D:
 	return null
 
 
+## The stick pushed sideways relative to the line to `t`: that side, or ZERO.
+func lateral(t: Node3D) -> Vector3:
+	if t == null:
+		return Vector3.ZERO
+	var w: Vector3 = mech.wish
+	w.y = 0.0
+	if w.length() < 0.35:
+		return Vector3.ZERO
+	var to: Vector3 = t.aim_center() - mech.aim_center()
+	to.y = 0.0
+	if to.length() < 0.5:
+		return Vector3.ZERO
+	to = to.normalized()
+	var lat := w - to * w.dot(to)
+	return lat.normalized() if lat.length() > 0.6 * w.length() else Vector3.ZERO
+
+
 ## Which move ✕ makes right now (the HUD shows this). `t` = who it would go at.
 func read_context(t: Node3D) -> String:
 	var tun := mech.tuning
+	if next_heavy >= 0.0 or charging():
+		return "heavy"
 	if mech.counter_t > 0.0:
 		return "counter"
+	# chosen with the buttons (these win over the automatic chase, so the DRIVE
+	# string's last hit can be a SPIKE right after the VANISH)
+	if Input.is_action_pressed("descend"):
+		var cl := mech.speed() if t == null else maxf(0.0, (mech.velocity - (t.get("velocity") as Vector3)).length())
+		return "meteor" if cl >= tun.meteor_speed else "slam"
+	if Input.is_action_pressed("ascend"):
+		return "uppercut"
 	if vanish_candidate() != null:
 		return "vanish"
 	if mech.drifting or mech.since_drift < tun.drift_attack_window:
 		return "spin"
+	if lateral(t) != Vector3.ZERO:
+		return "hook"
 	var dir: Vector3
 	var closing: float
 	if t != null:
@@ -164,9 +277,17 @@ func _start() -> void:
 	var rng := tun.dash_range + mech.speed() * 0.35
 	var t := _pick_target(rng)
 	var m := read_context(t)
+	if OS.get_environment("COMBAT_LOG") != "":
+		print("  _start m=%s t=%s nh=%.2f asc=%s desc=%s wish=%s recover=%.2f" % [m, str(t), next_heavy, str(Input.is_action_pressed("ascend")), str(Input.is_action_pressed("descend")), str(mech.wish), recover_t])
+	var heavy_charge := next_heavy
+	next_heavy = -1.0
 	if m == "vanish":
 		_vanish(vanish_candidate())
 		return
+	if m == "hook":
+		hook_side = lateral(t)
+	if m == "heavy":
+		_heavy_charge = maxf(heavy_charge, 0.0)
 	if m == "counter":
 		mech.counter_t = 0.0   # one counter per perfect dodge
 	if t == null:
@@ -182,7 +303,7 @@ func _start() -> void:
 	target = t
 	move = m
 	var to: Vector3 = t.aim_center() - mech.aim_center()
-	if to.length() <= tun.reach + t.hit_radius():
+	if to.length() <= tun.reach + t.hit_radius() and m != "hook":
 		_execute(m, t, to.normalized())
 	else:
 		if combo_t <= 0.0 or not tun.steady_chain:
@@ -190,7 +311,7 @@ func _start() -> void:
 		dash_speed = maxf((chain_speed if tun.steady_chain else mech.speed()) + tun.dash_bonus, tun.dash_min_speed)
 		if m == "counter":
 			dash_speed = maxf(dash_speed, tun.boost_speed)   # a counter closes instantly
-		dash_t = clampf(to.length() / dash_speed + 0.3, 0.4, 2.5)
+		dash_t = clampf(to.length() / dash_speed + (0.6 if m == "hook" else 0.3), 0.4, 2.5)
 		Sfx.play("dash")
 
 
@@ -202,6 +323,17 @@ func _dash(dt: float) -> void:
 	var to: Vector3 = target.aim_center() - mech.aim_center()
 	var d: float = to.length()
 	var dir: Vector3 = to / maxf(d, 0.01)
+	if move == "hook" and hook_side != Vector3.ZERO:
+		# swing round its flank first, then strike in from the side (shields face
+		# you, so the hook lands where a jab is blocked)
+		var flank: Vector3 = target.aim_center() + hook_side * (mech.tuning.reach * 0.8 + target.hit_radius())
+		var tf := flank - mech.aim_center()
+		if tf.length() > 2.0 and dash_t > 0.1:
+			mech.velocity = tf.normalized() * maxf(dash_speed, 40.0) + ((target.get("velocity") as Vector3) if target.has_meta("carrier") else Vector3.ZERO)
+			return
+		_execute(move, target, dir)
+		dash_t = 0.0
+		return
 	if target.has_meta("carrier"):
 		# a weak point on the far side of the hull: climb over it, don't plough in
 		var q := PhysicsRayQueryParameters3D.create(mech.aim_center(), target.aim_center(), Game.LAYER_WORLD)
@@ -243,17 +375,40 @@ func _execute(m: String, t: Node3D, dir: Vector3) -> void:
 	var res := ""
 	var keep_going := false
 	hit_kind = m
+	route.append(m)
+	finisher = _finisher()
+	var extra_recovery := 0.0
 	match m:
+		"hook":
+			var side := hook_side if hook_side != Vector3.ZERO else dir.cross(Vector3.UP).normalized()
+			var twist := finisher == "TWIST"
+			var across := (-side * 0.8 + dir * 0.4 + Vector3.UP * (0.35 if twist else 0.1)).normalized()
+			res = _apply(t, base * (1.5 if twist else 1.1), across * (launch_v if twist else 8.0 + eff * 0.1), twist, dir, col)
+			Game.arc(t.aim_center(), -side, dir, 5.0, -1.3, 1.3, Color(col.r, col.g, col.b, 0.9), 0.25, 0.2)
+		"heavy":
+			var c := _heavy_charge
+			res = _apply(t, base * (1.6 + 1.0 * c) + 20.0, (dir + Vector3.UP * 0.15).normalized() * launch_v * (0.9 + 0.5 * c), true, dir, col)
+			Game.ring(t.aim_center() - dir * t.hit_radius(), 4.0 + 4.0 * c, Color(1.0, 0.4, 0.25, 0.9), 0.25, dir)
+			Game.shake_at(t.aim_center(), 0.3 + 0.4 * c, 60.0)
+			Game.hitstop(0.06 + 0.06 * c, 0.05)
+			extra_recovery = 0.3   # punishable
 		"punch":
-			res = _apply(t, base, dir * (5.0 + eff * 0.08), false, dir, col)
-			Game.ring(t.aim_center() - dir * t.hit_radius(), 2.5, Color(col.r, col.g, col.b, 0.7), 0.12, dir)
+			if finisher == "RUSH":
+				# the string's finisher: a flurry, then it's knocked back
+				res = _apply(t, base * 0.8, dir * 4.0, false, dir, col)
+				for k in 3:
+					pending.append([0.06 * (k + 1), t, 0.55, k == 2, "punch"])
+				Game.ring(t.aim_center() - dir * t.hit_radius(), 4.5, Color(col.r, col.g, col.b, 0.9), 0.2, dir)
+			else:
+				res = _apply(t, base, dir * (5.0 + eff * 0.08), false, dir, col)
+				Game.ring(t.aim_center() - dir * t.hit_radius(), 2.5, Color(col.r, col.g, col.b, 0.7), 0.12, dir)
 		"spin":
 			res = _spin(dir, eff, t)
 		"slam", "meteor":
-			var big := m == "meteor"
+			var big := m == "meteor" or finisher == "DRIVE"
 			var down := (Vector3.DOWN * 0.9 + fly * 0.35).normalized()
-			res = _apply(t, base * (1.5 if big else 1.2), down * launch_v * (1.3 if big else 1.0), true, dir, col)
-			var r := clampf(eff * 0.16, 6.0, 16.0) if big else 0.0
+			res = _apply(t, base * (1.5 if big else 1.2) * (1.4 if finisher == "DRIVE" else 1.0), down * launch_v * (1.3 if big else 1.0), true, dir, col)
+			var r := clampf(eff * 0.16, 8.0, 16.0) if big else 0.0
 			if big:
 				_shockwave(t.aim_center(), r, base * 0.7, m, t)
 				Game.shake_at(t.aim_center(), 0.7, 80.0)
@@ -273,9 +428,13 @@ func _execute(m: String, t: Node3D, dir: Vector3) -> void:
 			Game.arc(t.aim_center() - dir * 2.0, -side + Vector3.UP, dir, 6.0, -1.2, 1.2, Color(0.75, 0.97, 1.0, 1.0), 0.35, 0.25)
 			Game.hitstop(0.1, 0.05)
 	mech.model.attack(m)
-	recover_t = tun.attack_recovery
+	recover_t = tun.attack_recovery + extra_recovery
 	if res != "clang" and res != "block" and m != "punch":
 		Game.style_event.emit(MOVE_NAMES[m], 0.0)
+	if finisher != "" and res != "clang" and res != "block":
+		Game.style_event.emit(finisher + "!", 0.0)
+		mech.add_tempo(8.0)
+		route.clear()
 	if res == "clang" or res == "block":
 		mech.velocity = -dir * 16.0 + Vector3.UP * 3.0
 		var msg := "CLANG — come in faster, or dive on it"
@@ -286,6 +445,7 @@ func _execute(m: String, t: Node3D, dir: Vector3) -> void:
 		Game.style_event.emit(msg, 0.0)
 		combo_n = 0
 		combo_t = 0.0
+		route.clear()
 		stick_t = 0.0
 		recover_t = 0.3
 		return
@@ -307,6 +467,106 @@ func _execute(m: String, t: Node3D, dir: Vector3) -> void:
 		mech.velocity = dir * eff * 0.3
 	else:
 		stick_t = 0.35
+
+
+var _heavy_charge := 0.0
+
+
+## Did the last moves of the combo just finish a string?
+func _finisher() -> String:
+	for r in ROUTES:
+		var seq: Array = r[0]
+		if route.size() >= seq.size() and route.slice(route.size() - seq.size()) == seq:
+			return String(r[1])
+	return ""
+
+
+## △: GRAB. Spends tempo; dash to it, catch it, swing it, throw it where the
+## stick points (or at the nearest other enemy). Shields and guards don't stop it.
+## A boss's weak point can't be carried off: you RIP at it instead.
+func grab() -> void:
+	if overdrive_running or grab_phase != "" or mech.stun_t > 0.0:
+		return
+	var tun := mech.tuning
+	if mech.tempo < GRAB_COST:
+		Game.style_event.emit("GRAB needs tempo — hit things first", 0.0)
+		return
+	var t := _pick_target(tun.dash_range + mech.speed() * 0.35)
+	if t == null or _shut(t):
+		Game.style_event.emit("GRAB: nothing in reach", 0.0)
+		return
+	mech.tempo -= GRAB_COST
+	target = t
+	grab_phase = "reach"
+	grab_t = 1.2
+	dash_speed = maxf(mech.speed() + tun.dash_bonus, tun.dash_min_speed)
+	queue = 0
+	Sfx.play("dash")
+
+
+func _grab(dt: float) -> void:
+	var tun := mech.tuning
+	if not _valid(target):
+		_grab_release(false)
+		return
+	grab_t -= dt
+	var tv: Vector3 = target.get("velocity")
+	var to: Vector3 = target.aim_center() - mech.aim_center()
+	if grab_phase == "reach":
+		mech.velocity = to.normalized() * dash_speed + (tv if target.has_meta("carrier") else Vector3.ZERO)
+		if to.length() <= tun.reach + target.hit_radius():
+			if target.has_meta("carrier") or target is Turret or target is Ace:
+				# can't carry it off: tear at it
+				hit_kind = "grab"
+				_count("grab")
+				_apply(target, mech.strike_damage(maxf(mech.speed(), 30.0)) * 1.5 + 30.0, Vector3.ZERO, false, to.normalized(), MOVE_COLORS["grab"])
+				Game.style_event.emit("RIP", 0.0)
+				mech.model.attack("grab")
+				_grab_release(false)
+				recover_t = tun.attack_recovery
+				return
+			grab_phase = "hold"
+			grab_t = GRAB_HOLD
+			Game.style_event.emit("GRAB", 0.0)
+			Sfx.play("grab")
+			mech.model.attack("grab")
+			Game.flash(target.aim_center(), MOVE_COLORS["grab"], 3.0, 0.2)
+		elif grab_t <= 0.0:
+			_grab_release(false)
+		return
+	# hold: it's pinned in front of you while you swing round
+	var fwd: Vector3 = mech.basis_vectors()[0]
+	var spin_a := (1.0 - grab_t / GRAB_HOLD) * TAU
+	var arm := fwd.rotated(Vector3.UP, spin_a)
+	mech.velocity *= exp(-3.0 * dt)
+	target.global_position = mech.aim_center() + arm * (mech.tuning.reach + target.hit_radius()) - (target.aim_center() - target.global_position)
+	target.set("velocity", mech.velocity)
+	target.set("knock_t", 0.2)
+	if grab_t <= 0.0:
+		_grab_release(true)
+
+
+func _grab_release(throw: bool) -> void:
+	if grab_phase == "":
+		return
+	grab_phase = ""
+	if not throw or not _valid(target):
+		return
+	var tun := mech.tuning
+	var dir: Vector3 = mech.wish.normalized() if mech.wish.length() > 0.3 else Vector3.ZERO
+	if dir == Vector3.ZERO:
+		var other := mech._nearest_enemy(target.global_position, 120.0, target)
+		dir = (other.aim_center() - target.aim_center()).normalized() if other != null else (mech.basis_vectors()[0] as Vector3)
+	hit_kind = "grab"
+	_count("grab")
+	route.append("grab")
+	var res := _apply(target, mech.strike_damage(maxf(mech.speed(), 35.0)) * 1.2 + 20.0, (dir + Vector3.UP * 0.1).normalized() * (tun.launch_speed * 1.7 + 25.0), true, dir, MOVE_COLORS["grab"])
+	if res != "block":
+		Game.style_event.emit("THROW", 0.0)
+		Sfx.play("throw")
+	Game.beam(target.aim_center(), target.aim_center() + dir * 10.0, Color(0.95, 0.6, 1.0, 0.6), 0.8, 0.25)
+	combo_t = tun.combo_window
+	recover_t = tun.attack_recovery
 
 
 ## SPIN: everything within reach around you.
@@ -361,6 +621,9 @@ func _vanish(e: Node3D) -> void:
 	var tun := mech.tuning
 	hit_kind = "vanish"
 	_count("vanish")
+	# right after a LAUNCHER the chase is a CATCH: it hangs in the air for your spike
+	var catch := route.size() > 0 and route[-1] == "uppercut"
+	route.append("vanish")
 	var old := mech.global_position
 	var ev: Vector3 = e.get("velocity")
 	var evd := ev.normalized() if ev.length() > 1.0 else Vector3.UP
@@ -376,7 +639,14 @@ func _vanish(e: Node3D) -> void:
 	combo_n += 1
 	combo_t = tun.combo_window
 	target = e
-	var res := _apply(e, mech.strike_damage(momentum) * 1.3, dir * (tun.launch_speed + momentum * 0.6), true, dir, MOVE_COLORS["vanish"])
+	var knock := dir * (tun.launch_speed + momentum * 0.6)
+	if catch:
+		dest = _safe_point(e.aim_center(), e.aim_center() + Vector3.UP * (tun.reach + e.hit_radius()) * 0.8)
+		mech.global_position = dest
+		knock = Vector3.UP * 3.0
+	var res := _apply(e, mech.strike_damage(momentum) * (0.8 if catch else 1.3), knock, true, dir, MOVE_COLORS["vanish"])
+	if catch:
+		Game.style_event.emit("CATCH — now SPIKE (L1 + ✕)", 0.0)
 	mech.model.attack("vanish")
 	mech.velocity = -dir * 6.0
 	recover_t = tun.attack_recovery

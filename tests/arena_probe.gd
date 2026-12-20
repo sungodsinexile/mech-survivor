@@ -322,7 +322,7 @@ func _bot_run() -> void:
 						Input.action_release("move_left")
 						break
 		if player.ult >= 100.0:
-			await _tap("ultimate")
+			await _tap("surge")
 	_release_all()
 	var r: Dictionary = main.results
 	print("BOT %s: %s" % [bot, "cleared" if r.get("cleared", false) else "down on wave %s" % str(r.get("wave", "?"))])

@@ -176,7 +176,9 @@ func add_tempo(amount: float, label := "") -> void:
 
 func _attack_input(_dt: float) -> void:
 	if Input.is_action_just_pressed("atk_strike"):
-		combat.press()
+		combat.press_down()
+	if Input.is_action_just_released("atk_strike"):
+		combat.press_up()
 
 
 func add_ult(amount: float) -> void:
@@ -351,7 +353,7 @@ func _physics_process(dt: float) -> void:
 				_dodge()
 		_attack_input(dt)
 		if Input.is_action_just_pressed("ultimate"):
-			combat.overdrive()
+			combat.grab()   # △ (combat v2); Overdrive is L3
 		if tuning.banked_speed:
 			if Input.is_action_just_pressed("surge") and surge > 0.0:
 				_surge_kick()
@@ -488,6 +490,7 @@ func _dodge() -> void:
 	qb_active = true
 	velocity = qb_base * tuning.qb_keep + dir * tuning.qb_speed
 	dodge_t = tuning.dodge_time
+	combat.recover_t = 0.0   # a dodge cancels an attack's recovery
 	Sfx.play("dodge")
 	# Thrusters fire opposite the dash; a streak marks where you were.
 	Game.flash(aim_center() - dir * 2.5, Color(0.55, 0.9, 1.0, 0.8), 2.2, 0.18)

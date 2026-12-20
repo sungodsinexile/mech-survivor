@@ -90,7 +90,7 @@ var stagger_dmg := 0.0
 var boss_immune_bowl := true
 ## Guard damage multiplier by what hit it: the breaker (△) is what cracks a guard.
 ## FOCUS damage multiplier by what hit it: the big contextual hits rattle it most.
-const GUARD_MULT := {"punch": 1.0, "spin": 1.0, "slam": 2.0, "meteor": 0.0, "uppercut": 1.5, "ram": 2.0, "counter": 4.0, "vanish": 2.0, "overdrive": 0.6}
+const GUARD_MULT := {"hook": 1.3, "heavy": 3.0, "grab": 1.0, "punch": 1.0, "spin": 1.0, "slam": 2.0, "meteor": 0.0, "uppercut": 1.5, "ram": 2.0, "counter": 4.0, "vanish": 2.0, "overdrive": 0.6}
 ## While it's composed (circling, shooting), only arriving hits rattle it: a punch
 ## in its face glances off its focus. Punishing it when it's spent still works.
 const NEUTRAL_MULT := {"punch": 0.15, "spin": 0.3, "overdrive": 0.5}
@@ -153,6 +153,12 @@ func take_hit(dmg: float, knock_vel: Vector3, launch: bool) -> String:
 		return "none"
 	var p := Game.player() as FlightMech
 	var cap := max_hp * max_hit_frac
+	if player_hit_kind() == "grab" and state != S.STAGGER:
+		# a grab goes through its guard and rattles it hard, but doesn't carry it off
+		_guard_hit(35.0, "grab")
+		Game.style_event.emit("GRABBED", 0.0)
+		model.hit_flash()
+		return "hit"
 	match state:
 		S.WINDUP:
 			_clash(p)

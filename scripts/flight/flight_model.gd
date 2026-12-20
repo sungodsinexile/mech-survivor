@@ -366,6 +366,13 @@ func attack(m: String) -> void:
 		"vanish":
 			play("vanish")
 			burst()
+		"hook":
+			play("kick", _alt)
+		"heavy":
+			play("slam")
+			burst()
+		"grab":
+			play("uppercut", _alt)
 		_:
 			play("punch", _alt)
 

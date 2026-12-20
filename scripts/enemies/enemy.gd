@@ -84,7 +84,7 @@ func launched() -> bool:
 func take_hit(dmg: float, knock_vel: Vector3, launch: bool) -> String:
 	if not is_alive():
 		return "none"
-	if dmg < armor and not (player_hit_kind() in ["slam", "meteor", "vanish", "overdrive", "counter"]):
+	if dmg < armor and not (player_hit_kind() in ["slam", "meteor", "vanish", "overdrive", "counter", "heavy", "grab"]):
 		Game.flash(global_position, Color(0.8, 0.9, 1.0), radius * 1.5, 0.12)
 		velocity += knock_vel * 0.15
 		return "clang"

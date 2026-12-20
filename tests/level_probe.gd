@@ -272,7 +272,7 @@ func _bot_run() -> void:
 						Input.action_release("move_left")
 						break
 		if player.ult >= 100.0:
-			await _tap("ultimate")
+			await _tap("surge")
 	_release_all()
 	autopilot = false
 	if ace_seen and main.arenas_cleared == 3:
