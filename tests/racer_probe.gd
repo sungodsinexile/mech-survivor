@@ -75,8 +75,8 @@ func _run() -> void:
 	await _drive(48, 1.0, 1.0, 1.0)         # ...then press L2: drift
 	var drifted := player.drifting
 	var before := player.speed()
-	await _drive(4, 1.0, 0.0, 0.0)          # let go: boost
-	check("steer, then press L2 = DRIFT; let go = DRIFT BOOST", drifted and _had("DRIFT BOOST") and player.speed() > before + 4.0, "%.0f -> %.0f m/s" % [before, player.speed()])
+	await _drive(1, 0.0, 0.0, 0.0)          # release with no throttle
+	check("steer, then press L2 = DRIFT; release does not grant speed", drifted and not player.drifting and not _had("DRIFT BOOST") and player.speed() <= before + 0.5, "%.2f -> %.2f m/s" % [before, player.speed()])
 
 	print("=== JETS ===")
 	for id in ["light", "heavy"]:

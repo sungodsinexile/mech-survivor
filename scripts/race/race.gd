@@ -102,7 +102,7 @@ func _grid() -> void:
 
 
 func _ghost_path() -> String:
-	return "user://best_%s.dat" % Game.frame_id
+	return "user://best_no_drift_%s.dat" % Game.frame_id
 
 
 func _load_best() -> void:

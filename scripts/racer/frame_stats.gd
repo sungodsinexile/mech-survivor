@@ -33,11 +33,9 @@ extends Resource
 @export_range(0, 3, 0.05) var slide_scrub := 0.45
 
 @export_group("Drift")
-## Hold L2 and steer: the body swings faster than you travel...
+## Hold L2 and steer: the body swings faster than you travel.
 @export_range(0.2, 6, 0.05) var drift_turn := 2.1
 @export_range(1, 100, 0.5) var drift_grip := 11.0
-## ...and letting go fires you along the new heading, up to this much extra (at 90°).
-@export_range(0, 50, 0.5) var drift_boost_max := 16.0
 @export_range(0, 80, 1) var drift_min_speed := 28.0
 
 @export_group("Booster (jets + quick boost)")
@@ -94,7 +92,6 @@ static func preset(id: String) -> FrameStats:
 		f.slide_scrub = 0.3
 		f.drift_turn = 1.6
 		f.drift_grip = 18.0
-		f.drift_boost_max = 12.0
 		f.fuel_max = 1.15
 		f.fuel_refill = 0.7
 		f.jump_speed = 7.0

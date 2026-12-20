@@ -16,7 +16,7 @@ feel fast and white-knuckle, and can the course steer you without invisible wall
 | **R2** [W] | throttle (analog) |
 | **Left stick** [A/D] | steer |
 | **L2** [S / Shift] | brake. Braking into a turn stays a brake (trail-braking). |
-| **steer hard, then press L2** | **DRIFT**: the body swings faster than you travel. Let go: **DRIFT BOOST**, bigger the further you swung (up to 90°). |
+| **steer hard, then press L2** | **DRIFT**: the body swings faster than you travel. Release restores normal grip; no speed or velocity-direction reward. |
 | **✕** [Space] | tap: hop. Hold in the air: **JUMP JETS**, from the booster tank. |
 | **□** [Q/E] | **QUICK BOOST**: with the stick, a sidestep; without, a forward burst. Same tank. |
 | **△ hold** [R] | back to the track at the last checkpoint |
@@ -75,4 +75,9 @@ godot --path . --resolution 1280x720 -- --test=res://tests/race_shots.gd        
 
 ![The proving ground](docs/proving_ground.jpg)
 
-The probe drives each rule (acceleration, grip, trail-brake against drift, jets and the tank, quick boost, scrape against crash, the chasm per frame, the mesa with and without jets) and has an autopilot lap each frame. Bot laps: light 1:15.9, heavy 1:20.9. A human should beat both.
+The probe drives each rule (acceleration, grip, trail-brake against drift, jets and the tank, quick boost, scrape against crash, the chasm per frame, the mesa with and without jets) and has an autopilot lap each frame. Historical pre-removal bot laps: light 1:15.9, heavy 1:20.9. Re-baseline after the drift change.
+
+
+## Piloting laboratory (Phase 1)
+
+Esc / Select → Piloting laboratory. Five fixed starting scenarios; in-game A/B controls for crash recovery, aerial alignment and camera framing. Menu pauses the lab vehicle, and changing a test option or frame tuning restarts the trial. Export before resetting. See [the Phase 1 report](docs/PHASE1_REPORT.md) for controls, hypotheses and testing instructions. New race records use separate files so original ghosts remain intact.

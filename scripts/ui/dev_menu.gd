@@ -7,6 +7,8 @@ extends CanvasLayer
 var _panel: PanelContainer
 var _box: VBoxContainer
 var _first: Button
+var _lab_buttons: Array[Button] = []
+var _race_buttons: Array[Button] = []
 
 
 func _ready() -> void:
@@ -36,11 +38,28 @@ func _ready() -> void:
 	title.modulate = Color(1.0, 0.85, 0.5)
 	_box.add_child(title)
 	_first = _button("Resume", close)
+	_race_buttons.append(_button("Piloting laboratory", func():
+		close()
+		get_tree().change_scene_to_file("res://scenes/piloting_lab.tscn")))
+	_lab_buttons.append(_button("Return to race", func():
+		close()
+		get_tree().change_scene_to_file("res://scenes/race.tscn")))
+	for item in [["Next lab scenario", "next_scenario"], ["Lab: toggle crash recovery", "toggle_recovery"], ["Lab: toggle air alignment", "toggle_air_alignment"], ["Lab: cycle camera", "cycle_camera"], ["Lab: export telemetry", "export_trial"]]:
+		var method: String = item[1]
+		_lab_buttons.append(_button(item[0], func():
+			var lab := get_tree().get_first_node_in_group("piloting_lab")
+			if lab != null:
+				lab.call(method)
+			close()))
 	_button("Frame tuning", func(): _open_panel(get_tree().get_first_node_in_group("tuning_panel")))
 	_button("Sound mixer", func(): _open_panel(Sfx.mixer))
 	_button("Restart   (Start)", func():
 		close()
-		get_tree().reload_current_scene())
+		var lab := get_tree().get_first_node_in_group("piloting_lab")
+		if lab != null:
+			lab.call("reset_trial")
+		else:
+			get_tree().reload_current_scene())
 	_button("Frame: LIGHT", func():
 		close()
 		Game.frame_id = "light"
@@ -49,18 +68,18 @@ func _ready() -> void:
 		close()
 		Game.frame_id = "heavy"
 		get_tree().reload_current_scene())
-	_button("Hide / show controls", func():
+	_race_buttons.append(_button("Hide / show controls", func():
 		for h in get_tree().get_nodes_in_group("race_hud"):
-			h.show_help = not h.show_help)
-	_button("Clear best lap + ghost (this frame)", func():
-		var path := "user://best_%s.dat" % Game.frame_id
+			h.show_help = not h.show_help))
+	_race_buttons.append(_button("Clear best lap + ghost (this frame)", func():
+		var path := "user://best_no_drift_%s.dat" % Game.frame_id
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 		close()
-		get_tree().reload_current_scene())
-	_button("Next style", func(): _action("cycle_style"))
-	_button("Next palette   (D-pad up)", func(): _action("cycle_palette"))
-	_button("Next ink mode", func(): _action("cycle_ink"))
+		get_tree().reload_current_scene()))
+	_race_buttons.append(_button("Next style", func(): _action("cycle_style")))
+	_race_buttons.append(_button("Next palette   (D-pad up)", func(): _action("cycle_palette")))
+	_race_buttons.append(_button("Next ink mode", func(): _action("cycle_ink")))
 	_button("Quit game", func(): get_tree().quit())
 	visible = false
 
@@ -88,6 +107,11 @@ func _action(name: String) -> void:
 
 
 func open() -> void:
+	var in_lab := get_tree().get_first_node_in_group("piloting_lab") != null
+	for b in _lab_buttons:
+		b.visible = in_lab
+	for b in _race_buttons:
+		b.visible = not in_lab
 	visible = true
 	Game.ui_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

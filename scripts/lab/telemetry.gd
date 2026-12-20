@@ -1,0 +1,84 @@
+extends Node
+## Read-only physics samples taken after RacerMech's physics tick.
+const LIMIT := 36000
+const HEADER := "time_s,speed_kmh,vx,vy,vz,heading_x,heading_y,heading_z,yaw_error_deg,divergence_deg,fuel_s,grounded,throttle,steer,brake,jump,qb,drifting,jetting,spin_s,crashes,scrapes,hard_landings,x,y,z"
+var player: RacerMech
+var rows: Array[PackedStringArray] = []
+var elapsed := 0.0
+var peak := 0.0
+var scenario := ""
+var recording := false
+var snapshot := {}
+
+
+func _ready() -> void:
+	process_physics_priority = 10
+
+
+func _settings() -> Dictionary:
+	var values := {}
+	for prop in TuningStore.props(player.tuning):
+		values[prop] = player.tuning.get(prop)
+	return {"frame": player.tuning.frame_id, "tuning": values, "active_recovery": player.active_recovery,
+		"air_alignment_rate": player.air_alignment_rate, "camera_mode": player.rig.framing_mode,
+		"physics_hz": Engine.physics_ticks_per_second}
+
+
+func begin(label: String) -> void:
+	rows.clear()
+	elapsed = 0.0
+	peak = player.kmh()
+	scenario = label
+	recording = false
+	snapshot = _settings()
+
+
+func tuning_changed() -> bool:
+	return snapshot != _settings()
+
+
+func yaw_error() -> float:
+	var h := Vector3(player.heading.x, 0.0, player.heading.z)
+	var v := Vector3(player.velocity.x, 0.0, player.velocity.z)
+	return rad_to_deg(h.signed_angle_to(v, Vector3.UP)) if h.length() > 0.01 and v.length() > 0.5 else 0.0
+
+
+func divergence() -> float:
+	return rad_to_deg(player.heading.angle_to(player.velocity.normalized())) if player.speed() > 0.5 else 0.0
+
+
+func _physics_process(dt: float) -> void:
+	if not recording or rows.size() >= LIMIT:
+		return
+	elapsed += dt
+	peak = maxf(peak, player.kmh())
+	var v := player.velocity
+	var h := player.heading
+	var p := player.global_position
+	var row := PackedStringArray()
+	for value in [elapsed,player.kmh(),v.x,v.y,v.z,h.x,h.y,h.z,yaw_error(),divergence(),player.fuel,int(player.grounded),player.throttle_in,player.steer_in,player.brake_in,int(player.jump_held),int(player.qb_pressed),int(player.drifting),int(player.jetting),player.spin_t,player.crashes,player.scrapes,player.hard_landings,p.x,p.y,p.z]:
+		row.append(str(value))
+	rows.append(row)
+
+
+func summary() -> String:
+	return "%.1f km/h | peak %.1f | yaw error %+.1f deg | fuel %.2f s | %s | %.1f s | %d samples%s" % [player.kmh(),peak,yaw_error(),player.fuel,"GROUND" if player.grounded else "AIR",elapsed,rows.size()," (FULL)" if rows.size() >= LIMIT else ""]
+
+
+func export_csv() -> String:
+	if rows.is_empty():
+		return "No samples yet — drive a trial first."
+	var stem := "user://lab_%s_%s_%s" % [snapshot["frame"], str(int(Time.get_unix_time_from_system())), str(Time.get_ticks_msec())]
+	var file := FileAccess.open(stem + ".csv", FileAccess.WRITE)
+	if file == null:
+		return "Telemetry export failed"
+	file.store_line(HEADER)
+	for row in rows:
+		file.store_csv_line(row)
+	file.close()
+	var meta := FileAccess.open(stem + ".json", FileAccess.WRITE)
+	if meta == null:
+		return "CSV saved; metadata failed: " + stem
+	meta.store_string(JSON.stringify({"scenario":scenario,"settings":snapshot,"sample_count":rows.size(),"duration_s":elapsed}, "\t"))
+	meta.close()
+	return "Saved: " + ProjectSettings.globalize_path(stem + ".csv")
