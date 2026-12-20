@@ -289,7 +289,7 @@ notes = "Loop. Always on while flying; its pitch climbs with speed."
 
 [node name="engine_boost" type="AudioStreamPlayer" parent="Flight" unique_id=1496268824]
 stream = SubResource("AudioStreamRandomizer_ovf78")
-volume_db = -25.5
+volume_db = -27.5
 bus = &"Flight"
 script = ExtResource("4_056b5")
 key = "engine_boost"
@@ -354,7 +354,7 @@ notes = "The moment you cross into boost (the burner lighting)."
 
 [node name="drift" type="AudioStreamPlayer" parent="Flight" unique_id=954612305]
 stream = SubResource("AudioStreamRandomizer_svleb")
-volume_db = -2.0
+volume_db = -6.0
 bus = &"Flight"
 script = ExtResource("4_056b5")
 key = "drift"
@@ -364,7 +364,7 @@ notes = "Loop while drifting (L2 held with the stick)."
 
 [node name="drift_boost" type="AudioStreamPlayer" parent="Flight" unique_id=554870649]
 stream = SubResource("AudioStreamRandomizer_sdavg")
-volume_db = -10.0
+volume_db = -7.5
 max_polyphony = 2
 bus = &"Flight"
 script = ExtResource("4_056b5")
@@ -376,7 +376,7 @@ notes = "Letting go of a drift that turned you: DRIFT BOOST."
 
 [node name="flyby" type="AudioStreamPlayer" parent="Flight" unique_id=685200617]
 stream = SubResource("AudioStreamRandomizer_u8xrl")
-volume_db = 1.0
+volume_db = 1.5
 max_polyphony = 2
 bus = &"Flight"
 script = ExtResource("4_056b5")
@@ -439,7 +439,7 @@ notes = "A hit that does no damage: armour, a shield's front, a shut weak point.
 
 [node name="gun" type="AudioStreamPlayer" parent="Combat" unique_id=202574290]
 stream = SubResource("AudioStreamRandomizer_3okhc")
-volume_db = -13.5
+volume_db = 2.0
 bus = &"Combat"
 script = ExtResource("4_056b5")
 key = "machine_gun_loop"
@@ -449,7 +449,7 @@ notes = "Loop. While R2 is held."
 
 [node name="enemy_explode" type="AudioStreamPlayer" parent="Combat" unique_id=691053799]
 stream = SubResource("AudioStreamRandomizer_7chmj")
-volume_db = 1.0
+volume_db = -1.5
 max_polyphony = 6
 bus = &"Combat"
 script = ExtResource("4_056b5")
@@ -549,7 +549,7 @@ notes = "PERFECT DODGE, into witch time."
 
 [node name="player_death" type="AudioStreamPlayer" parent="Player" unique_id=1195094391]
 stream = SubResource("AudioStreamRandomizer_b8ai1")
-volume_db = -10.0
+volume_db = 2.5
 bus = &"Player"
 script = ExtResource("4_056b5")
 key = "player_death"
