@@ -137,6 +137,7 @@ func _run() -> void:
 	while c.mouth and c.mouth_t > Cutter.CHOMP_WARN - 0.1:
 		await get_tree().physics_frame
 	var warned := c.chomp_warned
+	player.ap = player.tuning.ap_max   # (earlier tests may have worn it down)
 	var ap_c := player.ap
 	while c.mouth:
 		var in_mouth: Vector3 = c.segs[0].global_transform * Vector3(0, 0, -34.0)
