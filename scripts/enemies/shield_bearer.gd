@@ -31,6 +31,7 @@ var _core: StandardMaterial3D
 
 
 func _init() -> void:
+	tell_sound = true
 	max_hp = 260.0
 	radius = 2.6
 	move_speed = 16.0

@@ -791,11 +791,11 @@ func _ray_hits(space: PhysicsDirectSpaceState3D, dir: Vector3, length: float) ->
 	return not space.intersect_ray(q).is_empty()
 
 
-func _on_close_call() -> void:
+func _on_close_call(power := 0.0) -> void:
 	if dead:
 		return
 	if iframes > 0.0 or dodge_t > 0.0:
-		perfect_dodge()
+		perfect_dodge(power)
 	else:
 		add_tempo(tuning.gain_close_call, "CLOSE CALL")
 		Sfx.play("flyby")
@@ -815,8 +815,9 @@ func dodge_distance(point: Vector3) -> float:
 	return d
 
 
-## Dodged through an attack: tempo, and witch time (enemies slow down).
-func perfect_dodge() -> void:
+## Dodged through an attack: tempo, and, if the attack was a powerful one (`power` is
+## its damage), witch time (enemies slow down).
+func perfect_dodge(power := 0.0) -> void:
 	# One reward per dodge, and only for a dodge you committed to (not a mashed one).
 	if not dodge_fresh:
 		return
@@ -828,7 +829,7 @@ func perfect_dodge() -> void:
 			b.on_player_dodged()
 	add_tempo(tuning.gain_perfect_dodge, "PERFECT DODGE")
 	Sfx.play("perfect_dodge")
-	if Game.start_witch_time(tuning.witch_time, tuning.witch_slow, tuning.witch_cooldown):
+	if power >= tuning.witch_min_damage and Game.start_witch_time(tuning.witch_time, tuning.witch_slow, tuning.witch_cooldown):
 		Game.style_event.emit("WITCH TIME", 0.0)
 		rig.add_shake(0.15)
 
@@ -841,7 +842,7 @@ func take_damage(amount: float, from := Vector3.ZERO, _knock := 0.0, unblockable
 	if dead:
 		return
 	if iframes > 0.0 and not unblockable:
-		perfect_dodge()
+		perfect_dodge(amount)
 		return
 	if hurt_t > 0.0:
 		return

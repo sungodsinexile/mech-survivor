@@ -14,6 +14,7 @@ var _plates: Array[MeshInstance3D] = []
 
 
 func _init() -> void:
+	tell_sound = true
 	max_hp = 260.0
 	armor = 55.0
 	radius = 2.4

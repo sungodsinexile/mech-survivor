@@ -10,7 +10,7 @@ signal hit_confirmed
 ## Tempo events: label shown on the HUD, tempo gained. The player listens and adds tempo.
 signal style_event(label: String, gain: float)
 ## An enemy shot passed close to the player without hitting.
-signal close_call
+signal close_call(power: float)
 ## Big hits (melee, railgun) pop a number at the target.
 signal damage_number(pos: Vector3, amount: float, color: Color)
 

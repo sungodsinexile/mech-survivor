@@ -107,6 +107,7 @@ var sweeps := 0
 
 
 func _init() -> void:
+	tell_sound = true
 	max_hp = 6000.0
 	radius = 2.6
 	move_speed = 70.0
@@ -118,17 +119,22 @@ func _init() -> void:
 
 func _build() -> void:
 	add_to_group("boss")
-	model = FlightModel.new()
-	model.palette = {
-		"body": Color(0.17, 0.16, 0.19), "dark": Color(0.06, 0.06, 0.07), "accent": Color(0.9, 0.1, 0.14),
-		"glow": Color(1.0, 0.28, 0.22), "flame": Color(1.0, 0.42, 0.28),
-	}
+	# The silver fox x wasp (the user's references). FoxAceModel carries its own palette.
+	model = FoxAceModel.new()
 	model.driver = self
 	model.ref_boost = 100.0
 	model.ref_cruise = 40.0
 	model.scale = Vector3.ONE * 1.15
 	body_root.add_child(model)
 	guard = guard_max
+
+
+## 0..1: how far into a lunge or burst it is (the model curls its tail and flattens
+## its ears). Not the gun: that's its own, smaller tell.
+func sting_tell() -> float:
+	if state == S.WINDUP or state == S.DASH or state == S.REPEL:
+		return threat
+	return 0.0
 
 
 func boss_name() -> String:
@@ -457,14 +463,14 @@ func _ai(dt: float) -> void:
 					model.attack("punch")
 					if p.is_dodging():
 						dodged = true
-						p.perfect_dodge()
+						p.perfect_dodge(dash_damage)
 						_guard_hit(14.0)
 					else:
 						p.take_damage(dash_damage, global_position - dash_dir * 3.0)
 				elif p.is_dodging() and p.dodge_distance(aim_center()) < 12.0:
 					hit_done = true
 					dodged = true
-					p.perfect_dodge()
+					p.perfect_dodge(dash_damage)
 					_guard_hit(14.0)
 			if state != S.DASH:
 				return   # the dodge broke its guard
@@ -513,7 +519,7 @@ func _ai(dt: float) -> void:
 					p.velocity += (p.global_position - global_position).normalized() * 45.0
 				elif p.is_dodging() and p.qb_origin.distance_to(aim_center()) < reach:
 					# You dashed out of it in time: that's the perfect dodge.
-					p.perfect_dodge()
+					p.perfect_dodge(repel_damage)
 					_guard_hit(7.0)
 				model.mat_glow.emission_energy_multiplier = 9.0 if phase == 2 else 5.0
 				if state == S.REPEL:
@@ -610,7 +616,7 @@ func _gun(p: FlightMech, dt: float) -> void:
 			var lead := p.aim_center() + p.velocity * (m.distance_to(p.aim_center()) / shot_speed) * 0.8
 			var dir := (lead - m).normalized()
 			dir = (dir + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.04).normalized()
-			Projectile.fire(get_tree().current_scene, m, dir * shot_speed, shot_damage, false, Color(1.0, 0.3, 0.22), 1.5, 0.0, 3.0)
+			Projectile.fire(get_tree().current_scene, m, dir * shot_speed, shot_damage, false, Color(1.0, 0.32, 0.75), 1.7, 0.0, 3.0)   # the rifle's pink beam
 			model.gun_recoil()
 		return
 	burst_t -= dt * (1.0 / (1.0 + suppress))
@@ -623,7 +629,7 @@ func _gun(p: FlightMech, dt: float) -> void:
 		shots_left = 5
 		shot_t = 0.0
 		burst_t = 0.9 if phase == 2 else 1.1
-		Game.flash(model.gun_muzzle(), Color(1.0, 0.35, 0.25), 1.2, 0.1)
+		Game.flash(model.gun_muzzle(), Color(1.0, 0.4, 0.78), 1.2, 0.1)
 
 
 ## It reads slow approaches: a melee dash under `evade_below` gets sidestepped.

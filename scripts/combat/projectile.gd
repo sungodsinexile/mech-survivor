@@ -106,7 +106,7 @@ func _physics_process(dt: float) -> void:
 				_near_min = d
 			elif _near_min < (7.0 if p.is_dodging() else 4.0) and d > _near_min + 0.5:
 				_near_done = true
-				Game.close_call.emit()
+				Game.close_call.emit(damage)
 	life -= dt
 	if life <= 0.0:
 		if splash > 0.0:

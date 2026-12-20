@@ -566,10 +566,9 @@ max_polyphony = 2
 bus = &"Enemies"
 script = ExtResource("4_056b5")
 key = "dodge_alarm"
-positional = true
 range_m = 300.0
 min_gap = 0.35
-notes = "Any enemy winds up (the red !). One shared warning."
+notes = "A dangerous wind-up (ace lunge/burst, lancer charge, shield bash, brute orb, turret). Plays flat from your cockpit."
 
 [node name="Boss" type="Node" parent="." unique_id=631043219]
 

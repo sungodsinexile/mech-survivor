@@ -22,6 +22,23 @@ func _run() -> void:
 	check("the ace comes for you", d < d0 - 120.0, "%.0f -> %.0f m apart in 4 s" % [d0, d])
 	# soft edge: fly outwards at speed, get turned back
 	ace.set_physics_process(false)
+	# The fox x wasp model, and its sting tell: tail curls up, ears flatten.
+	var fox := model as FoxAceModel
+	var rest_tail: float = fox.tail[0].rotation.x if fox != null else 0.0
+	ace.set("state", ace.S.WINDUP)
+	ace.set("threat", 1.0)
+	await _secs(0.6)
+	check("the ace is the fox x wasp; winding up a lunge curls its tail over and flattens its ears",
+		fox != null and fox.tell > 0.8 and fox.tail[0].rotation.x < rest_tail - 0.8 and fox.ears[0].rotation.x > 0.6,
+		"tell %.2f, tail %.2f -> %.2f, ear %.2f" % [fox.tell if fox else 0.0, rest_tail, fox.tail[0].rotation.x if fox else 0.0, fox.ears[0].rotation.x if fox else 0.0])
+	ace.set("state", ace.S.ORBIT)
+	ace.set("threat", 0.0)
+	var w := Wasp.new()
+	var l := Lancer.new()
+	check("the warning sound: flat from your cockpit, only for dangerous wind-ups (lancer yes, wasp bullets no)",
+		not Sfx.ev("tell").positional and l.tell_sound and ace.tell_sound and not w.tell_sound, "")
+	w.free()
+	l.free()
 	player.place_at(Transform3D(Basis.looking_at(Vector3(0, 0, 1), Vector3.UP), Vector3(0, 80, DuelBuilder.R_PLAY - 20.0)))
 	player.velocity = Vector3(0, 0, 70)
 	var far := 0.0

@@ -17,6 +17,9 @@ extends CharacterBody3D
 var home := Vector3.ZERO
 ## 0..1 while winding up an attack aimed at the player (HUD warning).
 var threat := 0.0
+## Plays the warning sound when its threat goes red. Only for attacks worth
+## telegraphing (charges, lunges, bashes, turret shots), not every mob's bullets.
+var tell_sound := false
 ## Color for HUD markers and edge arrows.
 var hud_color := Color(1.0, 0.8, 0.3)
 var kind_name := "ENEMY"
@@ -257,11 +260,11 @@ func _contact(p: FlightMech, reach_m: float, dmg: float) -> bool:
 		return false
 	if p.global_position.distance_to(global_position) > reach_m + p.hit_radius():
 		if p.is_dodging() and p.dodge_distance(global_position) < reach_m + p.hit_radius():
-			p.perfect_dodge()   # it was aimed at where you dodged from
+			p.perfect_dodge(dmg)   # it was aimed at where you dodged from
 			return true
 		return false
 	if p.is_dodging():
-		p.perfect_dodge()
+		p.perfect_dodge(dmg)
 	else:
 		p.take_damage(dmg, global_position)
 	return true

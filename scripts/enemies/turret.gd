@@ -30,6 +30,7 @@ var _eye: StandardMaterial3D
 
 
 func _init() -> void:
+	tell_sound = true
 	max_hp = 200.0
 	radius = 4.0
 	move_speed = 0.0
