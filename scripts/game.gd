@@ -1,0 +1,273 @@
+extends Node
+## Shared state and helpers. An autoload ("Game").
+## Ported from Tempo (Dec 20): only the parts the racer uses.
+
+const LAYER_WORLD := 1
+const LAYER_PLAYER := 2
+const LAYER_GHOST := 16
+
+signal message(text: String, color: Color)
+## Style feed: a named moment (CRASH, DRIFT BOOST +12, CLEAN LANDING...).
+signal style_event(label: String, gain: float)
+
+var rng := RandomNumberGenerator.new()
+## True while a menu or panel is open (gameplay input is ignored).
+var ui_open := false
+## Look: 5 = HAZE INK (Tempo's decided look), palette 1 = Dusk desert, ink 1 = selective.
+var style := 5
+const STYLE_NAMES := ["PROTOTYPE", "COMIC", "REALISTIC", "PS2 HAZE", "NEON NIGHT", "HAZE INK"]
+var palette := 1
+var ink_mode := 1
+const INK_NAMES := ["FULL INK", "SELECTIVE", "NO INK"]
+## Which frame you're driving ("light" / "heavy"); survives restarts.
+var frame_id := "light"
+
+var _flash_mesh: SphereMesh
+
+
+func _ready() -> void:
+	rng.randomize()
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_setup_input()
+	_flash_mesh = SphereMesh.new()
+	_flash_mesh.radius = 0.5
+	_flash_mesh.height = 1.0
+	_flash_mesh.radial_segments = 10
+	_flash_mesh.rings = 5
+
+
+func say(text: String, color := Color(0.85, 0.92, 1.0)) -> void:
+	message.emit(text, color)
+	print("[msg] ", text)
+
+
+func player() -> Node:
+	return get_tree().get_first_node_in_group("player")
+
+
+## Expanding, fading glow ball. Used for muzzle flashes, impacts, explosions.
+func flash(pos: Vector3, color: Color, size := 1.0, time := 0.15) -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var m := MeshInstance3D.new()
+	m.mesh = _flash_mesh
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = color
+	m.material_override = mat
+	scene.add_child(m)
+	m.global_position = pos
+	m.scale = Vector3.ONE * size * 0.35
+	m.reset_physics_interpolation()
+	var tw := m.create_tween().set_parallel()
+	tw.tween_property(m, "scale", Vector3.ONE * size, time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(mat, "albedo_color:a", 0.0, time)
+	tw.chain().tween_callback(m.queue_free)
+
+
+## A straight glowing beam that fades (railgun).
+func beam(from: Vector3, to: Vector3, color: Color, width := 0.2, time := 0.3) -> void:
+	var scene := get_tree().current_scene
+	var d := from.distance_to(to)
+	if scene == null or d < 0.1:
+		return
+	var m := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(1, 1, 1)
+	m.mesh = bm
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = color
+	m.material_override = mat
+	scene.add_child(m)
+	var up := Vector3.UP if absf((to - from).normalized().dot(Vector3.UP)) < 0.98 else Vector3.RIGHT
+	m.global_transform = Transform3D(Basis.looking_at(to - from, up) * Basis.from_scale(Vector3(width, width, d)), (from + to) * 0.5)
+	m.reset_physics_interpolation()
+	var tw := m.create_tween().set_parallel()
+	tw.tween_property(mat, "albedo_color:a", 0.0, time)
+	tw.tween_property(m, "scale", Vector3(0.05, 0.05, d), time)
+	tw.chain().tween_callback(m.queue_free)
+
+
+## Expanding flat ring (shockwaves, spin slashes). `axis` is the ring's normal.
+func ring(pos: Vector3, radius: float, color: Color, time := 0.3, axis := Vector3.UP) -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var m := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.85
+	tm.outer_radius = 1.0
+	tm.rings = 24
+	tm.ring_segments = 6
+	m.mesh = tm
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = color
+	m.material_override = mat
+	scene.add_child(m)
+	var up := axis.normalized()
+	var side := up.cross(Vector3.FORWARD if absf(up.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
+	var basis := Basis(side, up, side.cross(up))
+	m.global_transform = Transform3D(basis * Basis.from_scale(Vector3(radius * 0.3, 0.3, radius * 0.3)), pos)
+	m.reset_physics_interpolation()
+	var tw := m.create_tween().set_parallel()
+	tw.tween_property(m, "scale", Vector3(radius, 0.15, radius), time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(mat, "albedo_color:a", 0.0, time)
+	tw.chain().tween_callback(m.queue_free)
+
+
+## A crescent blade trail: an arc in the plane (u, v) around `center`, from angle
+## a0 to a1 (radians, measured from u toward v), bright at the leading edge (a1).
+## `travel` moves it while it fades (the blade wave flies forward).
+func arc(center: Vector3, u: Vector3, v: Vector3, radius: float, a0: float, a1: float, color: Color,
+		width := 0.35, life := 0.18, travel := Vector3.ZERO) -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	u = u.normalized()
+	v = v.normalized()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var n := 20
+	for i in n + 1:
+		var k := float(i) / n
+		var a := lerpf(a0, a1, k)
+		var dir := u * cos(a) + v * sin(a)
+		var w := width * (0.25 + 0.75 * sin(k * PI * 0.5 + 0.0001))   # thick at the leading edge
+		var c := color
+		c.a = color.a * k * k
+		st.set_color(c)
+		st.add_vertex(dir * radius * (1.0 - w))
+		st.set_color(c)
+		st.add_vertex(dir * radius)
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.disable_fog = true
+	m.material_override = mat
+	scene.add_child(m)
+	m.global_position = center
+	m.reset_physics_interpolation()
+	var tw := m.create_tween().set_parallel()
+	tw.tween_property(m, "scale", Vector3.ONE * 1.15, life).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mat, "albedo_color:a", 0.0, life).set_ease(Tween.EASE_IN)
+	if travel != Vector3.ZERO:
+		tw.tween_property(m, "global_position", center + travel, life)
+	tw.chain().tween_callback(m.queue_free)
+
+
+## Camera shake for the player, scaled by distance from the event.
+func shake_at(pos: Vector3, strength: float, radius := 40.0) -> void:
+	var p := player()
+	if p == null:
+		return
+	var d: float = p.global_position.distance_to(pos)
+	var f := clampf(1.0 - d / radius, 0.0, 1.0)
+	if f > 0.0:
+		p.rig.add_shake(strength * f)
+
+
+## Brief slow-motion on big hits. Real-time timer so it ends on schedule.
+func hitstop(duration := 0.06, scale := 0.08) -> void:
+	Engine.time_scale = scale
+	await get_tree().create_timer(duration, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
+func standard_mat(color: Color, metallic := 0.0, roughness := 0.7) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.metallic = metallic
+	m.roughness = roughness
+	return m
+
+
+func glow_mat(color: Color, energy := 3.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = energy
+	return m
+
+
+# --------------------------------------------------------------------------
+# Input. Actions are only added if they don't already exist, so you can
+# rebind anything in Project Settings > Input Map and it will win.
+# --------------------------------------------------------------------------
+## Controller-first (PlayStation layout):
+##   L-stick steer, R2 throttle, L2 brake (tap/hold) / drift (hold + steer)
+##   ✕ jump (tap) / jump jets (hold, uses booster fuel), □ quick boost (with the stick)
+##   △ hold: back to the track, R-stick look around
+##   D-pad ◀ ▶ switch frame, Start restart, Select/Esc menu
+func _setup_input() -> void:
+	_add("steer_left", [_key(KEY_A), _key(KEY_LEFT), _axis(JOY_AXIS_LEFT_X, -1.0)], 0.08)
+	_add("steer_right", [_key(KEY_D), _key(KEY_RIGHT), _axis(JOY_AXIS_LEFT_X, 1.0)], 0.08)
+	_add("stick_up", [_axis(JOY_AXIS_LEFT_Y, -1.0)], 0.2)
+	_add("stick_down", [_axis(JOY_AXIS_LEFT_Y, 1.0)], 0.2)
+	_add("throttle", [_key(KEY_W), _key(KEY_UP), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)], 0.05)
+	_add("brake", [_key(KEY_S), _key(KEY_DOWN), _key(KEY_SHIFT), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)], 0.1)
+	_add("jump", [_key(KEY_SPACE), _btn(JOY_BUTTON_A)])
+	_add("quick_boost", [_key(KEY_Q), _key(KEY_E), _btn(JOY_BUTTON_X)])
+	_add("reset", [_key(KEY_R), _btn(JOY_BUTTON_Y)])
+	_add("look_left", [_axis(JOY_AXIS_RIGHT_X, -1.0)])
+	_add("look_right", [_axis(JOY_AXIS_RIGHT_X, 1.0)])
+	_add("look_up", [_axis(JOY_AXIS_RIGHT_Y, -1.0)])
+	_add("look_down", [_axis(JOY_AXIS_RIGHT_Y, 1.0)])
+	# No F-keys: Godot's editor grabs them while the game runs inside it.
+	_add("restart", [_key(KEY_ENTER), _btn(JOY_BUTTON_START)])
+	_add("frame_prev", [_key(KEY_1), _btn(JOY_BUTTON_DPAD_LEFT)])
+	_add("frame_next", [_key(KEY_2), _btn(JOY_BUTTON_DPAD_RIGHT)])
+	_add("cycle_style", [])
+	_add("cycle_palette", [_btn(JOY_BUTTON_DPAD_UP)])
+	_add("cycle_ink", [])
+
+
+func _add(action: String, events: Array, deadzone := 0.25) -> void:
+	if InputMap.has_action(action):
+		return
+	InputMap.add_action(action, deadzone)
+	for e in events:
+		InputMap.action_add_event(action, e)
+
+
+func _key(k: Key) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.physical_keycode = k
+	return e
+
+
+func _mouse(b: MouseButton) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.button_index = b
+	return e
+
+
+func _btn(b: JoyButton) -> InputEventJoypadButton:
+	var e := InputEventJoypadButton.new()
+	e.button_index = b
+	return e
+
+
+func _axis(a: JoyAxis, v: float) -> InputEventJoypadMotion:
+	var e := InputEventJoypadMotion.new()
+	e.axis = a
+	e.axis_value = v
+	return e

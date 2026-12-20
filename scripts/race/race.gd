@@ -1,0 +1,260 @@
+class_name Race
+extends Node3D
+## P1 time trial on the proving ground. A 3-2-1 standing start just past the line,
+## then lap after lap. Checkpoints every 250 m give split deltas against your best lap;
+## your best lap (per frame) is saved with its ghost, which races you from then on.
+## Fall into the chasm (or hold △) and you're back at the last checkpoint at a
+## standstill: the time it costs is the penalty.
+## D-pad ◀ ▶ switches frame (and restarts); Start restarts; Esc for the menu.
+
+const COUNTDOWN := 3.0
+const GHOST_EVERY := 2          # record every 2nd physics frame (30 Hz)
+
+var course: Course
+var player: RacerMech
+var hud: RaceHud
+var ghost_model: RacerModel
+
+var state := "countdown"
+var count_t := COUNTDOWN
+var lap := 1
+var lap_t := 0.0
+var run_t := 0.0
+var last_lap := 0.0
+var best_lap := 0.0
+var laps_done := 0
+var next_cp := 0
+var last_cp_s := 0.0
+var splits := PackedFloat32Array()        # this lap
+var best_splits := PackedFloat32Array()   # the best lap's
+var last_delta := 0.0
+var delta_t := 0.0
+var lap_crashes := 0
+var lap_falls := 0
+var _rec: Array = []                      # [t, Transform3D] this lap
+var _ghost: Array = []                    # best lap
+var _frame_i := 0
+var _fade := 0.0
+
+
+func _ready() -> void:
+	_environment()
+	course = Course.new()
+	course.name = "Course"
+	add_child(course)
+	player = RacerMech.new()
+	player.name = "Player"
+	player.course = course
+	add_child(player)
+	_grid()
+	ghost_model = RacerModel.new()
+	ghost_model.setup(Game.frame_id, true)
+	ghost_model.visible = false
+	add_child(ghost_model)
+	_load_best()
+	hud = RaceHud.new()
+	hud.race = self
+	hud.player = player
+	add_child(hud)
+	var tp := TuningPanel.new()
+	tp.player = player
+	add_child(tp)
+	add_child(StyleDirector.new())
+	player.fell.connect(_on_fell)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Game.say("%s FRAME — R2 to go. D-pad ◀▶ switches frame." % Game.frame_id.to_upper(), Color(0.9, 0.95, 1.0))
+	var tests := []
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--test="):
+			tests.append(arg.substr(7))
+	for path in tests:
+		var probe: Node = load(path).new()
+		probe.set("race", self)
+		probe.set("player", player)
+		add_child(probe)
+
+
+func _environment() -> void:
+	var we := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	sky.sky_material = ProceduralSkyMaterial.new()
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true
+	env.fog_density = 0.0012
+	env.glow_enabled = true
+	we.environment = env
+	add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation = Vector3(deg_to_rad(-52), deg_to_rad(35), 0)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 400.0
+	add_child(sun)
+
+
+func _grid() -> void:
+	player.place_at(course.respawn_xform(course.start_s + 6.0))
+	player.locked = true
+	last_cp_s = course.start_s + 6.0
+
+
+func _ghost_path() -> String:
+	return "user://best_%s.dat" % Game.frame_id
+
+
+func _load_best() -> void:
+	if _testing() or not FileAccess.file_exists(_ghost_path()):
+		return
+	var f := FileAccess.open(_ghost_path(), FileAccess.READ)
+	if f == null:
+		return
+	var d = f.get_var()
+	if d is Dictionary and d.get("len", 0.0) == course.length:
+		best_lap = d["best"]
+		best_splits = d["splits"]
+		_ghost = d["ghost"]
+
+
+func _save_best() -> void:
+	if _testing():
+		return
+	var f := FileAccess.open(_ghost_path(), FileAccess.WRITE)
+	if f != null:
+		f.store_var({"best": best_lap, "splits": best_splits, "ghost": _ghost, "len": course.length})
+
+
+func _testing() -> bool:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--test="):
+			return true
+	return false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if Game.ui_open:
+		return
+	if event.is_action_pressed("restart"):
+		get_tree().reload_current_scene()
+	elif event.is_action_pressed("frame_next") or event.is_action_pressed("frame_prev"):
+		switch_frame()
+
+
+func switch_frame(id := "") -> void:
+	Game.frame_id = id if id != "" else ("heavy" if Game.frame_id == "light" else "light")
+	get_tree().reload_current_scene()
+
+
+func _physics_process(dt: float) -> void:
+	_fade = maxf(0.0, _fade - dt * 2.0)
+	delta_t = maxf(0.0, delta_t - dt)
+	if state == "countdown":
+		var before := int(ceil(count_t))
+		count_t -= dt
+		if int(ceil(count_t)) != before and count_t > 0.0:
+			Sfx.play("countdown")
+		if count_t <= 0.0:
+			state = "run"
+			player.locked = false
+			Sfx.play("go")
+		return
+	lap_t += dt
+	run_t += dt
+	_frame_i += 1
+	if _frame_i % GHOST_EVERY == 0:
+		_rec.append([lap_t, player.model.global_transform])
+	_checkpoints()
+	_play_ghost()
+
+
+func _checkpoints() -> void:
+	var s := player.progress_s
+	var on_road := player.global_position.y > course.center(s).y - 6.0
+	if not on_road:
+		return
+	var cps := course.checkpoints
+	if next_cp < cps.size():
+		var d := course.delta_s(cps[next_cp], s)
+		if d >= 0.0 and d < 80.0:
+			splits.append(lap_t)
+			last_cp_s = cps[next_cp]
+			if best_splits.size() > next_cp:
+				last_delta = lap_t - best_splits[next_cp]
+				delta_t = 2.5
+			next_cp += 1
+	else:
+		var d := course.delta_s(course.start_s, s)
+		if d >= 0.0 and d < 80.0:
+			_finish_lap()
+
+
+func _finish_lap() -> void:
+	last_lap = lap_t
+	laps_done += 1
+	var best := best_lap <= 0.0 or lap_t < best_lap
+	if best:
+		best_lap = lap_t
+		best_splits = splits.duplicate()
+		_ghost = _rec.duplicate()
+		_save_best()
+		Game.style_event.emit("NEW BEST  %s" % fmt_time(lap_t), 0.0)
+		Sfx.play("best_lap")
+	else:
+		Game.style_event.emit("LAP  %s  (%s)" % [fmt_time(lap_t), fmt_delta(lap_t - best_lap)], 0.0)
+		Sfx.play("lap")
+	print("[lap] %d  %s  best %s  crashes %d falls %d" % [lap, fmt_time(lap_t), fmt_time(best_lap), player.crashes - lap_crashes, player.falls - lap_falls])
+	lap += 1
+	lap_t = 0.0
+	next_cp = 0
+	splits = PackedFloat32Array()
+	_rec = []
+	last_cp_s = course.start_s
+	lap_crashes = player.crashes
+	lap_falls = player.falls
+
+
+func _play_ghost() -> void:
+	if _ghost.is_empty():
+		ghost_model.visible = false
+		return
+	var t := lap_t
+	var last: Array = _ghost[_ghost.size() - 1]
+	if t > float(last[0]):
+		ghost_model.visible = false
+		return
+	# Binary search the sample.
+	var lo := 0
+	var hi := _ghost.size() - 1
+	while hi - lo > 1:
+		var mid := (lo + hi) / 2
+		if float(_ghost[mid][0]) <= t:
+			lo = mid
+		else:
+			hi = mid
+	var a: Array = _ghost[lo]
+	var b: Array = _ghost[hi]
+	var k := clampf((t - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.0001), 0.0, 1.0)
+	var xa: Transform3D = a[1]
+	var xb: Transform3D = b[1]
+	ghost_model.global_transform = xa.interpolate_with(xb, k)
+	ghost_model.visible = true
+
+
+func _on_fell() -> void:
+	_fade = 1.0
+	var s := last_cp_s
+	player.place_at(course.respawn_xform(s), 0.0)
+	Game.style_event.emit("BACK ON TRACK", 0.0)
+	Sfx.play("fall")
+
+
+static func fmt_time(t: float) -> String:
+	if t <= 0.0:
+		return "--:--.--"
+	return "%d:%05.2f" % [int(t / 60.0), fmod(t, 60.0)]
+
+
+static func fmt_delta(d: float) -> String:
+	return ("+%.2f" % d) if d >= 0.0 else ("−%.2f" % -d)

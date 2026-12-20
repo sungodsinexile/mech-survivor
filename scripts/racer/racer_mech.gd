@@ -1,0 +1,490 @@
+class_name RacerMech
+extends CharacterBody3D
+## The skating mech (P1). Armored Core ground boost, as a racer:
+##   R2 throttle (analog), left stick steer.
+##   Grip: your velocity can only turn so fast (grip / speed). Steer harder than that
+##   and you SLIDE, which scrubs speed. Light frames slide sooner.
+##   L2: brake (and trail-brake into turns). To DRIFT, steer hard first and then press
+##   L2: the body swings faster than you travel; let go and you're fired along the new
+##   heading (DRIFT BOOST, scaled by how far you swung).
+##   ✕: tap to hop; hold in the air for JUMP JETS, from the booster tank. The tank only
+##   refills on the ground. That's the limit on flight: no ceiling, no invisible wall.
+##   □: QUICK BOOST, a sidestep (stick left/right) or a forward burst, from the same tank.
+##   Walls: brush one and you SCRAPE (speed lost); hit one too square and you CRASH:
+##   spin out, keep only a fraction of your speed, then you're pointed back down the
+##   course to claw it back. How fast you get it back is your frame's acceleration.
+##   Land too hard and it costs speed (cushion it with the jets).
+##   △ hold: back on the track at the last checkpoint.
+
+signal crashed
+signal fell
+
+var tuning: FrameStats
+var model: RacerModel
+var rig: RacerCamera
+var course: Course
+
+# Inputs (this frame).
+var throttle_in := 0.0
+var steer_in := 0.0
+var brake_in := 0.0
+var brake_pressed := false     # L2 went down this frame
+var _brake_prev := 0.0
+var jump_held := false
+var jump_pressed := false
+var qb_pressed := false
+var stick_y := 0.0
+var reset_held_t := 0.0
+## A bot (tests) drives instead of the pad: an object with drive(mech) -> Dictionary.
+var bot: Object = null
+var locked := false        # countdown: no throttle yet
+
+# State.
+var heading := Vector3.FORWARD
+var grounded := false
+var floor_n := Vector3.UP
+var fuel := 0.0
+var jetting := false
+var hold_t := 0.0
+var hopped := false        # this airtime began with a ✕ hop
+var drifting := false
+var drift_t := 0.0
+var drift_turned := 0.0
+var drift_release_t := 0.0
+var spin_t := 0.0
+var qb_t := 0.0
+var qb_cd := 0.0
+var air_t := 0.0
+var slip := 0.0            # angle between where you face and where you go (rad)
+var lean := 0.0
+var progress_s := 0.0      # along the course (s), tracked with a hint
+var wrong_way := false
+var _scrape_msg_t := 0.0
+var _on_wall := false
+var _land_vy := 0.0
+var top_air := 0.0         # highest point above the road this airtime (tests)
+
+# Counters (HUD, tests).
+var crashes := 0
+var scrapes := 0
+var drift_boosts := 0
+var hard_landings := 0
+var falls := 0
+var max_height := 0.0
+
+
+func _ready() -> void:
+	add_to_group("player")
+	collision_layer = Game.LAYER_PLAYER
+	collision_mask = Game.LAYER_WORLD
+	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+	up_direction = Vector3.UP
+	floor_max_angle = deg_to_rad(48.0)
+	floor_snap_length = 1.6
+	floor_constant_speed = true
+	floor_block_on_wall = false   # slide along walls (scrape), never stop dead in the corner
+	max_slides = 4
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 1.3
+	cap.height = 4.2
+	cs.shape = cap
+	cs.position = Vector3(0, 2.2, 0)
+	add_child(cs)
+	if tuning == null:
+		tuning = FrameStats.preset(Game.frame_id)
+		TuningStore.apply_saved(tuning)
+	model = RacerModel.new()
+	model.mech = self
+	model.setup(tuning.frame_id)
+	add_child(model)
+	model.top_level = true
+	rig = RacerCamera.new()
+	rig.player = self
+	add_child(rig)
+	fuel = tuning.fuel_max
+
+
+## Called by the tuning panel when a value changes.
+func _recalc() -> void:
+	fuel = minf(fuel, tuning.fuel_max)
+
+
+func speed() -> float:
+	return velocity.length()
+
+
+func kmh() -> float:
+	return velocity.length() * 3.6
+
+
+func place_at(xf: Transform3D, spd := 0.0) -> void:
+	global_transform = Transform3D(Basis.IDENTITY, xf.origin)
+	heading = -xf.basis.z
+	heading = Vector3(heading.x, heading.y, heading.z).normalized()
+	velocity = heading * spd
+	spin_t = 0.0
+	drifting = false
+	jetting = false
+	fuel = tuning.fuel_max
+	qb_t = 0.0
+	if course != null:
+		progress_s = course.nearest_s(xf.origin)
+	reset_physics_interpolation()
+	if model != null:
+		model.reset_physics_interpolation()
+
+
+# --- input -----------------------------------------------------------------------
+func _read_input() -> void:
+	var prev_jump := jump_held
+	if bot != null:
+		var d: Dictionary = bot.call("drive", self)
+		throttle_in = float(d.get("throttle", 0.0))
+		steer_in = float(d.get("steer", 0.0))
+		brake_in = float(d.get("brake", 0.0))
+		jump_held = bool(d.get("jump", false))
+		qb_pressed = bool(d.get("qb", false))
+		stick_y = float(d.get("stick_y", 0.0))
+		jump_pressed = jump_held and not prev_jump
+	elif Game.ui_open:
+		throttle_in = 0.0
+		steer_in = 0.0
+		brake_in = 0.0
+		jump_held = false
+		jump_pressed = false
+		qb_pressed = false
+	else:
+		throttle_in = Input.get_action_strength("throttle")
+		steer_in = Input.get_axis("steer_left", "steer_right")
+		brake_in = Input.get_action_strength("brake")
+		jump_held = Input.is_action_pressed("jump")
+		jump_pressed = Input.is_action_just_pressed("jump")
+		qb_pressed = Input.is_action_just_pressed("quick_boost")
+		stick_y = Input.get_axis("stick_down", "stick_up")
+		if Input.is_action_pressed("reset"):
+			reset_held_t += get_physics_process_delta_time()
+		else:
+			reset_held_t = 0.0
+	brake_pressed = brake_in > 0.5 and _brake_prev <= 0.5
+	_brake_prev = brake_in
+	if locked:
+		throttle_in = 0.0
+		qb_pressed = false
+		jump_pressed = false
+		jump_held = false
+
+
+# --- the loop --------------------------------------------------------------------
+func _physics_process(dt: float) -> void:
+	_read_input()
+	var t := tuning
+	qb_cd = maxf(0.0, qb_cd - dt)
+	qb_t = maxf(0.0, qb_t - dt)
+	_scrape_msg_t = maxf(0.0, _scrape_msg_t - dt)
+	if spin_t > 0.0:
+		spin_t -= dt
+		if spin_t <= 0.0 and course != null:
+			heading = course.forward(progress_s)   # pointed back down the course
+	if grounded:
+		_ground(dt)
+	else:
+		_air(dt)
+	if qb_pressed and spin_t <= 0.0:
+		_quick_boost()
+	var pre_v := velocity
+	var rise := get_real_velocity().y if grounded else 0.0   # Godot keeps a grounded body's velocity level on slopes
+	move_and_slide()
+	_after_move(pre_v, dt, rise)
+	_track(dt)
+	_orient_model(dt)
+	if reset_held_t > 0.6:
+		reset_held_t = 0.0
+		fell.emit()
+
+
+func _ground(dt: float) -> void:
+	var t := tuning
+	var n := floor_n
+	heading = (heading - n * heading.dot(n)).normalized()
+	var vn := n * velocity.dot(n)
+	var vt := velocity - vn
+	var spd := vt.length()
+	if spin_t > 0.0:
+		# Spun out: no control, sliding to a near stop.
+		vt = vt.move_toward(Vector3.ZERO, 22.0 * dt)
+		velocity = vt + vn - n * 2.0
+		drifting = false
+		return
+	# Drift: PRESS L2 while already steering hard, at speed. (Holding L2 first and then
+	# turning is trail-braking, and stays a brake.) Ends when you let go of L2 or the stick.
+	var want_drift := brake_pressed and absf(steer_in) > 0.5 and spd > t.drift_min_speed
+	if want_drift and not drifting:
+		drifting = true
+		drift_t = 0.0
+		drift_turned = 0.0
+		drift_release_t = 0.0
+	elif drifting:
+		if brake_in < 0.5 or spd < t.drift_min_speed * 0.6:
+			_end_drift(vt)
+			vt = velocity - vn
+			spd = vt.length()
+		elif absf(steer_in) < 0.3:
+			drift_release_t += dt
+			if drift_release_t > 0.25:
+				_end_drift(vt)
+				vt = velocity - vn
+				spd = vt.length()
+		else:
+			drift_release_t = 0.0
+	# Steering: turn rate falls with speed.
+	var f := vt.dot(heading)
+	var turn := lerpf(t.turn_low, t.turn_high, clampf(absf(f) / t.top_speed, 0.0, 1.0))
+	if drifting:
+		turn = t.drift_turn
+		drift_t += dt
+	var dyaw := -steer_in * turn * dt
+	heading = heading.rotated(n, dyaw).normalized()
+	if drifting:
+		drift_turned += absf(dyaw)
+	# Throttle pushes along where you face; brake and drag slow you along where you go.
+	if throttle_in > 0.01 and f < t.top_speed:
+		var a := t.accel * maxf(0.0, 1.0 - pow(maxf(f, 0.0) / t.top_speed, t.accel_falloff))
+		vt += heading * a * throttle_in * dt
+	if spd > t.top_speed:
+		vt = vt.move_toward(vt.normalized() * t.top_speed, 9.0 * dt)
+	if throttle_in < 0.05:
+		vt = vt.move_toward(Vector3.ZERO, t.coast_drag * dt)
+	if brake_in > 0.05 and not drifting:
+		vt = vt.move_toward(Vector3.ZERO, t.brake * brake_in * dt)
+	# Grip: velocity turns toward where you face, but only so fast (a = v * omega).
+	spd = vt.length()
+	if spd > 0.5:
+		var grip := t.drift_grip if drifting else t.grip
+		if qb_t > 0.0:
+			grip *= 0.15          # the sidestep carries
+		var dir := vt / spd
+		var want := heading if dir.dot(heading) > -0.2 else -heading   # rolling backwards is allowed
+		slip = dir.angle_to(want)
+		var max_turn := grip / maxf(spd, 1.0) * dt
+		if slip > 0.0001:
+			var axis := dir.cross(want)
+			if axis.length() > 0.0001:
+				dir = dir.rotated(axis.normalized(), minf(slip, max_turn))
+		slip = dir.angle_to(want)
+		# Sliding scrubs speed.
+		var scrub := t.slide_scrub * spd * sin(minf(slip, PI * 0.5)) * dt * (0.35 if drifting else 1.0)
+		spd = maxf(spd - scrub, 0.0)
+		vt = dir * spd
+	else:
+		slip = 0.0
+	velocity = vt + vn
+	velocity += Vector3.DOWN * t.gravity * dt
+	# Jump.
+	if jump_pressed:
+		velocity.y = maxf(velocity.y, get_real_velocity().y)   # keep a ramp's rise
+		velocity += n * t.jump_speed
+		grounded = false
+		air_t = 0.0
+		hold_t = 0.0
+		top_air = 0.0
+		hopped = true
+		Sfx.play("jump")
+	# Fuel refills on the ground.
+	fuel = minf(t.fuel_max, fuel + t.fuel_refill * dt)
+	jetting = false
+
+
+func _end_drift(vt: Vector3) -> void:
+	var t := tuning
+	drifting = false
+	if drift_t < 0.35:
+		return
+	var turned := rad_to_deg(drift_turned)
+	var k := clampf(turned / 90.0, 0.0, 1.0)
+	var boost := t.drift_boost_max * k
+	var spd := vt.length()
+	# Fired along the new heading.
+	var dir := (vt.normalized().lerp(heading, 0.75)).normalized()
+	velocity = dir * (spd + boost) + floor_n * velocity.dot(floor_n)
+	if boost > 2.0:
+		drift_boosts += 1
+		Game.style_event.emit("DRIFT BOOST +%d" % int(boost * 3.6), boost)
+		Sfx.play("drift_boost")
+
+
+func _air(dt: float) -> void:
+	var t := tuning
+	air_t += dt
+	hold_t = hold_t + dt if jump_held else 0.0
+	# After a ✕ hop, jets wait 0.12 s of holding (so a tap is just a hop). Off a lip or
+	# a ramp, holding ✕ lights them at once.
+	jetting = jump_held and fuel > 0.0 and (hold_t > 0.12 or not hopped) and spin_t <= 0.0
+	velocity += Vector3.DOWN * t.gravity * dt
+	if jetting:
+		fuel = maxf(0.0, fuel - dt)
+		velocity += Vector3.UP * t.jet_lift * dt
+		velocity += Vector3(heading.x, 0, heading.z).normalized() * t.jet_push * throttle_in * dt
+		if fuel <= 0.0:
+			Game.style_event.emit("TANK EMPTY", 0.0)
+	# Air steering: the body turns, momentum follows a little.
+	heading = Vector3(heading.x, 0.0, heading.z).normalized()
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	var turn := lerpf(t.turn_low, t.turn_high, clampf(flat.length() / t.top_speed, 0.0, 1.0)) * t.air_turn
+	heading = heading.rotated(Vector3.UP, -steer_in * turn * dt).normalized()
+	if spin_t <= 0.0 and flat.length() > 1.0:
+		var fdir := flat.normalized()
+		var ang := fdir.signed_angle_to(heading, Vector3.UP)
+		fdir = fdir.rotated(Vector3.UP, clampf(ang, -0.35 * dt, 0.35 * dt))
+		flat = fdir * flat.length()
+		velocity = Vector3(flat.x, velocity.y, flat.z)
+	drifting = false
+	if course != null:
+		top_air = maxf(top_air, global_position.y - course.center(progress_s).y)
+
+
+func _quick_boost() -> void:
+	var t := tuning
+	if qb_cd > 0.0 or fuel < t.qb_cost:
+		return
+	fuel -= t.qb_cost
+	qb_cd = t.qb_cooldown
+	qb_t = 0.22
+	var n := floor_n if grounded else Vector3.UP
+	var r := heading.cross(n).normalized()
+	if absf(steer_in) > 0.3:
+		velocity += r * signf(steer_in) * t.qb_speed
+	else:
+		var f := velocity.dot(heading)
+		var add := minf(t.qb_speed * 0.5, maxf(t.top_speed * 1.08 - f, 0.0))
+		velocity += heading * add
+	Sfx.play("quick_boost")
+	Game.flash(global_position + Vector3.UP * 2.0 - heading * 1.5, model.mat_glow.albedo_color, 2.5, 0.15)
+
+
+func _after_move(pre_v: Vector3, dt: float, rise := 0.0) -> void:
+	var t := tuning
+	var was := grounded
+	grounded = is_on_floor()
+	if grounded:
+		floor_n = get_floor_normal()
+		if not was:
+			_landed(pre_v)
+	else:
+		if was and rise > velocity.y:
+			velocity.y = rise    # off a lip: you leave at the slope's climb rate
+		if was and not hopped:
+			air_t = 0.0
+			top_air = 0.0
+		floor_n = floor_n.lerp(Vector3.UP, 1.0 - exp(-4.0 * dt)).normalized()
+	# Walls (and rocks): scrape or crash, by how square you hit. A scrape costs speed
+	# once as you touch, then a steady grind while you stay on the wall.
+	var touching := false
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var wn := c.get_normal()
+		if absf(wn.y) > 0.6:
+			continue
+		var into := -pre_v.dot(wn)
+		if into <= 2.0:
+			continue
+		if into >= t.crash_speed and spin_t <= 0.0:
+			_crash(c.get_position(), wn, pre_v)
+			return
+		if spin_t <= 0.0:
+			touching = true
+			if not _on_wall:
+				var loss := t.scrape_loss * clampf(into / t.crash_speed, 0.0, 1.0)
+				velocity *= 1.0 - loss
+				scrapes += 1
+			else:
+				velocity = velocity.move_toward(Vector3.ZERO, t.scrape_grind * dt)
+			Game.flash(c.get_position(), Color(1.0, 0.8, 0.4), 1.6, 0.1)
+			if _scrape_msg_t <= 0.0:
+				_scrape_msg_t = 1.2
+				Game.style_event.emit("SCRAPE", 0.0)
+				Sfx.play("scrape", c.get_position())
+			# Nudge the nose off the wall so you don't grind into it.
+			var along := (heading - wn * heading.dot(wn)).normalized()
+			if heading.dot(wn) < 0.0 and along.length() > 0.1:
+				heading = heading.slerp(along, 0.5).normalized()
+	_on_wall = touching
+	if course != null and global_position.y < course.kill_y(progress_s):
+		falls += 1
+		fell.emit()
+
+
+func _landed(pre_v: Vector3) -> void:
+	var t := tuning
+	var down := -pre_v.dot(floor_n)
+	_land_vy = down
+	jetting = false
+	hopped = false
+	if down > t.hard_land:
+		hard_landings += 1
+		velocity *= 1.0 - t.land_loss
+		model.impact_land()
+		rig.add_shake(0.3 + 0.2 * t.mass)
+		var heavy := t.mass > 1.5
+		Game.style_event.emit("STOMP" if heavy else "HARD LANDING", 0.0)
+		Game.ring(global_position + Vector3.UP * 0.3, 6.0 + 4.0 * t.mass, Color(1.0, 0.85, 0.6, 0.6), 0.35)
+		Sfx.play("land_hard")
+	elif air_t > 0.5:
+		Game.style_event.emit("CLEAN LANDING", 0.0)
+		Sfx.play("land")
+	# Landing badly sideways spins you out.
+	var flat := pre_v - floor_n * pre_v.dot(floor_n)
+	if flat.length() > 30.0 and rad_to_deg(flat.normalized().angle_to(heading)) > 70.0:
+		_crash(global_position, -flat.normalized(), pre_v)
+
+
+func _crash(at: Vector3, wn: Vector3, pre_v: Vector3) -> void:
+	var t := tuning
+	crashes += 1
+	var spd := pre_v.length()
+	var along := pre_v - wn * pre_v.dot(wn)
+	var dir := along.normalized() if along.length() > 1.0 else wn
+	velocity = dir * spd * t.crash_keep + wn * 6.0
+	spin_t = t.spin_time
+	drifting = false
+	jetting = false
+	rig.add_shake(0.7)
+	Game.flash(at, Color(1.0, 0.6, 0.3), 5.0, 0.25)
+	Game.style_event.emit("CRASH", 0.0)
+	Sfx.play("crash", at)
+	crashed.emit()
+
+
+func _track(_dt: float) -> void:
+	if course == null:
+		return
+	progress_s = course.nearest_s(global_position, progress_s)
+	var fwd := course.forward(progress_s)
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	wrong_way = flat.length() > 12.0 and flat.normalized().dot(Vector3(fwd.x, 0, fwd.z).normalized()) < -0.4
+	max_height = maxf(max_height, global_position.y - course.center(progress_s).y)
+
+
+func _orient_model(dt: float) -> void:
+	var up := floor_n if grounded else floor_n.lerp(Vector3.UP, 0.5).normalized()
+	var fwd := (heading - up * heading.dot(up)).normalized()
+	if fwd.length() < 0.1:
+		fwd = Vector3.FORWARD
+	# Lean into the turn (and the slide).
+	var spd := speed()
+	var want_lean := -steer_in * clampf(spd / 60.0, 0.0, 1.0) * (0.55 if drifting else 0.32)
+	lean = lerpf(lean, want_lean, 1.0 - exp(-6.0 * dt))
+	var b := Basis.looking_at(fwd, up)
+	b = b.rotated(fwd, lean)
+	if spin_t > 0.0:
+		var k := 1.0 - spin_t / tuning.spin_time
+		b = b.rotated(up, k * TAU * 1.25)
+	model.global_transform = Transform3D(b, global_position)
+
+
+func is_alive() -> bool:
+	return true
+
+
+func aim_center() -> Vector3:
+	return global_position + Vector3.UP * 2.2

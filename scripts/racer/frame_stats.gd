@@ -1,0 +1,120 @@
+class_name FrameStats
+extends Resource
+## A frame's driving numbers. Every one is live in the Esc menu → Frame tuning.
+## Two presets so far (the user's archetypes, Dec 20):
+##   LIGHT: accelerates fast, turns in sharp, floats on its jets, but it's twitchy
+##          (less grip: steer too hard and it slides), and a wall hurts it more.
+##   HEAVY: slow to get its mass up to speed, planted grip but slow to turn in
+##          (it runs wide), short jets, shrugs off scrapes. (Slams come with P2.)
+## Speeds are m/s (x3.6 for km/h).
+
+@export var frame_id := "light"
+
+@export_group("Speed")
+## Top speed on the road at full throttle.
+@export_range(30, 200, 1) var top_speed := 94.0
+## Acceleration from a standstill (m/s²).
+@export_range(1, 120, 0.5) var accel := 40.0
+## How long the pull lasts toward top speed: higher keeps pulling hard near the top.
+@export_range(0.3, 5, 0.05) var accel_falloff := 1.3
+## Slowing when you let go of the throttle (m/s²).
+@export_range(0, 40, 0.5) var coast_drag := 6.0
+## L2 brake (m/s²).
+@export_range(5, 150, 1) var brake := 50.0
+
+@export_group("Steering")
+## Turn rate at walking pace (rad/s).
+@export_range(0.2, 6, 0.05) var turn_low := 2.6
+## Turn rate at top speed (rad/s): lower = harder to hold a line at speed.
+@export_range(0.1, 4, 0.05) var turn_high := 1.0
+## Sideways grip (m/s²). Low grip slides: twitchy, on the edge.
+@export_range(5, 200, 1) var grip := 40.0
+## Speed lost per m/s of slide, per second.
+@export_range(0, 3, 0.05) var slide_scrub := 0.45
+
+@export_group("Drift")
+## Hold L2 and steer: the body swings faster than you travel...
+@export_range(0.2, 6, 0.05) var drift_turn := 2.1
+@export_range(1, 100, 0.5) var drift_grip := 11.0
+## ...and letting go fires you along the new heading, up to this much extra (at 90°).
+@export_range(0, 50, 0.5) var drift_boost_max := 16.0
+@export_range(0, 80, 1) var drift_min_speed := 28.0
+
+@export_group("Booster (jets + quick boost)")
+## Seconds of jet thrust in a full tank.
+@export_range(0.1, 6, 0.05) var fuel_max := 2.4
+## Tank refill per second while on the ground.
+@export_range(0, 4, 0.05) var fuel_refill := 1.0
+## ✕ tap: hop speed (m/s up).
+@export_range(0, 30, 0.5) var jump_speed := 10.0
+## Hold ✕ in the air: upward thrust (gravity is below).
+@export_range(0, 120, 1) var jet_lift := 44.0
+## Forward push while jetting with the throttle held (m/s²).
+@export_range(0, 40, 0.5) var jet_push := 6.0
+## Steering in the air, as a fraction of on the ground.
+@export_range(0, 1.5, 0.05) var air_turn := 0.45
+@export_range(5, 80, 0.5) var gravity := 30.0
+## □: sidestep (or forward) dash speed.
+@export_range(0, 80, 1) var qb_speed := 32.0
+## What a quick boost costs from the tank (seconds of jet).
+@export_range(0, 2, 0.05) var qb_cost := 0.5
+@export_range(0.1, 3, 0.05) var qb_cooldown := 0.8
+
+@export_group("Weight")
+## Into-the-wall speed that wrecks you (below it you scrape along).
+@export_range(5, 80, 1) var crash_speed := 24.0
+## A scrape right at the crash threshold costs this fraction of your speed.
+@export_range(0, 0.6, 0.01) var scrape_loss := 0.14
+## Grinding along a wall slows you this much (m/s²).
+@export_range(0, 80, 1) var scrape_grind := 18.0
+## Speed you keep after a crash.
+@export_range(0, 1, 0.01) var crash_keep := 0.25
+## Seconds spun out after a crash.
+@export_range(0.1, 3, 0.05) var spin_time := 0.9
+## Landing this fast (m/s down) is a hard landing...
+@export_range(5, 80, 1) var hard_land := 22.0
+## ...and costs this fraction of your speed.
+@export_range(0, 0.6, 0.01) var land_loss := 0.18
+## Heavier frames bump others further (P2) and are pushed less.
+@export_range(0.3, 5, 0.05) var mass := 1.0
+
+
+static func preset(id: String) -> FrameStats:
+	var f := FrameStats.new()
+	f.frame_id = id
+	if id == "heavy":
+		f.top_speed = 92.0
+		f.accel = 17.0
+		f.accel_falloff = 2.3
+		f.coast_drag = 4.0
+		f.brake = 42.0
+		f.turn_low = 1.5
+		f.turn_high = 0.55
+		f.grip = 50.0
+		f.slide_scrub = 0.3
+		f.drift_turn = 1.6
+		f.drift_grip = 18.0
+		f.drift_boost_max = 12.0
+		f.fuel_max = 1.15
+		f.fuel_refill = 0.7
+		f.jump_speed = 7.0
+		f.jet_lift = 42.0
+		f.jet_push = 4.0
+		f.air_turn = 0.3
+		f.gravity = 34.0
+		f.qb_speed = 24.0
+		f.qb_cost = 0.4
+		f.qb_cooldown = 1.0
+		f.crash_speed = 34.0
+		f.scrape_loss = 0.06
+		f.scrape_grind = 9.0
+		f.crash_keep = 0.4
+		f.spin_time = 0.75
+		f.hard_land = 32.0
+		f.land_loss = 0.05
+		f.mass = 2.2
+	return f
+
+
+func display_name() -> String:
+	return frame_id.to_upper()

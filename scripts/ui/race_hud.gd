@@ -1,0 +1,197 @@
+class_name RaceHud
+extends CanvasLayer
+## Immediate-mode HUD, controller-first (PlayStation glyphs drawn as shapes, ported
+## from Tempo). Lap timer and splits up top, speed and the booster tank bottom right,
+## the style feed on the left, controls bottom left, the countdown in the middle.
+
+const GLYPH_COLORS := {
+	"cross": Color(0.5, 0.65, 1.0), "circle": Color(1.0, 0.42, 0.42),
+	"square": Color(1.0, 0.55, 0.85), "triangle": Color(0.35, 0.95, 0.7),
+}
+
+var race: Race
+var player: RacerMech
+var draw: Control
+var feed: Array = []      # [label, time_left, count]
+var messages: Array = []
+var show_help := true
+
+
+func _ready() -> void:
+	layer = 5
+	add_to_group("race_hud")
+	draw = Control.new()
+	draw.set_anchors_preset(Control.PRESET_FULL_RECT)
+	draw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	draw.draw.connect(_on_draw)
+	add_child(draw)
+	Game.style_event.connect(_on_style)
+	Game.message.connect(func(t: String, c: Color): messages.push_front([t, c, 5.0]); messages.resize(mini(messages.size(), 3)))
+
+
+func _on_style(label: String, _gain: float) -> void:
+	if feed.size() > 0 and str(feed[0][0]) == label:
+		feed[0][2] += 1
+		feed[0][1] = 2.4
+		return
+	feed.push_front([label, 2.4, 1])
+	feed.resize(mini(feed.size(), 6))
+
+
+func _process(dt: float) -> void:
+	for f in feed:
+		f[1] -= dt
+	feed = feed.filter(func(f): return f[1] > 0.0)
+	for m in messages:
+		m[2] -= dt
+	messages = messages.filter(func(m): return m[2] > 0.0)
+	draw.queue_redraw()
+
+
+func _text(pos: Vector2, s: String, size := 16, col := Color.WHITE, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	var font := ThemeDB.fallback_font
+	var p := pos
+	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	if align == HORIZONTAL_ALIGNMENT_CENTER:
+		p.x -= w * 0.5
+	elif align == HORIZONTAL_ALIGNMENT_RIGHT:
+		p.x -= w
+	draw.draw_string(font, p + Vector2(2, 2), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, col.a * 0.6))
+	draw.draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+
+
+func _bar(rect: Rect2, frac: float, col: Color) -> void:
+	draw.draw_rect(rect, Color(0, 0, 0, 0.45))
+	var r := rect
+	r.size.x *= clampf(frac, 0.0, 1.0)
+	draw.draw_rect(r, col)
+	draw.draw_rect(rect, Color(1, 1, 1, 0.25), false, 1.0)
+
+
+func _glyph(c: Vector2, kind: String, r: float, lit := 1.0) -> void:
+	var col: Color = GLYPH_COLORS[kind]
+	col.a = lit
+	draw.draw_circle(c, r * 1.35, Color(0.05, 0.06, 0.08, 0.75 * lit))
+	draw.draw_arc(c, r * 1.35, 0, TAU, 24, Color(1, 1, 1, 0.3 * lit), 1.5)
+	match kind:
+		"cross":
+			draw.draw_line(c + Vector2(-r, -r) * 0.6, c + Vector2(r, r) * 0.6, col, 2.5)
+			draw.draw_line(c + Vector2(r, -r) * 0.6, c + Vector2(-r, r) * 0.6, col, 2.5)
+		"circle":
+			draw.draw_arc(c, r * 0.62, 0, TAU, 20, col, 2.5)
+		"square":
+			draw.draw_rect(Rect2(c - Vector2(r, r) * 0.55, Vector2(r, r) * 1.1), col, false, 2.5)
+		"triangle":
+			var pts := PackedVector2Array([c + Vector2(0, -r * 0.7), c + Vector2(r * 0.65, r * 0.45), c + Vector2(-r * 0.65, r * 0.45), c + Vector2(0, -r * 0.7)])
+			draw.draw_polyline(pts, col, 2.5)
+
+
+func _pill(pos: Vector2, label: String, col := Color(0.85, 0.9, 1.0)) -> float:
+	var font := ThemeDB.fallback_font
+	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 10.0
+	draw.draw_rect(Rect2(pos + Vector2(0, -13), Vector2(w, 17)), Color(0.05, 0.06, 0.08, 0.75))
+	draw.draw_rect(Rect2(pos + Vector2(0, -13), Vector2(w, 17)), Color(col.r, col.g, col.b, 0.5), false, 1.0)
+	draw.draw_string(font, pos + Vector2(5, 0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
+	return w
+
+
+func _on_draw() -> void:
+	if player == null or race == null:
+		return
+	var sz := draw.size
+	var c := sz * 0.5
+	var t := Time.get_ticks_msec() * 0.001
+	var tun := player.tuning
+	var spd := player.speed()
+	var hud := Color(0.85, 0.95, 1.0, 0.92)
+
+	# Speed lines past ~250 km/h.
+	var fast := clampf((spd - 65.0) / 45.0, 0.0, 1.0)
+	if fast > 0.0:
+		var rl := RandomNumberGenerator.new()
+		rl.seed = int(t * 30.0)
+		for i in int(8 + fast * 30):
+			var ang := rl.randf() * TAU
+			var dir := Vector2(cos(ang), sin(ang) * 0.7)
+			var r0 := (0.6 + rl.randf() * 0.25) * sz.length() * 0.5
+			var r1 := r0 + (40.0 + rl.randf() * 120.0) * fast
+			draw.draw_line(c + dir * r0, c + dir * r1, Color(1, 1, 1, 0.1 + 0.22 * fast), 1.5)
+
+	# Fade after a fall.
+	if race._fade > 0.0:
+		draw.draw_rect(Rect2(Vector2.ZERO, sz), Color(0, 0, 0, race._fade * 0.7))
+
+	# Lap timer.
+	_text(Vector2(c.x, 52), Race.fmt_time(race.lap_t) if race.state == "run" else "0:00.00", 34, hud, HORIZONTAL_ALIGNMENT_CENTER)
+	_text(Vector2(c.x, 78), "LAP %d     LAST %s     BEST %s" % [race.lap, Race.fmt_time(race.last_lap), Race.fmt_time(race.best_lap)], 15, Color(0.75, 0.85, 0.95, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
+	if race.delta_t > 0.0:
+		var d := race.last_delta
+		var col := Color(0.45, 1.0, 0.55) if d < 0.0 else Color(1.0, 0.45, 0.4)
+		col.a = clampf(race.delta_t, 0.0, 1.0)
+		_text(Vector2(c.x, 112), Race.fmt_delta(d), 26, col, HORIZONTAL_ALIGNMENT_CENTER)
+	# Checkpoint ticks.
+	var ncp := race.course.checkpoints.size()
+	var w := 360.0
+	for i in ncp:
+		var x := c.x - w * 0.5 + w * (i + 0.5) / ncp
+		var done := i < race.next_cp
+		draw.draw_rect(Rect2(x - 3, 88, 6, 6), Color(0.6, 1.0, 0.9, 0.9) if done else Color(1, 1, 1, 0.18))
+
+	# Countdown.
+	if race.state == "countdown":
+		var n := int(ceil(race.count_t))
+		_text(Vector2(c.x, c.y - 40), str(n), 96, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+		_text(Vector2(c.x, c.y + 10), "%s FRAME" % tun.frame_id.to_upper(), 20, Color(0.8, 0.9, 1.0, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
+	if player.wrong_way and race.state == "run":
+		_text(Vector2(c.x, c.y - 120), "WRONG WAY", 34, Color(1, 0.4, 0.35, 0.6 + 0.4 * sin(t * 10.0)), HORIZONTAL_ALIGNMENT_CENTER)
+
+	# Speed + booster tank, bottom right.
+	var br := Vector2(sz.x - 40, sz.y - 50)
+	_text(br, "%d" % int(player.kmh()), 64, hud, HORIZONTAL_ALIGNMENT_RIGHT)
+	_text(br + Vector2(0, 24), "km/h", 15, Color(0.75, 0.85, 0.95, 0.8), HORIZONTAL_ALIGNMENT_RIGHT)
+	_bar(Rect2(br.x - 260, br.y + 34, 260, 8), spd / (tun.top_speed * 1.2), Color(0.6, 0.9, 1.0, 0.85))
+	var fk := player.fuel / maxf(tun.fuel_max, 0.01)
+	var fcol := Color(0.4, 1.0, 0.9) if fk > 0.3 else Color(1.0, 0.5, 0.35, 0.6 + 0.4 * sin(t * 14.0))
+	if player.jetting:
+		fcol = Color(1.0, 0.95, 0.6)
+	_text(Vector2(br.x - 270, br.y + 66), "BOOSTER", 13, Color(0.75, 0.85, 0.95, 0.8))
+	_bar(Rect2(br.x - 200, br.y + 56, 200, 12), fk, fcol)
+	# qb cost tick
+	var qk := tun.qb_cost / maxf(tun.fuel_max, 0.01)
+	draw.draw_line(Vector2(br.x - 200 + 200 * qk, br.y + 54), Vector2(br.x - 200 + 200 * qk, br.y + 70), Color(1, 1, 1, 0.5), 1.5)
+	_text(Vector2(br.x, br.y - 70), "%s FRAME" % tun.frame_id.to_upper(), 15, Color(0.8, 0.9, 1.0, 0.75), HORIZONTAL_ALIGNMENT_RIGHT)
+
+	# Style feed, left.
+	var y := 190.0
+	for f in feed:
+		var a := clampf(f[1], 0.0, 1.0)
+		var label: String = f[0] + ("  x%d" % f[2] if f[2] > 1 else "")
+		var col := Color(1, 0.45, 0.4, a) if label.begins_with("CRASH") else (Color(0.5, 1.0, 0.6, a) if label.begins_with("NEW BEST") or label.begins_with("DRIFT") else Color(0.9, 0.95, 1.0, a))
+		_text(Vector2(40, y), label, 20, col)
+		y += 28.0
+	# Messages, top left.
+	var my := 40.0
+	for m in messages:
+		var col: Color = m[1]
+		col.a = clampf(m[2], 0.0, 1.0)
+		_text(Vector2(40, my), m[0], 15, col)
+		my += 22.0
+
+	# Controls, bottom left.
+	if show_help:
+		var x := 40.0
+		var yy := sz.y - 150.0
+		var rows := [
+			["R2", "throttle"], ["L2", "brake   ·   steer hard, THEN press: DRIFT (let go: boost)"],
+			["cross", "tap: hop   ·   hold in the air: JUMP JETS (booster)"], ["square", "QUICK BOOST (with the stick: sidestep)"],
+			["triangle", "hold: back to the track"], ["D◀▶", "switch frame     START restart     SELECT menu"],
+		]
+		for row in rows:
+			var key: String = row[0]
+			if key in GLYPH_COLORS:
+				_glyph(Vector2(x + 9, yy - 5), key, 8.0)
+				_text(Vector2(x + 26, yy), row[1], 13, Color(0.85, 0.9, 1.0, 0.75))
+			else:
+				var pw := _pill(Vector2(x, yy), key)
+				_text(Vector2(x + pw + 8, yy), row[1], 13, Color(0.85, 0.9, 1.0, 0.75))
+			yy += 21.0
