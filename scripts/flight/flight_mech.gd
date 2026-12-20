@@ -539,6 +539,7 @@ func _end_drift() -> void:
 		velocity = heading * (speed() + tuning.drift_boost * f)
 		if f > 0.0:
 			add_tempo(tuning.gain_drift * f, "DRIFT BOOST")
+			Sfx.play("drift_boost")
 			model.burst()
 			rig.add_shake(0.12)
 	drifting = false
@@ -772,6 +773,7 @@ func _update_tempo(dt: float) -> void:
 		if ((hit_l and hit_r) or (hit_u and hit_d)) and thread_cd <= 0.0:
 			thread_cd = 1.5
 			add_tempo(tuning.gain_thread, "THREAD THE NEEDLE")
+			Sfx.play("flyby")
 	if tempo_delay > 0.0:
 		tempo_delay -= dt
 	else:
@@ -793,6 +795,7 @@ func _on_close_call() -> void:
 		perfect_dodge()
 	else:
 		add_tempo(tuning.gain_close_call, "CLOSE CALL")
+		Sfx.play("flyby")
 
 
 func is_dodging() -> bool:
@@ -861,6 +864,7 @@ func take_damage(amount: float, from := Vector3.ZERO, _knock := 0.0, unblockable
 
 func _die() -> void:
 	dead = true
+	Sfx.play("player_death")
 	lock_target = null
 	tempo = 0.0
 	Game.say("MECH DOWN", Color(1, 0.3, 0.25))

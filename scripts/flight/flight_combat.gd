@@ -315,6 +315,7 @@ func _spin(dir: Vector3, eff: float, main_t: Node3D) -> String:
 	var base := mech.strike_damage(eff)
 	var res := ""
 	hit_kind = "spin"
+	Sfx.play("spin")
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if not e.is_alive():
 			continue
@@ -474,6 +475,7 @@ func overdrive() -> void:
 	dash_t = 0.0
 	mech.iframes = 10.0
 	mech.add_tempo(20.0, "OVERDRIVE")
+	Sfx.play("overdrive")
 	Engine.time_scale = 0.55
 	var prev := mech.global_position
 	var fwd := mech.velocity.normalized() if mech.speed() > 3.0 else -mech.global_basis.z

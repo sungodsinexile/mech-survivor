@@ -353,7 +353,7 @@ func _run() -> void:
 	var gs: float = CanyonPath.DRILL_WALLS[-1] + CanyonPath.DRILL_T + 600.0
 	var gf := CanyonPath.frame(gs)
 	player.place_at(Transform3D(Basis.looking_at(CanyonPath.fwd(gf[1]), Vector3.UP), CanyonPath.world(gs, 0.0, 60.0)))
-	await _frames(5)
+	await _frames(40)
 	var g_t := 0
 	var g_m := 0
 	var g_far := 0
@@ -366,7 +366,7 @@ func _run() -> void:
 				g_t += 1
 			else:
 				g_m += 1
-	check("the last run is lined: turrets and mobs wake ahead of you, not all at once", cm.gauntlet_on and g_t >= 2 and g_m >= 2 and g_m <= CutterMission.GAUNTLET_MAX_MOBS and g_far == 0 and cm._gauntlet_left.size() > 10,
+	check("the last run is lined: turrets and mobs wake ahead of you, not all at once", cm.gauntlet_on and g_t >= 1 and g_m >= 1 and g_m <= CutterMission.GAUNTLET_MAX_MOBS and g_far == 0 and cm._gauntlet_left.size() > 5,
 		"gauntlet %s, %d turrets, %d mobs awake, %d still asleep further on, %d past the wake line" % [str(cm.gauntlet_on), g_t, g_m, cm._gauntlet_left.size(), g_far])
 	var rp: Transform3D = cm._respawn_point()
 	check("respawn puts you behind its tail", CanyonPath.project(rp.origin).x < c.s_head - 250.0, "respawn s %.0f, head %.0f" % [CanyonPath.project(rp.origin).x, c.s_head])

@@ -1000,7 +1000,7 @@ func _burst(dt: float, p: FlightMech) -> void:
 		Game.shake_at(segs[2].global_position, 0.7, 260.0)
 		for lp in live:
 			Game.flash(lp + Vector3.UP * 20.0, Color(1.0, 0.6, 0.25), BURST_R * 1.5, 0.5)
-		Sfx.play("burst", segs[2].global_position)
+		Sfx.play("flare_blast", segs[2].global_position)
 	if p != null and not big_hit:
 		for lp in live:
 			var rel := p.aim_center() - lp
@@ -1073,7 +1073,10 @@ func _stacks(dt: float, p: FlightMech) -> void:
 		var part: CutterPart = st["part"]
 		var ph := fposmod(t + float(st["offset"]), float(st["period"]))
 		var alive := part.is_alive()
+		var was_venting: bool = st.get("venting", false)
 		st["venting"] = alive and ph > float(st["period"]) - 1.6
+		if st["venting"] and not was_venting:
+			Sfx.play("flare_dump", part.global_position)
 		st["warn"] = alive and ph > float(st["period"]) - 2.4 and not st["venting"]
 		var fl: MeshInstance3D = st["flame"]
 		var erupt := alive and burst_erupting()

@@ -18,6 +18,18 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 ![The look](docs/look.jpg)
 
+## THE CUTTER: mostly complete for now (December 19)
+
+From the user's last sessions: "so playable", won and lost a few times each, so the difficulty is about right. Final changes:
+- **Starting speed:** boost speed is now **58 m/s (about 210 km/h)**, down from 80, matching where the user kept tuning it (200–220).
+- **The last run is thinner:** a third of the wall turrets, half the mob markers, and at most 3 mobs awake at once (was 6).
+- **The hitch at the second breakthrough:** the gauntlet woke about 15 enemies in one frame (50 ms headless). Now it wakes one per frame, and the worst frame is 19 ms. `tests/hitch_probe.gd` guards it.
+- **The user's new sounds are hooked up and filed out of "New":**
+  - Flight: boost kick (crossing into boost), drift (loop), drift boost, flyby (close calls).
+  - Combat: spin, overdrive.
+  - Player: player death.
+  - Boss: flare dump (each valve vent) and flare blast (the BURST).
+
 ## Playtest fixes: targeting, the "it's open now" tell, collisions (December 19)
 
 From the user's and partner's playtest:

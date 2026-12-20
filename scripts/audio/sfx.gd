@@ -14,7 +14,7 @@ const BUS_PATH := "res://default_bus_layout.tres"
 const USER_BUS := "user://bus_layout.tres"
 const MUSIC_FADE := 4.0
 ## A sound with no files yet plays this one instead (so new attacks aren't silent).
-const FALLBACK := {"chomp": "slam_impact", "burst": "slam_impact", "blast": "slam_impact"}
+const FALLBACK := {"chomp": "slam_impact", "burst": "slam_impact", "blast": "slam_impact", "flare_blast": "slam_impact"}
 
 var board: SoundBoard
 var events := {}          # name -> SoundEvent
@@ -25,6 +25,7 @@ var _music_i := 0
 var _music_last := -1
 var _now := 0.0
 var _threat_prev := {}
+var _prev_over := 0.0
 var enabled := true
 var mixer: CanvasLayer
 
@@ -272,6 +273,11 @@ func _drive_flight(pl: FlightMech) -> void:
 	set_loop("engine_boost", smoothstep(0.05, 0.6, over), 0.85 + 0.25 * over)
 	set_loop("wind", smoothstep(0.15, 1.6, sp / maxf(t.cruise_speed, 1.0)), 0.9 + 0.2 * over)
 	set_loop("cockpit", 1.0)
+	set_loop("drift", 1.0 if pl.drifting and pl.drift_t > 0.08 else 0.0, 0.9 + 0.2 * cruise)
+	# the burner lighting: the moment you cross into boost
+	if over > 0.08 and _prev_over <= 0.08:
+		play("boost_kick")
+	_prev_over = over
 	set_loop("gun", 1.0 if pl.firing else 0.0)
 
 

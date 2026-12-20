@@ -26,7 +26,12 @@ const DRILL_WAVES := [
 const DRILL_TURRETS := [3, 4]
 const MIN_DRILL := 8.0
 const GAUNTLET_AHEAD := 650.0
-const GAUNTLET_MAX_MOBS := 6
+const GAUNTLET_MAX_MOBS := 3
+## the user found the last run too busy to keep up with: only every Nth marker is used
+const GAUNTLET_TURRET_EVERY := 3
+const GAUNTLET_MOB_EVERY := 2
+## at most this many enemies wake per frame (waking 15 at once hitched the frame)
+const SPAWNS_PER_FRAME := 1
 ## mobs don't wake up this close to the Cutter: around the boss they only steal your lock
 const GAUNTLET_BOSS_CLEAR := 320.0
 
@@ -225,11 +230,17 @@ func _drill(dt: float) -> void:
 func _start_gauntlet() -> void:
 	gauntlet_on = true
 	_gauntlet_left.clear()
+	var ti := 0
 	for m in get_tree().get_nodes_in_group("turret_mount"):
 		if int(m.get_meta("arena", 0)) == -20:
-			_gauntlet_left.append(m)
+			if ti % GAUNTLET_TURRET_EVERY == 0:
+				_gauntlet_left.append(m)
+			ti += 1
+	var mi := 0
 	for m in get_tree().get_nodes_in_group("gauntlet_enemy"):
-		_gauntlet_left.append(m)
+		if mi % GAUNTLET_MOB_EVERY == 0:
+			_gauntlet_left.append(m)
+		mi += 1
 	Game.say("THE LAST RUN — THEY'VE LINED THE TRENCH", Color(1.0, 0.6, 0.4))
 
 
@@ -252,13 +263,19 @@ func _gauntlet() -> void:
 		if int(e.get_meta("arena", -1)) == 91 and not (e is Turret):
 			mobs += 1
 	var keep := []
+	var spawned := 0
 	for m in _gauntlet_left:
 		var ms := CanyonPath.project((m as Node3D).global_position).x
+		if spawned >= SPAWNS_PER_FRAME:
+			if ms >= ps - 150.0:
+				keep.append(m)
+			continue
 		if ms < ps + GAUNTLET_AHEAD and ms > ps - 150.0:
 			var is_turret: bool = m.is_in_group("turret_mount")
 			if not is_turret and (mobs >= GAUNTLET_MAX_MOBS or _near_cutter((m as Node3D).global_position)):
 				keep.append(m)
 				continue
+			spawned += 1
 			var e: Enemy = main._spawn("turret" if is_turret else String(m.get_meta("type", "swarm")), (m as Node3D).global_transform, 91)
 			e.engage_range = 300.0
 			e.leash = 160.0

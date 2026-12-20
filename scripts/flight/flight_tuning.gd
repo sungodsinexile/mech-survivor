@@ -31,7 +31,7 @@ extends Resource
 @export_group("Flight")
 ## Stick pushed a little: cruise. Past boost_threshold: boost. No button needed.
 @export_range(1, 120, 0.5) var cruise_speed := 30.0
-@export_range(5, 250, 0.5) var boost_speed := 80.0
+@export_range(5, 250, 0.5) var boost_speed := 58.0   # (the user tuned it down from 80 to ~200-220 km/h, Dec 19)
 @export_range(0.1, 1.0, 0.01) var boost_threshold := 0.6
 @export_range(0.0, 0.5, 0.01) var stick_deadzone := 0.15
 @export_range(1, 300, 0.5) var accel := 75.0
