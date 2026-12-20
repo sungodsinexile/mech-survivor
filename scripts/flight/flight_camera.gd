@@ -74,7 +74,7 @@ func _process(dt: float) -> void:
 		var v := player.velocity
 		if player.drifting:
 			v = player.heading * maxf(player.speed(), 1.0)
-		if idle_t > tun.cam_auto_delay and v.length() > tun.cruise_speed * 0.6 and tun.cam_auto_follow > 0.0:
+		if idle_t > tun.cam_auto_delay and v.length() > tun.cruise_speed * 0.6 and tun.cam_auto_follow > 0.0 and tun.camera_follow:
 			var k2 := 1.0 - exp(-tun.cam_auto_follow * dt * clampf(v.length() / tun.boost_speed, 0.3, 1.5))
 			if Vector2(v.x, v.z).length() > 1.0:
 				yaw = lerp_angle(yaw, atan2(-v.x, -v.z), k2)

@@ -8,8 +8,8 @@ extends Node
 ##   ✕            JAB: fast, sticks you to the target; three in a row is a string
 ##   stick sideways + ✕   HOOK: curves round that side and hits from the flank
 ##                        (shields can't block it); knocks them across
-##   R1 + ✕       LAUNCHER: knocks them upward (then ✕ again blinks after them)
-##   L1 + ✕       SPIKE: drives them down; a fast one is a METEOR
+##   (R1 / L1 + ✕ LAUNCHER / SPIKE: behind tuning.bumper_moves, off since the
+##    Dec 19 playtest; rise into it / dive onto it still makes them)
 ##   hold ✕       HEAVY: charge, release; breaks guards, armor and shields;
 ##                slow to recover, so it's punishable
 ##   △            GRAB (spends tempo): catch it, swing it, throw it the way you
@@ -238,10 +238,10 @@ func read_context(t: Node3D) -> String:
 		return "counter"
 	# chosen with the buttons (these win over the automatic chase, so the DRIVE
 	# string's last hit can be a SPIKE right after the VANISH)
-	if Input.is_action_pressed("descend"):
+	if tun.bumper_moves and Input.is_action_pressed("descend"):
 		var cl := mech.speed() if t == null else maxf(0.0, (mech.velocity - (t.get("velocity") as Vector3)).length())
 		return "meteor" if cl >= tun.meteor_speed else "slam"
-	if Input.is_action_pressed("ascend"):
+	if tun.bumper_moves and Input.is_action_pressed("ascend"):
 		return "uppercut"
 	if vanish_candidate() != null:
 		return "vanish"

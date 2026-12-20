@@ -24,6 +24,12 @@ extends Resource
 @export_range(0.1, 5, 0.1) var surge_per_boost := 1.5
 ## Seconds of travel the steered exit checks for walls.
 @export_range(0.2, 3, 0.1) var exit_look := 0.9
+## Combat v2: R1/L1 + ✕ as LAUNCHER/SPIKE. Off (Dec 19): it fought the climb and
+## descend buttons and didn't read; diving and rising still make them.
+@export var bumper_moves := false
+## When you're not touching the camera stick, it swings behind your flight path.
+## Off by default (the user, Dec 19); the strength is cam_auto_follow below.
+@export var camera_follow := false
 
 @export_group("Frame")
 @export_range(100, 5000, 10) var ap_max := 1000.0

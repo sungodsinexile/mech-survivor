@@ -46,6 +46,12 @@ func _ready() -> void:
 	_button("Restart level   (Start)", func():
 		close()
 		get_tree().reload_current_scene())
+	_button("Ace duel (1v1 arena)", func():
+		close()
+		get_tree().change_scene_to_file("res://scenes/duel_main.tscn"))
+	_button("The Cutter", func():
+		close()
+		get_tree().change_scene_to_file("res://scenes/cutter_main.tscn"))
 	_button("Next level   (D-pad up)", func():
 		close()
 		_action("switch_level"))

@@ -49,6 +49,7 @@ func _run() -> void:
 	await _frames(10)
 	cb = player.combat
 	player.tempo = 100.0
+	player.tuning.bumper_moves = true   # (off by default since Dec 19; the checks still cover them)
 	# JAB, and three in a row is the RUSH string
 	var p := await _setup()
 	var w := _enemy(Wasp.new(), p) as Wasp

@@ -520,14 +520,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("restart"):
 		get_tree().reload_current_scene()
 	elif event.is_action_pressed("switch_level"):
-		# canyon -> open field -> THE CUTTER -> arena test -> canyon
-		var open := has_node("Level") and $Level.has_meta("open")
-		var next := "res://scenes/open_main.tscn"
-		if open:
-			next = "res://scenes/cutter_main.tscn"
-		elif boss_mode:
-			next = "res://scenes/arena_main.tscn"
-		get_tree().change_scene_to_file(next)
+		# canyon -> open field -> THE CUTTER -> THE DUEL -> arena test -> canyon
+		var order := ["res://scenes/main.tscn", "res://scenes/open_main.tscn", "res://scenes/cutter_main.tscn",
+			"res://scenes/duel_main.tscn", "res://scenes/arena_main.tscn"]
+		var i := order.find(scene_file_path)
+		get_tree().change_scene_to_file(order[(i + 1) % order.size()])
 	elif event.is_action_pressed("toggle_enemies"):
 		Game.enemies_enabled = not Game.enemies_enabled
 		get_tree().reload_current_scene()

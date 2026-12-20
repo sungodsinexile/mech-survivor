@@ -18,6 +18,27 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 ![The look](docs/look.jpg)
 
+## THE DUEL: a 1v1 arena (December 19)
+
+**Esc → Ace duel** (or Next level after the Cutter) drops you straight into a 1v1, with no canyon run first. The level is a crater about a kilometre across:
+- a ring of cliffs
+- a central spire
+- five buttes, two towers, two domes and floating rock to fight round and over
+- soft edges and a soft ceiling: you're turned back, never stopped
+
+**The ace is 1.5× your size,** model and hit size together. **There are no other enemies** (the user: isolate the variables). Beat it for **ACE DOWN**; go down for **SHOT DOWN**. Either way, **Start** runs it again in seconds. It's the current ace for now; the silver-fox ace replaces it next.
+
+**From the combat v2 playtest:** the clear winner was **hold ✕ for the heavy**. It knocks the target back and gives you the opening to come in again.
+- **R1/L1 + ✕ (launcher/spike) are off.** They fought the climb and descend buttons. They're behind `bumper_moves` in the tuning panel's EXPERIMENTS; diving and rising still make spikes and launchers.
+- **Camera follow** (the camera swinging behind your flight path) is a checkbox, `camera_follow`, and **off by default**.
+- **Hook and grab stay for now,** pending more testing.
+
+```
+godot --headless --fixed-fps 60 --path . res://scenes/duel_main.tscn -- --test=res://tests/duel_probe.gd   # 6 checks
+```
+
+![The duel arena](docs/duel.jpg)
+
 ## COMBAT v2: you choose the move (December 19)
 
 The user asked for more depth in melee ("one attack button with no control feels shallow"), inspired by fighting games: directional attacks, combos, specials. The last multi-button try (prototype 6) failed because nothing in the game asked you to choose. This time the enemies ask. Shields block a jab but not a hook, armor stops a jab but not a heavy, and the next ace will read your habits.
@@ -26,8 +47,8 @@ The user asked for more depth in melee ("one attack button with no control feels
 |---|---|---|
 | ✕ | **JAB** | Fast, keeps you on the target. Three in a row is the **RUSH** string (a flurry finisher). |
 | stick sideways + ✕ | **HOOK** | Swings round to that flank and strikes from the side, so **shields can't block it**. Knocks the target across. **JAB JAB HOOK = TWIST** (it launches). |
-| R1 + ✕ | **LAUNCHER** | Knocks the target upward. ✕ again blinks after it, and right after a launcher that chase is a **CATCH**: it hangs there for you. |
-| L1 + ✕ | **SPIKE** | Drives the target down. A fast one is a **METEOR**. **LAUNCHER, CATCH, SPIKE = DRIVE** (a bigger spike with a shockwave). |
+| ~~R1 + ✕~~ (off: `bumper_moves`) | **LAUNCHER** | Knocks the target upward. ✕ again blinks after it, and right after a launcher that chase is a **CATCH**: it hangs there for you. |
+| ~~L1 + ✕~~ (off: `bumper_moves`) | **SPIKE** | Drives the target down. A fast one is a **METEOR**. **LAUNCHER, CATCH, SPIKE = DRIVE** (a bigger spike with a shockwave). |
 | hold ✕, release | **HEAVY** | Charges up to 0.9 s, then breaks **armor and shields**. Slow to recover, so it's punishable. |
 | △ | **GRAB** | Spends 12 tempo. Dash in, catch it, swing it, **throw it where you push the stick** (or at the nearest other enemy). Shields don't stop it. On a weak point or turret it's a **RIP**; on the ace it's a big hit to its focus. |
 | L2 dodge | — | **Cancels any attack's recovery.** |
