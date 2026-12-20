@@ -99,7 +99,7 @@ func _ready() -> void:
 		cap.height = 4.2
 		cs.shape = cap
 		add_child(cs)
-	model = FlightModel.new()
+	model = HardSurfaceModel.new() if Game.mech_look == 1 else FlightModel.new()
 	model.name = "Model"
 	add_child(model)
 	rig = FlightCamera.new()
@@ -922,3 +922,14 @@ func _die() -> void:
 	ap = tuning.ap_max
 	dead = false
 	Game.say("Rebooted")
+
+
+## Swap the model live (the look test). Contrails belong to the model, so they go too.
+func set_look(look: int) -> void:
+	Game.mech_look = look
+	var old := model
+	remove_child(old)
+	old.queue_free()
+	model = HardSurfaceModel.new() if look == 1 else FlightModel.new()
+	model.name = "Model"
+	add_child(model)

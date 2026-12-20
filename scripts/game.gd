@@ -30,6 +30,9 @@ var palette := 1
 ## HAZE INK line mode: 0 full ink, 1 selective (only you + enemies outlined), 2 off.
 var ink_mode := 1
 const INK_NAMES := ["FULL INK", "SELECTIVE", "NO INK"]
+## Look test (December 20): 0 the classic primitive model, 1 the hard-surface model.
+var mech_look := 1
+const MECH_LOOK_NAMES := ["CLASSIC", "HARD-SURFACE"]
 ## Best run time this session (seconds), 0 = none yet.
 var best_time := 0.0
 

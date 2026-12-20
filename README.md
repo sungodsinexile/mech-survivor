@@ -18,6 +18,26 @@ The prototype 3 arena is still reachable with **D-pad up** (F3). The earlier "Me
 
 ![The look](docs/look.jpg)
 
+## LOOK TEST: HARD-SURFACE MECH (December 20)
+
+Testing whether the models can stop looking "dorky" without hand-modelling everything. The new player model is the canonical insectoid mech from the concept turnaround (black, gold, iridescent wings, twin rifles), built in code with hard-surface techniques instead of single primitives. **It's the default now; Esc → "Mech look" swaps live between CLASSIC and HARD-SURFACE** so you can compare in the same flight.
+
+- **Two layers:** a dark inner frame (wasp waist, joints, pistons) with chamfered armour plates over it, and gaps where the frame shows.
+- **Chamfers carry the wear:** every plate is bevelled, and the bevel faces are flagged in vertex color, so the shader shows bare metal on the edges.
+- **One shader, no UVs or textures** (`shaders/hard_surface.gdshader`): panel seams, per-panel tint, edge wear, scratches, grime in the frame, roughness variation, rim light, hazard chevrons.
+- **Detail clusters:** flank ribs, back vents, pistons, claws, against big quiet plates.
+- **Scale cues:** stencilled markings (07, TMP-07).
+- **Wings:** 4 blades per side with an iridescent thin-film shader and veins (`shaders/iridescent_wing.gdshader`).
+- **Same rig as before** (`HardSurfaceModel extends FlightModel`), so every attack clip and flight pose plays on it. It skips the StyleDirector and draws its own selective ink in the palette colour.
+
+Known trade-offs for this test: it keeps the concept's cyan glow instead of the palette glow, and it uses per-pixel PBR lighting rather than the haze's vertex lighting, which is part of what's being tested.
+
+```
+godot --path . --resolution 1280x720 res://scenes/duel_main.tscn -- --test=res://tests/look_shots.gd   # classic vs hard-surface shots
+```
+
+![Classic (left) vs hard-surface (right)](docs/look_test.jpg)
+
 ## NEW MOBS (December 20)
 
 New challenges to learn, for later levels; one-hit fodder is already solved. Try them in **Esc → Mob lab** (the duel crater, empty), then **Esc → Spawn enemy ▸** adds any type ahead of you. The spawn list works in every level.

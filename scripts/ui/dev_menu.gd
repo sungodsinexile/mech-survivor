@@ -8,6 +8,7 @@ var _panel: PanelContainer
 var _box: VBoxContainer
 var _enemies_btn: Button
 var _first: Button
+var _look_btn: Button
 var _spawn_btn: Button
 var _spawn_box: VBoxContainer
 const SPAWN_PATHS := {
@@ -87,6 +88,12 @@ func _ready() -> void:
 	_button("Next style   (D-pad left)", func(): _action("cycle_style"))
 	_button("Next palette   (D-pad right)", func(): _action("cycle_palette"))
 	_button("Next ink mode", func(): _action("cycle_ink"))
+	_look_btn = _button("", func():
+		var p := Game.player() as FlightMech
+		if p != null:
+			p.set_look(1 - Game.mech_look)
+		_look_btn.text = "Mech look: %s   (swap)" % Game.MECH_LOOK_NAMES[Game.mech_look])
+	_look_btn.text = "Mech look: %s   (swap)" % Game.MECH_LOOK_NAMES[Game.mech_look]
 	_button("Quit game", func(): get_tree().quit())
 	visible = false
 
