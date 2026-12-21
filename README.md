@@ -24,7 +24,13 @@ A hobby game about piloting a high-speed mecha at the edge of stability. It grew
 | Chassis | Light is currently dominant. Heavy needs a legitimate racing niche beyond forgiveness of mistakes; rebalance after AI comparisons (top speed, capacity, overspeed drag first). |
 | Tracks | Technical, Speedway, Ridgeline, original aerial proving ground; deliberately different geometry and demands. |
 | Racing | Solo ghosts and five-mech pack races. First opponents improved enjoyment and line decisions, but humans easily beat them. Racing AI now plans a line, braking envelope, eligible high-grip drift, boost and passing; Classic retained as comparator. |
-| Air and camera | Camera tunable; aerial velocity alignment and actual vertical racing challenges not yet resolved. |
+| Air and camera | World-space spring chase camera, layered impact shake and roll, speed/traction rumble; tuning and human playtest pending. Aerial velocity alignment and vertical racing challenges remain unresolved. |
+
+### Camera feedback experiment
+
+The mech moves first; the camera follows a unit-mass spring (acceleration = k × position error − b × camera velocity). It can overshoot after a landing or crash. The aiming direction and dynamic FOV retain the existing framing modes; a child pivot adds bounded roll and impact shake independent of spring motion. Road vibration increases with speed, drops during drifts and nearly disappears in the air; impacts have a separate pulse. No handling, grip, damage or resource rules change.
+
+In **Camera tuning**, start with k = 160, b = 16, maximum lag = 14 m. Lower k makes the camera looser; higher b reduces rebound (critical damping is 2 × sqrt(k)). Set k to zero for the direct-follow comparator, and set impact kick, shake, wobble and both rumble strengths to zero to compare against the old presentation. Tune one variable at a time using the lab's steering, wall and ramp scenarios. Save only after comparing road visibility and motion comfort on both frames. See [camera experiment](docs/CAMERA_FEEDBACK.md).
 
 ## Deferred ideas — not promised features
 
@@ -41,6 +47,7 @@ A hobby game about piloting a high-speed mecha at the edge of stability. It grew
 - Don't force comical spinouts, automatic recovery or penalties that remove meaningful agency; don't make depletion disable basic piloting.
 - Don't turn boost into merely a straightaway win-more button or require repetitive presses. Test resource snowballing in a real pack before adding fixes.
 - Don't copy power-up racing or an existing mecha combat game's mechanics unquestioningly. No blue-shell bandages, combat chores, or AI speed cheating.
+- Don't let camera lag or shake obscure the road, turn a drift into a stronger continuous rumble, or confuse presentation improvements with physics changes.
 - Don't implement all new ideas simultaneously, tune for one circuit alone, optimize for bot results instead of human enjoyment, or hide key behavior behind opaque code. No polish in place of evidence.
 
 ## How to play / develop

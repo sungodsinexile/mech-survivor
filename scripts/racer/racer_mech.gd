@@ -226,6 +226,8 @@ func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
 	reset_physics_interpolation()
 	if model != null:
 		model.reset_physics_interpolation()
+	if rig != null:
+		rig.reset_lab_camera()
 
 
 # --- input -----------------------------------------------------------------------
@@ -523,6 +525,8 @@ func _after_move(pre_v: Vector3, dt: float, rise := 0.0) -> void:
 				var loss := t.scrape_loss * severity * (1.0 - t.armor_cushion * covered)
 				velocity *= 1.0 - loss
 				scrapes += 1
+				if rig != null:
+					rig.add_shake(0.12 + severity * 0.18, -wn * into * 0.5)
 			elif not charged_contact:
 				# Sustained contact is still slow even with available armor.
 				_pay_impact(t.fuel_max * t.grind_cost * dt)
@@ -567,7 +571,7 @@ func _racer_contact(other: RacerMech, normal: Vector3, pre_v: Vector3) -> void:
 		var severity: float = minf(closing / mech.tuning.crash_speed, 2.0)
 		mech._pay_impact(mech.tuning.fuel_max * mech.tuning.impact_cost * severity * 0.5)
 		if not mech.is_rival:
-			mech.rig.add_shake(0.15)
+			mech.rig.add_shake(clampf(severity * 0.35, 0.15, 0.65), -n * impulse * inv_a if mech == self else n * impulse * inv_b)
 			Game.style_event.emit("CONTACT", 0.0)
 
 
@@ -582,7 +586,7 @@ func _landed(pre_v: Vector3) -> void:
 		velocity *= 1.0 - t.land_loss
 		model.impact_land()
 		if rig != null:
-			rig.add_shake(0.3 + 0.2 * t.mass)
+			rig.add_shake(clampf(down / maxf(t.hard_land, 1.0) * 0.35 * sqrt(t.mass), 0.3, 1.0), -floor_n * down)
 		var heavy := t.mass > 1.5
 		if not is_rival:
 			Game.style_event.emit("STOMP" if heavy else "HARD LANDING", 0.0)
@@ -616,7 +620,7 @@ func _crash(at: Vector3, wn: Vector3, pre_v: Vector3, wall := false) -> void:
 	drifting = false
 	jetting = false
 	if rig != null:
-		rig.add_shake(0.7)
+		rig.add_shake(clampf(spd / maxf(t.crash_speed, 1.0) * 0.45, 0.45, 1.0), pre_v - velocity)
 	Game.flash(at, Color(1.0, 0.6, 0.3), 5.0, 0.25)
 	if not is_rival:
 		Game.style_event.emit("CRASH", 0.0)

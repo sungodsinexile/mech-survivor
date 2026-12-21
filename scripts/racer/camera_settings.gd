@@ -21,7 +21,17 @@ const FIELDS := [
 	["look_yaw_range", "Look-around yaw (deg)", 137.5, 0.0, 180.0, 2.5],
 	["look_pitch_range", "Look-around height (m)", 3.0, 0.0, 12.0, 0.25],
 	["look_response", "Look-around response (1/s)", 6.0, 0.2, 20.0, 0.2],
+	["spring_stiffness", "Follow spring k (0 = direct)", 160.0, 0.0, 400.0, 5.0],
+	["spring_damping", "Follow damping b", 16.0, 0.0, 40.0, 0.5],
+	["spring_max_lag", "Maximum follow lag (m)", 14.0, 0.0, 30.0, 0.5],
+	["impact_kick", "Impact spring kick", 0.35, 0.0, 1.0, 0.05],
 	["shake_amount", "Impact shake strength", 1.0, 0.0, 2.0, 0.05],
+	["shake_decay", "Impact shake decay (1/s)", 5.0, 1.0, 15.0, 0.5],
+	["shake_frequency", "Impact shake frequency (Hz)", 14.0, 4.0, 25.0, 1.0],
+	["wobble_amount", "Speed / corner roll wobble (deg)", 1.5, 0.0, 6.0, 0.25],
+	["rumble_strength", "Controller vibration strength", 0.55, 0.0, 1.0, 0.05],
+	["rumble_drift", "Vibration retained in drift", 0.25, 0.0, 1.0, 0.05],
+	["rumble_impact", "Controller impact vibration", 0.65, 0.0, 1.0, 0.05],
 ]
 var values := {}
 var mode := 0
