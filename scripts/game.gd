@@ -26,6 +26,7 @@ var course_id := "original"
 var resource_mode := "shared"
 var boost_mode := "sustained"
 var race_mode := "trial"
+var ai_skill := "expert"
 var camera_settings := preload("res://scripts/racer/camera_settings.gd").new()
 
 var _flash_mesh: SphereMesh

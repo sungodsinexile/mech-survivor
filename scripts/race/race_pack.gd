@@ -3,7 +3,8 @@ extends Node
 ## Three-lap race session, with checkpoint-validated progress for each rival.
 ## The time-trial ghost remains a separate mode: no mixed best-lap records.
 const LAPS := 3
-const Driver := preload("res://scripts/race/rival_driver.gd")
+const Driver := preload("res://scripts/race/racing_driver.gd")
+const Line := preload("res://scripts/race/racing_line.gd")
 const NAMES := ["MICA", "FERRITE", "KITE", "BASALT"]
 const COLORS := [Color(0.8, 0.3, 0.4), Color(0.8, 0.7, 0.2), Color(0.55, 0.45, 1.0), Color(0.25, 0.9, 0.5)]
 var race: Race
@@ -18,6 +19,7 @@ func setup(r: Race) -> void:
 	# Grid is forward of the timing line, but before the first checkpoint.
 	race.player.place_at(_grid_transform(c.start_s + 16.0, 0.0))
 	race.last_cp_s = c.start_s + 16.0
+	var shared_line: Line = Line.new(c) if c.gap1 <= c.gap0 and Game.ai_skill != "classic" else null
 	for i in NAMES.size():
 		var m := RacerMech.new()
 		m.name = NAMES[i]
@@ -28,10 +30,13 @@ func setup(r: Race) -> void:
 			TuningStore.apply_saved(m.tuning, true)
 		m.course = c
 		var driver := Driver.new(c)
+		driver.configure(Game.ai_skill, shared_line)
 		driver.route = "high"
 		driver.lane = [-6.0, 6.0, -6.0, 6.0][i]
 		driver.aggression = [0.64, 0.58, 0.52, 0.68][i]
 		driver.reserve = [0.28, 0.38, 0.45, 0.33][i]
+		if Game.ai_skill != "classic" and c.gap1 > c.gap0:
+			driver.aggression = 0.82 if Game.ai_skill == "expert" else 0.70
 		m.bot = driver
 		m.locked = true
 		add_child(m)
@@ -49,7 +54,7 @@ func setup(r: Race) -> void:
 		label.modulate = COLORS[i]
 		m.model.add_child(label)
 		rivals.append(m)
-		records[m] = {"laps": 0, "cp": 0, "last_s": s, "finish": -1.0, "stuck": 0.0, "peak": 0.0}
+		records[m] = {"laps": 0, "cp": 0, "last_s": s, "finish": -1.0, "stuck": 0.0, "peak": 0.0, "lap_start": 0.0, "best_lap": 0.0}
 		m.fell.connect(_respawn.bind(m))
 	var peers: Array[RacerMech] = [race.player]
 	peers.append_array(rivals)
@@ -101,6 +106,10 @@ func tick(dt: float) -> void:
 			var d := c.delta_s(c.start_s, s)
 			if d >= 0.0 and d < 80.0:
 				rec["laps"] = int(rec["laps"]) + 1
+				var lap_time := race.run_t - float(rec["lap_start"])
+				rec["lap_start"] = race.run_t
+				rec["best_lap"] = lap_time if float(rec["best_lap"]) <= 0.0 else minf(float(rec["best_lap"]), lap_time)
+				print("[rival lap] %s  %s  %s" % [m.name, m.tuning.frame_id, Race.fmt_time(lap_time)])
 				rec["cp"] = 0
 				rec["last_s"] = c.start_s
 				if int(rec["laps"]) >= LAPS:

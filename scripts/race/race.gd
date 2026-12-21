@@ -45,6 +45,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--course="):
 			Game.course_id = a.trim_prefix("--course=")
+		if a.begins_with("--ai=") and a.trim_prefix("--ai=") in ["classic", "sport", "expert"]:
+			Game.ai_skill = a.trim_prefix("--ai=")
 	if "--pack" in OS.get_cmdline_user_args():
 		Game.race_mode = "pack"
 	match Game.course_id:

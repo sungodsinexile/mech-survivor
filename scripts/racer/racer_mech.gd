@@ -354,7 +354,7 @@ func _ground(dt: float) -> void:
 		var a := t.accel * maxf(0.0, 1.0 - pow(maxf(f, 0.0) / t.top_speed, t.accel_falloff))
 		vt += heading * a * throttle_in * dt
 	if spd > t.top_speed:
-		vt = vt.move_toward(vt.normalized() * t.top_speed, 9.0 * dt)
+		vt = vt.move_toward(vt.normalized() * t.top_speed, t.overspeed_drag * dt)
 	if throttle_in < 0.05:
 		vt = vt.move_toward(Vector3.ZERO, t.coast_drag * dt)
 	if brake_in > 0.05 and not drifting:

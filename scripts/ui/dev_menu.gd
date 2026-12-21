@@ -68,6 +68,13 @@ func _ready() -> void:
 		_button("Boost: " + selected.capitalize(), func(): _select_boost(selected))
 	_race_buttons.append(_button("Race: 4 rivals / 3 laps", func(): _select_race_mode("pack")))
 	_race_buttons.append(_button("Race: Solo time trial", func(): _select_race_mode("trial")))
+	for ai in ["classic", "sport", "expert"]:
+		var level: String = ai
+		_race_buttons.append(_button("Rivals: " + level.capitalize(), func():
+			close()
+			Game.ai_skill = level
+			Game.race_mode = "pack"
+			get_tree().reload_current_scene()))
 	_button("Speedway (high speed)", func(): _select_course("speedway"))
 	_button("Ridgeline (mixed)", func(): _select_course("ridgeline"))
 	_button("Technical circuit", func(): _select_course("technical"))

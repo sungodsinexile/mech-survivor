@@ -6,6 +6,11 @@ func _run() -> void:
 	await _frames(5)
 	var p := race.pack
 	var c := race.course
+	if "--high-drift" in OS.get_cmdline_user_args():
+		player.tuning.drift_grip = 90.0
+		if p != null:
+			for rival in p.rivals:
+				rival.tuning.drift_grip = 90.0
 	check("pack spawned four same-physics racers", p != null and p.rivals.size() == 4 and get_tree().get_nodes_in_group("player").size() == 1)
 	if p == null:
 		get_tree().quit(1)
@@ -76,5 +81,7 @@ func _run() -> void:
 		check("AI uses sustained boost on open sections", seen_boost)
 	check("pack finish placement valid", p.player_place >= 1 and p.player_place <= 5 and p.finish_order.has(player))
 	check("pack does not load time trial ghost", not race.ghost_model.visible)
+	if "--high-drift" in OS.get_cmdline_user_args() and Game.ai_skill == "expert":
+		check("high-grip rivals actually enter drift using controls", p.rivals.any(func(m): return m.bot.drift_entries > 0))
 	print("=== PACK DONE: %d failures ===" % fails)
 	get_tree().quit(1 if fails else 0)

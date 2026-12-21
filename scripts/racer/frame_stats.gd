@@ -22,6 +22,9 @@ extends Resource
 ## L2 brake (m/s²).
 @export_range(5, 150, 1) var brake := 50.0
 
+## Deceleration above base top speed (m/s²); unchanged from the old fixed value.
+@export_range(0, 40, 0.5) var overspeed_drag := 9.0
+
 @export_group("Steering")
 ## Turn rate at walking pace (rad/s).
 @export_range(0.2, 6, 0.05) var turn_low := 2.6

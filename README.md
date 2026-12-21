@@ -1,94 +1,50 @@
-# Racer (working title): P1, the skating mech
+# Racer — living design brief
 
-Forked from Tempo on December 20. Tempo was two games at once: blistering speed on the
-edge of control, and borrowed mech-combat systems that made you stop to fight. This branch
-starts from an empty project and **ports only what it needs**. Design doc:
-`claude/racer-design-doc.md` in the project. Tempo lives on, untouched, on the `tempo` branch.
+A hobby game about piloting a high-speed mecha at the edge of stability. It grew out of the mech-survivor and Tempo experiments. The prototype is deliberately made of boxy robots and greybox tracks: mechanics first, visuals later.
 
-**Current prototype:** four courses, two frames, solo ghost time trials and a five-mech race pack. No weapons or deliberate attacks yet. The question it answers: *does a grounded mech with limited jets
-feel fast and white-knuckle, and can the course steer you without invisible walls?*
+**Current question:** Is competitive racing itself fun enough to sustain a game? Better opponents are the immediate priority. Combat, customization and content should build on the answer, not obscure it.
 
-## Controls (PlayStation layout; keyboard in brackets)
+## Design pillars
 
-| | |
+1. **Piloting, not stat dominance.** Skill comes from anticipating, controlling and recovering a machine with inertia, not purchasing a bigger performance rating. Slow is smooth; smooth is fast. A light frame should reward reactive correction; a heavy frame should reward commitment and momentum preservation. Both should remain worthwhile when piloted well.
+2. **Difficulty with agency.** Make the machine demanding but readable. Players must retain an opportunity to recover through skill; losing control due to a canned spinout is not difficulty we want. Make smooth lines, good exits and deliberate thrust faster than wall-riding or button spam.
+3. **Emergent interactions before scripted tricks.** Prefer physical steering, thrust, grip and resource interactions. Keep something that is genuinely fun even if it currently has an explicit input; understand why it works before attempting to replace it. High-grip drift plus sustained boost is a promising example.
+4. **The course is a volume, not just a line.** Width, elevation and route choice should create problems the player can solve differently. Use visible world geometry, understandable checkpoints and meaningful tradeoffs, not arbitrary restrictions. Camera must communicate trajectory and preserve sight of the road.
+5. **Competition through racing.** Other pilots create line conflicts, overtakes, pressure and opportunities. Combat should contest racing space and reward timing, positioning or momentum management, not replace racing with a separate fighting or aiming game. AI must use the same vehicle physics and resource rules, without invisible speed or catch-up bonuses.
+6. **Experiment before expanding.** Keep a tuning laboratory, controlled comparisons, telemetry, small changes, regressions and playtest notes. Treat the developer's enthusiasm as a hypothesis, not evidence. Document how things work so the owner can understand and modify the code. Playtest with different people, then decide whether to retain, revise, or remove a mechanic.
+
+## Current prototype and findings
+
+| System | Status |
 |---|---|
-| **R2** [W] | throttle (analog) |
-| **Left stick** [A/D] | steer |
-| **L2** [S / Shift] | brake. Braking into a turn stays a brake (trail-braking). |
-| **steer hard, then press L2** | **DRIFT**: the body swings faster than you travel. Release restores normal grip; no speed or velocity-direction reward. |
-| **✕** [Space] | tap: hop. Hold in the air: **JUMP JETS**, from the booster tank. |
-| **□** [Q/E] | **HOLD BOOST**: sustained forward thrust from the shared capacitor. The original pulse / sidestep is selectable in the menu. |
-| **△ hold** [R] | back to the track at the last checkpoint |
-| **D-pad ◀ ▶** [1/2] | switch frame (restarts) |
-| **Start** [Enter] | restart |
-| **Select** [Esc] | menu: course, race mode, boost/resource comparators, frame and camera tuning, sound mixer |
+| Continuous hold-to-boost | Preferred by playtesters over repeated pulses; interacts enjoyably with drifting. Pulse remains a comparator. |
+| Drift | High drift grip was a major local tuning improvement. Deliberate drifting beat boost-spam/wall-riding by 1.7 seconds in one reported comparison. Exact saved grip has not been incorporated into repo defaults. |
+| Recovery | Active steering recovery preferred over forced spinout. Collision still costs momentum. |
+| Shared capacitor | Provisional default, because one bar communicates propulsion/protection clearly. Solo testing did not establish a meaningful strategy difference from separate pools; pack testing needed. |
+| Chassis | Light is currently dominant. Heavy needs a legitimate racing niche beyond forgiveness of mistakes; rebalance after AI comparisons (top speed, capacity, overspeed drag first). |
+| Tracks | Technical, Speedway, Ridgeline, original aerial proving ground; deliberately different geometry and demands. |
+| Racing | Solo ghosts and five-mech pack races. First opponents improved enjoyment and line decisions, but humans easily beat them. Racing AI now plans a line, braking envelope, eligible high-grip drift, boost and passing; Classic retained as comparator. |
+| Air and camera | Camera tunable; aerial velocity alignment and actual vertical racing challenges not yet resolved. |
 
-## The skating mech
+## Deferred ideas — not promised features
 
-Armored Core's ground boost, made into a racer.
-- **Grip:** your velocity can only turn so fast (grip ÷ speed). Steer harder than that and you **slide**, which scrubs speed. Holding a line at speed is the skill.
-- **The shared capacitor** feeds jets, sustained boost and impact protection. It refills slowly after clean driving, including in the air. Legacy tank and separate armor modes are available for comparison.
-- **Walls:** brush one and you **SCRAPE** (a hit of lost speed, then a grind while you stay on it). Hit one square and you **CRASH**: lose momentum, but retain steering control. Charged armor absorbs part of the additional tangential loss.
-- **Landings:** land hard and it costs speed (LIGHT: HARD LANDING; HEAVY: STOMP, barely slows). Cushion a big drop with the jets. Landing badly sideways costs momentum; forced spinout is only a laboratory comparator.
+- **First combat experiment:** player-controlled lateral thrust/body check; real contact, relative velocity and mass, energy cost, risk to one's own line, active recovery. No auto-targeted impulse or stun. Environment and timing should determine usefulness.
+- Drafting as a positional opportunity, possibly useful to chasing racers; test before adopting catch-up systems.
+- More competitive behaviors (defending and deliberate aggression), only after reliable racing and passing.
+- Weapons only if they create meaningful racing decisions: directional disruption, contesting a lane, or an opportunity to overtake. Guns, missiles, blades and shields are possible fantasies, not requirements. No weapons or pickups currently implemented.
+- Modular frame/engine/armor/propulsion customization with tradeoffs, not straight upgrades. More aerial routes, detailed obstacles, camera/visual/audiovisual polish, and later level variety.
 
-## The two frames (the user's archetypes)
+## Don'ts / lessons from failed designs
 
-| | LIGHT | HEAVY |
-|---|---|---|
-| look | slim, white and teal, antenna fins | broad, gunmetal and orange |
-| to 250 km/h | **2.9 s** | 5.1 s |
-| top speed | 338 km/h | 331 km/h |
-| handling | turns in sharp but slides (low grip): twitchy | planted (slip under 1° at full lock) but slow to turn in, runs wide |
-| tank | 2.4 s of jets: floats (75 m on a full tank) | 1.15 s: barely leaves the ground (11 m) |
-| walls | a crash keeps 25% of your speed | shrugs off scrapes, keeps 40% |
+- Don't revive the armored-combat roguelike or Tempo's damage-to-speed loop just because the parts sound cool; those prototypes failed to produce the desired play experience.
+- Don't reward drift activation/release or spam for free speed. Don't confuse slippery, uncontrollable handling with depth.
+- Don't force comical spinouts, automatic recovery or penalties that remove meaningful agency; don't make depletion disable basic piloting.
+- Don't turn boost into merely a straightaway win-more button or require repetitive presses. Test resource snowballing in a real pack before adding fixes.
+- Don't copy power-up racing or an existing mecha combat game's mechanics unquestioningly. No blue-shell bandages, combat chores, or AI speed cheating.
+- Don't implement all new ideas simultaneously, tune for one circuit alone, optimize for bot results instead of human enjoyment, or hide key behavior behind opaque code. No polish in place of evidence.
 
-Every number is live in **Esc → Frame tuning**, saved per frame. Use "Copy changes" to share your tuning report.
+## How to play / develop
 
-## The proving ground (test course, about 6 km)
+Godot 4.7 project; automated headless checks use Godot 4.8. Open project.godot. Controller: R2 throttle, left stick steer, L2 brake (steer first then press for drift), X hop/jets, Square hold boost, Triangle hold reset, Start restart, Select menu. Keyboard W/A/D/S, Space, Q/E, R, Enter and Esc. Menu selects course, pack/solo, rival difficulty, resource/boost mode, frame and camera tuning, and lab telemetry. Save tuning per frame before switching races.
 
-A figure-eight trench, built in code from one spline (`scripts/course/course.gd`):
-1. **Start straight** (low): flat out from a standing start.
-2. **The sweeper:** a long, banked left.
-3. **The slalom:** rock columns just off-centre, alternating. There's no straight line through. A tight 1 m weave holds at full speed (risky); a wide weave needs a lift.
-4. **The climb** to **the tube:** the bridge is an enclosed tube over the start straight. On the start straight you pass under it.
-5. **The chasm:** a kicker, then a 95 m gap. The LIGHT frame floats over flat out; the HEAVY needs its jets. Fall in and you're back at the last checkpoint, standing still.
-6. **The hairpin:** brake or drift.
-7. **The split:** a mesa in a wide section. Hit the narrow ramp, then jet (or hop off the lip) up onto the mesa for the clean, straight high line; miss and you hit its face. Or take either rocky channel round it. Dropping off the far end is a hard landing unless you cushion it.
-8. A right-hand loop back to the line.
-
-**Time trial:** 3-2-1 standing start, then endless laps. Every 250 m a checkpoint shows your split against your best lap (green ahead, red behind). Your best lap per frame is saved with its **ghost**, which races you from then on.
-
-## What came over from Tempo
-
-The `Game` helpers (slimmed), the sound system (board, mixer, `Sfx`, every sound file), the HAZE INK style director and its palettes, the mesh kit, the tuning store and panel, the Esc menu. Not ported: all combat, the enemies, arenas and lock-on.
-
-**Sound slots added** (each borrows an existing sound until it has its own): `scrape`, `land`, `land_hard`, `jump`, `quick_boost`, `countdown`, `go`, `lap`, `best_lap`, `fall`.
-
-## Tests
-
-```
-godot --headless --fixed-fps 60 --path . -- --test=res://tests/racer_probe.gd   # 21 checks
-godot --headless --fixed-fps 60 --path . -- --test=res://tests/bot_laps.gd      # two bot laps per frame
-godot --path . --resolution 1280x720 -- --test=res://tests/race_shots.gd        # screenshots
-```
-
-![The proving ground](docs/proving_ground.jpg)
-
-The probe drives each rule (acceleration, grip, trail-brake against drift, jets and the tank, quick boost, scrape against crash, the chasm per frame, the mesa with and without jets) and has an autopilot lap each frame. Historical pre-removal bot laps: light 1:15.9, heavy 1:20.9. Re-baseline after the drift change.
-
-
-## Piloting laboratory (Phase 1)
-
-Esc / Select → Piloting laboratory. Five fixed starting scenarios; in-game A/B controls for crash recovery, aerial alignment and camera framing. Menu pauses the lab vehicle, and changing a test option or frame tuning restarts the trial. Export before resetting. See [playtest follow-up](docs/PHASE1_PLAYTEST_FOLLOWUP.md) for controls and testing instructions. New race records use separate files so original ghosts remain intact.
-
-
-### Playtest follow-up
-
-Esc / Select → **Technical circuit** loads a short 2.09 km cornering course (40 m radius 90° turn, 55 m radius 180° hairpin). **Original proving ground** restores the previous course, with separate personal bests and ghosts. **Camera tuning** offers live sliders, framing modes, save/reset/copy. Menus are fixed at the top left, scroll, and pause race and laboratory physics. See [playtest follow-up](docs/PHASE1_PLAYTEST_FOLLOWUP.md) for testing details.
-
-### Resource experiment
-See [Resource economy experiment](docs/RESOURCE_EXPERIMENT.md) for the three resource modes, tuning variables, telemetry, and playtest protocol.
-
-
-### Racing expansion
-Shared capacitor and sustained boost are the provisional defaults. **Esc / Select → Race: 4 rivals / 3 laps** starts a pack race on the selected course. **Race: Solo time trial** returns to ghost timing. Select **Speedway** (3.43 km, fast sweepers) or **Ridgeline** (3.34 km, mixed geometry and elevation) for new comparators. See [racing expansion report](docs/RACING_EXPANSION.md).
+See [AI experiment](docs/RACING_AI.md), [racing expansion](docs/RACING_EXPANSION.md), [resource comparison](docs/RESOURCE_EXPERIMENT.md), [Phase 1 follow-up](docs/PHASE1_PLAYTEST_FOLLOWUP.md), and [archived prototype reference](docs/PROTOTYPE_REFERENCE.md) for implementation details, old controls and tests. These are historical snapshots; this README is the current design source of truth. Update it after each substantive playtest/build with findings, deferred hypotheses and failures.

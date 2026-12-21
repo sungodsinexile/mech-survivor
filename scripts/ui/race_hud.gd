@@ -126,7 +126,7 @@ func _on_draw() -> void:
 	_text(Vector2(c.x, 52), Race.fmt_time(race.run_t if race.pack != null else race.lap_t) if race.state != "countdown" else "0:00.00", 34, hud, HORIZONTAL_ALIGNMENT_CENTER)
 	var lap_label := "LAP %d     LAST %s     BEST %s" % [race.lap, Race.fmt_time(race.last_lap), Race.fmt_time(race.best_lap)]
 	if race.pack != null:
-		lap_label = "LAP %d/%d     POSITION %d/%d" % [mini(race.lap, RacePack.LAPS), RacePack.LAPS, race.pack.position(), race.pack.rivals.size() + 1]
+		lap_label = "LAP %d/%d     POSITION %d/%d   |   %s" % [mini(race.lap, RacePack.LAPS), RacePack.LAPS, race.pack.position(), race.pack.rivals.size() + 1, Game.ai_skill.to_upper()]
 	_text(Vector2(c.x, 78), lap_label, 15, Color(0.75, 0.85, 0.95, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
 	if race.state == "finished" and race.pack != null:
 		_text(Vector2(c.x, c.y - 40), "FINISH  %d/%d" % [race.pack.player_place, race.pack.rivals.size() + 1], 52, hud, HORIZONTAL_ALIGNMENT_CENTER)
