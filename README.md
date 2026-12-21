@@ -5,8 +5,7 @@ edge of control, and borrowed mech-combat systems that made you stop to fight. T
 starts from an empty project and **ports only what it needs**. Design doc:
 `claude/racer-design-doc.md` in the project. Tempo lives on, untouched, on the `tempo` branch.
 
-**P1 is movement only:** one test course, two frames, a time trial with a ghost.
-Nothing to fight yet. The question it answers: *does a grounded mech with limited jets
+**Current prototype:** four courses, two frames, solo ghost time trials and a five-mech race pack. No weapons or deliberate attacks yet. The question it answers: *does a grounded mech with limited jets
 feel fast and white-knuckle, and can the course steer you without invisible walls?*
 
 ## Controls (PlayStation layout; keyboard in brackets)
@@ -18,19 +17,19 @@ feel fast and white-knuckle, and can the course steer you without invisible wall
 | **L2** [S / Shift] | brake. Braking into a turn stays a brake (trail-braking). |
 | **steer hard, then press L2** | **DRIFT**: the body swings faster than you travel. Release restores normal grip; no speed or velocity-direction reward. |
 | **✕** [Space] | tap: hop. Hold in the air: **JUMP JETS**, from the booster tank. |
-| **□** [Q/E] | **QUICK BOOST**: with the stick, a sidestep; without, a forward burst. Same tank. |
+| **□** [Q/E] | **HOLD BOOST**: sustained forward thrust from the shared capacitor. The original pulse / sidestep is selectable in the menu. |
 | **△ hold** [R] | back to the track at the last checkpoint |
 | **D-pad ◀ ▶** [1/2] | switch frame (restarts) |
 | **Start** [Enter] | restart |
-| **Select** [Esc] | menu: frame tuning, sound mixer, frames, clear best lap, style |
+| **Select** [Esc] | menu: course, race mode, boost/resource comparators, frame and camera tuning, sound mixer |
 
 ## The skating mech
 
 Armored Core's ground boost, made into a racer.
 - **Grip:** your velocity can only turn so fast (grip ÷ speed). Steer harder than that and you **slide**, which scrubs speed. Holding a line at speed is the skill.
-- **The booster tank** feeds the jets and the quick boost, and **only refills on the ground.** That's the limit on flight: no ceiling, no invisible walls. The trench walls (110 m) are higher than any full tank lifts you.
-- **Walls:** brush one and you **SCRAPE** (a hit of lost speed, then a grind while you stay on it). Hit one square and you **CRASH**: spin out, keep a fraction of your speed, then you're pointed back down the course. Getting back up to speed is your frame's acceleration, so a crash costs ground, never the run.
-- **Landings:** land hard and it costs speed (LIGHT: HARD LANDING; HEAVY: STOMP, barely slows). Cushion a big drop with the jets. Landing badly sideways spins you out.
+- **The shared capacitor** feeds jets, sustained boost and impact protection. It refills slowly after clean driving, including in the air. Legacy tank and separate armor modes are available for comparison.
+- **Walls:** brush one and you **SCRAPE** (a hit of lost speed, then a grind while you stay on it). Hit one square and you **CRASH**: lose momentum, but retain steering control. Charged armor absorbs part of the additional tangential loss.
+- **Landings:** land hard and it costs speed (LIGHT: HARD LANDING; HEAVY: STOMP, barely slows). Cushion a big drop with the jets. Landing badly sideways costs momentum; forced spinout is only a laboratory comparator.
 
 ## The two frames (the user's archetypes)
 
@@ -43,7 +42,7 @@ Armored Core's ground boost, made into a racer.
 | tank | 2.4 s of jets: floats (75 m on a full tank) | 1.15 s: barely leaves the ground (11 m) |
 | walls | a crash keeps 25% of your speed | shrugs off scrapes, keeps 40% |
 
-Every number is live in **Esc → Frame tuning**, saved per frame. Use "Copy changes" and paste the report to Claude.
+Every number is live in **Esc → Frame tuning**, saved per frame. Use "Copy changes" to share your tuning report.
 
 ## The proving ground (test course, about 6 km)
 
@@ -80,7 +79,7 @@ The probe drives each rule (acceleration, grip, trail-brake against drift, jets 
 
 ## Piloting laboratory (Phase 1)
 
-Esc / Select → Piloting laboratory. Five fixed starting scenarios; in-game A/B controls for crash recovery, aerial alignment and camera framing. Menu pauses the lab vehicle, and changing a test option or frame tuning restarts the trial. Export before resetting. See [the Phase 1 report](docs/PHASE1_REPORT.md) for controls, hypotheses and testing instructions. New race records use separate files so original ghosts remain intact.
+Esc / Select → Piloting laboratory. Five fixed starting scenarios; in-game A/B controls for crash recovery, aerial alignment and camera framing. Menu pauses the lab vehicle, and changing a test option or frame tuning restarts the trial. Export before resetting. See [playtest follow-up](docs/PHASE1_PLAYTEST_FOLLOWUP.md) for controls and testing instructions. New race records use separate files so original ghosts remain intact.
 
 
 ### Playtest follow-up
@@ -89,3 +88,7 @@ Esc / Select → **Technical circuit** loads a short 2.09 km cornering course (4
 
 ### Resource experiment
 See [Resource economy experiment](docs/RESOURCE_EXPERIMENT.md) for the three resource modes, tuning variables, telemetry, and playtest protocol.
+
+
+### Racing expansion
+Shared capacitor and sustained boost are the provisional defaults. **Esc / Select → Race: 4 rivals / 3 laps** starts a pack race on the selected course. **Race: Solo time trial** returns to ghost timing. Select **Speedway** (3.43 km, fast sweepers) or **Ridgeline** (3.34 km, mixed geometry and elevation) for new comparators. See [racing expansion report](docs/RACING_EXPANSION.md).

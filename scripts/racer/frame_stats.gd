@@ -58,6 +58,14 @@ extends Resource
 @export_range(0, 2, 0.05) var qb_cost := 0.5
 @export_range(0.1, 3, 0.05) var qb_cooldown := 0.8
 
+@export_group("Sustained boost")
+## Extra forward acceleration applied while the boost button is held (m/s²).
+@export_range(0, 100, 0.5) var sustain_accel := 40.0
+## Seconds-of-jet capacity burned per second of full boost.
+@export_range(0.1, 3, 0.05) var sustain_burn := 1.0
+## Upper forward speed while using sustained thrust, relative to top_speed.
+@export_range(1.0, 1.6, 0.01) var sustain_speed_factor := 1.18
+
 @export_group("Resource experiment")
 ## Fraction of capacity regenerated per second (separate and shared modes).
 @export_range(0, 0.3, 0.005) var resource_recharge := 0.06

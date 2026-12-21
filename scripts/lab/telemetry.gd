@@ -1,7 +1,7 @@
 extends Node
 ## Read-only physics samples taken after RacerMech's physics tick.
 const LIMIT := 36000
-const HEADER := "time_s,speed_kmh,vx,vy,vz,heading_x,heading_y,heading_z,yaw_error_deg,divergence_deg,fuel_s,grounded,throttle,steer,brake,jump,qb,drifting,jetting,spin_s,crashes,scrapes,hard_landings,x,y,z,armor_charge_s,boost_spent_s,impact_spent_s,fuel_regained_s,armor_regained_s"
+const HEADER := "time_s,speed_kmh,vx,vy,vz,heading_x,heading_y,heading_z,yaw_error_deg,divergence_deg,fuel_s,grounded,throttle,steer,brake,jump,qb,drifting,jetting,spin_s,crashes,scrapes,hard_landings,x,y,z,armor_charge_s,boost_spent_s,impact_spent_s,fuel_regained_s,armor_regained_s,boost_held,boosting"
 var player: RacerMech
 var rows: Array[PackedStringArray] = []
 var elapsed := 0.0
@@ -19,7 +19,7 @@ func _settings() -> Dictionary:
 	var values := {}
 	for prop in TuningStore.props(player.tuning):
 		values[prop] = player.tuning.get(prop)
-	return {"frame": player.tuning.frame_id, "tuning": values, "active_recovery": player.active_recovery, "resource_mode": player.resource_mode,
+	return {"frame": player.tuning.frame_id, "tuning": values, "active_recovery": player.active_recovery, "resource_mode": player.resource_mode, "boost_mode": player.boost_mode,
 		"air_alignment_rate": player.air_alignment_rate, "camera_mode": player.rig.framing_mode, "camera_settings": Game.camera_settings.snapshot(),
 		"physics_hz": Engine.physics_ticks_per_second}
 
@@ -56,7 +56,7 @@ func _physics_process(dt: float) -> void:
 	var h := player.heading
 	var p := player.global_position
 	var row := PackedStringArray()
-	for value in [elapsed,player.kmh(),v.x,v.y,v.z,h.x,h.y,h.z,yaw_error(),divergence(),player.fuel,int(player.grounded),player.throttle_in,player.steer_in,player.brake_in,int(player.jump_held),int(player.qb_pressed),int(player.drifting),int(player.jetting),player.spin_t,player.crashes,player.scrapes,player.hard_landings,p.x,p.y,p.z,player.protection_charge(),player.boost_spent,player.impact_spent,player.fuel_regained,player.armor_regained]:
+	for value in [elapsed,player.kmh(),v.x,v.y,v.z,h.x,h.y,h.z,yaw_error(),divergence(),player.fuel,int(player.grounded),player.throttle_in,player.steer_in,player.brake_in,int(player.jump_held),int(player.qb_pressed),int(player.drifting),int(player.jetting),player.spin_t,player.crashes,player.scrapes,player.hard_landings,p.x,p.y,p.z,player.protection_charge(),player.boost_spent,player.impact_spent,player.fuel_regained,player.armor_regained,int(player.qb_held),int(player.boosting)]:
 		row.append(str(value))
 	rows.append(row)
 
@@ -67,7 +67,7 @@ func summary() -> String:
 
 func resource_summary() -> String:
 	return "%s | charge %.0f%% | armor %.0f%%\nSpent: thrust %.2f / impact %.2f | %s %s" % [
-		player.resource_mode.to_upper(), 100.0 * player.fuel / player.tuning.fuel_max,
+		(player.resource_mode + " / " + player.boost_mode).to_upper(), 100.0 * player.fuel / player.tuning.fuel_max,
 		100.0 * player.protection_charge() / player.tuning.fuel_max,
 		player.boost_spent, player.impact_spent, player.resource_event, player.boost_event]
 

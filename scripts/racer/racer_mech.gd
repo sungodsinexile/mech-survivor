@@ -8,7 +8,7 @@ extends CharacterBody3D
 ##   L2: the body swings faster than you travel; release restores normal grip.
 ##   Drifting never grants a speed or direction impulse.
 ##   ✕: tap to hop; hold in the air for JUMP JETS, from the booster tank. Legacy refills on the ground; experimental modes recharge slowly.
-##   □: QUICK BOOST, a sidestep (stick left/right) or a forward burst, from the same tank.
+##   □: hold for sustained forward thrust. The original pulse is a dev comparator.
 ##   Walls: brush one and you SCRAPE (speed lost); hit one too square and you CRASH:
 ##   keep only a fraction of your speed. Active recovery retains control; forced
 ##   recovery is a laboratory comparator.
@@ -36,11 +36,18 @@ var _brake_prev := 0.0
 var jump_held := false
 var jump_pressed := false
 var qb_pressed := false
+var qb_held := false
+var boost_mode := "sustained"
+var boosting := false
 var stick_y := 0.0
 var reset_held_t := 0.0
 ## A bot (tests) drives instead of the pad: an object with drive(mech) -> Dictionary.
 var bot: Object = null
 var locked := false        # countdown: no throttle yet
+var is_rival := false
+var pack_contact := false
+var contact_hits := 0
+var _contact_ticks := {} # other racer instance id -> last contact physics frame
 
 # State.
 var heading := Vector3.FORWARD
@@ -88,9 +95,11 @@ var max_height := 0.0
 
 
 func _ready() -> void:
-	add_to_group("player")
+	if not is_rival:
+		add_to_group("player")
+	add_to_group("race_mech")
 	collision_layer = Game.LAYER_PLAYER
-	collision_mask = Game.LAYER_WORLD
+	collision_mask = Game.LAYER_WORLD | (Game.LAYER_PLAYER if pack_contact else 0)
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
 	up_direction = Vector3.UP
 	floor_max_angle = deg_to_rad(48.0)
@@ -118,10 +127,12 @@ func _ready() -> void:
 	model.setup(tuning.frame_id)
 	add_child(model)
 	model.top_level = true
-	rig = RacerCamera.new()
-	rig.player = self
-	add_child(rig)
+	if not is_rival:
+		rig = RacerCamera.new()
+		rig.player = self
+		add_child(rig)
 	resource_mode = Game.resource_mode
+	boost_mode = Game.boost_mode
 	_refill_resources()
 
 
@@ -206,6 +217,7 @@ func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
 	spin_t = 0.0
 	drifting = false
 	jetting = false
+	boosting = false
 	if refill:
 		_refill_resources()
 	qb_t = 0.0
@@ -226,6 +238,7 @@ func _read_input() -> void:
 		brake_in = float(d.get("brake", 0.0))
 		jump_held = bool(d.get("jump", false))
 		qb_pressed = bool(d.get("qb", false))
+		qb_held = bool(d.get("boost", d.get("qb", false)))
 		stick_y = float(d.get("stick_y", 0.0))
 		jump_pressed = jump_held and not prev_jump
 	elif Game.ui_open:
@@ -235,6 +248,7 @@ func _read_input() -> void:
 		jump_held = false
 		jump_pressed = false
 		qb_pressed = false
+		qb_held = false
 	else:
 		throttle_in = Input.get_action_strength("throttle")
 		steer_in = Input.get_axis("steer_left", "steer_right")
@@ -242,6 +256,7 @@ func _read_input() -> void:
 		jump_held = Input.is_action_pressed("jump")
 		jump_pressed = Input.is_action_just_pressed("jump")
 		qb_pressed = Input.is_action_just_pressed("quick_boost")
+		qb_held = Input.is_action_pressed("quick_boost")
 		stick_y = Input.get_axis("stick_down", "stick_up")
 		if Input.is_action_pressed("reset"):
 			reset_held_t += get_physics_process_delta_time()
@@ -252,6 +267,7 @@ func _read_input() -> void:
 	if locked:
 		throttle_in = 0.0
 		qb_pressed = false
+		qb_held = false
 		jump_pressed = false
 		jump_held = false
 
@@ -276,8 +292,13 @@ func _physics_process(dt: float) -> void:
 		_ground(dt)
 	else:
 		_air(dt)
-	if qb_pressed and spin_t <= 0.0:
-		_quick_boost()
+	var was_boosting := boosting
+	boosting = false
+	if spin_t <= 0.0 and not locked:
+		if boost_mode == "sustained" and qb_held:
+			_sustain_boost(dt, was_boosting)
+		elif boost_mode == "pulse" and qb_pressed:
+			_quick_boost()
 	var pre_v := velocity
 	var rise := get_real_velocity().y if grounded else 0.0   # Godot keeps a grounded body's velocity level on slopes
 	move_and_slide()
@@ -370,7 +391,8 @@ func _ground(dt: float) -> void:
 		hold_t = 0.0
 		top_air = 0.0
 		hopped = true
-		Sfx.play("jump")
+		if not is_rival:
+			Sfx.play("jump")
 	# Fuel refills on the ground.
 	if resource_mode == "legacy":
 		var before := fuel
@@ -392,7 +414,7 @@ func _air(dt: float) -> void:
 		var burn := dt if resource_mode == "legacy" else paid
 		velocity += Vector3.UP * t.jet_lift * burn
 		velocity += Vector3(heading.x, 0, heading.z).normalized() * t.jet_push * throttle_in * burn
-		if fuel <= 0.0 and resource_mode == "legacy":
+		if fuel <= 0.0 and resource_mode == "legacy" and not is_rival:
 			Game.style_event.emit("TANK EMPTY", 0.0)
 	# Air steering: the body turns, momentum follows a little.
 	heading = Vector3(heading.x, 0.0, heading.z).normalized()
@@ -410,6 +432,27 @@ func _air(dt: float) -> void:
 		top_air = maxf(top_air, global_position.y - course.center(progress_s).y)
 
 
+## Continuous forward thrust, not autorepeated dash impulses. Pay for exactly the
+## amount of thrust that fits both the speed limit and the remaining reserve.
+func _sustain_boost(dt: float, was_boosting := false) -> void:
+	var t := tuning
+	if t.sustain_accel <= 0.0 or dt <= 0.0:
+		return
+	var dir := heading if grounded else Vector3(heading.x, 0, heading.z).normalized()
+	var room := maxf(0.0, t.top_speed * t.sustain_speed_factor - velocity.dot(dir))
+	var burn_time := minf(dt, room / t.sustain_accel)
+	if burn_time <= 0.0:
+		return
+	var paid := _pay_boost(burn_time * t.sustain_burn, "BOOST")
+	if paid <= 0.0:
+		return
+	velocity += dir * t.sustain_accel * paid / t.sustain_burn
+	boosting = true
+	if not was_boosting and not is_rival:
+		Sfx.play("quick_boost")
+		Game.flash(global_position + Vector3.UP * 2.0 - heading * 1.5, model.mat_glow.albedo_color, 2.5, 0.15)
+
+
 func _quick_boost() -> void:
 	var t := tuning
 	if qb_cd > 0.0 or fuel < t.qb_cost:
@@ -425,7 +468,8 @@ func _quick_boost() -> void:
 		var f := velocity.dot(heading)
 		var add := minf(t.qb_speed * 0.5, maxf(t.top_speed * 1.08 - f, 0.0))
 		velocity += heading * add
-	Sfx.play("quick_boost")
+	if not is_rival:
+		Sfx.play("quick_boost")
 	Game.flash(global_position + Vector3.UP * 2.0 - heading * 1.5, model.mat_glow.albedo_color, 2.5, 0.15)
 
 
@@ -456,6 +500,10 @@ func _after_move(pre_v: Vector3, dt: float, rise := 0.0) -> void:
 		var into := 2.0
 		for j in c.get_collision_count():
 			var normal := c.get_normal(j)
+			var other := c.get_collider(j) as RacerMech
+			if other != null:
+				_racer_contact(other, normal, pre_v)
+				continue
 			var approach := -pre_v.dot(normal)
 			if absf(normal.y) <= 0.6 and approach > into:
 				contact = j
@@ -483,8 +531,9 @@ func _after_move(pre_v: Vector3, dt: float, rise := 0.0) -> void:
 			Game.flash(c.get_position(contact), Color(1.0, 0.8, 0.4), 1.6, 0.1)
 			if _scrape_msg_t <= 0.0:
 				_scrape_msg_t = 1.2
-				Game.style_event.emit("SCRAPE", 0.0)
-				Sfx.play("scrape", c.get_position(contact))
+				if not is_rival:
+					Game.style_event.emit("SCRAPE", 0.0)
+					Sfx.play("scrape", c.get_position(contact))
 			# Nudge the nose off the wall so you don't grind into it.
 			var along := (heading - wn * heading.dot(wn)).normalized()
 			if heading.dot(wn) < 0.0 and along.length() > 0.1:
@@ -493,6 +542,33 @@ func _after_move(pre_v: Vector3, dt: float, rise := 0.0) -> void:
 	if course != null and global_position.y < course.kill_y(progress_s):
 		falls += 1
 		fell.emit()
+
+
+## Modest symmetric normal impulse and relative-speed-based contact cost.
+## No wall spinout, no directed attack, and no repeated charge every physics tick.
+func _racer_contact(other: RacerMech, normal: Vector3, pre_v: Vector3) -> void:
+	if not pack_contact or not other.pack_contact:
+		return
+	var n := Vector3(normal.x, 0.0, normal.z).normalized()
+	var closing := -(pre_v - other.velocity).dot(n)
+	var tick := Engine.get_physics_frames()
+	if closing < 2.0 or tick - int(_contact_ticks.get(other.get_instance_id(), -1000)) < 12:
+		return
+	_contact_ticks[other.get_instance_id()] = tick
+	other._contact_ticks[get_instance_id()] = tick
+	var inv_a := 1.0 / tuning.mass
+	var inv_b := 1.0 / other.tuning.mass
+	var impulse := 1.10 * closing / (inv_a + inv_b)
+	var normal_after := pre_v.dot(n) + impulse * inv_a
+	velocity += n * (normal_after - velocity.dot(n))
+	other.velocity -= n * impulse * inv_b
+	for mech in [self, other]:
+		mech.contact_hits += 1
+		var severity: float = minf(closing / mech.tuning.crash_speed, 2.0)
+		mech._pay_impact(mech.tuning.fuel_max * mech.tuning.impact_cost * severity * 0.5)
+		if not mech.is_rival:
+			mech.rig.add_shake(0.15)
+			Game.style_event.emit("CONTACT", 0.0)
 
 
 func _landed(pre_v: Vector3) -> void:
@@ -505,14 +581,18 @@ func _landed(pre_v: Vector3) -> void:
 		hard_landings += 1
 		velocity *= 1.0 - t.land_loss
 		model.impact_land()
-		rig.add_shake(0.3 + 0.2 * t.mass)
+		if rig != null:
+			rig.add_shake(0.3 + 0.2 * t.mass)
 		var heavy := t.mass > 1.5
-		Game.style_event.emit("STOMP" if heavy else "HARD LANDING", 0.0)
+		if not is_rival:
+			Game.style_event.emit("STOMP" if heavy else "HARD LANDING", 0.0)
 		Game.ring(global_position + Vector3.UP * 0.3, 6.0 + 4.0 * t.mass, Color(1.0, 0.85, 0.6, 0.6), 0.35)
-		Sfx.play("land_hard")
+		if not is_rival:
+			Sfx.play("land_hard")
 	elif air_t > 0.5:
-		Game.style_event.emit("CLEAN LANDING", 0.0)
-		Sfx.play("land")
+		if not is_rival:
+			Game.style_event.emit("CLEAN LANDING", 0.0)
+			Sfx.play("land")
 	# Landing badly sideways spins you out.
 	var flat := pre_v - floor_n * pre_v.dot(floor_n)
 	if flat.length() > 30.0 and rad_to_deg(flat.normalized().angle_to(heading)) > 70.0:
@@ -535,10 +615,12 @@ func _crash(at: Vector3, wn: Vector3, pre_v: Vector3, wall := false) -> void:
 	spin_t = 0.0 if active_recovery else t.spin_time
 	drifting = false
 	jetting = false
-	rig.add_shake(0.7)
+	if rig != null:
+		rig.add_shake(0.7)
 	Game.flash(at, Color(1.0, 0.6, 0.3), 5.0, 0.25)
-	Game.style_event.emit("CRASH", 0.0)
-	Sfx.play("crash", at)
+	if not is_rival:
+		Game.style_event.emit("CRASH", 0.0)
+		Sfx.play("crash", at)
 	crashed.emit()
 
 
@@ -594,6 +676,8 @@ func reset_lab_state(xf: Transform3D, spd: float, on_ground: bool) -> void:
 	jump_held = false
 	jump_pressed = false
 	qb_pressed = false
+	qb_held = false
+	boosting = false
 	throttle_in = 0.0
 	steer_in = 0.0
 	brake_in = 0.0
@@ -615,4 +699,5 @@ func reset_lab_state(xf: Transform3D, spd: float, on_ground: bool) -> void:
 	top_air = 0.0
 	_orient_model(0.0)
 	model.reset_physics_interpolation()
-	rig.reset_lab_camera()
+	if rig != null:
+		rig.reset_lab_camera()

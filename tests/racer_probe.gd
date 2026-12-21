@@ -33,6 +33,8 @@ func _time_to(kmh: float, limit := 30.0) -> float:
 
 func _run() -> void:
 	await _frames(5)
+	player.resource_mode = "legacy"
+	player.boost_mode = "pulse"
 	var c := race.course
 	print("=== COURSE ===")
 	check("the proving ground builds: a ~6 km figure eight with checkpoints", c.length > 5500.0 and c.length < 6600.0 and c.checkpoints.size() >= 20, "%.0f m, %d checkpoints" % [c.length, c.checkpoints.size()])

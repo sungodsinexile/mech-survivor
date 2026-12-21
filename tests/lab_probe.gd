@@ -22,6 +22,7 @@ class HoldThrottle:
 
 func _run() -> void:
 	await frames(3)
+	check("prototype defaults shared and sustained", lab.player.resource_mode == "shared" and lab.player.boost_mode == "sustained")
 	for i in lab.NAMES.size():
 		lab.scenario = i
 		lab.reset_trial()
@@ -192,5 +193,37 @@ func _run() -> void:
 		check(mode + " real collider spends protection", m.crashes > 0 and m.impact_spent > 0.0)
 		m.bot = null
 	check("resource ghost namespaces distinct", Race.ghost_path_for("technical", "light", "shared") != Race.ghost_path_for("technical", "light", "separate"))
+	# Same initial state, same frame: continuous thrust scales with duration.
+	DevMenu._select_boost("sustained")
+	m.resource_mode = "shared"
+	lab.scenario = 0
+	lab.reset_trial()
+	var initial_fuel := m.fuel
+	var initial_velocity := m.velocity
+	m._sustain_boost(0.25)
+	check("sustained quarter-second forward thrust", is_equal_approx(m.velocity.dot(m.heading) - initial_velocity.dot(m.heading), m.tuning.sustain_accel * 0.25))
+	check("sustained duration cost", is_equal_approx(initial_fuel - m.fuel, m.tuning.sustain_burn * 0.25))
+	m._sustain_boost(0.25, true)
+	check("sustained thrust scales with duration", is_equal_approx(m.velocity.dot(m.heading), m.tuning.sustain_accel * 0.5))
+	m.fuel = 0.01
+	var v0 := m.velocity.dot(m.heading)
+	m._sustain_boost(1.0)
+	check("partial last charge pays only for actual thrust", is_equal_approx(m.velocity.dot(m.heading) - v0, m.tuning.sustain_accel * 0.01 / m.tuning.sustain_burn) and is_zero_approx(m.fuel))
+	m.fuel = initial_fuel
+	m.velocity = m.heading * m.tuning.top_speed * m.tuning.sustain_speed_factor
+	m._sustain_boost(0.5)
+	check("sustained never spends beyond cap", is_equal_approx(m.fuel, initial_fuel))
+	# Actual held input through physics, then release.
+	lab.reset_trial()
+	Input.action_press("quick_boost")
+	await frames(110)
+	check("holding boost produces continuous thrust", m.boost_spent > 0.2 and m.boosting)
+	Input.action_release("quick_boost")
+	await frames(3)
+	var spent := m.boost_spent
+	await frames(10)
+	check("releasing stops boost spending immediately", not m.boosting and is_equal_approx(m.boost_spent, spent))
+	DevMenu._select_boost("pulse")
+	check("pulse comparator restarts recording", m.boost_mode == "pulse" and lab.telemetry.rows.is_empty())
 	print("[lab test] %d failures" % failures)
 	get_tree().quit(1 if failures else 0)

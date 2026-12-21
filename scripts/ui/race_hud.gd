@@ -122,9 +122,16 @@ func _on_draw() -> void:
 		draw.draw_rect(Rect2(Vector2.ZERO, sz), Color(0, 0, 0, race._fade * 0.7))
 
 	# Lap timer.
-	_text(Vector2(c.x, 23), "TECHNICAL CIRCUIT" if Game.course_id == "technical" else "PROVING GROUND", 14, hud, HORIZONTAL_ALIGNMENT_CENTER)
-	_text(Vector2(c.x, 52), Race.fmt_time(race.lap_t) if race.state == "run" else "0:00.00", 34, hud, HORIZONTAL_ALIGNMENT_CENTER)
-	_text(Vector2(c.x, 78), "LAP %d     LAST %s     BEST %s" % [race.lap, Race.fmt_time(race.last_lap), Race.fmt_time(race.best_lap)], 15, Color(0.75, 0.85, 0.95, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
+	_text(Vector2(c.x, 23), Race.course_name(Game.course_id), 14, hud, HORIZONTAL_ALIGNMENT_CENTER)
+	_text(Vector2(c.x, 52), Race.fmt_time(race.run_t if race.pack != null else race.lap_t) if race.state != "countdown" else "0:00.00", 34, hud, HORIZONTAL_ALIGNMENT_CENTER)
+	var lap_label := "LAP %d     LAST %s     BEST %s" % [race.lap, Race.fmt_time(race.last_lap), Race.fmt_time(race.best_lap)]
+	if race.pack != null:
+		lap_label = "LAP %d/%d     POSITION %d/%d" % [mini(race.lap, RacePack.LAPS), RacePack.LAPS, race.pack.position(), race.pack.rivals.size() + 1]
+	_text(Vector2(c.x, 78), lap_label, 15, Color(0.75, 0.85, 0.95, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
+	if race.state == "finished" and race.pack != null:
+		_text(Vector2(c.x, c.y - 40), "FINISH  %d/%d" % [race.pack.player_place, race.pack.rivals.size() + 1], 52, hud, HORIZONTAL_ALIGNMENT_CENTER)
+		_text(Vector2(c.x, c.y + 10), "START / ENTER to race again", 20, hud, HORIZONTAL_ALIGNMENT_CENTER)
+		_text(Vector2(c.x, c.y + 39), "CONTACTS %d   |   THRUST %.1f TANKS   |   IMPACT %.1f TANKS" % [player.contact_hits, player.boost_spent / tun.fuel_max, player.impact_spent / tun.fuel_max], 14, hud, HORIZONTAL_ALIGNMENT_CENTER)
 	if race.delta_t > 0.0:
 		var d := race.last_delta
 		var col := Color(0.45, 1.0, 0.55) if d < 0.0 else Color(1.0, 0.45, 0.4)
@@ -153,7 +160,7 @@ func _on_draw() -> void:
 	_bar(Rect2(br.x - 260, br.y + 34, 260, 8), spd / (tun.top_speed * 1.2), Color(0.6, 0.9, 1.0, 0.85))
 	var fk := player.fuel / maxf(tun.fuel_max, 0.01)
 	var fcol := Color(0.4, 1.0, 0.9) if fk > 0.3 else Color(1.0, 0.5, 0.35, 0.6 + 0.4 * sin(t * 14.0))
-	if player.jetting:
+	if player.jetting or player.boosting:
 		fcol = Color(1.0, 0.95, 0.6)
 	var tank_label := "CAPACITOR" if player.resource_mode == "shared" else "BOOSTER"
 	_text(Vector2(br.x - 208, br.y + 51), "%s  %d%%" % [tank_label, roundi(fk * 100)], 13, hud)
@@ -168,7 +175,8 @@ func _on_draw() -> void:
 	_bar(Rect2(br.x - 200, br.y + 56, 200, 12), fk, fcol)
 	# qb cost tick
 	var qk := tun.qb_cost / maxf(tun.fuel_max, 0.01)
-	draw.draw_line(Vector2(br.x - 200 + 200 * qk, br.y + 54), Vector2(br.x - 200 + 200 * qk, br.y + 70), Color(1, 1, 1, 0.5), 1.5)
+	if player.boost_mode == "pulse":
+		draw.draw_line(Vector2(br.x - 200 + 200 * qk, br.y + 54), Vector2(br.x - 200 + 200 * qk, br.y + 70), Color(1, 1, 1, 0.5), 1.5)
 	_text(Vector2(br.x, br.y - 70), "%s / %s" % [tun.frame_id.to_upper(), player.resource_mode.to_upper()], 15, Color(0.8, 0.9, 1.0, 0.75), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# Style feed, left.
@@ -193,7 +201,7 @@ func _on_draw() -> void:
 		var yy := sz.y - 150.0
 		var rows := [
 			["R2", "throttle"], ["L2", "brake   ·   steer hard, THEN press: DRIFT (release: normal grip)"],
-			["cross", "tap: hop   ·   hold in the air: JUMP JETS (booster)"], ["square", "QUICK BOOST (with the stick: sidestep)"],
+			["cross", "tap: hop   ·   hold in the air: JUMP JETS (booster)"], ["square", "HOLD: FORWARD BOOST" if player.boost_mode == "sustained" else "QUICK BOOST (with the stick: sidestep)"],
 			["triangle", "hold: back to the track"], ["D◀▶", "switch frame     START restart     SELECT menu"],
 		]
 		for row in rows:

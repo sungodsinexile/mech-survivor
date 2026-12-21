@@ -23,7 +23,9 @@ const INK_NAMES := ["FULL INK", "SELECTIVE", "NO INK"]
 var frame_id := "light"
 var course_id := "original"
 ## Session-local experiment selector. Changing mode restarts the trial or race.
-var resource_mode := "legacy"
+var resource_mode := "shared"
+var boost_mode := "sustained"
+var race_mode := "trial"
 var camera_settings := preload("res://scripts/racer/camera_settings.gd").new()
 
 var _flash_mesh: SphereMesh

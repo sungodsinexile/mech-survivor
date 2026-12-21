@@ -1,10 +1,12 @@
 # Resource economy experiment
 
+Historical A/B baseline. The subsequent [racing expansion](RACING_EXPANSION.md) selects Shared and sustained boost as prototype defaults; pulse mode reproduces the original experiment.
+
 ## Question
 Does spending the same reserve on propulsion and armor make fast, smooth piloting more rewarding than independent reserves, without making recovery after errors feel hopeless?
 
 ## Comparators
-Select Esc / Select → Resource: Legacy / Separate / Shared in either scene. Selection restarts the current race or lab trial. Legacy starts by default each launch. Active recovery is now default across all three, with forced spinout available only as a lab comparison. Air alignment, drift controls, pulse boost cost, cooldown, steering and chassis presets have not been retuned.
+Select Esc / Select → Resource: Legacy / Separate / Shared in either scene. Selection restarts the current race or lab trial. Legacy started by default at the time of this experiment. Active recovery is now default across all three, with forced spinout available only as a lab comparison. Air alignment, drift controls, pulse boost cost, cooldown, steering and chassis presets have not been retuned.
 
 - **Legacy:** existing ground-refilling booster tank, no energy armor. Active recovery is the new common default.
 - **Separate:** independent booster and armor pools, each with the frame's existing fuel capacity. Impacts drain armor; quick boost and jets drain boost fuel.

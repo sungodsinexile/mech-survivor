@@ -235,6 +235,8 @@ func _process(dt: float) -> void:
 		(l["foot"] as Node3D).rotation.x = -(hipx + knx + hips.rotation.x) if grounded else -0.4
 	# Flames: the back booster with throttle, the heels skating, everything when jetting.
 	var push := clampf(throttle, 0.0, 1.0)
+	if m != null and bool(m.get("boosting")):
+		push = 1.6
 	for f in back_flames:
 		var len := (0.4 + push * 1.6 + (1.2 if jet else 0.0)) * (0.85 + 0.15 * sin(_bob * 40.0))
 		f.scale = Vector3(1.0, len, 1.0)
@@ -249,7 +251,7 @@ func _process(dt: float) -> void:
 		f.rotation.x = -PI * 0.5 if grounded else -PI * 0.15   # in the air, jets fire down
 	mat_glow.emission_energy_multiplier = 3.0 + push * 3.0 + (4.0 if jet else 0.0)
 	# Heel sparks on the ground at speed.
-	if grounded and spd > 25.0 and not ghost and m != null:
+	if grounded and spd > 25.0 and not ghost and m != null and not bool(m.get("is_rival")):
 		_spark_t -= dt
 		if _spark_t <= 0.0:
 			_spark_t = 0.05

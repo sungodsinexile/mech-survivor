@@ -41,6 +41,10 @@ func _sample() -> void:
 	_line(dense, Vector2(40, 150))
 	_arc(dense, Vector2(40, 110), 40, 90, 180)
 	_line(dense, Vector2.ZERO)
+	_resample_dense(dense, ROAD_WIDTH)
+
+
+func _resample_dense(dense: PackedVector3Array, road_w: float) -> void:
 	var distances := PackedFloat32Array([0.0])
 	for i in range(1, dense.size()):
 		distances.append(distances[-1] + dense[i - 1].distance_to(dense[i]))
@@ -54,7 +58,7 @@ func _sample() -> void:
 		var k := (s - distances[j]) / maxf(0.001, distances[j + 1] - distances[j])
 		pos.append(dense[j].lerp(dense[j + 1], k))
 		s_of.append(s)
-		width.append(ROAD_WIDTH)
+		width.append(road_w)
 	_build_frames()
 
 

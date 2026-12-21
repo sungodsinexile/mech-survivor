@@ -63,6 +63,13 @@ func _ready() -> void:
 	for mode in ["legacy", "separate", "shared"]:
 		var selected: String = mode
 		_button("Resource: " + selected.capitalize(), func(): _select_resource(selected))
+	for mode in ["sustained", "pulse"]:
+		var selected: String = mode
+		_button("Boost: " + selected.capitalize(), func(): _select_boost(selected))
+	_race_buttons.append(_button("Race: 4 rivals / 3 laps", func(): _select_race_mode("pack")))
+	_race_buttons.append(_button("Race: Solo time trial", func(): _select_race_mode("trial")))
+	_button("Speedway (high speed)", func(): _select_course("speedway"))
+	_button("Ridgeline (mixed)", func(): _select_course("ridgeline"))
 	_button("Technical circuit", func(): _select_course("technical"))
 	_button("Original proving ground", func(): _select_course("original"))
 	_button("Camera tuning", _open_camera_panel)
@@ -86,8 +93,8 @@ func _ready() -> void:
 	_race_buttons.append(_button("Hide / show controls", func():
 		for h in get_tree().get_nodes_in_group("race_hud"):
 			h.show_help = not h.show_help))
-	_race_buttons.append(_button("Clear best lap + ghost (this frame)", func():
-		var path := Race.ghost_path_for(Game.course_id, Game.frame_id, Game.resource_mode)
+	_race_buttons.append(_button("Clear solo best + ghost (this frame)", func():
+		var path := Race.ghost_path_for(Game.course_id, Game.frame_id, Game.resource_mode, Game.boost_mode)
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 		close()
@@ -108,6 +115,23 @@ func _select_resource(mode: String) -> void:
 		lab.reset_trial()
 	else:
 		get_tree().reload_current_scene()
+
+
+func _select_boost(mode: String) -> void:
+	close()
+	Game.boost_mode = mode
+	var lab := get_tree().get_first_node_in_group("piloting_lab")
+	if lab != null:
+		lab.player.boost_mode = mode
+		lab.reset_trial()
+	else:
+		get_tree().reload_current_scene()
+
+
+func _select_race_mode(mode: String) -> void:
+	close()
+	Game.race_mode = mode
+	get_tree().reload_current_scene()
 
 
 func _select_course(id: String) -> void:

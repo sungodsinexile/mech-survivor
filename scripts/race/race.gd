@@ -1,6 +1,6 @@
 class_name Race
 extends Node3D
-## P1 time trial on the proving ground. A 3-2-1 standing start just past the line,
+## Solo time trial or three-lap pack race. A 3-2-1 standing start just past the line,
 ## then lap after lap. Checkpoints every 250 m give split deltas against your best lap;
 ## your best lap (per frame) is saved with its ghost, which races you from then on.
 ## Fall into the chasm (or hold △) and you're back at the last checkpoint at a
@@ -14,6 +14,7 @@ var course: Course
 var player: RacerMech
 var hud: RaceHud
 var ghost_model: RacerModel
+var pack: RacePack
 
 var state := "countdown"
 var count_t := COUNTDOWN
@@ -41,14 +42,29 @@ func _ready() -> void:
 	_environment()
 	if "--technical" in OS.get_cmdline_user_args():
 		Game.course_id = "technical"
-	course = TechnicalCourse.new() if Game.course_id == "technical" else Course.new()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--course="):
+			Game.course_id = a.trim_prefix("--course=")
+	if "--pack" in OS.get_cmdline_user_args():
+		Game.race_mode = "pack"
+	match Game.course_id:
+		"technical": course = TechnicalCourse.new()
+		"speedway": course = SpeedwayCourse.new()
+		"ridgeline": course = RidgelineCourse.new()
+		_: course = Course.new()
 	course.name = "Course"
 	add_child(course)
 	player = RacerMech.new()
 	player.name = "Player"
 	player.course = course
+	player.pack_contact = Game.race_mode == "pack"
 	add_child(player)
 	_grid()
+	if player.pack_contact:
+		pack = RacePack.new()
+		pack.name = "RacePack"
+		add_child(pack)
+		pack.setup(self)
 	ghost_model = RacerModel.new()
 	ghost_model.setup(Game.frame_id, true)
 	ghost_model.visible = false
@@ -104,16 +120,18 @@ func _grid() -> void:
 
 
 func _ghost_path() -> String:
-	return ghost_path_for(Game.course_id, Game.frame_id, Game.resource_mode)
+	return ghost_path_for(Game.course_id, Game.frame_id, Game.resource_mode, Game.boost_mode)
 
 
-static func ghost_path_for(course_id: String, frame_id: String, mode := "legacy") -> String:
+static func ghost_path_for(course_id: String, frame_id: String, mode := "legacy", boost := "pulse") -> String:
 	# Active recovery changes all lap conditions, including legacy resource mode.
-	return "user://best_active_%s_%s_%s.dat" % [course_id, frame_id, mode]
+	if boost == "pulse":
+		return "user://best_active_%s_%s_%s.dat" % [course_id, frame_id, mode]
+	return "user://best_active_%s_%s_%s_%s.dat" % [course_id, frame_id, mode, boost]
 
 
 func _load_best() -> void:
-	if _testing() or not FileAccess.file_exists(_ghost_path()):
+	if pack != null or _testing() or not FileAccess.file_exists(_ghost_path()):
 		return
 	var f := FileAccess.open(_ghost_path(), FileAccess.READ)
 	if f == null:
@@ -126,7 +144,7 @@ func _load_best() -> void:
 
 
 func _save_best() -> void:
-	if _testing():
+	if pack != null or _testing():
 		return
 	var f := FileAccess.open(_ghost_path(), FileAccess.WRITE)
 	if f != null:
@@ -156,8 +174,10 @@ func switch_frame(id := "") -> void:
 
 
 func _physics_process(dt: float) -> void:
-	player.set_physics_process(not Game.ui_open)
-	if Game.ui_open:
+	player.set_physics_process(not Game.ui_open and state != "finished")
+	if pack != null:
+		pack.set_running(not Game.ui_open and state != "finished", state == "run")
+	if Game.ui_open or state == "finished":
 		return
 	_fade = maxf(0.0, _fade - dt * 2.0)
 	delta_t = maxf(0.0, delta_t - dt)
@@ -169,6 +189,8 @@ func _physics_process(dt: float) -> void:
 		if count_t <= 0.0:
 			state = "run"
 			player.locked = false
+			if pack != null:
+				pack.set_running(true, true)
 			Sfx.play("go")
 		return
 	lap_t += dt
@@ -176,14 +198,17 @@ func _physics_process(dt: float) -> void:
 	_frame_i += 1
 	if _frame_i % GHOST_EVERY == 0:
 		_rec.append([lap_t, player.model.global_transform])
+	if pack != null:
+		pack.tick(dt)
 	_checkpoints()
-	_play_ghost()
+	if pack == null:
+		_play_ghost()
 
 
 func _checkpoints() -> void:
 	var s := player.progress_s
 	var on_road := player.global_position.y > course.center(s).y - 6.0
-	if not on_road:
+	if not on_road or (pack != null and player.wrong_way):
 		return
 	var cps := course.checkpoints
 	if next_cp < cps.size():
@@ -216,6 +241,7 @@ func _finish_lap() -> void:
 		Game.style_event.emit("LAP  %s  (%s)" % [fmt_time(lap_t), fmt_delta(lap_t - best_lap)], 0.0)
 		Sfx.play("lap")
 	print("[lap] %d  %s  best %s  crashes %d falls %d" % [lap, fmt_time(lap_t), fmt_time(best_lap), player.crashes - lap_crashes, player.falls - lap_falls])
+	print("[resources] cumulative thrust %.2f impact %.2f regained %.2f contacts %d" % [player.boost_spent, player.impact_spent, player.fuel_regained, player.contact_hits])
 	lap += 1
 	lap_t = 0.0
 	next_cp = 0
@@ -224,6 +250,11 @@ func _finish_lap() -> void:
 	last_cp_s = course.start_s
 	lap_crashes = player.crashes
 	lap_falls = player.falls
+	if pack != null and laps_done >= RacePack.LAPS:
+		pack.finish_player()
+		state = "finished"
+		player.locked = true
+		player.set_physics_process(false)
 
 
 func _play_ghost() -> void:
@@ -259,6 +290,14 @@ func _on_fell() -> void:
 	player.place_at(course.respawn_xform(s), 0.0, player.resource_mode == "legacy")
 	Game.style_event.emit("BACK ON TRACK", 0.0)
 	Sfx.play("fall")
+
+
+static func course_name(id: String) -> String:
+	match id:
+		"technical": return "TECHNICAL CIRCUIT"
+		"speedway": return "SPEEDWAY"
+		"ridgeline": return "RIDGELINE"
+		_: return "PROVING GROUND"
 
 
 static func fmt_time(t: float) -> String:

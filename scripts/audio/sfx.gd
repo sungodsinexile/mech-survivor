@@ -268,7 +268,7 @@ func _drive_racer(pl: RacerMech) -> void:
 	var k := clampf(sp / maxf(t.top_speed, 1.0), 0.0, 1.4)
 	var th := pl.throttle_in
 	set_loop("engine_cruise", lerpf(0.45, 1.0, k) * (0.6 + 0.4 * th), 0.75 + 0.45 * k)
-	set_loop("engine_boost", smoothstep(0.1, 0.9, th) * smoothstep(0.2, 0.8, k) + (0.7 if pl.jetting else 0.0), 0.8 + 0.35 * k)
+	set_loop("engine_boost", smoothstep(0.1, 0.9, th) * smoothstep(0.2, 0.8, k) + (0.7 if pl.jetting or pl.boosting else 0.0), 0.8 + 0.35 * k)
 	set_loop("wind", smoothstep(0.2, 1.2, k), 0.85 + 0.25 * k)
 	set_loop("cockpit", 1.0)
 	set_loop("drift", 1.0 if pl.drifting and pl.drift_t > 0.08 else (0.6 if pl.grounded and pl.slip > 0.25 and sp > 20.0 else 0.0), 0.9 + 0.2 * k)
