@@ -104,11 +104,12 @@ func _grid() -> void:
 
 
 func _ghost_path() -> String:
-	return ghost_path_for(Game.course_id, Game.frame_id)
+	return ghost_path_for(Game.course_id, Game.frame_id, Game.resource_mode)
 
 
-static func ghost_path_for(course_id: String, frame_id: String) -> String:
-	return "user://best_technical_%s.dat" % frame_id if course_id == "technical" else "user://best_no_drift_%s.dat" % frame_id
+static func ghost_path_for(course_id: String, frame_id: String, mode := "legacy") -> String:
+	# Active recovery changes all lap conditions, including legacy resource mode.
+	return "user://best_active_%s_%s_%s.dat" % [course_id, frame_id, mode]
 
 
 func _load_best() -> void:
@@ -255,7 +256,7 @@ func _play_ghost() -> void:
 func _on_fell() -> void:
 	_fade = 1.0
 	var s := last_cp_s
-	player.place_at(course.respawn_xform(s), 0.0)
+	player.place_at(course.respawn_xform(s), 0.0, player.resource_mode == "legacy")
 	Game.style_event.emit("BACK ON TRACK", 0.0)
 	Sfx.play("fall")
 

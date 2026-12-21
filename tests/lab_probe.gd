@@ -47,6 +47,8 @@ func _run() -> void:
 	m.bot = null
 	lab.scenario = 2
 	lab.reset_trial()
+	check("active recovery is default", m.active_recovery)
+	lab.toggle_recovery()
 	m._crash(m.global_position, Vector3.BACK, Vector3.FORWARD * 45.0)
 	var forced_velocity := m.velocity
 	check("forced recovery locks control", m.spin_t > 0.0)
@@ -58,7 +60,7 @@ func _run() -> void:
 	m.steer_in = 1.0
 	m._air(0.5)
 	check("stock alignment redirects horizontal motion", absf(m.velocity.x) > 0.1)
-	check("active recovery opt-in resets trial", lab.player.active_recovery and lab.telemetry.rows.is_empty())
+	check("active recovery resets trial", lab.player.active_recovery and lab.telemetry.rows.is_empty())
 	lab.toggle_air_alignment()
 	check("air alignment off", is_zero_approx(lab.player.air_alignment_rate))
 	m.steer_in = 1.0
@@ -127,5 +129,68 @@ func _run() -> void:
 	cp.close()
 	await frames(2)
 	check("camera tuning restarts telemetry with snapshot", lab.telemetry.rows.is_empty() and not lab.telemetry.tuning_changed())
+	# Resource A/B: identical charge arithmetic and protection before coupling.
+	var cap := m.tuning.fuel_max
+	var impact := Vector3(20.0, 0.0, -m.tuning.crash_speed)
+	var separate_fuel := 0.0
+	var separate_velocity := Vector3.ZERO
+	for mode in ["separate", "shared"]:
+		DevMenu.open()
+		DevMenu._select_resource(mode)
+		check(mode + " selection resets samples and tank", m.resource_mode == mode and lab.telemetry.rows.is_empty() and is_equal_approx(m.fuel, cap))
+		m._crash(m.global_position, Vector3.BACK, impact, true)
+		check(mode + " wall impact spends expected armor", is_equal_approx(m.impact_spent, cap * m.tuning.impact_cost))
+		check(mode + " buffer preserves tangent, not incoming normal", m.velocity.x > 20.0 * m.tuning.crash_keep and is_equal_approx(m.velocity.z, 6.0))
+		if mode == "separate":
+			separate_fuel = m.fuel
+			separate_velocity = m.velocity
+			check("separate impact does not spend fuel", is_equal_approx(m.fuel, cap))
+		else:
+			check("shared impact drains boost, same protection", m.fuel < separate_fuel and m.velocity.is_equal_approx(separate_velocity))
+		var before := m.fuel
+		var armor_before := m.protection_charge()
+		m.qb_cd = 0.0
+		m.steer_in = 1.0
+		m._quick_boost()
+		check(mode + " pulse debits existing cost", is_equal_approx(before - m.fuel, m.tuning.qb_cost) and is_equal_approx(m.boost_spent, m.tuning.qb_cost))
+		check(mode + " propulsion / armor relationship", is_equal_approx(m.protection_charge(), armor_before if mode == "separate" else armor_before - m.tuning.qb_cost))
+		before = m.fuel
+		m._recharge_resources(0.1)
+		check(mode + " no immediate post-impact refill", is_equal_approx(before, m.fuel))
+		m.impact_recharge_delay = 0.0
+		m._recharge_resources(1.0)
+		check(mode + " slow passive recharge", is_equal_approx(m.fuel - before, minf(cap * m.tuning.resource_recharge, 0.9)))
+		m.fuel = 0.0
+		m.qb_cd = 0.0
+		var v := m.velocity
+		m._quick_boost()
+		check(mode + " empty blocks pulse only", m.velocity.is_equal_approx(v) and m.spin_t == 0.0 and m.is_alive())
+		m.armor_charge = 0.0
+		m._crash(m.global_position, Vector3.BACK, impact, true)
+		check(mode + " empty armor retains steering, no cushion", is_equal_approx(m.velocity.x, 20.0 * m.tuning.crash_keep) and m.spin_t == 0.0)
+		m.fuel = cap * 0.5
+		m.jump_held = true
+		m.hopped = false
+		m._air(0.1)
+		check(mode + " jets debit the same reserve", is_equal_approx(m.fuel, cap * 0.5 - 0.1))
+		m._refill_resources()
+		m.fuel = cap * 0.5
+		m.place_at(Transform3D.IDENTITY, 0.0, false)
+		check(mode + " checkpoint cannot refill experiment", is_equal_approx(m.fuel, cap * 0.5))
+		m.fuel = 0.0
+		m.velocity = Vector3.ZERO
+		m.heading = Vector3.FORWARD
+		m.throttle_in = 1.0
+		m.steer_in = 0.0
+		m.grounded = true
+		m._ground(0.1)
+		check(mode + " empty reserve still allows normal thrust", m.velocity.dot(Vector3.FORWARD) > 0.0)
+		lab.scenario = 2
+		lab.reset_trial()
+		m.bot = HoldThrottle.new()
+		await frames(260)
+		check(mode + " real collider spends protection", m.crashes > 0 and m.impact_spent > 0.0)
+		m.bot = null
+	check("resource ghost namespaces distinct", Race.ghost_path_for("technical", "light", "shared") != Race.ghost_path_for("technical", "light", "separate"))
 	print("[lab test] %d failures" % failures)
 	get_tree().quit(1 if failures else 0)

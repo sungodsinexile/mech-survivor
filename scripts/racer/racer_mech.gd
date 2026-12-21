@@ -7,12 +7,11 @@ extends CharacterBody3D
 ##   L2: brake (and trail-brake into turns). To DRIFT, steer hard first and then press
 ##   L2: the body swings faster than you travel; release restores normal grip.
 ##   Drifting never grants a speed or direction impulse.
-##   ✕: tap to hop; hold in the air for JUMP JETS, from the booster tank. The tank only
-##   refills on the ground. That's the limit on flight: no ceiling, no invisible wall.
+##   ✕: tap to hop; hold in the air for JUMP JETS, from the booster tank. Legacy refills on the ground; experimental modes recharge slowly.
 ##   □: QUICK BOOST, a sidestep (stick left/right) or a forward burst, from the same tank.
 ##   Walls: brush one and you SCRAPE (speed lost); hit one too square and you CRASH:
-##   spin out, keep only a fraction of your speed, then you're pointed back down the
-##   course to claw it back. How fast you get it back is your frame's acceleration.
+##   keep only a fraction of your speed. Active recovery retains control; forced
+##   recovery is a laboratory comparator.
 ##   Land too hard and it costs speed (cushion it with the jets).
 ##   △ hold: back on the track at the last checkpoint.
 
@@ -24,8 +23,8 @@ var model: RacerModel
 var rig: RacerCamera
 var course: Course
 
-# Lab overrides; race uses the original settings.
-var active_recovery := false
+# Active recovery is the default; forced recovery remains a lab comparator.
+var active_recovery := true
 var air_alignment_rate := 0.35 # radians/sec of automatic horizontal redirection
 
 # Inputs (this frame).
@@ -48,6 +47,19 @@ var heading := Vector3.FORWARD
 var grounded := false
 var floor_n := Vector3.UP
 var fuel := 0.0
+# All resource quantities use the existing seconds-of-jet capacity.
+# Shared armor draws directly from fuel; separate armor has its own reserve.
+var resource_mode := "legacy"
+var armor_charge := 0.0
+var boost_spent := 0.0
+var impact_spent := 0.0
+var fuel_regained := 0.0
+var armor_regained := 0.0
+var resource_event := ""
+var resource_event_t := 0.0
+var boost_event := ""
+var boost_event_t := 0.0
+var impact_recharge_delay := 0.0
 var jetting := false
 var hold_t := 0.0
 var hopped := false        # this airtime began with a ✕ hop
@@ -95,7 +107,12 @@ func _ready() -> void:
 	add_child(cs)
 	if tuning == null:
 		tuning = FrameStats.preset(Game.frame_id)
-		TuningStore.apply_saved(tuning)
+		var testing := false
+		for arg in OS.get_cmdline_user_args():
+			testing = testing or arg.begins_with("--test=") or arg in ["--probe", "--shots", "--lab-test"]
+		if not testing:
+			# Resource switching reloads the race; consistently use saved tuning.
+			TuningStore.apply_saved(tuning, true)
 	model = RacerModel.new()
 	model.mech = self
 	model.setup(tuning.frame_id)
@@ -104,12 +121,73 @@ func _ready() -> void:
 	rig = RacerCamera.new()
 	rig.player = self
 	add_child(rig)
+	resource_mode = Game.resource_mode
+	_refill_resources()
+
+
+func _refill_resources() -> void:
 	fuel = tuning.fuel_max
+	armor_charge = tuning.fuel_max
+	resource_event = ""
+	resource_event_t = 0.0
+	boost_event = ""
+	boost_event_t = 0.0
+	impact_recharge_delay = 0.0
+
+
+func protection_charge() -> float:
+	if resource_mode == "shared":
+		return fuel
+	return armor_charge if resource_mode == "separate" else 0.0
+
+
+## Return the fraction of the requested impact cost actually absorbed.
+## The protection cannot restore velocity normal to a wall.
+func _pay_impact(amount: float) -> float:
+	if resource_mode == "legacy" or amount <= 0.0:
+		return 0.0
+	impact_recharge_delay = tuning.resource_recharge_delay
+	var paid := minf(protection_charge(), amount)
+	if resource_mode == "shared":
+		fuel -= paid
+	else:
+		armor_charge -= paid
+	impact_spent += paid
+	if paid > 0.0:
+		resource_event = "IMPACT / ARMOR"
+		resource_event_t = 0.8
+	return paid / amount
+
+
+func _pay_boost(amount: float, label: String) -> float:
+	var paid := minf(fuel, amount)
+	fuel -= paid
+	boost_spent += paid
+	if paid > 0.0:
+		boost_event = label
+		boost_event_t = 0.8
+	return paid
+
+
+func _recharge_resources(dt: float) -> void:
+	# Cap the refill below jet consumption, including at extreme tuning values.
+	impact_recharge_delay = maxf(0.0, impact_recharge_delay - dt)
+	if impact_recharge_delay > 0.0:
+		return
+	var amount := minf(tuning.fuel_max * tuning.resource_recharge, 0.9) * dt
+	var before := fuel
+	fuel = minf(tuning.fuel_max, fuel + amount)
+	fuel_regained += fuel - before
+	if resource_mode == "separate":
+		before = armor_charge
+		armor_charge = minf(tuning.fuel_max, armor_charge + amount)
+		armor_regained += armor_charge - before
 
 
 ## Called by the tuning panel when a value changes.
 func _recalc() -> void:
 	fuel = minf(fuel, tuning.fuel_max)
+	armor_charge = minf(armor_charge, tuning.fuel_max)
 
 
 func speed() -> float:
@@ -120,7 +198,7 @@ func kmh() -> float:
 	return velocity.length() * 3.6
 
 
-func place_at(xf: Transform3D, spd := 0.0) -> void:
+func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
 	global_transform = Transform3D(Basis.IDENTITY, xf.origin)
 	heading = -xf.basis.z
 	heading = Vector3(heading.x, heading.y, heading.z).normalized()
@@ -128,7 +206,8 @@ func place_at(xf: Transform3D, spd := 0.0) -> void:
 	spin_t = 0.0
 	drifting = false
 	jetting = false
-	fuel = tuning.fuel_max
+	if refill:
+		_refill_resources()
 	qb_t = 0.0
 	if course != null:
 		progress_s = course.nearest_s(xf.origin)
@@ -180,10 +259,15 @@ func _read_input() -> void:
 # --- the loop --------------------------------------------------------------------
 func _physics_process(dt: float) -> void:
 	_read_input()
-	var t := tuning
 	qb_cd = maxf(0.0, qb_cd - dt)
 	qb_t = maxf(0.0, qb_t - dt)
 	_scrape_msg_t = maxf(0.0, _scrape_msg_t - dt)
+	resource_event_t = maxf(0.0, resource_event_t - dt)
+	if resource_event_t <= 0.0:
+		resource_event = ""
+	boost_event_t = maxf(0.0, boost_event_t - dt)
+	if boost_event_t <= 0.0:
+		boost_event = ""
 	if spin_t > 0.0:
 		spin_t -= dt
 		if spin_t <= 0.0 and course != null:
@@ -198,6 +282,8 @@ func _physics_process(dt: float) -> void:
 	var rise := get_real_velocity().y if grounded else 0.0   # Godot keeps a grounded body's velocity level on slopes
 	move_and_slide()
 	_after_move(pre_v, dt, rise)
+	if resource_mode != "legacy":
+		_recharge_resources(dt)
 	_track(dt)
 	_orient_model(dt)
 	if reset_held_t > 0.6:
@@ -286,7 +372,10 @@ func _ground(dt: float) -> void:
 		hopped = true
 		Sfx.play("jump")
 	# Fuel refills on the ground.
-	fuel = minf(t.fuel_max, fuel + t.fuel_refill * dt)
+	if resource_mode == "legacy":
+		var before := fuel
+		fuel = minf(t.fuel_max, fuel + t.fuel_refill * dt)
+		fuel_regained += fuel - before
 	jetting = false
 
 
@@ -299,10 +388,11 @@ func _air(dt: float) -> void:
 	jetting = jump_held and fuel > 0.0 and (hold_t > 0.12 or not hopped) and spin_t <= 0.0
 	velocity += Vector3.DOWN * t.gravity * dt
 	if jetting:
-		fuel = maxf(0.0, fuel - dt)
-		velocity += Vector3.UP * t.jet_lift * dt
-		velocity += Vector3(heading.x, 0, heading.z).normalized() * t.jet_push * throttle_in * dt
-		if fuel <= 0.0:
+		var paid := _pay_boost(dt, "JETS")
+		var burn := dt if resource_mode == "legacy" else paid
+		velocity += Vector3.UP * t.jet_lift * burn
+		velocity += Vector3(heading.x, 0, heading.z).normalized() * t.jet_push * throttle_in * burn
+		if fuel <= 0.0 and resource_mode == "legacy":
 			Game.style_event.emit("TANK EMPTY", 0.0)
 	# Air steering: the body turns, momentum follows a little.
 	heading = Vector3(heading.x, 0.0, heading.z).normalized()
@@ -324,7 +414,7 @@ func _quick_boost() -> void:
 	var t := tuning
 	if qb_cd > 0.0 or fuel < t.qb_cost:
 		return
-	fuel -= t.qb_cost
+	_pay_boost(t.qb_cost, "QUICK BOOST")
 	qb_cd = t.qb_cooldown
 	qb_t = 0.22
 	var n := floor_n if grounded else Vector3.UP
@@ -357,6 +447,7 @@ func _after_move(pre_v: Vector3, dt: float, rise := 0.0) -> void:
 	# Walls (and rocks): scrape or crash, by how square you hit. A scrape costs speed
 	# once as you touch, then a steady grind while you stay on the wall.
 	var touching := false
+	var charged_contact := false
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i)
 		# A slide can report several contacts (e.g. floor + wall). Index zero
@@ -373,16 +464,22 @@ func _after_move(pre_v: Vector3, dt: float, rise := 0.0) -> void:
 			continue
 		var wn := c.get_normal(contact)
 		if into >= t.crash_speed and spin_t <= 0.0:
-			_crash(c.get_position(contact), wn, pre_v)
+			_crash(c.get_position(contact), wn, pre_v, true)
+			_on_wall = true
 			return
 		if spin_t <= 0.0:
 			touching = true
-			if not _on_wall:
-				var loss := t.scrape_loss * clampf(into / t.crash_speed, 0.0, 1.0)
+			if not _on_wall and not charged_contact:
+				var severity := clampf(into / t.crash_speed, 0.0, 1.0)
+				var covered := _pay_impact(t.fuel_max * t.impact_cost * severity)
+				var loss := t.scrape_loss * severity * (1.0 - t.armor_cushion * covered)
 				velocity *= 1.0 - loss
 				scrapes += 1
-			else:
+			elif not charged_contact:
+				# Sustained contact is still slow even with available armor.
+				_pay_impact(t.fuel_max * t.grind_cost * dt)
 				velocity = velocity.move_toward(Vector3.ZERO, t.scrape_grind * dt)
+			charged_contact = true
 			Game.flash(c.get_position(contact), Color(1.0, 0.8, 0.4), 1.6, 0.1)
 			if _scrape_msg_t <= 0.0:
 				_scrape_msg_t = 1.2
@@ -422,13 +519,19 @@ func _landed(pre_v: Vector3) -> void:
 		_crash(global_position, -flat.normalized(), pre_v)
 
 
-func _crash(at: Vector3, wn: Vector3, pre_v: Vector3) -> void:
+func _crash(at: Vector3, wn: Vector3, pre_v: Vector3, wall := false) -> void:
 	var t := tuning
 	crashes += 1
 	var spd := pre_v.length()
 	var along := pre_v - wn * pre_v.dot(wn)
 	var dir := along.normalized() if along.length() > 1.0 else wn
 	velocity = dir * spd * t.crash_keep + wn * 6.0
+	if wall and resource_mode != "legacy":
+		var severity := maxf(0.0, -pre_v.dot(wn)) / t.crash_speed
+		var covered := _pay_impact(t.fuel_max * t.impact_cost * severity)
+		# Keep additional tangential momentum only; a head-on crash still stops you.
+		var keep := lerpf(t.crash_keep, 1.0, t.armor_cushion * covered)
+		velocity = along * keep + wn * 6.0
 	spin_t = 0.0 if active_recovery else t.spin_time
 	drifting = false
 	jetting = false
@@ -500,6 +603,10 @@ func reset_lab_state(xf: Transform3D, spd: float, on_ground: bool) -> void:
 	_land_vy = 0.0
 	slip = 0.0
 	lean = 0.0
+	boost_spent = 0.0
+	impact_spent = 0.0
+	fuel_regained = 0.0
+	armor_regained = 0.0
 	crashes = 0
 	scrapes = 0
 	hard_landings = 0

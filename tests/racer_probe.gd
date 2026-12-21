@@ -119,6 +119,8 @@ func _run() -> void:
 	var c0 := player.crashes
 	await _drive(40, 1.0, 0.0)
 	check("glance off a wall = SCRAPE, you keep most of your speed", player.crashes == c0 and player.scrapes > 0 and player.speed() > 62.0, "%.0f m/s (from 80)" % player.speed())
+	# Deliberately test the historical forced recovery comparator.
+	player.active_recovery = false
 	# square: 60 degrees into it
 	await _place(s_w, 0.0, w * 0.5 - 12.0)
 	player.heading = fwd.rotated(Vector3.UP, deg_to_rad(-60.0)).normalized()
@@ -131,6 +133,7 @@ func _run() -> void:
 	await _drive(60, 1.0, 0.0)
 	check("hit it square = CRASH: spin out, most speed gone, then pointed back down the course", crashed and back and player.speed() > 20.0, "")
 
+	player.active_recovery = true
 	print("=== THE CHASM ===")
 	var res := {}
 	for cfg in [["light", false], ["heavy", false], ["heavy", true]]:

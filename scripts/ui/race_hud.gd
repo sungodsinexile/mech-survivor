@@ -147,7 +147,7 @@ func _on_draw() -> void:
 		_text(Vector2(c.x, c.y - 120), "WRONG WAY", 34, Color(1, 0.4, 0.35, 0.6 + 0.4 * sin(t * 10.0)), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# Speed + booster tank, bottom right.
-	var br := Vector2(sz.x - 40, sz.y - 50)
+	var br := Vector2(sz.x - 40, sz.y - 92)
 	_text(br, "%d" % int(player.kmh()), 64, hud, HORIZONTAL_ALIGNMENT_RIGHT)
 	_text(br + Vector2(0, 24), "km/h", 15, Color(0.75, 0.85, 0.95, 0.8), HORIZONTAL_ALIGNMENT_RIGHT)
 	_bar(Rect2(br.x - 260, br.y + 34, 260, 8), spd / (tun.top_speed * 1.2), Color(0.6, 0.9, 1.0, 0.85))
@@ -155,12 +155,21 @@ func _on_draw() -> void:
 	var fcol := Color(0.4, 1.0, 0.9) if fk > 0.3 else Color(1.0, 0.5, 0.35, 0.6 + 0.4 * sin(t * 14.0))
 	if player.jetting:
 		fcol = Color(1.0, 0.95, 0.6)
-	_text(Vector2(br.x - 270, br.y + 66), "BOOSTER", 13, Color(0.75, 0.85, 0.95, 0.8))
+	var tank_label := "CAPACITOR" if player.resource_mode == "shared" else "BOOSTER"
+	_text(Vector2(br.x - 208, br.y + 51), "%s  %d%%" % [tank_label, roundi(fk * 100)], 13, hud)
+	if player.resource_mode == "separate":
+		var ak := player.protection_charge() / maxf(tun.fuel_max, 0.01)
+		_text(Vector2(br.x - 208, br.y - 98), "ARMOR  %d%%" % roundi(ak * 100), 13, hud)
+		_bar(Rect2(br.x - 200, br.y - 90, 200, 10), ak, Color(1.0, 0.65, 0.35))
+	if player.resource_mode != "legacy" and player.resource_event_t > 0.0:
+		_text(Vector2(br.x - 208, br.y + 86), player.resource_event, 13, Color(1.0, 0.55, 0.35))
+	if player.resource_mode != "legacy" and player.boost_event_t > 0.0:
+		_text(Vector2(br.x, br.y + 86), player.boost_event, 13, Color(0.45, 1.0, 0.9), HORIZONTAL_ALIGNMENT_RIGHT)
 	_bar(Rect2(br.x - 200, br.y + 56, 200, 12), fk, fcol)
 	# qb cost tick
 	var qk := tun.qb_cost / maxf(tun.fuel_max, 0.01)
 	draw.draw_line(Vector2(br.x - 200 + 200 * qk, br.y + 54), Vector2(br.x - 200 + 200 * qk, br.y + 70), Color(1, 1, 1, 0.5), 1.5)
-	_text(Vector2(br.x, br.y - 70), "%s FRAME" % tun.frame_id.to_upper(), 15, Color(0.8, 0.9, 1.0, 0.75), HORIZONTAL_ALIGNMENT_RIGHT)
+	_text(Vector2(br.x, br.y - 70), "%s / %s" % [tun.frame_id.to_upper(), player.resource_mode.to_upper()], 15, Color(0.8, 0.9, 1.0, 0.75), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# Style feed, left.
 	var y := 190.0

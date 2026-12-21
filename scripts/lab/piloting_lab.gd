@@ -158,9 +158,9 @@ func _physics_process(dt: float) -> void:
 			player.set_physics_process(false)
 			telemetry.recording = false
 			status = "OFF PLATFORM — export or reset"
-	readout.text = "%s / %s | %s\n%s\nRecovery: %s | Air alignment: %.2f rad/s | Camera: %s\nCrashes %d | Scrapes %d | Hard landings %d | Vertical speed %+.1f m/s\nEnter / Start: reset   Tab: next   Esc / Select: all lab controls\n%s" % [
+	readout.text = "%s / %s | %s\n%s\n%s\nRecovery: %s | Air alignment: %.2f rad/s | Camera: %s\nCrashes %d | Scrapes %d | Hard landings %d | Vertical speed %+.1f m/s\nEnter / Start: reset   Tab: next   Esc / Select: all lab controls\n%s" % [
 		NAMES[scenario], player.tuning.frame_id.to_upper(), "GO" if trial_started else "START IN %.1f" % countdown,
-		telemetry.summary(), "Active" if player.active_recovery else "Forced",
+		telemetry.summary(), telemetry.resource_summary(), "Active" if player.active_recovery else "Forced",
 		player.air_alignment_rate, CAMERAS[player.rig.framing_mode], player.crashes, player.scrapes, player.hard_landings, player.velocity.y, status]
 
 

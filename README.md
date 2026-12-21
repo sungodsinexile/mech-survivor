@@ -86,3 +86,6 @@ Esc / Select → Piloting laboratory. Five fixed starting scenarios; in-game A/B
 ### Playtest follow-up
 
 Esc / Select → **Technical circuit** loads a short 2.09 km cornering course (40 m radius 90° turn, 55 m radius 180° hairpin). **Original proving ground** restores the previous course, with separate personal bests and ghosts. **Camera tuning** offers live sliders, framing modes, save/reset/copy. Menus are fixed at the top left, scroll, and pause race and laboratory physics. See [playtest follow-up](docs/PHASE1_PLAYTEST_FOLLOWUP.md) for testing details.
+
+### Resource experiment
+See [Resource economy experiment](docs/RESOURCE_EXPERIMENT.md) for the three resource modes, tuning variables, telemetry, and playtest protocol.

@@ -60,6 +60,9 @@ func _ready() -> void:
 			if lab != null:
 				lab.call(method)
 			close()))
+	for mode in ["legacy", "separate", "shared"]:
+		var selected: String = mode
+		_button("Resource: " + selected.capitalize(), func(): _select_resource(selected))
 	_button("Technical circuit", func(): _select_course("technical"))
 	_button("Original proving ground", func(): _select_course("original"))
 	_button("Camera tuning", _open_camera_panel)
@@ -84,7 +87,7 @@ func _ready() -> void:
 		for h in get_tree().get_nodes_in_group("race_hud"):
 			h.show_help = not h.show_help))
 	_race_buttons.append(_button("Clear best lap + ghost (this frame)", func():
-		var path := Race.ghost_path_for(Game.course_id, Game.frame_id)
+		var path := Race.ghost_path_for(Game.course_id, Game.frame_id, Game.resource_mode)
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 		close()
@@ -94,6 +97,17 @@ func _ready() -> void:
 	_race_buttons.append(_button("Next ink mode", func(): _action("cycle_ink")))
 	_button("Quit game", func(): get_tree().quit())
 	visible = false
+
+
+func _select_resource(mode: String) -> void:
+	close()
+	Game.resource_mode = mode
+	var lab := get_tree().get_first_node_in_group("piloting_lab")
+	if lab != null:
+		lab.player.resource_mode = mode
+		lab.reset_trial()
+	else:
+		get_tree().reload_current_scene()
 
 
 func _select_course(id: String) -> void:

@@ -58,6 +58,18 @@ extends Resource
 @export_range(0, 2, 0.05) var qb_cost := 0.5
 @export_range(0.1, 3, 0.05) var qb_cooldown := 0.8
 
+@export_group("Resource experiment")
+## Fraction of capacity regenerated per second (separate and shared modes).
+@export_range(0, 0.3, 0.005) var resource_recharge := 0.06
+## Seconds of clean driving before the experiment can regenerate after an impact.
+@export_range(0, 4, 0.05) var resource_recharge_delay := 0.75
+## Fraction of capacity spent on a wall impact at crash_speed.
+@export_range(0, 1, 0.01) var impact_cost := 0.22
+## Maximum extra collision loss absorbed by charged armor (not normal momentum).
+@export_range(0, 0.9, 0.05) var armor_cushion := 0.5
+## Fraction of capacity per second spent when grinding against a wall.
+@export_range(0, 0.3, 0.01) var grind_cost := 0.04
+
 @export_group("Weight")
 ## Into-the-wall speed that wrecks you (below it you scrape along).
 @export_range(5, 80, 1) var crash_speed := 24.0

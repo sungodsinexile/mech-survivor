@@ -22,6 +22,8 @@ const INK_NAMES := ["FULL INK", "SELECTIVE", "NO INK"]
 ## Which frame you're driving ("light" / "heavy"); survives restarts.
 var frame_id := "light"
 var course_id := "original"
+## Session-local experiment selector. Changing mode restarts the trial or race.
+var resource_mode := "legacy"
 var camera_settings := preload("res://scripts/racer/camera_settings.gd").new()
 
 var _flash_mesh: SphereMesh
