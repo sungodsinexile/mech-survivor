@@ -34,13 +34,10 @@ func _ready() -> void:
 	_build_arena()
 	player = RacerMech.new()
 	player.name = "Player"
-	# The existing store skips later loads within a session; each lab entry
-	# receives a fresh preset, and intentionally reloads the saved values.
+	# Use the same tuning source as races and rivals.
 	if "--lab-test" in OS.get_cmdline_user_args() and "--heavy" in OS.get_cmdline_user_args():
 		Game.frame_id = "heavy"
-	player.tuning = FrameStats.preset(Game.frame_id)
-	if not "--lab-test" in OS.get_cmdline_user_args():
-		TuningStore.apply_saved(player.tuning, true)
+	player.tuning = TuningStore.runtime_preset(Game.frame_id)
 	add_child(player)
 	player.fell.connect(reset_trial, CONNECT_DEFERRED)
 	telemetry = Telemetry.new()

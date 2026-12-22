@@ -9,6 +9,8 @@ var _scroll: ScrollContainer
 var _status: Label
 var _summary: Label
 var _first: Button
+var _saved := {}
+var _changes: Label
 
 
 func _ready() -> void:
@@ -32,13 +34,25 @@ func _ready() -> void:
 	layout.add_child(title)
 	var bar := HBoxContainer.new()
 	layout.add_child(bar)
-	for item in [["Back", func(): close(); DevMenu.open()], ["Save", _save], ["Reset", _reset], ["Copy", _copy]]:
+	for item in [["Back", func(): close(); DevMenu.open()], ["Save", _save], ["Copy", _copy], ["Open save folder", _open_folder]]:
 		var b := Button.new()
 		b.text = item[0]
 		b.pressed.connect(item[1])
 		bar.add_child(b)
 		if _first == null:
 			_first = b
+	var actions := HBoxContainer.new()
+	layout.add_child(actions)
+	for item in [["Undo unsaved", _revert], ["Factory defaults", _reset], ["Import local", _import_local]]:
+		var b := Button.new()
+		b.text = item[0]
+		b.pressed.connect(item[1])
+		if item[0] == "Import local":
+			b.disabled = not TuningStore.development_build() or not FileAccess.file_exists(Game.camera_settings.local_path())
+		actions.add_child(b)
+	_saved = Game.camera_settings.snapshot()
+	_changes = _help("")
+	layout.add_child(_changes)
 	_category = OptionButton.new()
 	for group in Game.camera_settings.GROUPS:
 		_category.add_item(group)
@@ -46,7 +60,7 @@ func _ready() -> void:
 	layout.add_child(_category)
 	_summary = _help("")
 	layout.add_child(_summary)
-	_status = _help("")
+	_status = _help(_source_message())
 	layout.add_child(_status)
 	_scroll = ScrollContainer.new()
 	_scroll.follow_focus = true
@@ -123,6 +137,8 @@ func _show_group(index: int) -> void:
 
 func _refresh_dependencies() -> void:
 	var settings = Game.camera_settings
+	if _changes != null:
+		_changes.text = "Unsaved changes" if settings.snapshot() != _saved else "No unsaved changes"
 	for key in _controls:
 		var reason: String = settings.inactive_reason(key)
 		var slider: HSlider = _controls[key][0]
@@ -153,14 +169,48 @@ func _sync() -> void:
 	_refresh_dependencies()
 
 
+func _source_message() -> String:
+	var source: String = Game.camera_settings.source_path()
+	var target: String = Game.camera_settings.save_path()
+	if source.is_empty():
+		return "Factory values loaded. Save to " + target
+	if source != target and TuningStore.development_build():
+		return "Local settings loaded (no shared file yet). Save to " + target + " to commit them."
+	return "Loaded " + source + "\nSave destination: " + target
+
+
 func _save() -> void:
-	_status.text = "Saved for next launch." if Game.camera_settings.save() == OK else "Save failed."
+	var err: Error = Game.camera_settings.save()
+	if err == OK:
+		_saved = Game.camera_settings.snapshot()
+		_refresh_dependencies()
+		_status.text = "Saved to %s. %s" % [Game.camera_settings.save_path(), "Ready to commit." if TuningStore.development_build() else "Local player settings."]
+	else:
+		_status.text = "Save failed (%d). Changes remain unsaved." % err
+
+
+func _revert() -> void:
+	Game.camera_settings.restore_snapshot(_saved)
+	_sync()
+	_status.text = "Restored last loaded or saved snapshot."
 
 
 func _reset() -> void:
 	Game.camera_settings.reset_defaults()
 	_sync()
-	_status.text = "Defaults restored. Save to keep."
+	_status.text = "Factory defaults restored. Save to keep."
+
+
+func _import_local() -> void:
+	if Game.camera_settings.import_local():
+		_sync()
+		_status.text = "Local camera tune imported. Review, then Save to share. Original file is unchanged."
+	else:
+		_status.text = "No readable local camera tune found."
+
+
+func _open_folder() -> void:
+	OS.shell_open(ProjectSettings.globalize_path(Game.camera_settings.save_path()).get_base_dir())
 
 
 func _copy() -> void:

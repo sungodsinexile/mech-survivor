@@ -127,13 +127,7 @@ func _ready() -> void:
 	cs.position = Vector3(0, 2.2, 0)
 	add_child(cs)
 	if tuning == null:
-		tuning = FrameStats.preset(Game.frame_id)
-		var testing := false
-		for arg in OS.get_cmdline_user_args():
-			testing = testing or arg.begins_with("--test=") or arg in ["--probe", "--shots", "--lab-test"]
-		if not testing:
-			# Resource switching reloads the race; consistently use saved tuning.
-			TuningStore.apply_saved(tuning, true)
+		tuning = TuningStore.runtime_preset(Game.frame_id)
 	model = RacerModel.new()
 	model.mech = self
 	model.setup(tuning.frame_id)

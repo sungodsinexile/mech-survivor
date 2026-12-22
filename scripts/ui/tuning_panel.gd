@@ -1,9 +1,8 @@
 class_name TuningPanel
 extends CanvasLayer
 ## Esc menu → Tuning → Frame physics: live sliders for every FrameStats value of the frame you drive.
-## Save keeps your per-frame and handling-mode changes in user:// (see TuningStore), which
-## loads automatically every time the game starts. Copy puts a report of your
-## changes on the clipboard, ready to paste into playtest notes.
+## Save writes a Git-trackable snapshot in development or a local override in exports.
+## Import Local restores your old tune without writing until you press Save.
 
 var player: Node
 var _panel: PanelContainer
@@ -12,6 +11,7 @@ var _labels := {}
 var _status: Label
 var _changes: Label
 var _base: Resource
+var _saved: Resource
 var _names := {}
 var _category: OptionButton
 var _scroll: ScrollContainer
@@ -153,7 +153,7 @@ func _ready() -> void:
 	vb.add_child(title)
 	var hb := HBoxContainer.new()
 	vb.add_child(hb)
-	for b in [["Back", func(): close(); DevMenu.open()], ["Save", _save], ["Copy changes", _copy], ["Open folder", _open_folder]]:
+	for b in [["Back", func(): close(); DevMenu.open()], ["Save", _save], ["Copy changes", _copy], ["Open save folder", _open_folder]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.pressed.connect(b[1])
@@ -162,10 +162,12 @@ func _ready() -> void:
 			_first = btn
 	var hb2 := HBoxContainer.new()
 	vb.add_child(hb2)
-	for b in [["Undo unsaved", _revert], ["Baseline (repo values)", _defaults]]:
+	for b in [["Undo unsaved", _revert], ["Factory defaults", _defaults], ["Import local", _import_local]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.pressed.connect(b[1])
+		if b[0] == "Import local":
+			btn.disabled = not TuningStore.development_build() or not FileAccess.file_exists(TuningStore.local_path_for(player.tuning))
 		hb2.add_child(btn)
 	_category = OptionButton.new()
 	for group in GROUPS:
@@ -190,6 +192,8 @@ func _ready() -> void:
 		list.add_child(section)
 		_groups[group] = section
 	_base = TuningStore.baseline(player.tuning)
+	_saved = player.tuning.duplicate()
+	_status.text = _source_message()
 	_build_rows(list)
 	_show_group(0)
 	_refresh()
@@ -319,7 +323,7 @@ func _sync() -> void:
 	player._recalc()
 
 
-## Marks all changes relative to the repo baseline, including inactive parameters.
+## Marks changes from the last loaded/saved snapshot, including inactive parameters.
 func _refresh() -> void:
 	var n := 0
 	for pname in _rows:
@@ -332,21 +336,33 @@ func _refresh() -> void:
 		ctl.focus_mode = Control.FOCUS_ALL if reason.is_empty() else Control.FOCUS_NONE
 		_details[pname][0].modulate = Color.WHITE if reason.is_empty() else Color(0.65, 0.65, 0.65)
 		_details[pname][1].text = DESCRIPTIONS.get(pname, "") if reason.is_empty() else reason
-		var changed: bool = TuningStore._differs(_base.get(pname), player.tuning.get(pname))
+		var changed: bool = TuningStore._differs(_saved.get(pname), player.tuning.get(pname))
 		(_labels[pname] as Label).modulate = Color(1.0, 0.8, 0.35) if changed else Color.WHITE
 		(_labels[pname] as Label).text = ("* " if changed else "") + str(_names.get(pname, pname))
 		if changed:
 			n += 1
-	_changes.text = "%d value%s changed from baseline (marked *)" % [n, "" if n == 1 else "s"]
+	_changes.text = "%d unsaved change%s (marked *) · %d from factory" % [n, "" if n == 1 else "s", TuningStore.diff(player.tuning, _base).size()]
+
+
+func _source_message() -> String:
+	var source := TuningStore.source_for(player.tuning)
+	var destination := TuningStore.path_for(player.tuning)
+	if source.is_empty():
+		return "Factory values loaded. Save to " + destination
+	if source != destination and TuningStore.development_build():
+		return "Local tune loaded (no shared file yet). Save to " + destination + " to commit it."
+	return "Loaded " + source + "\nSave destination: " + destination
 
 
 func _save() -> void:
 	var res := TuningStore.save(player.tuning)
 	if res["ok"]:
-		_status.text = "Saved %d change%s. They load automatically every time the game starts.\n%s" % [res["count"], "" if res["count"] == 1 else "s", res["path"]]
-		Game.say("TUNING SAVED — %d changes" % res["count"], Color(0.6, 1.0, 0.7))
+		_saved = player.tuning.duplicate()
+		_refresh()
+		_status.text = "Saved %d values to %s. %s" % [res["count"], res["path"], "Ready to commit." if TuningStore.development_build() else "Local player settings."]
+		Game.say("TUNING SAVED", Color(0.6, 1.0, 0.7))
 	else:
-		_status.text = "Save FAILED (error %d) — use Copy changes and paste them into your playtest notes" % res["err"]
+		_status.text = "Save FAILED (error %d) — values remain unsaved. %s" % [res["err"], res["path"]]
 	print("[tuning] ", _status.text)
 
 
@@ -358,15 +374,22 @@ func _copy_from(src: Resource) -> void:
 
 
 func _revert() -> void:
-	var t := TuningStore.baseline(player.tuning)
-	TuningStore.apply_saved(t, true)
-	_copy_from(t)
-	_status.text = "Back to your last save"
+	_copy_from(_saved)
+	_status.text = "Restored last loaded or saved snapshot."
 
 
 func _defaults() -> void:
-	_copy_from(TuningStore.baseline(player.tuning))
-	_status.text = "Baseline values (press Save to make this stick, which clears your saved changes)"
+	_copy_from(_base)
+	_status.text = "Factory values restored. Save to publish them."
+
+
+func _import_local() -> void:
+	var imported := TuningStore.import_local(player.tuning)
+	if imported == null:
+		_status.text = "No readable local tune found."
+		return
+	_copy_from(imported)
+	_status.text = "Local tune imported. Review, then Save to share. Original file is unchanged."
 
 
 func _copy() -> void:
@@ -377,7 +400,7 @@ func _copy() -> void:
 
 
 func _open_folder() -> void:
-	OS.shell_open(ProjectSettings.globalize_path("user://"))
+	OS.shell_open(ProjectSettings.globalize_path(TuningStore.path_for(player.tuning)).get_base_dir())
 
 
 func open() -> void:

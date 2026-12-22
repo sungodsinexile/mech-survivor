@@ -41,11 +41,8 @@ func _ready() -> void:
 		handling_mode = "legacy"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
-	var testing := "--lab-test" in OS.get_cmdline_user_args()
-	for a in OS.get_cmdline_user_args():
-		testing = testing or a.begins_with("--test=")
-	if not testing:
-		camera_settings.load_saved()
+	if not TuningStore.testing() or TuningStore.shared_test():
+		camera_settings.load_saved(TuningStore.shared_test())
 	_flash_mesh = SphereMesh.new()
 	_flash_mesh.radius = 0.5
 	_flash_mesh.height = 1.0

@@ -25,9 +25,7 @@ func setup(r: Race) -> void:
 		m.name = NAMES[i]
 		m.is_rival = true
 		m.pack_contact = true
-		m.tuning = FrameStats.preset("light" if i % 2 == 0 else "heavy")
-		if not race._testing():
-			TuningStore.apply_saved(m.tuning, true)
+		m.tuning = TuningStore.runtime_preset("light" if i % 2 == 0 else "heavy")
 		m.course = c
 		var driver := Driver.new(c)
 		driver.configure(Game.ai_skill, shared_line)

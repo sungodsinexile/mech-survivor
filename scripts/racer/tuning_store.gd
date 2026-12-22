@@ -1,33 +1,77 @@
 class_name TuningStore
 extends RefCounted
-## Your tuning tweaks, kept separate from the repo (ported from Tempo).
-##
-## FrameStats.preset(frame) is the BASELINE (in code, updated by Claude from your
-## reports). Your changes from the tuning panel are saved per frame as a small list of
-## differences in user://tuning_<frame>.cfg, which loads on top of the baseline every
-## start. It lives outside the project folder, so git pulls can't overwrite it.
+## Factory defaults are defined in FrameStats. Development saves are full, deterministic
+## snapshots in res://tuning; exported builds save personal overrides in user://.
+## Old local files are never deleted or silently copied over shared snapshots.
 
-const REPORT_PATH := "user://tuning_report.txt"
+static var shared_root := "res://tuning"
+static var local_root := "user://"
 
-static var _applied := {}
+
+static func development_build() -> bool:
+	return OS.has_feature("editor")
+
+
+static func testing() -> bool:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--test=") or arg in ["--probe", "--shots", "--lab-test"]:
+			return true
+	return false
+
+
+static func shared_test() -> bool:
+	return testing() and "--shared-tuning" in OS.get_cmdline_user_args()
+
+
+static func shared_file(filename: String) -> String:
+	return shared_root.path_join(filename)
+
+
+static func local_file(filename: String) -> String:
+	return local_root.path_join(filename)
+
+
+static func shared_path_for(t: Resource) -> String:
+	return shared_file("%s_%s.cfg" % [Game.handling_mode, str(t.get("frame_id"))])
+
+
+static func local_path_for(t: Resource) -> String:
+	# Preserve the old on-disk names to make migration and exported saves compatible.
+	return local_file("tuning_%s%s.cfg" % ["momentum_" if Game.handling_mode == "momentum" else "", str(t.get("frame_id"))])
 
 
 static func path_for(t: Resource) -> String:
-	return "user://tuning_%s%s.cfg" % ["momentum_" if Game.handling_mode == "momentum" else "", str(t.get("frame_id"))]
+	return shared_path_for(t) if development_build() else local_path_for(t)
 
 
-## A fresh copy of the baseline for this frame.
+static func source_path(shared: String, local: String, dev: bool, shared_only := false) -> String:
+	if shared_only:
+		return shared if FileAccess.file_exists(shared) else ""
+	if dev and FileAccess.file_exists(shared):
+		return shared
+	if FileAccess.file_exists(local):
+		return local
+	return shared if FileAccess.file_exists(shared) else ""
+
+
+static func source_for(t: Resource) -> String:
+	if testing() and not shared_test():
+		return ""
+	return source_path(shared_path_for(t), local_path_for(t), development_build(), shared_test())
+
+
+## A fresh copy of the factory baseline for this frame, independent of saved data.
 static func baseline(t: Resource = null) -> FrameStats:
 	return FrameStats.preset(str(t.get("frame_id")) if t != null else "light")
 
 
-## Names of every tunable value (script vars shown in the editor).
 static func props(t: Resource) -> Array[String]:
 	var out: Array[String] = []
 	for p in t.get_property_list():
 		var u: int = p["usage"]
 		if (u & PROPERTY_USAGE_SCRIPT_VARIABLE) and (u & PROPERTY_USAGE_EDITOR) and p["type"] in [TYPE_FLOAT, TYPE_INT, TYPE_BOOL]:
 			out.append(p["name"])
+	out.sort()
 	return out
 
 
@@ -37,9 +81,9 @@ static func _differs(a: Variant, b: Variant) -> bool:
 	return a != b
 
 
-## {name: [baseline value, your value]} for every value you've changed.
-static func diff(t: Resource) -> Dictionary:
-	var base := baseline(t)
+## {name: [reference value, current value]}; default reference = factory.
+static func diff(t: Resource, reference: Resource = null) -> Dictionary:
+	var base := baseline(t) if reference == null else reference
 	var d := {}
 	for n in props(t):
 		if _differs(base.get(n), t.get(n)):
@@ -47,50 +91,105 @@ static func diff(t: Resource) -> Dictionary:
 	return d
 
 
-## Save your changes. Returns {ok, count, path}.
-static func save(t: Resource) -> Dictionary:
-	var d := diff(t)
+## Shared writer for frame and camera snapshots. No timestamp or rewrite if unchanged.
+## Write beside the target first so a failed write cannot truncate an existing tune.
+static func write_config(cfg: ConfigFile, path: String) -> Error:
+	var absolute := ProjectSettings.globalize_path(path)
+	var err := DirAccess.make_dir_recursive_absolute(absolute.get_base_dir())
+	if err != OK:
+		return err
+	if FileAccess.file_exists(path) and FileAccess.get_file_as_string(path) == cfg.encode_to_text():
+		return OK
+	var temporary := absolute + ".tmp"
+	err = cfg.save(temporary)
+	if err != OK:
+		return err
+	err = DirAccess.rename_absolute(temporary, absolute)
+	if err != OK:
+		DirAccess.remove_absolute(temporary)
+	return err
+
+
+static func save_snapshot(t: Resource, path: String) -> Error:
 	var cfg := ConfigFile.new()
-	for n in d:
-		cfg.set_value("tuning", n, d[n][1])
-	cfg.set_value("meta", "saved_at", Time.get_datetime_string_from_system())
-	var err := cfg.save(path_for(t))
+	for n in props(t):
+		cfg.set_value("tuning", n, t.get(n))
+	return write_config(cfg, path)
+
+
+## Save a full snapshot. Report remains optional local convenience, not a shared file.
+static func save(t: Resource) -> Dictionary:
+	var path := path_for(t)
+	var err := save_snapshot(t, path)
 	if err == OK:
-		var f := FileAccess.open(REPORT_PATH, FileAccess.WRITE)
+		var f := FileAccess.open(local_file("tuning_report.txt"), FileAccess.WRITE)
 		if f != null:
 			f.store_string(report(t))
-	return {"ok": err == OK, "count": d.size(), "path": ProjectSettings.globalize_path(path_for(t)), "err": err}
+	return {"ok": err == OK, "count": props(t).size(), "path": path, "err": err}
 
 
-## Apply saved changes on top of the baseline. Once per session (so unsaved slider
-## changes survive a restart, like before). Returns how many values were applied.
-static func apply_saved(t: Resource, force := false) -> int:
-	var key := path_for(t)
-	if _applied.has(key) and not force:
-		return -1
-	_applied[key] = true
-	if not force:
-		for a in OS.get_cmdline_user_args():
-			if a == "--probe" or a.begins_with("--test=") or a == "--shots":
-				return 0   # tests always run on the baseline
-	if not FileAccess.file_exists(key):
+## Ignore unknown fields and malformed types; new properties retain factory values.
+## A legacy sparse file is deliberately supported for migration.
+static func apply_file(t: Resource, path: String) -> int:
+	if not FileAccess.file_exists(path):
 		return 0
 	var cfg := ConfigFile.new()
-	if cfg.load(key) != OK or not cfg.has_section("tuning"):
-		return 0
+	if cfg.load(path) != OK:
+		push_warning("Unable to read tuning: " + path)
+		return -1
+	if not cfg.has_section("tuning"):
+		# Old Save with zero changes wrote only a metadata section.
+		return 0 if cfg.has_section("meta") else -1
 	var names := props(t)
 	var n := 0
-	for k in cfg.get_section_keys("tuning"):
-		if k in names:
-			t.set(k, cfg.get_value("tuning", k))
-			n += 1
+	for key in cfg.get_section_keys("tuning"):
+		if key not in names:
+			continue
+		var value: Variant = cfg.get_value("tuning", key)
+		var expected: Variant = t.get(key)
+		if expected is bool and value is bool:
+			t.set(key, value)
+		elif expected is float and (value is float or value is int) and is_finite(float(value)):
+			t.set(key, float(value))
+		elif expected is int and value is int:
+			t.set(key, value)
+		else:
+			push_warning("Ignoring invalid tuning value: %s in %s" % [key, path])
+			continue
+		n += 1
 	return n
 
 
-## Forget your saved changes (the file is emptied; values go back to baseline).
-static func clear(t: Resource) -> void:
-	if FileAccess.file_exists(path_for(t)):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path_for(t)))
+## Development: shared snapshot wins; old local file only if no shared snapshot exists.
+## Exported: shared defaults first, then personal local overrides.
+static func load_for(t: Resource, dev: bool, shared_only := false) -> int:
+	var shared := shared_path_for(t)
+	var local := local_path_for(t)
+	var n := 0
+	if FileAccess.file_exists(shared):
+		n = maxi(0, apply_file(t, shared))
+		if dev or shared_only:
+			return n
+	elif shared_only:
+		return 0
+	return n + maxi(0, apply_file(t, local))
+
+
+static func runtime_preset(id: String) -> FrameStats:
+	var t := FrameStats.preset(id)
+	if not testing() or shared_test():
+		load_for(t, development_build(), shared_test())
+	return t
+
+
+## Explicit migration always starts from factory (the original sparse file's baseline).
+## Returns null if no readable old file exists; does not write or delete anything.
+static func import_local(t: Resource) -> Resource:
+	var path := local_path_for(t)
+	if not FileAccess.file_exists(path):
+		return null
+	var imported := baseline(t)
+	return imported if apply_file(imported, path) >= 0 else null
 
 
 static func _fmt(v: Variant) -> String:
@@ -102,10 +201,10 @@ static func _fmt(v: Variant) -> String:
 	return str(v)
 
 
-## Paste-able summary of your changes vs the baseline.
+## Paste-able summary of your changes vs the factory baseline.
 static func report(t: Resource) -> String:
 	var d := diff(t)
-	var s := "RACER TUNING (%s / %s) — %d change%s vs baseline\n" % [str(t.get("frame_id")).to_upper(), Game.handling_mode.to_upper(), d.size(), "" if d.size() == 1 else "s"]
+	var s := "RACER TUNING (%s / %s) — %d change%s vs factory\n" % [str(t.get("frame_id")).to_upper(), Game.handling_mode.to_upper(), d.size(), "" if d.size() == 1 else "s"]
 	for n in d:
 		s += "%s: %s -> %s\n" % [n, _fmt(d[n][0]), _fmt(d[n][1])]
 	if d.is_empty():

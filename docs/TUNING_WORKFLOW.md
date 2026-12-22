@@ -1,0 +1,42 @@
+# Development tuning workflow
+
+The in-game editor is part of the FRAMECROSS development engine. Tune by experience, save a reproducible configuration, commit it, and compare the next build against it. No manual transcription of slider values into GDScript.
+
+## In Godot (development)
+
+1. Open **Tuning → Frame physics** or **Tuning → Camera & vibration**.
+2. Adjust values and playtest. The panel reports unsaved changes and the current source / save destination.
+3. Press **Save** when the tune is worth keeping. Frame physics writes the complete exported numeric/boolean values to `res://tuning/{handling}_{frame}.cfg`; the camera writes `res://tuning/camera.cfg` (including framing mode). No timestamp is written; unchanged saves leave identical Git contents. Changes are saved immediately; no need to save a Godot scene.
+4. Use Git's normal staging area, commit, and push. Example:
+   ```sh
+   git status
+   git add tuning/
+   git commit -m "Tune lateral thrust after playtest"
+   git push origin feature/piloting-lab
+   ```
+5. On another checkout, pull and launch the project. Player, lab and same-frame rivals all initialize from the same shared frame snapshot. Camera tuning is shared for development. Save a frame before switching frame, course or handling mode; switching reloads the scene and discards unsaved frame edits.
+
+## Existing tuning / migration
+
+The previous Save wrote to Godot's local application data, outside Git. Those files remain unchanged:
+- `user://tuning_momentum_light.cfg`, `user://tuning_momentum_heavy.cfg`
+- `user://tuning_light.cfg`, `user://tuning_heavy.cfg` (Legacy handling)
+- `user://camera_tuning.cfg`
+
+No initial shared snapshots are installed over these settings. In development, if a shared file does not exist for the selected frame/mode (or camera), the old local file is automatically loaded. Press Save to promote it to a full shared snapshot. Repeat for other frames/modes and camera if desired. Once a shared file exists, it takes precedence regardless of whether an old local file still exists. **Import local** explicitly loads the old settings into the current live panel without changing either file; review and Save to publish. Historical sparse frame files are interpreted against factory values, not against the shared snapshot; camera's older `fov_high` migration remains supported.
+
+**Undo unsaved** restores the snapshot last loaded or saved in the panel. **Factory defaults** restores code-defined values in memory and does not write until Save. Copy still produces a handy report or camera JSON. Folder opens the actual save destination. Unknown keys are ignored; missing keys retain factory defaults. Full snapshots intentionally pin known values when a future build changes factory defaults; use Factory defaults and re-tune if you want to adopt them.
+
+## Exports and personal data
+
+Non-editor exported games read shared snapshots as defaults and then overlay their per-user saves in `user://`. They never attempt to write into the packaged project. The project does not track export presets; when making an export, add `tuning/*.cfg` to the non-resource export include filter, otherwise exported builds fall back to factory defaults. Sound mixer already uses editor project saves and exported local saves. Ghosts, lap records, local reports and raw telemetry remain local. Personal camera comfort adjustments in exported games stay private.
+
+## Validation
+
+Normal headless regressions continue to use factory presets and ignore local and shared configs. Add `--shared-tuning` to a test command to use the repository snapshots only (never old local overrides):
+```sh
+godot --headless --fixed-fps 60 --path . -- --course=technical --test=res://tests/handling_laps.gd --shared-tuning
+godot --headless --fixed-fps 60 --path . -- --technical --test=res://tests/tuning_workflow_probe.gd --shared-tuning
+```
+
+The workflow probe writes temporary isolated project and local folders, checks deterministic replacement, legacy migration and precedence, full snapshots, independent frame/mode paths, shared-only and factory sources, exported overlay rules, UI save/undo/import, camera migration and cleanup. It never writes the real development snapshot or old local tune. Keep a clean Git state when running experiments, and inspect the resulting tuning diff before committing.

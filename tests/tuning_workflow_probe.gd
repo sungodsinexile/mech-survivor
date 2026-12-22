@@ -1,0 +1,128 @@
+extends "res://tests/probe_base.gd"
+## Tests save/load/migration at isolated roots, never writes the developer's actual settings.
+## godot --headless --fixed-fps 60 --path . -- --technical --test=res://tests/tuning_workflow_probe.gd --shared-tuning
+
+func _run() -> void:
+	await _frames(3)
+	var prior_shared := TuningStore.shared_root
+	var prior_local := TuningStore.local_root
+	var suffix := str(OS.get_process_id()) + "_" + str(Time.get_ticks_msec())
+	TuningStore.shared_root = "res://tuning/.workflow_test_" + suffix
+	TuningStore.local_root = "user://workflow_test_" + suffix
+	var created: Array[String] = []
+	var mode_before := Game.handling_mode
+	Game.handling_mode = "momentum"
+	var factory := FrameStats.preset("light")
+	var local := TuningStore.local_path_for(factory)
+	var shared := TuningStore.shared_path_for(factory)
+	check("development save destination is inside project", TuningStore.path_for(factory) == shared and shared.begins_with("res://tuning/"))
+	check("legacy filename preserved", local.ends_with("tuning_momentum_light.cfg"))
+	var old := ConfigFile.new()
+	old.set_value("tuning", "side_delta_v", 27.0)
+	old.set_value("meta", "saved_at", "old")
+	check("legacy fixture writes", TuningStore.write_config(old, local) == OK)
+	created.append(local)
+	var original_legacy := FileAccess.get_file_as_string(local)
+	var fallback := FrameStats.preset("light")
+	TuningStore.load_for(fallback, true)
+	check("old local tune loads if shared file absent", fallback.side_delta_v == 27.0 and not FileAccess.file_exists(shared))
+	var factory_only := FrameStats.preset("light")
+	TuningStore.load_for(factory_only, true, true)
+	check("shared-only tests do not load private fallback", factory_only.side_delta_v == factory.side_delta_v)
+	fallback.side_cooldown = 0.55
+	check("save full shared snapshot", TuningStore.save(fallback)["ok"])
+	created.append(shared)
+	var report := TuningStore.local_file("tuning_report.txt")
+	created.append(report)
+	var cfg := ConfigFile.new()
+	check("snapshot contains every exported tuning value", cfg.load(shared) == OK and cfg.get_section_keys("tuning").size() == TuningStore.props(fallback).size() and not cfg.has_section("meta"))
+	var bytes := FileAccess.get_file_as_string(shared)
+	check("identical save produces identical file", TuningStore.save(fallback)["ok"] and FileAccess.get_file_as_string(shared) == bytes)
+	fallback.side_delta_v = 23.0
+	check("changed save replaces existing snapshot", TuningStore.save(fallback)["ok"] and FileAccess.get_file_as_string(shared) != bytes)
+	var loaded := FrameStats.preset("light")
+	TuningStore.load_for(loaded, true)
+	check("shared snapshot wins over old local tune", loaded.side_delta_v == 23.0 and is_equal_approx(loaded.side_cooldown, 0.55))
+	var imported := TuningStore.import_local(loaded)
+	check("explicit import gets old tune without overwriting shared or local", imported != null and imported.get("side_delta_v") == 27.0 and FileAccess.get_file_as_string(local) == original_legacy and loaded.side_delta_v == 23.0)
+	var exported := FrameStats.preset("light")
+	TuningStore.load_for(exported, false)
+	check("export loads shared defaults then personal overrides", exported.side_delta_v == 27.0 and is_equal_approx(exported.side_cooldown, 0.55))
+	var other := FrameStats.preset("heavy")
+	TuningStore.load_for(other, true)
+	check("light tune cannot change Heavy", other.side_delta_v == FrameStats.preset("heavy").side_delta_v and TuningStore.shared_path_for(other) != shared)
+	Game.handling_mode = "legacy"
+	check("Momentum and Legacy paths distinct", TuningStore.shared_path_for(factory) != shared and TuningStore.local_path_for(factory) != local)
+	Game.handling_mode = "momentum"
+	var use_shared := TuningStore.shared_test()
+	var fresh := TuningStore.runtime_preset("light")
+	check("runtime preset honors requested test source", fresh.side_delta_v == (23.0 if use_shared else factory.side_delta_v))
+	# Actual pack spawn: each rival loads the same per-frame source as the player.
+	var pack := RacePack.new()
+	race.add_child(pack)
+	pack.setup(race)
+	var matching := true
+	for rival in pack.rivals:
+		var expected := TuningStore.runtime_preset(rival.tuning.frame_id)
+		matching = matching and TuningStore.diff(rival.tuning, expected).is_empty()
+	check("all spawned rivals use same per-frame runtime source", pack.rivals.size() == 4 and matching)
+	pack.queue_free()
+	# Exercise the actual menu Save/Undo/Import path with isolated roots.
+	var panel := get_tree().get_first_node_in_group("tuning_panel") as TuningPanel
+	panel._copy_from(loaded)
+	panel._save()
+	check("frame UI saves to shared path and clears unsaved flags", panel._status.text.contains("Ready to commit") and TuningStore.diff(player.tuning, panel._saved).is_empty())
+	player.tuning.side_delta_v = 30.0
+	panel._revert()
+	check("Undo restores last saved frame snapshot", player.tuning.side_delta_v == 23.0)
+	panel._import_local()
+	check("frame import changes live values without writing", player.tuning.side_delta_v == 27.0 and TuningStore.import_local(player.tuning).get("side_delta_v") == 27.0)
+	var reload := FrameStats.preset("light")
+	TuningStore.load_for(reload, true)
+	check("shared remains unchanged until Save", reload.side_delta_v == 23.0)
+	panel._defaults()
+	check("factory reset distinct from saved", TuningStore.diff(player.tuning).is_empty())
+	panel._revert()
+	check("Undo after factory reset restores saved values", player.tuning.side_delta_v == 23.0)
+	# Camera settings and historical fov_high migration.
+	var camera = Game.camera_settings
+	var original_camera: Dictionary = camera.snapshot()
+	var camera_old := ConfigFile.new()
+	camera_old.set_value("camera", "fov_low", 80.0)
+	camera_old.set_value("camera", "fov_high", 100.0)
+	camera_old.set_value("camera", "mode", 2)
+	check("camera legacy fixture writes", TuningStore.write_config(camera_old, camera.local_path()) == OK)
+	created.append(camera.local_path())
+	camera.load_for(true)
+	check("camera legacy FOV migration works", camera.number("fov_low") == 80.0 and camera.number("fov_boost") == 20.0 and camera.mode == 2)
+	camera.values["fov_low"] = 75.0
+	camera.values["spring_stiffness"] = 190.0
+	check("camera shared snapshot saves", camera.save() == OK)
+	created.append(camera.shared_path())
+	var camera_bytes := FileAccess.get_file_as_string(camera.shared_path())
+	check("camera deterministic re-save", camera.save() == OK and camera_bytes == FileAccess.get_file_as_string(camera.shared_path()))
+	camera.load_for(true)
+	check("camera shared file wins over local", camera.number("fov_low") == 75.0 and camera.number("spring_stiffness") == 190.0)
+	camera.load_for(false)
+	check("export camera local overlay keeps shared non-overridden values", camera.number("fov_low") == 80.0 and camera.number("spring_stiffness") == 190.0)
+	DevMenu._open_camera_panel()
+	var cp := get_tree().get_first_node_in_group("camera_panel")
+	cp._import_local()
+	check("camera import is view-only until saved", camera.number("fov_low") == 80.0 and camera.number("spring_stiffness") == 160.0 and FileAccess.get_file_as_string(camera.shared_path()) == camera_bytes)
+	cp._save()
+	check("camera menu publishes and clears dirty state", cp._status.text.contains("Ready to commit") and cp._changes.text == "No unsaved changes")
+	camera.values["fov_low"] = 90.0
+	cp._revert()
+	check("camera Undo restores saved snapshot", camera.number("fov_low") == 80.0)
+	cp.close()
+	camera.restore_snapshot(original_camera)
+	for file in created:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TuningStore.shared_root))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TuningStore.local_root))
+	TuningStore.shared_root = prior_shared
+	TuningStore.local_root = prior_local
+	Game.handling_mode = mode_before
+	print("=== TUNING WORKFLOW DONE: %d failures ===" % fails)
+	get_tree().quit(1 if fails else 0)

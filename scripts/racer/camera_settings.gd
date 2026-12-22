@@ -1,6 +1,7 @@
 extends RefCounted
 ## Camera-only values, shared across both frames and courses. Saved explicitly.
-const SAVE_PATH := "user://camera_tuning.cfg"
+const LOCAL_FILENAME := "camera_tuning.cfg"
+const SHARED_FILENAME := "camera.cfg"
 const MODES := ["Facing / travel blend", "Facing only", "Travel only", "Speed-adaptive"]
 const GROUPS := ["Comfort", "FOV timing", "Framing", "Tracking & look", "Position spring", "Impact & roll", "Controller"]
 const FOV_MIN := 40.0
@@ -94,33 +95,87 @@ func inactive_reason(key: String) -> String:
 	return ""
 
 
-func save() -> Error:
+func shared_path() -> String:
+	return TuningStore.shared_file(SHARED_FILENAME)
+
+
+func local_path() -> String:
+	return TuningStore.local_file(LOCAL_FILENAME)
+
+
+func save_path() -> String:
+	return shared_path() if TuningStore.development_build() else local_path()
+
+
+func source_path() -> String:
+	if TuningStore.testing() and not TuningStore.shared_test():
+		return ""
+	return TuningStore.source_path(shared_path(), local_path(), TuningStore.development_build(), TuningStore.shared_test())
+
+
+func save_snapshot(path: String) -> Error:
 	var cfg := ConfigFile.new()
 	for row in FIELDS:
 		cfg.set_value("camera", row[0], values[row[0]])
 	cfg.set_value("camera", "mode", mode)
-	return cfg.save(SAVE_PATH)
+	return TuningStore.write_config(cfg, path)
 
 
-func load_saved() -> void:
+func save() -> Error:
+	return save_snapshot(save_path())
+
+
+func load_saved(shared_only := false) -> void:
+	load_for(TuningStore.development_build(), shared_only)
+
+
+func load_for(dev: bool, shared_only := false) -> void:
 	reset_defaults()
-	var cfg := ConfigFile.new()
-	if cfg.load(SAVE_PATH) != OK:
+	if FileAccess.file_exists(shared_path()):
+		_apply_file(shared_path())
+		if dev or shared_only:
+			return
+	elif shared_only:
 		return
+	_apply_file(local_path())
+
+
+func _apply_file(path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var cfg := ConfigFile.new()
+	if cfg.load(path) != OK or not cfg.has_section("camera"):
+		push_warning("Unable to read camera tuning: " + path)
+		return false
+	apply_config(cfg, false)
+	return true
+
+
+func import_local() -> bool:
+	var cfg := ConfigFile.new()
+	if cfg.load(local_path()) != OK or not cfg.has_section("camera"):
+		return false
 	apply_config(cfg)
+	return true
 
 
-func apply_config(cfg: ConfigFile) -> void:
-	reset_defaults()
+func restore_snapshot(data: Dictionary) -> void:
+	values = data["values"].duplicate()
+	mode = data["mode"]
+
+
+func apply_config(cfg: ConfigFile, reset := true) -> void:
+	if reset:
+		reset_defaults()
 	for row in FIELDS:
-		var v: Variant = cfg.get_value("camera", row[0], row[2])
-		if v is float or v is int:
+		var v: Variant = cfg.get_value("camera", row[0], values[row[0]])
+		if (v is float or v is int) and is_finite(float(v)):
 			values[row[0]] = clampf(float(v), row[3], row[4])
 	# Preserve old absolute high-speed endpoints, including intentional narrowing.
 	if not cfg.has_section_key("camera", "fov_boost") and cfg.has_section_key("camera", "fov_high"):
 		var old_high: Variant = cfg.get_value("camera", "fov_high")
-		if old_high is float or old_high is int:
+		if (old_high is float or old_high is int) and is_finite(float(old_high)):
 			values["fov_boost"] = clampf(float(old_high), FOV_MIN, FOV_MAX) - number("fov_low")
-	var stored: Variant = cfg.get_value("camera", "mode", 0)
+	var stored: Variant = cfg.get_value("camera", "mode", mode)
 	if stored is int:
 		mode = clampi(stored, 0, MODES.size() - 1)

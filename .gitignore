@@ -2,3 +2,6 @@
 /android/
 *.tmp
 export_presets.cfg
+
+# Temporary isolated folders for the tuning workflow regression.
+/tuning/.workflow_test_*/
