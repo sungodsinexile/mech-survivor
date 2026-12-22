@@ -13,6 +13,10 @@ A hobby game about piloting a high-speed mecha at the edge of stability. It grew
 5. **Competition through racing.** Other pilots create line conflicts, overtakes, pressure and opportunities. Combat should contest racing space and reward timing, positioning or momentum management, not replace racing with a separate fighting or aiming game. AI must use the same vehicle physics and resource rules, without invisible speed or catch-up bonuses.
 6. **Experiment before expanding.** Keep a tuning laboratory, controlled comparisons, telemetry, small changes, regressions and playtest notes. Treat the developer's enthusiasm as a hypothesis, not evidence. Document how things work so the owner can understand and modify the code. Playtest with different people, then decide whether to retain, revise, or remove a mechanic.
 
+## Visual direction
+
+See [FRAMECROSS visual design guide](docs/VISUAL_DESIGN.md) for the machine fantasy, art-direction dos and don'ts, FC-01 concept lessons, and model/animation review criteria. Visual design remains provisional and must support the piloting and racing pillars above, not replace their validation.
+
 ## Current prototype and findings
 
 | System | Status |
