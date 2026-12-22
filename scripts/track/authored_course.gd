@@ -74,3 +74,91 @@ func crossed_gate(previous: float,current: float,p: Vector3,gate: float) -> bool
 	var i := idx(gate)
 	var offset := p-pos[i]
 	return absf(offset.dot(right[i]))<=width[i]*0.5+1.0 and offset.dot(upv[i])>=-3.0 and offset.dot(upv[i])<=30.0
+
+# V2 interpolates reference stations and projects onto actual segments.
+# Keep the V1 query path unchanged for historical comparators.
+func idx(s: float) -> int:
+	return data.idx(s) if data.version==2 else super.idx(s)
+
+func _fraction(s: float) -> float:
+	return fposmod(s,length)/length*n if data.closed else clampf(s/length,0,1)*(n-1)
+
+func _pair(s: float) -> Vector3:
+	var f:=_fraction(s)
+	var i:=mini(n-1,int(f))
+	var j:=(i+1)%n if data.closed else mini(i+1,n-1)
+	return Vector3(i,j,f-i)
+
+func center(s: float) -> Vector3:
+	if data.version==1: return super.center(s)
+	var p:=_pair(s)
+	return pos[int(p.x)].lerp(pos[int(p.y)],p.z)
+
+func forward(s: float) -> Vector3:
+	if data.version==1: return super.forward(s)
+	var p:=_pair(s)
+	return tan[int(p.x)].lerp(tan[int(p.y)],p.z).normalized()
+
+func lateral_dir(s: float) -> Vector3:
+	if data.version==1: return super.lateral_dir(s)
+	var p:=_pair(s)
+	return right[int(p.x)].lerp(right[int(p.y)],p.z).normalized()
+
+func road_width(s: float) -> float:
+	if data.version==1: return super.road_width(s)
+	var p:=_pair(s)
+	return lerpf(width[int(p.x)],width[int(p.y)],p.z)
+
+func surface_at(s: float, lateral_offset: float) -> Vector3:
+	var p:=_pair(s)
+	var a:=int(p.x)
+	var b:=int(p.y)
+	var u:=lateral_offset/maxf(road_width(s)*0.5,0.001)
+	return data.edge(a,u).lerp(data.edge(b,u),p.z)
+
+func surface_normal(s: float, lateral_offset: float = 0.0) -> Vector3:
+	return lateral_dir(s).cross(surface_at(s+0.3,lateral_offset)-surface_at(s-0.3,lateral_offset)).normalized()
+
+func horizontal_curvature(s: float) -> float:
+	var a:=forward(s-1.0)*Vector3(1,0,1)
+	var b:=forward(s+1.0)*Vector3(1,0,1)
+	return a.signed_angle_to(b,Vector3.UP)/2.0
+
+func vertical_curvature(s: float) -> float:
+	return (asin(clampf(forward(s+1.0).y,-1,1))-asin(clampf(forward(s-1.0).y,-1,1)))/2.0
+
+func nearest_s(p: Vector3, hint_s := -1.0) -> float:
+	if data.version==1: return super.nearest_s(p,hint_s)
+	var best:=INF
+	var station:=0.0
+	var hint:=idx(hint_s)
+	var window:=ceili(60.0/(length/(n if data.closed else n-1)))
+	for attempt in 2:
+		var local:=attempt==0 and hint_s>=0
+		var first:=hint-window if local else 0
+		var last:=hint+window if local else n-1
+		if not data.closed:
+			first=maxi(first,0)
+			last=mini(last,n-2)
+		for k in range(first,last+1):
+			var i:=posmod(k,n)
+			var j:=(i+1)%n
+			var segment:=pos[j]-pos[i]
+			var f:=clampf((p-pos[i]).dot(segment)/maxf(segment.length_squared(),0.000001),0,1)
+			var d:=p.distance_squared_to(pos[i]+segment*f)
+			if d<best:
+				best=d
+				station=s_of[i]+f*segment.length()
+		if not local or best<60.0*60.0: break
+	return fposmod(station,length) if data.closed else clampf(station,0,length)
+
+func respawn_xform(s: float) -> Transform3D:
+	if data.version==1: return super.respawn_xform(s)
+	var normal:=surface_normal(s)
+	return Transform3D(Basis.looking_at(forward(s),normal),center(s)+normal)
+
+func kill_y(s: float) -> float:
+	return super.kill_y(s) if data.version==1 else center(s).y-15.0
+
+func delta_s(a: float,b: float) -> float:
+	return data.delta(a,b) if data.version==2 else super.delta_s(a,b)

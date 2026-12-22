@@ -210,6 +210,10 @@ func _sync() -> void:
 	var race := get_tree().current_scene as Race
 	_section_button.visible = race != null and race.course is AuthoredCourse and (race.course as AuthoredCourse).data.section_start >= 0.0
 	_section_button.text = "Return to full race" if Game.section_test else "Test section (solo)"
+	var open_section := race!=null and race.course is AuthoredCourse and not (race.course as AuthoredCourse).data.closed
+	_section_button.disabled=open_section
+	if open_section: _section_button.text="Open section (solo)"
+	_selectors["race"].disabled=open_section
 
 	_selectors["race"].select(RACE_MODES.find(Game.race_mode))
 	_selectors["ai"].select(AI_SKILLS.find(Game.ai_skill))

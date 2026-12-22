@@ -57,5 +57,30 @@ func run(plugin: EditorPlugin,root: TrackLayout) -> void:
 		failed+=1
 		print("FAIL editor save")
 	else: print("PASS editor save excludes transient preview")
+	# V2 upgrade and exact arc controls operate on the disposable scene only.
+	plugin._upgrade()
+	if root.geometry_version!=2 or not root.geometry.errors.is_empty():
+		failed+=1
+		print("FAIL V2 upgrade ",root.geometry.errors)
+	else: print("PASS editor V2 upgrade")
+	var marker:=root.get_node("Road02") as TrackPoint
+	var following:=root.get_node("Road03") as TrackPoint
+	var old_pos:=following.position
+	EditorInterface.get_selection().clear()
+	EditorInterface.get_selection().add_node(marker)
+	plugin.radius.value=140.0
+	plugin.sweep.value=60.0
+	plugin._set_arc()
+	var chord:=TrackPathV2.flat(following.position-marker.position).length()
+	if marker.segment_mode!=2 or absf(chord-140.0)>0.1 or not is_equal_approx(following.position.y,old_pos.y):
+		failed+=1
+		print("FAIL exact arc authoring")
+	else: print("PASS exact arc radius and unchanged elevation")
+	history.undo()
+	root.refresh()
+	if marker.segment_mode!=0 or not following.position.is_equal_approx(old_pos):
+		failed+=1
+		print("FAIL arc undo")
+	else: print("PASS arc undo")
 	print("=== TRACK EDITOR DONE: %d failures ==="%failed)
 	plugin.get_tree().quit(failed)

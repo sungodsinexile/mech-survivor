@@ -47,3 +47,25 @@ static func make(a: TrackPoint,b: TrackPoint,kind: int,offset: float,height: flo
 		p.position=a.position.lerp(b.position,0.5)
 		result.append(p)
 	return result
+
+## V2 blocker/marker presets follow the compiled banked surface, not the
+## straight endpoint chord. Source transforms remain ordinary editable nodes.
+static func place_on_surface(nodes: Array[Node3D], a: TrackPoint, b: TrackPoint, g: TrackGeometry) -> void:
+	var id:=g.source_names.find(str(a.name))
+	if id<0: return
+	var first:=-1
+	var last:=-1
+	for i in g.n:
+		if g.source_segments[i]==id:
+			if first<0: first=i
+			last=i
+	if first<0: return
+	var chord:=b.position-a.position
+	var flat:=TrackPathV2.flat(chord)
+	if flat.length_squared()<0.01: return
+	var lateral:=flat.normalized().cross(Vector3.UP)
+	for node in nodes:
+		var fraction:=clampf(TrackPathV2.flat(node.position-a.position).dot(flat)/flat.length_squared(),0,1)
+		var offset:=(node.position-a.position.lerp(b.position,fraction)).dot(lateral)
+		var k:=roundi(lerpf(first,last,fraction))
+		node.position=g.pos[k]+g.right[k]*offset
