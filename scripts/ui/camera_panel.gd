@@ -32,7 +32,7 @@ func _ready() -> void:
 	layout.add_child(title)
 	var bar := HBoxContainer.new()
 	layout.add_child(bar)
-	for item in [["Close", close], ["Save", _save], ["Reset", _reset], ["Copy", _copy]]:
+	for item in [["Back", func(): close(); DevMenu.open()], ["Save", _save], ["Reset", _reset], ["Copy", _copy]]:
 		var b := Button.new()
 		b.text = item[0]
 		b.pressed.connect(item[1])
@@ -170,7 +170,7 @@ func _copy() -> void:
 
 func open() -> void:
 	_sync()
-	_show_group(0)
+	_show_group(_category.selected)
 	visible = true
 	Game.ui_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

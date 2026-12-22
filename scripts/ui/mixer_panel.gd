@@ -1,7 +1,7 @@
 extends CanvasLayer
-## Esc menu → Sound mixer: live while you play.
-## Bus faders on top (whole groups: Music, Flight, Combat…), then every sound
-## on the board with its own fader and a ▶ preview. Save writes straight back
+## Esc menu → Tuning → Sound mixer: live controls and sound previews.
+## Choose bus faders (whole groups: Music, Flight, Combat…) or individual
+## sounds by category, with faders and previews. Save writes straight back
 ## into sounds/sound_board.tscn and default_bus_layout.tres, the same files
 ## you can edit in the Godot editor, so there's one mix, not two.
 
@@ -12,52 +12,76 @@ var _panel: PanelContainer
 var _list: VBoxContainer
 var _status: Label
 var _dirty := false
+var _category: OptionButton
+var _scroll: ScrollContainer
+var _sections: Array[VBoxContainer] = []
+var _first: Button
 
 
 func _ready() -> void:
 	layer = 21
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_panel = PanelContainer.new()
-	_panel.position = Vector2(12, 12)
-	_panel.custom_minimum_size = Vector2(560, 0)
+
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.05, 0.06, 0.08, 0.95)
 	sb.set_content_margin_all(10)
 	sb.set_corner_radius_all(4)
 	_panel.add_theme_stylebox_override("panel", sb)
 	add_child(_panel)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	_panel.offset_left = 12
+	_panel.offset_top = 12
+	_panel.offset_right = 540
+	_panel.offset_bottom = -12
 	var vb := VBoxContainer.new()
 	_panel.add_child(vb)
 	var title := Label.new()
-	title.text = "SOUND MIXER   (Esc to close)   the game keeps running so you can hear it"
+	title.text = "SOUND MIXER"
 	vb.add_child(title)
 	var hb := HBoxContainer.new()
 	vb.add_child(hb)
-	for b in [["Close", close], ["Save mix", _save], ["Revert to saved", _revert], ["Sync audio files", _sync], ["Stop previews", _stop]]:
+	for b in [["Back", func(): close(); DevMenu.open()], ["Save mix", _save], ["Revert", _revert]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.pressed.connect(b[1])
 		hb.add_child(btn)
+		if _first == null:
+			_first = btn
+	var tools := HBoxContainer.new()
+	vb.add_child(tools)
+	for item in [["Sync audio files", _sync], ["Stop previews", _stop]]:
+		var btn := Button.new()
+		btn.text = item[0]
+		btn.pressed.connect(item[1])
+		tools.add_child(btn)
+	_category = OptionButton.new()
+	_category.item_selected.connect(_show_group)
+	vb.add_child(_category)
 	_status = Label.new()
 	_status.modulate = Color(0.7, 0.9, 1.0)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.custom_minimum_size.x = 540
 	_status.text = "Faders are in dB: -6 is about half as loud, +6 about twice. Hover a name for what it is."
 	vb.add_child(_status)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(550, 780)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	vb.add_child(scroll)
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.follow_focus = true
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(_scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_list)
+	_scroll.add_child(_list)
 	visible = false
 
 
 func _rebuild() -> void:
+	var selected := _category.get_item_text(_category.selected) if _category.selected >= 0 else "Buses"
 	for c in _list.get_children():
+		_list.remove_child(c)
 		c.queue_free()
-	_header("BUSES (groups)")
+	_sections.clear()
+	_category.clear()
+	_header("Buses")
 	for i in AudioServer.bus_count:
 		var bname := AudioServer.get_bus_name(i)
 		var depth := 0
@@ -73,15 +97,22 @@ func _rebuild() -> void:
 			Callable(), func(m): AudioServer.set_bus_mute(idx, m), AudioServer.is_bus_mute(idx), false)
 	var b: SoundBoard = Sfx.board
 	if b == null:
-		_header("(no sound board found)")
+		var notice := Label.new()
+		notice.text = "No sound board found. Bus levels are still available."
+		_sections[0].add_child(notice)
+		_show_group(0)
 		return
 	for cat in b.get_children():
-		_header(String(cat.name).to_upper())
 		var evs: Array[SoundEvent] = []
 		b._collect(cat, evs)
+		if cat is SoundEvent:
+			evs.push_front(cat)
+		if evs.is_empty():
+			continue
+		_header(String(cat.name))
 		for e in evs:
 			var n := String(e.name)
-			var files := 0
+			var files := 1 if e.stream != null else 0
 			if e.stream is AudioStreamRandomizer:
 				files = (e.stream as AudioStreamRandomizer).streams_count
 			var tip := "%s\nfiles: %s_NN (%d)   bus: %s%s%s" % [e.notes, e.key, files, e.bus,
@@ -91,23 +122,39 @@ func _rebuild() -> void:
 				func(v): ee.volume_db = v,
 				func(): Sfx.preview(n), Callable(), false, files == 0)
 
+	var index := 0
+	for i in _category.item_count:
+		if _category.get_item_text(i) == selected:
+			index = i
+	_show_group(index)
 
-func _header(text: String) -> void:
-	var l := Label.new()
-	l.text = text
-	l.modulate = Color(1.0, 0.85, 0.5)
-	_list.add_child(l)
+
+func _header(group_name: String) -> void:
+	_category.add_item(group_name)
+	var section := VBoxContainer.new()
+	section.add_theme_constant_override("separation", 12)
+	_list.add_child(section)
+	_sections.append(section)
+
+
+func _show_group(index: int) -> void:
+	_category.select(index)
+	for i in _sections.size():
+		_sections[i].visible = i == index
+	_scroll.scroll_vertical = 0
 
 
 func _row(label: String, tip: String, db: float, on_change: Callable, on_play: Callable, on_mute: Callable, muted: bool, missing: bool) -> void:
+	var row := VBoxContainer.new()
+	_sections.back().add_child(row)
 	var hb := HBoxContainer.new()
-	_list.add_child(hb)
+	row.add_child(hb)
 	var l := Label.new()
 	l.text = label
 	l.tooltip_text = tip
 	l.mouse_filter = Control.MOUSE_FILTER_STOP
-	l.custom_minimum_size.x = 170
-	l.clip_text = true
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if missing:
 		l.modulate = Color(1.0, 0.5, 0.45)
 	hb.add_child(l)
@@ -116,10 +163,8 @@ func _row(label: String, tip: String, db: float, on_change: Callable, on_play: C
 	sl.max_value = DB_MAX
 	sl.step = 0.5
 	sl.value = db
-	sl.custom_minimum_size.x = 230
 	sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hb.add_child(sl)
 	var val := Label.new()
 	val.text = "%+.1f dB" % db
 	val.custom_minimum_size.x = 70
@@ -131,7 +176,8 @@ func _row(label: String, tip: String, db: float, on_change: Callable, on_play: C
 	if on_play.is_valid():
 		var pb := Button.new()
 		pb.text = "▶"
-		pb.tooltip_text = "Preview at this level"
+		pb.tooltip_text = "No audio files available" if missing else "Preview at this level"
+		pb.disabled = missing
 		pb.pressed.connect(on_play)
 		hb.add_child(pb)
 	if on_mute.is_valid():
@@ -142,11 +188,13 @@ func _row(label: String, tip: String, db: float, on_change: Callable, on_play: C
 			on_mute.call(m)
 			_dirty = true)
 		hb.add_child(mb)
+	row.add_child(sl)
 
 
 func _save() -> void:
 	_status.text = Sfx.save_mix()
-	_dirty = false
+	if _status.text.begins_with("Saved to "):
+		_dirty = false
 
 
 func _revert() -> void:
@@ -164,7 +212,7 @@ func _sync() -> void:
 	Sfx.load_board_events()
 	_rebuild()
 	_dirty = true
-	_status.text = "%s\n(New files must be imported by the editor first. Save to keep.)" % r["message"]
+	_status.text = "Audio synced: %d added, %d missing. See output for file details. Import new files in the editor first; save to keep." % [r["added"].size(), r["missing"].size()]
 
 
 func _stop() -> void:
@@ -178,6 +226,7 @@ func open() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_rebuild()
 	_status.text = "Unsaved changes." if _dirty else "Faders are in dB: -6 is about half as loud, +6 about twice. Hover a name for what it is."
+	_first.grab_focus()
 
 
 func close() -> void:

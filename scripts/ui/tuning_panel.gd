@@ -1,9 +1,9 @@
 class_name TuningPanel
 extends CanvasLayer
-## Esc menu → Frame tuning: live sliders for every FrameStats value of the frame you drive.
-## Save keeps your changes in user://tuning_changes.cfg (see TuningStore), which
+## Esc menu → Tuning → Frame physics: live sliders for every FrameStats value of the frame you drive.
+## Save keeps your per-frame and handling-mode changes in user:// (see TuningStore), which
 ## loads automatically every time the game starts. Copy puts a report of your
-## changes on the clipboard, ready to paste to Claude.
+## changes on the clipboard, ready to paste into playtest notes.
 
 var player: Node
 var _panel: PanelContainer
@@ -13,12 +13,122 @@ var _status: Label
 var _changes: Label
 var _base: Resource
 var _names := {}
+var _category: OptionButton
+var _scroll: ScrollContainer
+var _groups := {}
+var _details := {}
+var _first: Button
+const GROUPS := {
+	"Speed": ["top_speed", "accel", "accel_falloff", "coast_drag", "brake", "overspeed_drag"],
+	"Steering": ["turn_low", "turn_high", "grip", "slide_scrub", "steer_saturation", "yaw_accel"],
+	"Drift": ["orientation_drift", "drift_turn", "drift_min_speed", "drift_grip", "power_slide_grip", "power_slide_scrub"],
+	"Jump & jets": ["jump_speed", "jet_lift", "jet_push", "air_turn", "gravity", "hard_land", "land_loss"],
+	"Forward boost": ["sustain_accel", "sustain_burn", "sustain_speed_factor", "qb_speed", "qb_cost", "qb_cooldown"],
+	"Lateral thrust": ["side_delta_v", "side_duration", "side_cost", "side_cooldown", "side_grip_factor"],
+	"Resources": ["fuel_max", "fuel_refill", "resource_recharge", "resource_recharge_delay", "impact_cost", "armor_cushion", "grind_cost"],
+	"Collision & mass": ["crash_speed", "scrape_loss", "scrape_grind", "crash_keep", "spin_time", "mass"],
+}
 const DISPLAY_NAMES := {
-	"steer_saturation": "Steering saturation", "yaw_accel": "Yaw acceleration",
-	"orientation_drift": "Orientation drift (A/B)", "drift_grip": "Legacy drift grip", "power_slide_grip": "Drift grip fraction",
-	"power_slide_scrub": "Drift scrub multiplier", "side_delta_v": "Shunt velocity",
-	"side_duration": "Shunt duration", "side_cost": "Shunt charge cost",
-	"side_cooldown": "Shunt cooldown", "side_grip_factor": "Shunt grip fraction",
+	"top_speed": "Top speed (m/s)",
+	"accel": "Launch acceleration (m/s²)",
+	"accel_falloff": "Acceleration falloff",
+	"coast_drag": "Coasting drag (m/s²)",
+	"brake": "Brake deceleration (m/s²)",
+	"overspeed_drag": "Overspeed drag (m/s²)",
+	"turn_low": "Low-speed turn rate (rad/s)",
+	"turn_high": "High-speed turn rate (rad/s)",
+	"grip": "Ground grip (m/s²)",
+	"slide_scrub": "Slip speed loss",
+	"steer_saturation": "Steering saturation",
+	"yaw_accel": "Yaw acceleration (rad/s²)",
+	"orientation_drift": "Orientation drift (A/B)",
+	"drift_turn": "Drift turn rate (rad/s)",
+	"drift_min_speed": "Drift entry speed (m/s)",
+	"drift_grip": "Legacy drift grip (m/s²)",
+	"power_slide_grip": "Orientation drift grip fraction",
+	"power_slide_scrub": "Orientation drift scrub multiplier",
+	"jump_speed": "Hop velocity (m/s)",
+	"jet_lift": "Jet lift (m/s²)",
+	"jet_push": "Jet forward push (m/s²)",
+	"air_turn": "Air steering fraction",
+	"gravity": "Gravity (m/s²)",
+	"hard_land": "Hard landing threshold (m/s)",
+	"land_loss": "Hard landing speed loss",
+	"sustain_accel": "Sustained acceleration (m/s²)",
+	"sustain_burn": "Sustained charge burn / s",
+	"sustain_speed_factor": "Sustained top speed multiplier",
+	"qb_speed": "Pulse boost velocity (m/s)",
+	"qb_cost": "Pulse boost charge cost",
+	"qb_cooldown": "Pulse boost cooldown (s)",
+	"side_delta_v": "Shunt velocity (m/s)",
+	"side_duration": "Shunt duration (s)",
+	"side_cost": "Shunt charge cost",
+	"side_cooldown": "Shunt cooldown (s)",
+	"side_grip_factor": "Shunt grip fraction",
+	"fuel_max": "Capacitor capacity",
+	"fuel_refill": "Legacy ground refill / s",
+	"resource_recharge": "Recharge fraction / s",
+	"resource_recharge_delay": "Impact recharge delay (s)",
+	"impact_cost": "Impact charge cost fraction",
+	"armor_cushion": "Charged armor cushion",
+	"grind_cost": "Grinding charge cost / s",
+	"crash_speed": "Crash threshold (m/s)",
+	"scrape_loss": "Scrape speed loss fraction",
+	"scrape_grind": "Wall grind deceleration (m/s²)",
+	"crash_keep": "Crash speed retained",
+	"spin_time": "Forced spinout duration (s)",
+	"mass": "Relative mass",
+}
+const DESCRIPTIONS := {
+	"top_speed": "Top speed on the road at full throttle.",
+	"accel": "Acceleration from a standstill (m/s²).",
+	"accel_falloff": "How long the pull lasts toward top speed: higher keeps pulling hard near the top.",
+	"coast_drag": "Slowing when you let go of the throttle (m/s²).",
+	"brake": "L2 brake (m/s²).",
+	"overspeed_drag": "Deceleration while travelling above base top speed.",
+	"turn_low": "Turn rate at walking pace (rad/s).",
+	"turn_high": "Turn rate at top speed (rad/s): lower = harder to hold a line at speed.",
+	"grip": "Sideways grip (m/s²). Low grip slides: twitchy, on the edge.",
+	"slide_scrub": "Speed lost per m/s of slide, per second.",
+	"steer_saturation": "Suppresses yaw exceeding available grip; corrective steering stays unrestricted.",
+	"yaw_accel": "Rate of yaw response. Zero = instantaneous.",
+	"drift_turn": "Body turn rate while drifting.",
+	"orientation_drift": "Momentum A/B: on uses relative grip and scrub; off uses original absolute drift grip.",
+	"power_slide_grip": "Fraction of ordinary ground grip retained while orientation drifting.",
+	"power_slide_scrub": "Multiplier on ordinary slip loss while orientation drifting.",
+	"fuel_max": "Shared capacity for propulsion; also used for separate armor capacity.",
+	"fuel_refill": "Tank refill per second while on the ground.",
+	"jump_speed": "✕ tap: hop speed (m/s up).",
+	"jet_lift": "Hold ✕ in the air: upward thrust (gravity is below).",
+	"jet_push": "Forward push while jetting with the throttle held (m/s²).",
+	"air_turn": "Steering in the air, as a fraction of on the ground.",
+	"qb_speed": "□: sidestep (or forward) dash speed.",
+	"qb_cost": "What a quick boost costs from the tank (seconds of jet).",
+	"sustain_accel": "Extra forward acceleration applied while the boost button is held (m/s²).",
+	"sustain_burn": "Seconds-of-jet capacity burned per second of full boost.",
+	"sustain_speed_factor": "Upper forward speed while using sustained thrust, relative to base top speed.",
+	"side_delta_v": "Total sideways velocity added by a full shunt (m/s), before grip acts.",
+	"side_duration": "Duration over which the impulse is delivered.",
+	"side_cost": "Capacitor units paid on activation; no refund if interrupted.",
+	"side_grip_factor": "Grip during the shunt relative to ordinary grip; returns immediately after thrust.",
+	"resource_recharge": "Fraction of capacity regenerated per second (separate and shared modes).",
+	"resource_recharge_delay": "Seconds of clean driving before the experiment can regenerate after an impact.",
+	"impact_cost": "Fraction of capacity spent on a wall impact at crash_speed.",
+	"armor_cushion": "Maximum extra collision loss absorbed by charged armor (not normal momentum).",
+	"grind_cost": "Fraction of capacity per second spent when grinding against a wall.",
+	"crash_speed": "Into-the-wall speed that wrecks you (below it you scrape along).",
+	"scrape_loss": "A scrape right at the crash threshold costs this fraction of your speed.",
+	"scrape_grind": "Grinding along a wall slows you this much (m/s²).",
+	"crash_keep": "Speed you keep after a crash.",
+	"spin_time": "Duration of forced spinout; active recovery bypasses it.",
+	"hard_land": "Landing this fast (m/s down) is a hard landing...",
+	"land_loss": "...and costs this fraction of your speed.",
+	"mass": "Relative inertia in racer-to-racer contact.",
+	"drift_grip": "Absolute grip used by Legacy drift or when Orientation drift is off.",
+	"drift_min_speed": "Minimum speed for initiating a drift.",
+	"qb_cooldown": "Minimum time between pulse boosts.",
+	"side_cooldown": "Minimum time between lateral shunts.",
+	"gravity": "Downward acceleration on ground and in air.",
 }
 
 
@@ -30,128 +140,171 @@ func _ready() -> void:
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	_panel.offset_left = 12
 	_panel.offset_top = 12
-	_panel.offset_right = 520
+	_panel.offset_right = 540
 	_panel.offset_bottom = -12
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.06, 0.08, 0.94)
+	sb.set_content_margin_all(12)
+	_panel.add_theme_stylebox_override("panel", sb)
 	var vb := VBoxContainer.new()
 	_panel.add_child(vb)
 	var title := Label.new()
-	title.text = "%s / %s TUNING   (Esc to close)" % [str(player.tuning.frame_id).to_upper(), Game.handling_mode.to_upper()]
+	title.text = "%s / %s — FRAME PHYSICS" % [str(player.tuning.frame_id).to_upper(), Game.handling_mode.to_upper()]
 	vb.add_child(title)
 	var hb := HBoxContainer.new()
 	vb.add_child(hb)
-	for b in [["Close", close], ["Save", _save], ["Copy changes", _copy], ["Open folder", _open_folder]]:
+	for b in [["Back", func(): close(); DevMenu.open()], ["Save", _save], ["Copy changes", _copy], ["Open folder", _open_folder]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.pressed.connect(b[1])
 		hb.add_child(btn)
+		if _first == null:
+			_first = btn
 	var hb2 := HBoxContainer.new()
 	vb.add_child(hb2)
-	for b in [["Undo unsaved", _revert], ["Baseline (repo values)", _defaults], ["Ink mode (haze ink)", _ink], ["Sound mixer", func():
-			close()
-			Sfx.mixer.open()]]:
+	for b in [["Undo unsaved", _revert], ["Baseline (repo values)", _defaults]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.pressed.connect(b[1])
 		hb2.add_child(btn)
-	_status = Label.new()
-	_status.modulate = Color(0.7, 0.9, 1.0)
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.custom_minimum_size.x = 460
-	vb.add_child(_status)
-	_changes = Label.new()
-	_changes.modulate = Color(1.0, 0.85, 0.5)
+	_category = OptionButton.new()
+	for group in GROUPS:
+		_category.add_item(group)
+	_category.item_selected.connect(_show_group)
+	vb.add_child(_category)
+	_changes = _help("")
 	vb.add_child(_changes)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(460, 0)
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.follow_focus = true
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	vb.add_child(scroll)
+	_status = _help("")
+	vb.add_child(_status)
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.follow_focus = true
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(_scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
+	_scroll.add_child(list)
+	for group in GROUPS:
+		var section := VBoxContainer.new()
+		section.add_theme_constant_override("separation", 12)
+		list.add_child(section)
+		_groups[group] = section
 	_base = TuningStore.baseline(player.tuning)
 	_build_rows(list)
+	_show_group(0)
 	_refresh()
 	visible = false
 
 
+func _help(message: String) -> Label:
+	var label := Label.new()
+	label.text = message
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", 14)
+	label.modulate = Color(0.77, 0.81, 0.87)
+	return label
+
+
+func _show_group(index: int) -> void:
+	_category.select(index)
+	for group in _groups:
+		_groups[group].visible = group == _category.get_item_text(index)
+	_scroll.scroll_vertical = 0
+
+
 func _build_rows(list: VBoxContainer) -> void:
 	var t: Resource = player.tuning
+	var properties := {}
 	for prop in t.get_property_list():
-		var usage: int = prop["usage"]
-		if usage & PROPERTY_USAGE_CATEGORY or (usage & PROPERTY_USAGE_GROUP and str(prop["name"]) == "Resource"):
-			continue
-		if usage & PROPERTY_USAGE_GROUP:
-			if str(prop["name"]) == "Lateral thrust" and Game.handling_mode == "legacy":
-				continue
-			var h := Label.new()
-			h.text = "— " + str(prop["name"]).to_upper()
-			h.modulate = Color(1, 0.7, 0.35)
-			list.add_child(h)
-			continue
-		if prop["type"] == TYPE_STRING or not (usage & PROPERTY_USAGE_SCRIPT_VARIABLE) or not (usage & PROPERTY_USAGE_EDITOR):
-			continue
-		var pname: String = prop["name"]
-		if Game.handling_mode == "legacy" and (pname.begins_with("side_") or pname in ["steer_saturation", "yaw_accel", "orientation_drift", "power_slide_grip", "power_slide_scrub"]):
-			continue
-		var row := HBoxContainer.new()
-		list.add_child(row)
-		var lab := Label.new()
-		lab.text = DISPLAY_NAMES.get(pname, pname)
-		_names[pname] = lab.text
-		var descriptions := {
-			"steer_saturation": "Momentum only: suppress rotation above grip limit; corrective steering is unrestricted.",
-			"yaw_accel": "Momentum only: rad/s² of ground yaw response; 0 = instantaneous.",
-			"orientation_drift": "Momentum mode A/B: on = relative grip and normal scrub; off = original drift behavior.",
-			"drift_grip": "Used in Legacy mode or when Orientation drift is off: absolute grip (m/s²).",
-			"power_slide_grip": "Momentum only: fraction of normal grip when drifting.",
-			"power_slide_scrub": "Momentum only: multiplier on normal slip speed loss.",
-			"side_delta_v": "Momentum only: total sideways m/s from L1/R1 before grip.",
-			"side_duration": "Momentum only: thrust duration in seconds.",
-			"side_cost": "Momentum only: capacitor units paid on activation.",
-			"side_cooldown": "Momentum only: seconds before another shunt.",
-			"side_grip_factor": "Momentum only: fraction of grip during lateral thrust.",
-		}
-		lab.tooltip_text = descriptions.get(pname, "")
-		lab.custom_minimum_size.x = 190
-		lab.clip_text = true
-		row.add_child(lab)
-		if prop["type"] == TYPE_BOOL:
-			var cb := CheckBox.new()
-			cb.button_pressed = t.get(pname)
-			cb.toggled.connect(func(on: bool): t.set(pname, on); player._recalc(); _refresh())
-			row.add_child(cb)
-			_rows[pname] = cb
-		elif prop["type"] == TYPE_FLOAT:
-			var lo := 0.0
-			var hi := 100.0
-			var step := 0.01
-			if prop["hint"] == PROPERTY_HINT_RANGE:
-				var parts: PackedStringArray = str(prop["hint_string"]).split(",")
-				lo = float(parts[0])
-				hi = float(parts[1])
-				if parts.size() > 2:
-					step = float(parts[2])
-			var sl := HSlider.new()
-			sl.min_value = lo
-			sl.max_value = hi
-			sl.step = step
-			sl.value = t.get(pname)
-			sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			sl.custom_minimum_size.x = 170
-			var val := Label.new()
-			val.custom_minimum_size.x = 60
-			val.text = _fmt(sl.value)
-			sl.value_changed.connect(func(v: float): t.set(pname, v); val.text = _fmt(v); player._recalc(); _refresh())
-			row.add_child(sl)
-			row.add_child(val)
-			_rows[pname] = sl
-		_labels[pname] = lab
+		if prop["name"] in TuningStore.props(t):
+			properties[prop["name"]] = prop
+	for group in GROUPS:
+		for pname in GROUPS[group]:
+			if properties.has(pname) and not _rows.has(pname):
+				_build_row(_groups[group], properties[pname], t)
+	# Don't silently lose new exported tuning values.
+	for pname in properties:
+		if not _rows.has(pname):
+			if not _groups.has("Other"):
+				var other := VBoxContainer.new()
+				list.add_child(other)
+				_groups["Other"] = other
+				_category.add_item("Other")
+			_build_row(_groups["Other"], properties[pname], t)
+
+
+func _build_row(section: VBoxContainer, prop: Dictionary, t: Resource) -> void:
+	var pname: String = prop["name"]
+	var row := VBoxContainer.new()
+	section.add_child(row)
+	var header := HBoxContainer.new()
+	row.add_child(header)
+	var lab := Label.new()
+	lab.text = DISPLAY_NAMES.get(pname, pname.capitalize())
+	_names[pname] = lab.text
+	lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(lab)
+	var val := Label.new()
+	header.add_child(val)
+	if prop["type"] == TYPE_BOOL:
+		var cb := CheckBox.new()
+		cb.button_pressed = t.get(pname)
+		cb.toggled.connect(func(on: bool): t.set(pname, on); player._recalc(); _refresh())
+		header.add_child(cb)
+		_rows[pname] = cb
+	else:
+		var lo := 0.0
+		var hi := 100.0
+		var step := 1.0 if prop["type"] == TYPE_INT else 0.01
+		if prop["hint"] == PROPERTY_HINT_RANGE:
+			var parts: PackedStringArray = str(prop["hint_string"]).split(",")
+			lo = float(parts[0])
+			hi = float(parts[1])
+			if parts.size() > 2:
+				step = float(parts[2])
+		var sl := HSlider.new()
+		sl.min_value = lo
+		sl.max_value = hi
+		sl.step = step
+		sl.value = t.get(pname)
+		val.text = _fmt(sl.value)
+		sl.value_changed.connect(func(v: float):
+			t.set(pname, int(v) if prop["type"] == TYPE_INT else v)
+			val.text = _fmt(v)
+			player._recalc()
+			_refresh())
+		row.add_child(sl)
+		_rows[pname] = sl
+	var detail := _help(DESCRIPTIONS.get(pname, ""))
+	row.add_child(detail)
+	_details[pname] = [row, detail, val]
+	_labels[pname] = lab
+
+
+func _inactive_reason(pname: String) -> String:
+	if Game.handling_mode == "legacy" and (pname.begins_with("side_") or pname in ["steer_saturation", "yaw_accel", "orientation_drift"]):
+		return "Only used by Momentum handling."
+	if pname == "drift_grip" and player.orientation_drift_enabled():
+		return "Inactive while Orientation drift is on."
+	if pname in ["power_slide_grip", "power_slide_scrub"] and not player.orientation_drift_enabled():
+		return "Enable Momentum handling and Orientation drift to use this."
+	if pname.begins_with("qb_") and player.boost_mode != "pulse":
+		return "Only used by Pulse boost."
+	if pname.begins_with("sustain_") and player.boost_mode != "sustained":
+		return "Only used by Sustained boost."
+	if pname == "fuel_refill" and player.resource_mode != "legacy":
+		return "Only used by the Legacy resource model."
+	if pname in ["resource_recharge", "resource_recharge_delay", "impact_cost", "armor_cushion", "grind_cost"] and player.resource_mode == "legacy":
+		return "Only used by Separate or Shared resources."
+	if pname == "spin_time" and player.active_recovery:
+		return "Only used when active crash recovery is off (lab experiment)."
+	return ""
+
+
 
 
 func _fmt(v: float) -> String:
-	return ("%.0f" % v) if absf(v) >= 100.0 else ("%.2f" % v)
+	return TuningStore._fmt(v)
 
 
 func _sync() -> void:
@@ -159,17 +312,26 @@ func _sync() -> void:
 		var ctl: Control = _rows[pname]
 		if ctl is HSlider:
 			(ctl as HSlider).set_value_no_signal(player.tuning.get(pname))
-			var val: Label = ctl.get_parent().get_child(2)
+			var val: Label = _details[pname][2]
 			val.text = _fmt(player.tuning.get(pname))
 		elif ctl is CheckBox:
 			(ctl as CheckBox).set_pressed_no_signal(player.tuning.get(pname))
 	player._recalc()
 
 
-## Marks changed rows and shows how many changes are unsaved vs saved.
+## Marks all changes relative to the repo baseline, including inactive parameters.
 func _refresh() -> void:
 	var n := 0
 	for pname in _rows:
+		var reason := _inactive_reason(pname)
+		var ctl: Control = _rows[pname]
+		if ctl is HSlider:
+			ctl.editable = reason.is_empty()
+		elif ctl is CheckBox:
+			ctl.disabled = not reason.is_empty()
+		ctl.focus_mode = Control.FOCUS_ALL if reason.is_empty() else Control.FOCUS_NONE
+		_details[pname][0].modulate = Color.WHITE if reason.is_empty() else Color(0.65, 0.65, 0.65)
+		_details[pname][1].text = DESCRIPTIONS.get(pname, "") if reason.is_empty() else reason
 		var changed: bool = TuningStore._differs(_base.get(pname), player.tuning.get(pname))
 		(_labels[pname] as Label).modulate = Color(1.0, 0.8, 0.35) if changed else Color.WHITE
 		(_labels[pname] as Label).text = ("* " if changed else "") + str(_names.get(pname, pname))
@@ -184,12 +346,12 @@ func _save() -> void:
 		_status.text = "Saved %d change%s. They load automatically every time the game starts.\n%s" % [res["count"], "" if res["count"] == 1 else "s", res["path"]]
 		Game.say("TUNING SAVED — %d changes" % res["count"], Color(0.6, 1.0, 0.7))
 	else:
-		_status.text = "Save FAILED (error %d) — use Copy changes and paste them to Claude" % res["err"]
+		_status.text = "Save FAILED (error %d) — use Copy changes and paste them into your playtest notes" % res["err"]
 	print("[tuning] ", _status.text)
 
 
 func _copy_from(src: Resource) -> void:
-	for pname in _rows:
+	for pname in TuningStore.props(player.tuning):
 		player.tuning.set(pname, src.get(pname))
 	_sync()
 	_refresh()
@@ -210,16 +372,8 @@ func _defaults() -> void:
 func _copy() -> void:
 	var txt := TuningStore.report(player.tuning)
 	DisplayServer.clipboard_set(txt)
-	_status.text = "Copied to clipboard — paste it to Claude:\n" + txt
+	_status.text = "Copied change report to clipboard."
 	print(txt)
-
-
-func _ink() -> void:
-	var ev := InputEventAction.new()
-	ev.action = "cycle_ink"
-	ev.pressed = true
-	Input.parse_input_event(ev)
-	_status.text = "Ink mode: " + Game.INK_NAMES[(Game.ink_mode + 1) % Game.INK_NAMES.size()] + " (style 5 only)"
 
 
 func _open_folder() -> void:
@@ -230,7 +384,9 @@ func open() -> void:
 	visible = true
 	Game.ui_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_sync()
 	_refresh()
+	_first.grab_focus()
 
 
 func close() -> void:

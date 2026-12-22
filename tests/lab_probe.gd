@@ -22,6 +22,28 @@ class HoldThrottle:
 
 func _run() -> void:
 	await frames(3)
+	DevMenu.open()
+	check("menu exposes lab context and all scenarios", DevMenu._lab_controls.visible and not DevMenu._race_controls.visible and DevMenu._selectors["scenario"].item_count == lab.NAMES.size())
+	DevMenu._selectors["scenario"].item_selected.emit(6)
+	check("scenario selector restarts chosen trial", lab.scenario == 6 and lab.telemetry.rows.is_empty() and not Game.ui_open)
+	DevMenu.open()
+	DevMenu._recovery.button_pressed = false
+	check("recovery control changes trial", not lab.player.active_recovery and not DevMenu.visible)
+	DevMenu.open()
+	DevMenu._recovery.button_pressed = true
+	DevMenu.open()
+	DevMenu._alignment.button_pressed = false
+	check("alignment toggle changes trial", lab.player.air_alignment_rate == 0.0)
+	DevMenu.open()
+	DevMenu._alignment.button_pressed = true
+	DevMenu.open()
+	DevMenu._open_camera_panel()
+	var camera := get_tree().get_first_node_in_group("camera_panel")
+	camera._mode.item_selected.emit(2)
+	check("lab camera uses shared tuning control", lab.player.rig.framing_mode == 2)
+	camera._reset()
+	camera.close()
+	await frames(2)
 	check("prototype defaults shared and sustained", lab.player.resource_mode == "shared" and lab.player.boost_mode == "sustained")
 	for i in lab.NAMES.size():
 		lab.scenario = i
@@ -123,10 +145,7 @@ func _run() -> void:
 	# Exercise actual menu callbacks, not just the underlying lab methods.
 	DevMenu.open()
 	var previous: int = lab.scenario
-	for b in DevMenu._lab_buttons:
-		if b.text == "Next lab scenario":
-			b.pressed.emit()
-			break
+	DevMenu._selectors["scenario"].item_selected.emit((previous + 1) % lab.NAMES.size())
 	check("menu scenario action routes and closes menu", lab.scenario == (previous + 1) % lab.NAMES.size() and not Game.ui_open)
 	DevMenu.open()
 	await get_tree().process_frame
@@ -137,12 +156,14 @@ func _run() -> void:
 	var bounds: Rect2 = DevMenu._panel.get_global_rect()
 	var viewport := get_viewport().get_visible_rect()
 	check("menu stays within viewport", viewport.encloses(bounds) and bounds.position.is_equal_approx(Vector2(12, 12)))
-	var last_button: Button = DevMenu._box.get_child(DevMenu._box.get_child_count() - 1)
+	DevMenu._tabs.current_tab = 0
+	var scroll := DevMenu._tabs.get_child(0) as ScrollContainer
+	var session_list := scroll.get_child(0)
+	var last_button: Button = session_list.get_child(session_list.get_child_count() - 1)
 	last_button.grab_focus()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var scroll := DevMenu._box.get_parent() as ScrollContainer
-	check("menu scrolls to focused bottom option", scroll.scroll_vertical > 0 and scroll.get_global_rect().intersects(last_button.get_global_rect()))
+	check("focused bottom option remains visible", scroll.get_global_rect().intersects(last_button.get_global_rect()))
 	DevMenu._open_camera_panel()
 	await get_tree().process_frame
 	var cp := get_tree().get_first_node_in_group("camera_panel")
