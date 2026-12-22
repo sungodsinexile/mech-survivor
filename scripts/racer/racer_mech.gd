@@ -9,6 +9,7 @@ extends CharacterBody3D
 ##   Drifting never grants a speed or direction impulse.
 ##   ✕: tap to hop; hold in the air for JUMP JETS, from the booster tank. Legacy refills on the ground; experimental modes recharge slowly.
 ##   □: hold for sustained forward thrust. The original pulse is a dev comparator.
+##   L1/R1: paid lateral thrust in Momentum handling, independent of steer.
 ##   Walls: brush one and you SCRAPE (speed lost); hit one too square and you CRASH:
 ##   keep only a fraction of your speed. Active recovery retains control; forced
 ##   recovery is a laboratory comparator.
@@ -39,6 +40,17 @@ var qb_pressed := false
 var qb_held := false
 var boost_mode := "sustained"
 var boosting := false
+var side_in := 0.0
+var side_cd := 0.0
+var side_remaining := 0.0
+var side_direction := Vector3.ZERO
+var side_accel := 0.0
+var side_count := 0
+var side_spent := 0.0
+var yaw_requested := 0.0
+var yaw_applied := 0.0
+var grip_yaw_limit := 0.0
+var slide_speed_lost := 0.0
 var stick_y := 0.0
 var reset_held_t := 0.0
 ## A bot (tests) drives instead of the pad: an object with drive(mech) -> Dictionary.
@@ -221,6 +233,11 @@ func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
 	if refill:
 		_refill_resources()
 	qb_t = 0.0
+	_cancel_side()
+	side_cd = 0.0
+	yaw_applied = 0.0
+	yaw_requested = 0.0
+	grip_yaw_limit = 0.0
 	if course != null:
 		progress_s = course.nearest_s(xf.origin)
 	reset_physics_interpolation()
@@ -233,6 +250,7 @@ func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
 # --- input -----------------------------------------------------------------------
 func _read_input() -> void:
 	var prev_jump := jump_held
+	side_in = 0.0
 	if bot != null:
 		var d: Dictionary = bot.call("drive", self)
 		throttle_in = float(d.get("throttle", 0.0))
@@ -241,6 +259,7 @@ func _read_input() -> void:
 		jump_held = bool(d.get("jump", false))
 		qb_pressed = bool(d.get("qb", false))
 		qb_held = bool(d.get("boost", d.get("qb", false)))
+		side_in = clampf(float(d.get("side", 0.0)), -1.0, 1.0)
 		stick_y = float(d.get("stick_y", 0.0))
 		jump_pressed = jump_held and not prev_jump
 	elif Game.ui_open:
@@ -259,6 +278,7 @@ func _read_input() -> void:
 		jump_pressed = Input.is_action_just_pressed("jump")
 		qb_pressed = Input.is_action_just_pressed("quick_boost")
 		qb_held = Input.is_action_pressed("quick_boost")
+		side_in = float(Input.is_action_just_pressed("side_boost_right")) - float(Input.is_action_just_pressed("side_boost_left"))
 		stick_y = Input.get_axis("stick_down", "stick_up")
 		if Input.is_action_pressed("reset"):
 			reset_held_t += get_physics_process_delta_time()
@@ -267,6 +287,7 @@ func _read_input() -> void:
 	brake_pressed = brake_in > 0.5 and _brake_prev <= 0.5
 	_brake_prev = brake_in
 	if locked:
+		side_in = 0.0
 		throttle_in = 0.0
 		qb_pressed = false
 		qb_held = false
@@ -278,6 +299,11 @@ func _read_input() -> void:
 func _physics_process(dt: float) -> void:
 	_read_input()
 	qb_cd = maxf(0.0, qb_cd - dt)
+	side_cd = maxf(0.0, side_cd - dt)
+	if spin_t > 0.0 or locked:
+		_cancel_side()
+	elif absf(side_in) > 0.5:
+		_start_side(signf(side_in))
 	qb_t = maxf(0.0, qb_t - dt)
 	_scrape_msg_t = maxf(0.0, _scrape_msg_t - dt)
 	resource_event_t = maxf(0.0, resource_event_t - dt)
@@ -301,6 +327,7 @@ func _physics_process(dt: float) -> void:
 			_sustain_boost(dt, was_boosting)
 		elif boost_mode == "pulse" and qb_pressed:
 			_quick_boost()
+	_apply_side(dt)
 	var pre_v := velocity
 	var rise := get_real_velocity().y if grounded else 0.0   # Godot keeps a grounded body's velocity level on slopes
 	move_and_slide()
@@ -322,6 +349,9 @@ func _ground(dt: float) -> void:
 	var vt := velocity - vn
 	var spd := vt.length()
 	if spin_t > 0.0:
+		yaw_requested = 0.0
+		yaw_applied = 0.0
+		grip_yaw_limit = 0.0
 		# Spun out: no control, sliding to a near stop.
 		vt = vt.move_toward(Vector3.ZERO, 22.0 * dt)
 		velocity = vt + vn - n * 2.0
@@ -349,8 +379,18 @@ func _ground(dt: float) -> void:
 	if drifting:
 		turn = t.drift_turn
 		drift_t += dt
-	var dyaw := -steer_in * turn * dt
-	heading = heading.rotated(n, dyaw).normalized()
+	# Saturate only requests that increase slip; a correction back toward travel
+	# always retains full steering authority. Orientation drift bypasses saturation.
+	yaw_requested = -steer_in * turn
+	grip_yaw_limit = _effective_grip() / maxf(spd, 1.0)
+	var target_yaw := yaw_requested
+	if Game.handling_mode == "momentum" and not drifting and spd > 1.0:
+		var error := heading.signed_angle_to(vt.normalized(), n)
+		if target_yaw * error <= 0.0 or absf(error) < 0.01:
+			var excess := maxf(0.0, absf(target_yaw) - grip_yaw_limit)
+			target_yaw -= signf(target_yaw) * excess * t.steer_saturation
+	yaw_applied = move_toward(yaw_applied, target_yaw, t.yaw_accel * dt) if Game.handling_mode == "momentum" and t.yaw_accel > 0.0 else target_yaw
+	heading = heading.rotated(n, yaw_applied * dt).normalized()
 	# Throttle pushes along where you face; brake and drag slow you along where you go.
 	if throttle_in > 0.01 and f < t.top_speed:
 		var a := t.accel * maxf(0.0, 1.0 - pow(maxf(f, 0.0) / t.top_speed, t.accel_falloff))
@@ -364,9 +404,7 @@ func _ground(dt: float) -> void:
 	# Grip: velocity turns toward where you face, but only so fast (a = v * omega).
 	spd = vt.length()
 	if spd > 0.5:
-		var grip := t.drift_grip if drifting else t.grip
-		if qb_t > 0.0:
-			grip *= 0.15          # the sidestep carries
+		var grip := _effective_grip()
 		var dir := vt / spd
 		var want := heading if dir.dot(heading) > -0.2 else -heading   # rolling backwards is allowed
 		slip = dir.angle_to(want)
@@ -377,7 +415,9 @@ func _ground(dt: float) -> void:
 				dir = dir.rotated(axis.normalized(), minf(slip, max_turn))
 		slip = dir.angle_to(want)
 		# Sliding scrubs speed.
-		var scrub := t.slide_scrub * spd * sin(minf(slip, PI * 0.5)) * dt * (0.35 if drifting else 1.0)
+		var scrub_factor := (t.power_slide_scrub if orientation_drift_enabled() else 0.35) if drifting else 1.0
+		var scrub := t.slide_scrub * spd * sin(minf(slip, PI * 0.5)) * dt * scrub_factor
+		slide_speed_lost += minf(spd, scrub)
 		spd = maxf(spd - scrub, 0.0)
 		vt = dir * spd
 	else:
@@ -422,7 +462,10 @@ func _air(dt: float) -> void:
 	heading = Vector3(heading.x, 0.0, heading.z).normalized()
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	var turn := lerpf(t.turn_low, t.turn_high, clampf(flat.length() / t.top_speed, 0.0, 1.0)) * t.air_turn
-	heading = heading.rotated(Vector3.UP, -steer_in * turn * dt).normalized()
+	yaw_requested = -steer_in * turn
+	yaw_applied = yaw_requested
+	grip_yaw_limit = air_alignment_rate
+	heading = heading.rotated(Vector3.UP, yaw_applied * dt).normalized()
 	if spin_t <= 0.0 and flat.length() > 1.0 and air_alignment_rate > 0.0:
 		var fdir := flat.normalized()
 		var ang := fdir.signed_angle_to(heading, Vector3.UP)
@@ -453,6 +496,61 @@ func _sustain_boost(dt: float, was_boosting := false) -> void:
 	if not was_boosting and not is_rival:
 		Sfx.play("quick_boost")
 		Game.flash(global_position + Vector3.UP * 2.0 - heading * 1.5, model.mat_glow.albedo_color, 2.5, 0.15)
+
+
+func orientation_drift_enabled() -> bool:
+	return Game.handling_mode == "momentum" and tuning.orientation_drift
+
+
+## Effective alignment budget, shared by physics and the telemetry readout.
+func _effective_grip() -> float:
+	var g := tuning.grip
+	if drifting:
+		g = tuning.grip * tuning.power_slide_grip if orientation_drift_enabled() else tuning.drift_grip
+	if qb_t > 0.0:
+		g *= 0.15
+	if side_remaining > 0.0:
+		g *= tuning.side_grip_factor
+	return g
+
+
+## Dedicated lateral thrust: prepaid, fixed world-space direction, finite impulse.
+## A press never reorients the chassis or teleports it. Both players and bots use this.
+func _start_side(side: float) -> bool:
+	if Game.handling_mode != "momentum" or locked or spin_t > 0.0 or side_cd > 0.0 or side_remaining > 0.0:
+		return false
+	if tuning.side_delta_v <= 0.0 or fuel < tuning.side_cost or absf(side) < 0.5:
+		return false
+	var n := floor_n if grounded else Vector3.UP
+	side_direction = heading.cross(n).normalized() * signf(side)
+	if side_direction.length_squared() < 0.5:
+		return false
+	side_spent += _pay_boost(tuning.side_cost, "LATERAL THRUST")
+	side_remaining = tuning.side_duration
+	side_accel = tuning.side_delta_v / tuning.side_duration
+	side_cd = maxf(tuning.side_cooldown, tuning.side_duration)
+	side_count += 1
+	if not is_rival:
+		Sfx.play("quick_boost")
+		Game.style_event.emit("SHUNT LEFT" if side < 0.0 else "SHUNT RIGHT", 0.0)
+	Game.flash(global_position + Vector3.UP * 2.0 - side_direction * 1.5, model.mat_glow.albedo_color, 2.5, 0.15)
+	return true
+
+
+func _apply_side(dt: float) -> void:
+	if side_remaining <= 0.0:
+		return
+	var burn := minf(dt, side_remaining)
+	velocity += side_direction * side_accel * burn
+	side_remaining -= burn
+	if side_remaining <= 0.00001:
+		_cancel_side()
+
+
+func _cancel_side() -> void:
+	side_remaining = 0.0
+	side_accel = 0.0
+	side_direction = Vector3.ZERO
 
 
 func _quick_boost() -> void:
@@ -616,6 +714,8 @@ func _crash(at: Vector3, wn: Vector3, pre_v: Vector3, wall := false) -> void:
 		# Keep additional tangential momentum only; a head-on crash still stops you.
 		var keep := lerpf(t.crash_keep, 1.0, t.armor_cushion * covered)
 		velocity = along * keep + wn * 6.0
+	_cancel_side()
+	yaw_applied = 0.0
 	spin_t = 0.0 if active_recovery else t.spin_time
 	drifting = false
 	jetting = false
@@ -692,6 +792,10 @@ func reset_lab_state(xf: Transform3D, spd: float, on_ground: bool) -> void:
 	slip = 0.0
 	lean = 0.0
 	boost_spent = 0.0
+	side_count = 0
+	side_spent = 0.0
+	slide_speed_lost = 0.0
+	side_in = 0.0
 	impact_spent = 0.0
 	fuel_regained = 0.0
 	armor_regained = 0.0

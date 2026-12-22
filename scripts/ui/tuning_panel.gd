@@ -12,6 +12,14 @@ var _labels := {}
 var _status: Label
 var _changes: Label
 var _base: Resource
+var _names := {}
+const DISPLAY_NAMES := {
+	"steer_saturation": "Steering saturation", "yaw_accel": "Yaw acceleration",
+	"orientation_drift": "Orientation drift (A/B)", "drift_grip": "Legacy drift grip", "power_slide_grip": "Drift grip fraction",
+	"power_slide_scrub": "Drift scrub multiplier", "side_delta_v": "Shunt velocity",
+	"side_duration": "Shunt duration", "side_cost": "Shunt charge cost",
+	"side_cooldown": "Shunt cooldown", "side_grip_factor": "Shunt grip fraction",
+}
 
 
 func _ready() -> void:
@@ -27,7 +35,7 @@ func _ready() -> void:
 	var vb := VBoxContainer.new()
 	_panel.add_child(vb)
 	var title := Label.new()
-	title.text = "%s FRAME TUNING   (Esc to close)" % str(player.tuning.frame_id).to_upper()
+	title.text = "%s / %s TUNING   (Esc to close)" % [str(player.tuning.frame_id).to_upper(), Game.handling_mode.to_upper()]
 	vb.add_child(title)
 	var hb := HBoxContainer.new()
 	vb.add_child(hb)
@@ -75,6 +83,8 @@ func _build_rows(list: VBoxContainer) -> void:
 		if usage & PROPERTY_USAGE_CATEGORY or (usage & PROPERTY_USAGE_GROUP and str(prop["name"]) == "Resource"):
 			continue
 		if usage & PROPERTY_USAGE_GROUP:
+			if str(prop["name"]) == "Lateral thrust" and Game.handling_mode == "legacy":
+				continue
 			var h := Label.new()
 			h.text = "— " + str(prop["name"]).to_upper()
 			h.modulate = Color(1, 0.7, 0.35)
@@ -83,10 +93,27 @@ func _build_rows(list: VBoxContainer) -> void:
 		if prop["type"] == TYPE_STRING or not (usage & PROPERTY_USAGE_SCRIPT_VARIABLE) or not (usage & PROPERTY_USAGE_EDITOR):
 			continue
 		var pname: String = prop["name"]
+		if Game.handling_mode == "legacy" and (pname.begins_with("side_") or pname in ["steer_saturation", "yaw_accel", "orientation_drift", "power_slide_grip", "power_slide_scrub"]):
+			continue
 		var row := HBoxContainer.new()
 		list.add_child(row)
 		var lab := Label.new()
-		lab.text = pname
+		lab.text = DISPLAY_NAMES.get(pname, pname)
+		_names[pname] = lab.text
+		var descriptions := {
+			"steer_saturation": "Momentum only: suppress rotation above grip limit; corrective steering is unrestricted.",
+			"yaw_accel": "Momentum only: rad/s² of ground yaw response; 0 = instantaneous.",
+			"orientation_drift": "Momentum mode A/B: on = relative grip and normal scrub; off = original drift behavior.",
+			"drift_grip": "Used in Legacy mode or when Orientation drift is off: absolute grip (m/s²).",
+			"power_slide_grip": "Momentum only: fraction of normal grip when drifting.",
+			"power_slide_scrub": "Momentum only: multiplier on normal slip speed loss.",
+			"side_delta_v": "Momentum only: total sideways m/s from L1/R1 before grip.",
+			"side_duration": "Momentum only: thrust duration in seconds.",
+			"side_cost": "Momentum only: capacitor units paid on activation.",
+			"side_cooldown": "Momentum only: seconds before another shunt.",
+			"side_grip_factor": "Momentum only: fraction of grip during lateral thrust.",
+		}
+		lab.tooltip_text = descriptions.get(pname, "")
 		lab.custom_minimum_size.x = 190
 		lab.clip_text = true
 		row.add_child(lab)
@@ -145,7 +172,7 @@ func _refresh() -> void:
 	for pname in _rows:
 		var changed: bool = TuningStore._differs(_base.get(pname), player.tuning.get(pname))
 		(_labels[pname] as Label).modulate = Color(1.0, 0.8, 0.35) if changed else Color.WHITE
-		(_labels[pname] as Label).text = ("* " if changed else "") + pname
+		(_labels[pname] as Label).text = ("* " if changed else "") + str(_names.get(pname, pname))
 		if changed:
 			n += 1
 	_changes.text = "%d value%s changed from baseline (marked *)" % [n, "" if n == 1 else "s"]

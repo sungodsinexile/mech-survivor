@@ -122,10 +122,12 @@ func _grid() -> void:
 
 
 func _ghost_path() -> String:
-	return ghost_path_for(Game.course_id, Game.frame_id, Game.resource_mode, Game.boost_mode)
+	return ghost_path_for(Game.course_id, Game.frame_id, Game.resource_mode, Game.boost_mode, Game.handling_mode)
 
 
-static func ghost_path_for(course_id: String, frame_id: String, mode := "legacy", boost := "pulse") -> String:
+static func ghost_path_for(course_id: String, frame_id: String, mode := "legacy", boost := "pulse", handling := "legacy") -> String:
+	if handling == "momentum":
+		return "user://best_momentum_%s_%s_%s_%s.dat" % [course_id, frame_id, mode, boost]
 	# Active recovery changes all lap conditions, including legacy resource mode.
 	if boost == "pulse":
 		return "user://best_active_%s_%s_%s.dat" % [course_id, frame_id, mode]

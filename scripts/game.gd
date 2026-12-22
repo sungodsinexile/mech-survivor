@@ -25,6 +25,9 @@ var course_id := "original"
 ## Session-local experiment selector. Changing mode restarts the trial or race.
 var resource_mode := "shared"
 var boost_mode := "sustained"
+# Legacy preserves the original vehicle presets, steering and saved tuning files.
+var handling_mode := "momentum"
+var lab_scenario := 0
 var race_mode := "trial"
 var ai_skill := "expert"
 var camera_settings := preload("res://scripts/racer/camera_settings.gd").new()
@@ -34,6 +37,8 @@ var _flash_mesh: SphereMesh
 
 func _ready() -> void:
 	rng.randomize()
+	if "--legacy-handling" in OS.get_cmdline_user_args() or "--high-drift" in OS.get_cmdline_user_args():
+		handling_mode = "legacy"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
 	var testing := "--lab-test" in OS.get_cmdline_user_args()
@@ -238,6 +243,8 @@ func _setup_input() -> void:
 	_add("brake", [_key(KEY_S), _key(KEY_DOWN), _key(KEY_SHIFT), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)], 0.1)
 	_add("jump", [_key(KEY_SPACE), _btn(JOY_BUTTON_A)])
 	_add("quick_boost", [_key(KEY_Q), _key(KEY_E), _btn(JOY_BUTTON_X)])
+	_add("side_boost_left", [_key(KEY_Z), _btn(JOY_BUTTON_LEFT_SHOULDER)])
+	_add("side_boost_right", [_key(KEY_C), _btn(JOY_BUTTON_RIGHT_SHOULDER)])
 	_add("reset", [_key(KEY_R), _btn(JOY_BUTTON_Y)])
 	_add("look_left", [_axis(JOY_AXIS_RIGHT_X, -1.0)])
 	_add("look_right", [_axis(JOY_AXIS_RIGHT_X, 1.0)])

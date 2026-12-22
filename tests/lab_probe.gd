@@ -29,6 +29,31 @@ func _run() -> void:
 		check("initial state: " + lab.NAMES[i], lab.player.global_position.is_equal_approx(lab.STARTS[i]) and is_equal_approx(lab.player.speed(), lab.SPEEDS[i]) and lab.player.crashes == 0 and lab.telemetry.rows.is_empty())
 		await frames(100)
 		check("recorded physics: " + lab.NAMES[i], lab.telemetry.rows.size() > 0 and lab.telemetry.rows[0].size() == lab.telemetry.HEADER.split(",").size())
+	# Timed gate comparisons record crossings, misses and reset cleanly.
+	lab.scenario = 5
+	lab.reset_trial()
+	var circle_gate: Vector3 = lab.CIRCLE_CENTER + Vector3(0, 0.1, -lab.CIRCLE_RADIUS)
+	lab.previous_trial_position = circle_gate + Vector3.RIGHT
+	lab.player.global_position = circle_gate + Vector3.LEFT
+	lab.telemetry.elapsed = 1.25
+	lab._measure_gates()
+	check("circle quarter gate records crossing time", lab.gate_index == 1 and lab.missed_gates == 0 and is_equal_approx(lab.telemetry.sector_times[0], 1.25))
+	lab.scenario = 6
+	lab.reset_trial()
+	var target: Vector3 = Vector3(lab.SLALOM_X - lab.SLALOM_OFFSET, 0.1, lab.SLALOM_START_Z)
+	lab.previous_trial_position = target + Vector3.BACK
+	lab.player.global_position = target + Vector3.FORWARD
+	lab.telemetry.elapsed = 1.0
+	lab._measure_gates()
+	check("slalom correctly credits alternating gate", lab.gate_index == 1 and lab.missed_gates == 0)
+	var next_gate: Vector3 = target + Vector3.FORWARD * lab.SLALOM_SPACING
+	lab.previous_trial_position = next_gate + Vector3.BACK
+	lab.player.global_position = next_gate + Vector3.FORWARD
+	lab.telemetry.elapsed = 2.5
+	lab._measure_gates()
+	check("slalom registers wrong-side miss without stopping vehicle", lab.gate_index == 2 and lab.missed_gates == 1 and lab.telemetry.missed_gates == 1)
+	lab.reset_trial()
+	check("timed gate samples reset", lab.gate_index == 0 and lab.missed_gates == 0 and lab.telemetry.sector_times.is_empty())
 	# Controlled rule probes: same impact/airborne state, different experiment flags.
 	lab.scenario = 2
 	lab.reset_trial()

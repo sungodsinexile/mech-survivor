@@ -13,7 +13,7 @@ static var _applied := {}
 
 
 static func path_for(t: Resource) -> String:
-	return "user://tuning_%s.cfg" % str(t.get("frame_id"))
+	return "user://tuning_%s%s.cfg" % ["momentum_" if Game.handling_mode == "momentum" else "", str(t.get("frame_id"))]
 
 
 ## A fresh copy of the baseline for this frame.
@@ -105,7 +105,7 @@ static func _fmt(v: Variant) -> String:
 ## Paste-able summary of your changes vs the baseline.
 static func report(t: Resource) -> String:
 	var d := diff(t)
-	var s := "RACER TUNING (%s frame) — %d change%s vs baseline\n" % [str(t.get("frame_id")).to_upper(), d.size(), "" if d.size() == 1 else "s"]
+	var s := "RACER TUNING (%s / %s) — %d change%s vs baseline\n" % [str(t.get("frame_id")).to_upper(), Game.handling_mode.to_upper(), d.size(), "" if d.size() == 1 else "s"]
 	for n in d:
 		s += "%s: %s -> %s\n" % [n, _fmt(d[n][0]), _fmt(d[n][1])]
 	if d.is_empty():

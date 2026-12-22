@@ -35,11 +35,23 @@ extends Resource
 ## Speed lost per m/s of slide, per second.
 @export_range(0, 3, 0.05) var slide_scrub := 0.45
 
+## Fraction of steering above the available grip that is suppressed (normal skating only).
+@export_range(0, 1, 0.05) var steer_saturation := 0.65
+## Rate at which yaw velocity changes (rad/s²); zero retains instant response.
+@export_range(0, 30, 0.5) var yaw_accel := 0.0
+
 @export_group("Drift")
 ## Hold L2 and steer: the body swings faster than you travel.
 @export_range(0.2, 6, 0.05) var drift_turn := 2.1
 @export_range(1, 100, 0.5) var drift_grip := 11.0
 @export_range(0, 80, 1) var drift_min_speed := 28.0
+
+## Momentum-only A/B comparator: turn off to use the original absolute drift grip and scrub.
+@export var orientation_drift := true
+## Orientation drift uses normal grip times this factor, NOT legacy drift_grip.
+@export_range(0.1, 1, 0.05) var power_slide_grip := 0.8
+## Relative slide scrub in momentum mode; 1 = same loss as normal skating.
+@export_range(0.25, 2, 0.05) var power_slide_scrub := 1.0
 
 @export_group("Booster (jets + quick boost)")
 ## Seconds of jet thrust in a full tank.
@@ -68,6 +80,17 @@ extends Resource
 @export_range(0.1, 3, 0.05) var sustain_burn := 1.0
 ## Upper forward speed while using sustained thrust, relative to top_speed.
 @export_range(1.0, 1.6, 0.01) var sustain_speed_factor := 1.18
+
+@export_group("Lateral thrust")
+## Total sideways velocity added by a full shunt (m/s), before grip acts.
+@export_range(0, 45, 0.5) var side_delta_v := 18.0
+## Duration over which the impulse is delivered.
+@export_range(0.06, 0.5, 0.01) var side_duration := 0.18
+## Capacitor units paid on activation; no refund if interrupted.
+@export_range(0.05, 2, 0.05) var side_cost := 0.35
+@export_range(0.1, 3, 0.05) var side_cooldown := 0.8
+## Grip during the shunt relative to ordinary grip; returns immediately after thrust.
+@export_range(0.1, 1, 0.05) var side_grip_factor := 0.35
 
 @export_group("Resource experiment")
 ## Fraction of capacity regenerated per second (separate and shared modes).
@@ -133,6 +156,12 @@ static func preset(id: String) -> FrameStats:
 		f.hard_land = 32.0
 		f.land_loss = 0.05
 		f.mass = 2.2
+		if Game.handling_mode == "momentum":
+			f.top_speed = 100.0
+			f.accel = 19.0
+			f.fuel_max = 2.0
+			f.overspeed_drag = 7.0
+			f.side_delta_v = 14.0
 	return f
 
 

@@ -63,6 +63,8 @@ func _ready() -> void:
 	for mode in ["legacy", "separate", "shared"]:
 		var selected: String = mode
 		_button("Resource: " + selected.capitalize(), func(): _select_resource(selected))
+	_button("Handling: Momentum experiment", func(): _select_handling("momentum"))
+	_button("Handling: Legacy comparison", func(): _select_handling("legacy"))
 	for mode in ["sustained", "pulse"]:
 		var selected: String = mode
 		_button("Boost: " + selected.capitalize(), func(): _select_boost(selected))
@@ -101,7 +103,7 @@ func _ready() -> void:
 		for h in get_tree().get_nodes_in_group("race_hud"):
 			h.show_help = not h.show_help))
 	_race_buttons.append(_button("Clear solo best + ghost (this frame)", func():
-		var path := Race.ghost_path_for(Game.course_id, Game.frame_id, Game.resource_mode, Game.boost_mode)
+		var path := Race.ghost_path_for(Game.course_id, Game.frame_id, Game.resource_mode, Game.boost_mode, Game.handling_mode)
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 		close()
@@ -122,6 +124,14 @@ func _select_resource(mode: String) -> void:
 		lab.reset_trial()
 	else:
 		get_tree().reload_current_scene()
+
+
+func _select_handling(mode: String) -> void:
+	close()
+	if Game.handling_mode == mode:
+		return
+	Game.handling_mode = mode
+	get_tree().reload_current_scene()
 
 
 func _select_boost(mode: String) -> void:

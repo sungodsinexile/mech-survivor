@@ -32,7 +32,7 @@ func _normal_limit(t: FrameStats, k: float, confidence: float) -> float:
 
 func _plan(m: RacerMech) -> void:
 	var t := m.tuning
-	var signature := str([skill, t.top_speed, t.grip, t.turn_low, t.turn_high, t.drift_grip, t.drift_turn, t.drift_min_speed, t.brake, t.sustain_speed_factor, m.boost_mode])
+	var signature := str([skill, t.top_speed, t.grip, t.turn_low, t.turn_high, Game.handling_mode, t.steer_saturation, t.orientation_drift, t.power_slide_grip, t.drift_grip, t.drift_turn, t.drift_min_speed, t.brake, t.sustain_speed_factor, m.boost_mode])
 	if signature == _signature:
 		return
 	_signature = signature
@@ -45,7 +45,7 @@ func _plan(m: RacerMech) -> void:
 		var k := absf(line.curvature[i])
 		var normal := _normal_limit(t, k, confidence)
 		var drift_limit := normal
-		if k > 0.00012 and t.drift_grip > t.grip * 1.10:
+		if not m.orientation_drift_enabled() and k > 0.00012 and t.drift_grip > t.grip * 1.10:
 			drift_limit = minf(sqrt(t.drift_grip * confidence / k), t.drift_turn * confidence / k)
 			if drift_limit < t.drift_min_speed + 3.0:
 				drift_limit = normal
@@ -130,7 +130,7 @@ func drive(m: RacerMech) -> Dictionary:
 	if absf(ang) > 0.55:
 		target_speed = minf(target_speed, maxf(18.0, spd * 0.78))
 	var normal_limit := _normal_limit(t, absf(k), 0.98)
-	var drift_usable := t.drift_grip > t.grip * 1.10 and spd > t.drift_min_speed + 1.0
+	var drift_usable := not m.orientation_drift_enabled() and t.drift_grip > t.grip * 1.10 and spd > t.drift_min_speed + 1.0
 	var wants_drift := drift_usable and absf(k) > 0.002 and spd > normal_limit * (0.78 if m.drifting else 0.95) and absf(ang) < 0.60 and m.grounded and not is_finite(pass_cap) and spd <= target_speed + (6.0 if m.drifting else 4.0)
 	var throttle := 1.0
 	var brake := 0.0
@@ -171,4 +171,38 @@ func drive(m: RacerMech) -> Dictionary:
 	var pulse := boost and _pulse_wait <= 0.0 and absf(steer) < 0.3
 	if pulse:
 		_pulse_wait = t.qb_cooldown + 0.1
-	return {"throttle": throttle, "steer": steer, "brake": brake, "jump": false, "boost": boost, "qb": pulse}
+	var side := _passing_shunt(m, offset, k, ang)
+	if side != 0.0:
+		boost = false
+		pulse = false
+	return {"throttle": throttle, "steer": steer, "brake": brake, "jump": false, "boost": boost, "qb": pulse, "side": side}
+
+
+## An opportunistic lateral input, not a mandatory racing-line speed bonus.
+## Reserve charge, predict rough stopping distance, avoid walls and occupied lanes.
+func _passing_shunt(m: RacerMech, goal: float, curvature: float, angle: float) -> float:
+	if Game.handling_mode != "momentum" or skill != "expert" or _pass_hold <= 0.0:
+		return 0.0
+	var t := m.tuning
+	if not m.grounded or m.side_cd > 0.0 or m.side_remaining > 0.0 or m.fuel < t.side_cost + t.fuel_max * 0.20 or m.speed() < 35.0 or absf(curvature) > 0.003 or absf(angle) > 0.35:
+		return 0.0
+	var s := m.progress_s
+	var right := course.lateral_dir(s)
+	var lat := (m.global_position - course.center(s)).dot(right)
+	var lateral_v := m.velocity.dot(right)
+	var delta := goal - lat
+	if absf(delta) < 5.0 or absf(lateral_v) > 3.0:
+		return 0.0
+	var direction := signf(delta)
+	var travel := t.side_delta_v * t.side_duration * 0.5 + pow(t.side_delta_v + absf(lateral_v), 2.0) / (2.0 * maxf(t.grip, 1.0))
+	var endpoint := lat + direction * travel
+	if absf(endpoint) > course.road_width(s + m.speed() * 0.35) * 0.5 - 4.5 or travel > absf(delta) + 3.0:
+		return 0.0
+	for peer in peers:
+		if peer == m or not is_instance_valid(peer) or not peer.is_physics_processing():
+			continue
+		if absf(course.delta_s(s, peer.progress_s)) < 15.0 and absf(peer.global_position.y - m.global_position.y) < 5.0:
+			var peer_lat := (peer.global_position - course.center(peer.progress_s)).dot(course.lateral_dir(peer.progress_s))
+			if peer_lat >= minf(lat, endpoint) - 4.0 and peer_lat <= maxf(lat, endpoint) + 4.0:
+				return 0.0
+	return direction * signf(m.heading.cross(m.floor_n).dot(right))

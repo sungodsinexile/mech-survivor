@@ -1,11 +1,18 @@
 extends Node3D
 ## A shared-physics test environment, not a second vehicle controller.
 const Telemetry = preload("res://scripts/lab/telemetry.gd")
-const NAMES := ["Standing start", "High-speed steering", "Wall approach", "Ramp approach", "Airborne steering"]
-const STARTS := [Vector3(0, 0.1, 350), Vector3(0, 0.1, 200), Vector3(120, 0.1, 0), Vector3(-120, 0.1, 100), Vector3(0, 25, 200)]
-const SPEEDS := [0.0, 65.0, 45.0, 55.0, 55.0]
+const NAMES := ["Standing start", "High-speed steering", "Wall approach", "Ramp approach", "Airborne steering", "Constant-radius turn (60 m)", "Slalom / lateral thrust"]
+const STARTS := [Vector3(0, 0.1, 350), Vector3(0, 0.1, 200), Vector3(120, 0.1, 0), Vector3(-120, 0.1, 100), Vector3(0, 25, 200), Vector3(-260, 0.1, -100), Vector3(320, 0.1, 200)]
+const SPEEDS := [0.0, 65.0, 45.0, 55.0, 55.0, 40.0, 45.0]
 const CAMERAS := preload("res://scripts/racer/camera_settings.gd").MODES
 const COUNTDOWN := 1.5
+const CIRCLE_CENTER := Vector3(-320, 0, -100)
+const CIRCLE_RADIUS := 60.0
+const SLALOM_X := 320.0
+const SLALOM_START_Z := 145.0
+const SLALOM_SPACING := 35.0
+const SLALOM_GATES := 8
+const SLALOM_OFFSET := 6.0
 
 var player: RacerMech
 var telemetry: Telemetry
@@ -15,9 +22,13 @@ var countdown := COUNTDOWN
 var status := ""
 var trial_started := false
 var _was_menu := false
+var gate_index := 0
+var missed_gates := 0
+var previous_trial_position := Vector3.ZERO
 
 
 func _ready() -> void:
+	scenario = clampi(Game.lab_scenario, 0, NAMES.size() - 1)
 	add_to_group("piloting_lab")
 	process_physics_priority = -10
 	_build_arena()
@@ -77,6 +88,20 @@ func _build_arena() -> void:
 	_block(Vector3(120,3,-100), Vector3(80,16,3), Color(0.8,0.35,0.2))
 	var ramp := _block(Vector3(-120,5.2,-30), Vector3(30,2,60), Color(0.3,0.55,0.65))
 	ramp.rotation_degrees.x = 12.0
+	# Painted 60m radius line with a 12m-wide reference corridor (no invisible walls).
+	for i in 72:
+		var a := TAU * float(i) / 72.0
+		for radius in [CIRCLE_RADIUS - 6.0, CIRCLE_RADIUS, CIRCLE_RADIUS + 6.0]:
+			var marker := _block(CIRCLE_CENTER + Vector3(cos(a) * radius, 0.02, sin(a) * radius), Vector3(0.5, 0.04, 3.5), Color(0.85, 0.8, 0.4) if radius == CIRCLE_RADIUS else Color(0.45, 0.65, 0.72), false)
+			marker.rotation.y = -a
+	for i in SLALOM_GATES:
+		var z := SLALOM_START_Z - float(i) * SLALOM_SPACING
+		var side := -1.0 if i % 2 == 0 else 1.0
+		# Solid center blocker, painted target on alternating sides.
+		_block(Vector3(SLALOM_X, 1.5, z), Vector3(2, 3, 2), Color(0.9, 0.4, 0.15))
+		_block(Vector3(SLALOM_X + side * SLALOM_OFFSET, 0.025, z), Vector3(7, 0.05, 1), Color(0.3, 0.9, 0.65), false)
+	for edge in [-14.0, 14.0]:
+		_block(Vector3(SLALOM_X + edge, 0.015, 10), Vector3(0.4, 0.03, 460), Color(0.55, 0.65, 0.7), false)
 
 
 func _block(pos: Vector3, size: Vector3, color: Color, solid := true) -> Node3D:
@@ -104,11 +129,15 @@ func _block(pos: Vector3, size: Vector3, color: Color, solid := true) -> Node3D:
 
 
 func reset_trial() -> void:
+	Game.lab_scenario = scenario
 	player.set_physics_process(false)
 	player.reset_lab_state(Transform3D(Basis.IDENTITY, STARTS[scenario]), SPEEDS[scenario], scenario != 4)
 	countdown = COUNTDOWN
 	trial_started = false
 	telemetry.begin(NAMES[scenario])
+	gate_index = 0
+	missed_gates = 0
+	previous_trial_position = player.global_position
 	status = ""
 
 
@@ -137,6 +166,34 @@ func export_trial() -> void:
 	print("[lab] ", status)
 
 
+## Record quarter-circle crossings and slalom gates as cumulative elapsed times.
+## Gates measure execution; they do not constrain or reset the vehicle.
+func _measure_gates() -> void:
+	var pos := player.global_position
+	if scenario == 5 and gate_index < 4:
+		var a := -float(gate_index + 1) * PI * 0.5
+		var tangent := Vector3(sin(a), 0, -cos(a))
+		var gate := CIRCLE_CENTER + Vector3(cos(a), 0, sin(a)) * CIRCLE_RADIUS
+		if (previous_trial_position - gate).dot(tangent) < 0.0 and (pos - gate).dot(tangent) >= 0.0:
+			var cross := previous_trial_position.lerp(pos, -(previous_trial_position - gate).dot(tangent) / maxf((pos - previous_trial_position).dot(tangent), 0.001))
+			if Vector2(cross.x - gate.x, cross.z - gate.z).length() > 6.0:
+				missed_gates += 1
+			telemetry.sector_times.append(telemetry.elapsed)
+			gate_index += 1
+	elif scenario == 6 and gate_index < SLALOM_GATES:
+		var z := SLALOM_START_Z - float(gate_index) * SLALOM_SPACING
+		if previous_trial_position.z > z and pos.z <= z:
+			var f := (previous_trial_position.z - z) / maxf(previous_trial_position.z - pos.z, 0.001)
+			var cross_x := lerpf(previous_trial_position.x, pos.x, f)
+			var target := SLALOM_X + (-1.0 if gate_index % 2 == 0 else 1.0) * SLALOM_OFFSET
+			if absf(cross_x - target) > 3.5:
+				missed_gates += 1
+			telemetry.sector_times.append(telemetry.elapsed)
+			gate_index += 1
+	previous_trial_position = pos
+	telemetry.missed_gates = missed_gates
+
+
 func _physics_process(dt: float) -> void:
 	# Only lab physics pauses in the menu. Existing race semantics stay intact.
 	if Game.ui_open:
@@ -153,15 +210,20 @@ func _physics_process(dt: float) -> void:
 				trial_started = true
 		player.set_physics_process(trial_started)
 		telemetry.recording = trial_started
+		if trial_started:
+			_measure_gates()
 		if player.global_position.y < -20.0:
 			# Preserve the failed trial until the player chooses reset.
 			player.set_physics_process(false)
 			telemetry.recording = false
 			status = "OFF PLATFORM — export or reset"
 	readout.text = "%s / %s | %s\n%s\n%s\nRecovery: %s | Air alignment: %.2f rad/s | Camera: %s\nCrashes %d | Scrapes %d | Hard landings %d | Vertical speed %+.1f m/s\nEnter / Start: reset   Tab: next   Esc / Select: all lab controls\n%s" % [
-		NAMES[scenario], player.tuning.frame_id.to_upper(), "GO" if trial_started else "START IN %.1f" % countdown,
+		NAMES[scenario], (player.tuning.frame_id + " / " + Game.handling_mode).to_upper(), "GO" if trial_started else "START IN %.1f" % countdown,
 		telemetry.summary(), telemetry.resource_summary(), "Active" if player.active_recovery else "Forced",
 		player.air_alignment_rate, CAMERAS[player.rig.framing_mode], player.crashes, player.scrapes, player.hard_landings, player.velocity.y, status]
+	readout.text += "\nYaw requested / applied / grip: %+.2f / %+.2f / %.2f rad/s   |   shunts %d (%.2f charge)" % [player.yaw_requested, player.yaw_applied, player.grip_yaw_limit, player.side_count, player.side_spent]
+	if scenario >= 5:
+		readout.text += "\nGates %d / %d | misses %d | %s" % [gate_index, 4 if scenario == 5 else SLALOM_GATES, missed_gates, "last %.2fs" % telemetry.sector_times[-1] if not telemetry.sector_times.is_empty() else ""]
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -2,15 +2,15 @@
 
 A hobby game about piloting a high-speed mecha at the edge of stability. It grew out of the mech-survivor and Tempo experiments. The prototype is deliberately made of boxy robots and greybox tracks: mechanics first, visuals later.
 
-**Current question:** Is competitive racing itself fun enough to sustain a game? Better opponents are the immediate priority. Combat, customization and content should build on the answer, not obscure it.
+**Current question:** Can different frames reward different momentum-management strategies while remaining competitive under traffic, obstacles and pressure? Speed alone and solo lap times are not the game. Validate handling, reactive maneuvers and meaningful racing lines before expanding combat or customization.
 
 ## Design pillars
 
 1. **Piloting, not stat dominance.** Skill comes from anticipating, controlling and recovering a machine with inertia, not purchasing a bigger performance rating. Slow is smooth; smooth is fast. A light frame should reward reactive correction; a heavy frame should reward commitment and momentum preservation. Both should remain worthwhile when piloted well.
 2. **Difficulty with agency.** Make the machine demanding but readable. Players must retain an opportunity to recover through skill; losing control due to a canned spinout is not difficulty we want. Make smooth lines, good exits and deliberate thrust faster than wall-riding or button spam.
 3. **Emergent interactions before scripted tricks.** Prefer physical steering, thrust, grip and resource interactions. Keep something that is genuinely fun even if it currently has an explicit input; understand why it works before attempting to replace it. High-grip drift plus sustained boost is a promising example.
-4. **The course is a volume, not just a line.** Width, elevation and route choice should create problems the player can solve differently. Use visible world geometry, understandable checkpoints and meaningful tradeoffs, not arbitrary restrictions. Camera must communicate trajectory and preserve sight of the road.
-5. **Competition through racing.** Other pilots create line conflicts, overtakes, pressure and opportunities. Combat should contest racing space and reward timing, positioning or momentum management, not replace racing with a separate fighting or aiming game. AI must use the same vehicle physics and resource rules, without invisible speed or catch-up bonuses.
+4. **The course is a volume, not just a line.** Width, obstacles, elevation and route choice should create problems the player can solve differently; grounded skating is the core, with meaningful aerial shortcuts. Use visible world geometry, understandable checkpoints and meaningful tradeoffs, not arbitrary restrictions. Camera must communicate trajectory and preserve sight of the road.
+5. **Reactive, aggressive racing.** Other pilots and visible obstacles create line conflicts, overtakes, pressure, feints and opportunities. Speed is important, but a perfect solo racing line must not be the only skill: react to changing space, defend, commit, recover and improvise. Movement should enable these encounters before weapons do. Combat must reward timing, positioning or momentum management, not replace the race with a separate aiming game. AI uses the same physics and resource rules, without invisible speed or catch-up bonuses.
 6. **Experiment before expanding.** Keep a tuning laboratory, controlled comparisons, telemetry, small changes, regressions and playtest notes. Treat the developer's enthusiasm as a hypothesis, not evidence. Document how things work so the owner can understand and modify the code. Playtest with different people, then decide whether to retain, revise, or remove a mechanic.
 
 ## Visual direction
@@ -22,12 +22,13 @@ See [FRAMECROSS visual design guide](docs/VISUAL_DESIGN.md) for the machine fant
 | System | Status |
 |---|---|
 | Continuous hold-to-boost | Preferred by playtesters over repeated pulses; interacts enjoyably with drifting. Pulse remains a comparator. |
-| Drift | High drift grip was a major local tuning improvement. Deliberate drifting beat boost-spam/wall-riding by 1.7 seconds in one reported comparison. Exact saved grip has not been incorporated into repo defaults. |
+| Drift | High grip (reported 98/100 on Light) was fun on Technical, but became an automatic turn-radius multiplier. Momentum mode tests independent orientation instead: ordinary relative grip and explicit slip loss, while allowing thrust-assisted direction changes. Keep the original drift as an A/B option. |
 | Recovery | Active steering recovery preferred over forced spinout. Collision still costs momentum. |
 | Shared capacitor | Provisional default, because one bar communicates propulsion/protection clearly. Solo testing did not establish a meaningful strategy difference from separate pools; pack testing needed. |
-| Chassis | Light is currently dominant. Heavy needs a legitimate racing niche beyond forgiveness of mistakes; rebalance after AI comparisons (top speed, capacity, overspeed drag first). |
+| Chassis | Momentum presets test Heavy as a high-speed momentum machine: 100 m/s top speed, 19 m/s² launch acceleration, 2.0 capacitor units, 7 m/s² overspeed drag. Grip and yaw remain unchanged. Balance is provisional; compare human performance and traffic decisions, not just AI times. |
 | Tracks | Technical, Speedway, Ridgeline, original aerial proving ground; deliberately different geometry and demands. |
-| Racing | Solo ghosts and five-mech pack races. First opponents improved enjoyment and line decisions, but humans easily beat them. Racing AI now plans a line, braking envelope, eligible high-grip drift, boost and passing; Classic retained as comparator. |
+| Racing | Solo ghosts and five-mech packs. Expert AI plans lines, braking, boost and passing, and may request lateral thrust in clear passing lanes. High-grip legacy drift planning and Classic AI remain comparators. New orientation drift is not yet optimized by the AI. |
+| Steering and shunts | Normal heading rotation softly saturates at the grip budget, but corrective steering remains unrestricted. Dedicated L1/R1 lateral thrust spends the same capacitor and preserves forward momentum initially. Both are tunable; Legacy handling preserves original physics and saved tunes. |
 | Air and camera | World-space spring chase camera and layered impact feedback improved the illusion of speed in playtest. Controller motor blend needs further hardware testing; grouped tuning and reduced-motion controls now available. Aerial velocity alignment and vertical racing challenges remain unresolved. |
 
 ### Camera feedback experiment
@@ -38,7 +39,7 @@ In **Camera tuning**, start with k = 160, b = 16, maximum lag = 14 m. Lower k ma
 
 ## Deferred ideas — not promised features
 
-- **First combat experiment:** player-controlled lateral thrust/body check; real contact, relative velocity and mass, energy cost, risk to one's own line, active recovery. No auto-targeted impulse or stun. Environment and timing should determine usefulness.
+- **First combat experiment:** deliberate body checks using the now-implemented lateral thrust and existing contact physics; evaluate pack positioning, relative velocity, mass, risk and recovery before introducing targeted attacks. No auto-targeted impulse or stun.
 - Drafting as a positional opportunity, possibly useful to chasing racers; test before adopting catch-up systems.
 - More competitive behaviors (defending and deliberate aggression), only after reliable racing and passing.
 - Weapons only if they create meaningful racing decisions: directional disruption, contesting a lane, or an opportunity to overtake. Guns, missiles, blades and shields are possible fantasies, not requirements. No weapons or pickups currently implemented.
@@ -47,7 +48,7 @@ In **Camera tuning**, start with k = 160, b = 16, maximum lag = 14 m. Lower k ma
 ## Don'ts / lessons from failed designs
 
 - Don't revive the armored-combat roguelike or Tempo's damage-to-speed loop just because the parts sound cool; those prototypes failed to produce the desired play experience.
-- Don't reward drift activation/release or spam for free speed. Don't confuse slippery, uncontrollable handling with depth.
+- Don't reward drift activation/release or spam for free speed. Don't turn drift into an unconditional higher-grip mode. Don't confuse slippery, unintuitive handling with depth or overfit to one pilot and one track.
 - Don't force comical spinouts, automatic recovery or penalties that remove meaningful agency; don't make depletion disable basic piloting.
 - Don't turn boost into merely a straightaway win-more button or require repetitive presses. Test resource snowballing in a real pack before adding fixes.
 - Don't copy power-up racing or an existing mecha combat game's mechanics unquestioningly. No blue-shell bandages, combat chores, or AI speed cheating.
@@ -56,6 +57,6 @@ In **Camera tuning**, start with k = 160, b = 16, maximum lag = 14 m. Lower k ma
 
 ## How to play / develop
 
-Godot 4.7 project; automated headless checks use Godot 4.8. Open project.godot. Controller: R2 throttle, left stick steer, L2 brake (steer first then press for drift), X hop/jets, Square hold boost, Triangle hold reset, Start restart, Select menu. Keyboard W/A/D/S, Space, Q/E, R, Enter and Esc. Menu selects course, pack/solo, rival difficulty, resource/boost mode, frame and camera tuning, and lab telemetry. Save tuning per frame before switching races.
+Godot 4.7 project; automated headless checks use Godot 4.8. Open project.godot. Controller: R2 throttle, left stick steer, L2 brake (steer first then press for drift), X hop/jets, Square hold forward boost, L1/R1 lateral thrust (Momentum handling), Triangle hold reset, Start restart, Select menu. Keyboard W/A/D/S, Space, Q/E forward boost, Z/C lateral thrust, R, Enter and Esc. Menu selects course, pack/solo, rival difficulty, resource/boost mode, frame and camera tuning, handling mode, and lab telemetry. Momentum and Legacy use separate tuning and solo-ghost files; save per frame/mode before switching. The lab adds a 60 m radius ring and alternating slalom gates with timed crossings. See [handling experiment](docs/HANDLING_EXPERIMENT.md).
 
 See [AI experiment](docs/RACING_AI.md), [racing expansion](docs/RACING_EXPANSION.md), [resource comparison](docs/RESOURCE_EXPERIMENT.md), [Phase 1 follow-up](docs/PHASE1_PLAYTEST_FOLLOWUP.md), and [archived prototype reference](docs/PROTOTYPE_REFERENCE.md) for implementation details, old controls and tests. These are historical snapshots; this README is the current design source of truth. Update it after each substantive playtest/build with findings, deferred hypotheses and failures.

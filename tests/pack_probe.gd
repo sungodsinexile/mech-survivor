@@ -73,7 +73,7 @@ func _run() -> void:
 	for m in p.rivals:
 		var rec: Dictionary = p.records[m]
 		laps.append(int(rec["laps"]))
-		print("[pack] ", m.name, " laps=", rec["laps"], " finish=", rec["finish"], " peak=", rec["peak"], " crashes=", m.crashes, " falls=", m.falls, " contact=", m.contact_hits)
+		print("[pack] ", m.name, " laps=", rec["laps"], " finish=", rec["finish"], " peak=", rec["peak"], " crashes=", m.crashes, " falls=", m.falls, " contact=", m.contact_hits, " shunts=", m.side_count)
 	check("at least three rivals complete one lap", laps.count(0) <= 1, str(laps))
 	check("player completes three validated laps", race.state == "finished" and race.laps_done == 3, "elapsed %.2fs" % elapsed)
 	check("live rank changes during race", seen_position_change)

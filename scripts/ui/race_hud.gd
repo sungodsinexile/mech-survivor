@@ -161,7 +161,7 @@ func _on_draw() -> void:
 	_bar(Rect2(br.x - 260, br.y + 34, 260, 8), spd / (tun.top_speed * 1.2), Color(0.6, 0.9, 1.0, 0.85))
 	var fk := player.fuel / maxf(tun.fuel_max, 0.01)
 	var fcol := Color(0.4, 1.0, 0.9) if fk > 0.3 else Color(1.0, 0.5, 0.35, 0.6 + 0.4 * sin(t * 14.0))
-	if player.jetting or player.boosting:
+	if player.jetting or player.boosting or player.side_remaining > 0.0:
 		fcol = Color(1.0, 0.95, 0.6)
 	var tank_label := "CAPACITOR" if player.resource_mode == "shared" else "BOOSTER"
 	_text(Vector2(br.x - 208, br.y + 51), "%s  %d%%" % [tank_label, roundi(fk * 100)], 13, hud)
@@ -176,9 +176,17 @@ func _on_draw() -> void:
 	_bar(Rect2(br.x - 200, br.y + 56, 200, 12), fk, fcol)
 	# qb cost tick
 	var qk := tun.qb_cost / maxf(tun.fuel_max, 0.01)
+	if Game.handling_mode == "momentum":
+		var side_ready := player.side_cd <= 0.0 and player.fuel >= tun.side_cost
+		_text(Vector2(br.x, br.y - (128 if player.resource_mode == "separate" else 110)), "L1 / R1 READY" if side_ready else "SHUNT %.1fs" % player.side_cd if player.side_cd > 0.0 else "SHUNT CHARGE LOW", 12, hud if side_ready else Color(1.0, 0.65, 0.35), HORIZONTAL_ALIGNMENT_RIGHT)
+		var sk := clampf(tun.side_cost / maxf(tun.fuel_max, 0.01), 0.0, 1.0)
+		draw.draw_line(Vector2(br.x - 200 + 200 * sk, br.y + 54), Vector2(br.x - 200 + 200 * sk, br.y + 70), Color(0.9, 0.8, 0.4), 1.5)
 	if player.boost_mode == "pulse":
 		draw.draw_line(Vector2(br.x - 200 + 200 * qk, br.y + 54), Vector2(br.x - 200 + 200 * qk, br.y + 70), Color(1, 1, 1, 0.5), 1.5)
-	_text(Vector2(br.x, br.y - 70), "%s / %s" % [tun.frame_id.to_upper(), player.resource_mode.to_upper()], 15, Color(0.8, 0.9, 1.0, 0.75), HORIZONTAL_ALIGNMENT_RIGHT)
+	_text(Vector2(br.x, br.y - 70), "%s / %s / %s" % [tun.frame_id.to_upper(), player.resource_mode.to_upper(), Game.handling_mode.to_upper()], 15, Color(0.8, 0.9, 1.0, 0.75), HORIZONTAL_ALIGNMENT_RIGHT)
+
+	if Game.handling_mode == "momentum" and player.grounded and player.speed() > 20.0 and not player.drifting and player.slip > deg_to_rad(12.0):
+		_text(Vector2(c.x, sz.y - 100), "SLIP — ease steering / thrust", 13, Color(1.0, 0.72, 0.4), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# Style feed, left.
 	var y := 190.0
@@ -199,12 +207,14 @@ func _on_draw() -> void:
 	# Controls, bottom left.
 	if show_help:
 		var x := 40.0
-		var yy := sz.y - 150.0
+		var yy := sz.y - (174.0 if Game.handling_mode == "momentum" else 150.0)
 		var rows := [
 			["R2", "throttle"], ["L2", "brake   ·   steer hard, THEN press: DRIFT (release: normal grip)"],
 			["cross", "tap: hop   ·   hold in the air: JUMP JETS (booster)"], ["square", "HOLD: FORWARD BOOST" if player.boost_mode == "sustained" else "QUICK BOOST (with the stick: sidestep)"],
 			["triangle", "hold: back to the track"], ["D◀▶", "switch frame     START restart     SELECT menu"],
 		]
+		if Game.handling_mode == "momentum":
+			rows.insert(4, ["L1/R1", "lateral thrust left / right (Z / C on keyboard)"])
 		for row in rows:
 			var key: String = row[0]
 			if key in GLYPH_COLORS:

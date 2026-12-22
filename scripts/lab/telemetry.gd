@@ -1,7 +1,7 @@
 extends Node
 ## Read-only physics samples taken after RacerMech's physics tick.
 const LIMIT := 36000
-const HEADER := "time_s,speed_kmh,vx,vy,vz,heading_x,heading_y,heading_z,yaw_error_deg,divergence_deg,fuel_s,grounded,throttle,steer,brake,jump,qb,drifting,jetting,spin_s,crashes,scrapes,hard_landings,x,y,z,armor_charge_s,boost_spent_s,impact_spent_s,fuel_regained_s,armor_regained_s,boost_held,boosting"
+const HEADER := "time_s,speed_kmh,vx,vy,vz,heading_x,heading_y,heading_z,yaw_error_deg,divergence_deg,fuel_s,grounded,throttle,steer,brake,jump,qb,drifting,jetting,spin_s,crashes,scrapes,hard_landings,x,y,z,armor_charge_s,boost_spent_s,impact_spent_s,fuel_regained_s,armor_regained_s,boost_held,boosting,yaw_requested_rad_s,yaw_applied_rad_s,grip_yaw_limit_rad_s,lateral_accel_m_s2,slide_speed_lost_m_s,side_input,side_active,side_cooldown_s,side_count,side_spent_s"
 var player: RacerMech
 var rows: Array[PackedStringArray] = []
 var elapsed := 0.0
@@ -9,6 +9,9 @@ var peak := 0.0
 var scenario := ""
 var recording := false
 var snapshot := {}
+var previous_velocity := Vector3.ZERO
+var sector_times: Array[float] = []
+var missed_gates := 0
 
 
 func _ready() -> void:
@@ -19,13 +22,16 @@ func _settings() -> Dictionary:
 	var values := {}
 	for prop in TuningStore.props(player.tuning):
 		values[prop] = player.tuning.get(prop)
-	return {"frame": player.tuning.frame_id, "tuning": values, "active_recovery": player.active_recovery, "resource_mode": player.resource_mode, "boost_mode": player.boost_mode,
+	return {"frame": player.tuning.frame_id, "handling_mode": Game.handling_mode, "tuning": values, "active_recovery": player.active_recovery, "resource_mode": player.resource_mode, "boost_mode": player.boost_mode,
 		"air_alignment_rate": player.air_alignment_rate, "camera_mode": player.rig.framing_mode, "camera_settings": Game.camera_settings.snapshot(),
 		"physics_hz": Engine.physics_ticks_per_second}
 
 
 func begin(label: String) -> void:
 	rows.clear()
+	sector_times.clear()
+	missed_gates = 0
+	previous_velocity = player.velocity
 	elapsed = 0.0
 	peak = player.kmh()
 	scenario = label
@@ -55,8 +61,12 @@ func _physics_process(dt: float) -> void:
 	var v := player.velocity
 	var h := player.heading
 	var p := player.global_position
+	var flat := Vector3(v.x, 0.0, v.z)
+	var previous_flat := Vector3(previous_velocity.x, 0.0, previous_velocity.z)
+	var lateral_accel := (flat - previous_flat).dot(previous_flat.normalized().cross(Vector3.UP)) / dt if previous_flat.length() > 1.0 else 0.0
+	previous_velocity = v
 	var row := PackedStringArray()
-	for value in [elapsed,player.kmh(),v.x,v.y,v.z,h.x,h.y,h.z,yaw_error(),divergence(),player.fuel,int(player.grounded),player.throttle_in,player.steer_in,player.brake_in,int(player.jump_held),int(player.qb_pressed),int(player.drifting),int(player.jetting),player.spin_t,player.crashes,player.scrapes,player.hard_landings,p.x,p.y,p.z,player.protection_charge(),player.boost_spent,player.impact_spent,player.fuel_regained,player.armor_regained,int(player.qb_held),int(player.boosting)]:
+	for value in [elapsed,player.kmh(),v.x,v.y,v.z,h.x,h.y,h.z,yaw_error(),divergence(),player.fuel,int(player.grounded),player.throttle_in,player.steer_in,player.brake_in,int(player.jump_held),int(player.qb_pressed),int(player.drifting),int(player.jetting),player.spin_t,player.crashes,player.scrapes,player.hard_landings,p.x,p.y,p.z,player.protection_charge(),player.boost_spent,player.impact_spent,player.fuel_regained,player.armor_regained,int(player.qb_held),int(player.boosting),player.yaw_requested,player.yaw_applied,player.grip_yaw_limit,lateral_accel,player.slide_speed_lost,player.side_in,int(player.side_remaining > 0.0),player.side_cd,player.side_count,player.side_spent]:
 		row.append(str(value))
 	rows.append(row)
 
@@ -86,6 +96,6 @@ func export_csv() -> String:
 	var meta := FileAccess.open(stem + ".json", FileAccess.WRITE)
 	if meta == null:
 		return "CSV saved; metadata failed: " + stem
-	meta.store_string(JSON.stringify({"scenario":scenario,"settings":snapshot,"sample_count":rows.size(),"duration_s":elapsed}, "\t"))
+	meta.store_string(JSON.stringify({"scenario":scenario,"settings":snapshot,"sample_count":rows.size(),"duration_s":elapsed,"sector_times_s":sector_times,"missed_gates":missed_gates}, "\t"))
 	meta.close()
 	return "Saved: " + ProjectSettings.globalize_path(stem + ".csv")
