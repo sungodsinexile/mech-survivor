@@ -21,6 +21,13 @@ var _roll := 0.0
 var _impact_rumble := 0.0
 var _road_rumble := 0.0
 var _rumble_timer := 0.0
+var _rumble_refresh := 0.0
+var _last_motors := Vector2.ZERO
+# Avoid frequent driver restarts while keeping a bounded watchdog if processing stops.
+const RUMBLE_UPDATE_INTERVAL := 0.10
+const RUMBLE_REFRESH_INTERVAL := 0.80
+const RUMBLE_DURATION := 1.20
+const RUMBLE_CHANGE_THRESHOLD := 0.025
 var _joy_device := -1
 var _running_device := -1
 # Framing mode is shared across scenes via camera settings.
@@ -39,7 +46,8 @@ func _ready() -> void:
 	add_child(feedback_pivot)
 	cam = Camera3D.new()
 	cam.name = "ChaseCamera"
-	cam.fov = 72.0
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT
+	cam.fov = Game.camera_settings.fov_target(player.speed())
 	cam.near = 0.3
 	cam.far = 6000.0
 	feedback_pivot.add_child(cam)
@@ -52,8 +60,8 @@ func add_shake(s: float, impulse := Vector3.ZERO) -> void:
 	shake = maxf(shake, clampf(s, 0.0, 1.0))
 	_impact_rumble = maxf(_impact_rumble, clampf(s, 0.0, 1.0))
 	_rumble_timer = 0.0
-	if _initialized:
-		_spring_velocity += impulse.limit_length(80.0) * Game.camera_settings.number("impact_kick")
+	if _initialized and Game.camera_settings.spring_enabled():
+		_spring_velocity += impulse.limit_length(80.0) * Game.camera_settings.number("impact_kick") * Game.camera_settings.number("motion_amount")
 
 
 ## Unit-mass Hooke spring, semi-implicit Euler, at most 1/240 s per substep.
@@ -115,21 +123,22 @@ func _process(dt: float) -> void:
 	var d := _dir.rotated(Vector3.UP, look_yaw)
 	# Height follows the road's pitch a little (climbs and descents read).
 	var vy := clampf(vel.y / maxf(spd, 1.0), -0.5, 0.5) if player.grounded else 0.0
-	var dist := lerpf(settings.number("distance_low"), settings.number("distance_high"), minf(k, 1.0))
-	var height := lerpf(settings.number("height_low"), settings.number("height_high"), minf(k, 1.0)) + look_pitch * settings.number("look_pitch_range")
+	var framing_ratio := minf(k, 1.0) * settings.number("speed_framing")
+	var dist := lerpf(settings.number("distance_low"), settings.number("distance_high"), framing_ratio)
+	var height := lerpf(settings.number("height_low"), settings.number("height_high"), framing_ratio) + look_pitch * settings.number("look_pitch_range")
 	var cam_pos := p + Vector3.UP * height - d * dist + d.cross(Vector3.UP) * settings.number("side_offset") + Vector3.UP * (-vy * dist * 0.5 * settings.number("slope_follow"))
 	# Don't dip below the road behind you.
 	if player.course != null:
 		var ry := player.course.center(player.progress_s).y
 		cam_pos.y = maxf(cam_pos.y, ry + 1.5)
-	if not _initialized or dt > 0.25:
+	if not _initialized or dt > 0.25 or not settings.spring_enabled():
 		global_position = cam_pos
 		_spring_velocity = Vector3.ZERO
 		_initialized = true
 	else:
 		var result := spring_step(global_position, _spring_velocity, _last_target, cam_pos, dt,
 			settings.number("spring_stiffness"), settings.number("spring_damping"),
-			minf(settings.number("spring_max_lag"), dist * 0.75))
+			minf(settings.number("spring_max_lag"), dist * 0.75) * settings.number("motion_amount"))
 		global_position = result[0]
 		_spring_velocity = result[1]
 	_last_target = cam_pos
@@ -141,7 +150,11 @@ func _process(dt: float) -> void:
 			_spring_velocity.y = maxf(0.0, _spring_velocity.y)
 	var target := p + Vector3.UP * settings.number("aim_height") + d * settings.number("look_ahead") + Vector3.UP * vy * 10.0 * settings.number("slope_follow")
 	look_at(target, Vector3.UP)
-	cam.fov = lerpf(cam.fov, lerpf(settings.number("fov_low"), settings.number("fov_high"), clampf((spd - 25.0) / 75.0, 0.0, 1.0)), 1.0 - exp(-settings.number("fov_response") * dt))
+	var desired_fov: float = settings.fov_target(spd)
+	if is_zero_approx(settings.number("fov_boost")):
+		cam.fov = desired_fov
+	else:
+		cam.fov = lerpf(cam.fov, desired_fov, 1.0 - exp(-settings.number("fov_response") * dt))
 	_update_feedback(dt, minf(k, 1.0), cam_pos)
 	_update_rumble(dt)
 
@@ -151,14 +164,14 @@ func _update_feedback(dt: float, speed_ratio: float, equilibrium: Vector3) -> vo
 	_phase += dt * TAU
 	var freq: float = settings.number("shake_frequency")
 	# Continuous, deterministic oscillation instead of a random offset every frame.
-	var amplitude: float = shake * shake * settings.number("shake_amount")
+	var amplitude: float = shake * shake * settings.number("shake_amount") * settings.number("motion_amount")
 	var wave := Vector3(sin(_phase * freq), sin(_phase * freq * 1.37), sin(_phase * freq * 0.73))
 	feedback_pivot.position = Vector3(wave.x * 0.55, wave.y * 0.38, 0.0) * amplitude
 	var lateral_lag := (global_position - equilibrium).dot(global_basis.x)
 	var bank := clampf(lateral_lag / 6.0, -1.0, 1.0)
-	var wobble: float = settings.number("wobble_amount")
+	var wobble: float = settings.number("wobble_amount") * settings.number("motion_amount")
 	var roll_target := deg_to_rad(wobble) * (bank * 0.8 + sin(_phase * 2.0) * speed_ratio * 0.2)
-	_roll = lerpf(_roll, roll_target, 1.0 - exp(-8.0 * dt))
+	_roll = lerpf(_roll, roll_target, 1.0 - exp(-8.0 * dt)) if wobble > 0.0 else 0.0
 	feedback_pivot.rotation = Vector3(wave.y * 0.025 * amplitude, wave.x * 0.015 * amplitude,
 		_roll + wave.z * 0.035 * amplitude)
 	shake *= exp(-settings.number("shake_decay") * dt)
@@ -173,6 +186,13 @@ static func road_rumble(speed: float, top_speed: float, grounded: bool, drifting
 	if not grounded:
 		return amount * 0.1
 	return amount * drift_retained if drifting else amount
+
+
+## Godot exposes motor amplitude, not frequency. Fine road texture defaults to the
+## weak motor only; the strong motor is reserved for distinct impact feedback.
+static func rumble_motors(base: float, impact: float, heavy_mix: float) -> Vector2:
+	return Vector2(clampf(base * (1.0 - heavy_mix) + impact * 0.15, 0.0, 1.0),
+		clampf(base * heavy_mix + impact, 0.0, 1.0))
 
 
 func _input(event: InputEvent) -> void:
@@ -195,24 +215,34 @@ func _update_rumble(dt: float) -> void:
 		Input.stop_joy_vibration(_running_device)
 		_running_device = -1
 		_rumble_timer = 0.0
+		_rumble_refresh = 0.0
+		_last_motors = Vector2.ZERO
 	var settings = Game.camera_settings
 	var speed := Vector3(player.velocity.x, 0.0, player.velocity.z).length()
 	var desired: float = road_rumble(speed, player.tuning.top_speed, player.grounded, player.drifting, settings.number("rumble_drift"))
 	_road_rumble = lerpf(_road_rumble, desired, 1.0 - exp(-12.0 * dt))
 	_impact_rumble *= exp(-8.0 * dt)
 	_rumble_timer -= dt
-	if _rumble_timer <= 0.0:
-		var base: float = _road_rumble * settings.number("rumble_strength")
-		var impact: float = _impact_rumble * settings.number("rumble_impact")
-		# Short pulses expire even if focus or gameplay processing is lost.
-		if base + impact > 0.005:
-			Input.start_joy_vibration(_joy_device, clampf(base + impact * 0.30, 0.0, 1.0),
-				clampf(base * 0.40 + impact, 0.0, 1.0), 0.16)
-			_running_device = _joy_device
-		elif _running_device >= 0:
+	_rumble_refresh -= dt
+	var base: float = _road_rumble * settings.number("rumble_strength")
+	var impact: float = _impact_rumble * settings.number("rumble_impact")
+	var motors := rumble_motors(base, impact, settings.number("rumble_motor_blend"))
+	if maxf(motors.x, motors.y) <= 0.005:
+		if _running_device >= 0:
 			Input.stop_joy_vibration(_running_device)
-			_running_device = -1
-		_rumble_timer = 0.08
+		_running_device = -1
+		_last_motors = Vector2.ZERO
+		_rumble_timer = 0.0
+		return
+	if _rumble_timer <= 0.0:
+		# Keep a continuous motor command alive instead of re-triggering every tick.
+		# Only meaningful amplitude changes or the periodic watchdog send an update.
+		if _running_device < 0 or _rumble_refresh <= 0.0 or motors.distance_to(_last_motors) >= RUMBLE_CHANGE_THRESHOLD:
+			Input.start_joy_vibration(_joy_device, motors.x, motors.y, RUMBLE_DURATION)
+			_running_device = _joy_device
+			_last_motors = motors
+			_rumble_refresh = RUMBLE_REFRESH_INTERVAL
+		_rumble_timer = RUMBLE_UPDATE_INTERVAL
 
 
 func _stop_rumble() -> void:
@@ -222,6 +252,8 @@ func _stop_rumble() -> void:
 	_road_rumble = 0.0
 	_impact_rumble = 0.0
 	_rumble_timer = 0.0
+	_rumble_refresh = 0.0
+	_last_motors = Vector2.ZERO
 
 
 func _notification(what: int) -> void:
@@ -246,4 +278,4 @@ func reset_lab_camera() -> void:
 	_spring_velocity = Vector3.ZERO
 	feedback_pivot.transform = Transform3D.IDENTITY
 	_stop_rumble()
-	cam.fov = lerpf(Game.camera_settings.number("fov_low"), Game.camera_settings.number("fov_high"), clampf((player.speed() - 25.0) / 75.0, 0.0, 1.0))
+	cam.fov = Game.camera_settings.fov_target(player.speed())

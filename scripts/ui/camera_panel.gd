@@ -1,8 +1,13 @@
 extends CanvasLayer
-## Live camera sliders. Physics pauses, but RacerCamera keeps rendering.
+## Grouped live camera settings. Physics pauses; the camera keeps rendering.
 var _controls := {}
+var _rows := {}
+var _groups := {}
 var _mode: OptionButton
+var _category: OptionButton
+var _scroll: ScrollContainer
 var _status: Label
+var _summary: Label
 var _first: Button
 
 
@@ -20,18 +25,13 @@ func _ready() -> void:
 	sb.bg_color = Color(0.05, 0.06, 0.08, 0.94)
 	sb.set_content_margin_all(12)
 	panel.add_theme_stylebox_override("panel", sb)
-	var scroll := ScrollContainer.new()
-	scroll.follow_focus = true
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	panel.add_child(scroll)
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
+	var layout := VBoxContainer.new()
+	panel.add_child(layout)
 	var title := Label.new()
-	title.text = "CAMERA TUNING (live preview)"
-	list.add_child(title)
+	title.text = "CAMERA & VIBRATION"
+	layout.add_child(title)
 	var bar := HBoxContainer.new()
-	list.add_child(bar)
+	layout.add_child(bar)
 	for item in [["Close", close], ["Save", _save], ["Reset", _reset], ["Copy", _copy]]:
 		var b := Button.new()
 		b.text = item[0]
@@ -39,34 +39,109 @@ func _ready() -> void:
 		bar.add_child(b)
 		if _first == null:
 			_first = b
-	_status = Label.new()
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	list.add_child(_status)
+	_category = OptionButton.new()
+	for group in Game.camera_settings.GROUPS:
+		_category.add_item(group)
+	_category.item_selected.connect(_show_group)
+	layout.add_child(_category)
+	_summary = _help("")
+	layout.add_child(_summary)
+	_status = _help("")
+	layout.add_child(_status)
+	_scroll = ScrollContainer.new()
+	_scroll.follow_focus = true
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(_scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(list)
+	for group in Game.camera_settings.GROUPS:
+		var section := VBoxContainer.new()
+		section.add_theme_constant_override("separation", 12)
+		list.add_child(section)
+		_groups[group] = section
 	_mode = OptionButton.new()
-	for label in Game.camera_settings.MODES:
-		_mode.add_item(label)
-	_mode.item_selected.connect(func(i): Game.camera_settings.mode = i)
-	list.add_child(_mode)
+	for mode in Game.camera_settings.MODES:
+		_mode.add_item(mode)
+	_mode.item_selected.connect(func(i):
+		Game.camera_settings.mode = i
+		_refresh_dependencies())
+	var tracking: VBoxContainer = _groups["Tracking & look"]
+	var mode_label := Label.new()
+	mode_label.text = "Automatic tracking direction"
+	tracking.add_child(mode_label)
+	tracking.add_child(_mode)
+	tracking.add_child(_help("Facing follows the nose; travel follows momentum. Speed-adaptive blends toward travel as speed rises."))
+
 	for spec in Game.camera_settings.FIELDS:
 		var key: String = spec[0]
 		var row := VBoxContainer.new()
-		list.add_child(row)
+		_groups[spec[6]].add_child(row)
+		var header := HBoxContainer.new()
+		row.add_child(header)
 		var label := Label.new()
 		label.text = spec[1]
-		row.add_child(label)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		header.add_child(label)
+		var number := Label.new()
+		header.add_child(number)
 		var slider := HSlider.new()
 		slider.min_value = spec[3]
 		slider.max_value = spec[4]
 		slider.step = spec[5]
 		row.add_child(slider)
-		var number := Label.new()
-		row.add_child(number)
+		var description := _help(spec[7])
+		row.add_child(description)
 		slider.value_changed.connect(func(v: float):
 			Game.camera_settings.values[key] = v
-			number.text = "%.2f" % v)
+			number.text = "%.2f" % v
+			_refresh_dependencies())
 		_controls[key] = [slider, number]
+		_rows[key] = [row, description, spec[7], label]
 	_sync()
+	_show_group(0)
 	visible = false
+
+
+func _help(message: String) -> Label:
+	var label := Label.new()
+	label.text = message
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", 14)
+	label.modulate = Color(0.77, 0.81, 0.87)
+	return label
+
+
+func _show_group(index: int) -> void:
+	_category.select(index)
+	for group in _groups:
+		_groups[group].visible = group == Game.camera_settings.GROUPS[index]
+	_scroll.scroll_vertical = 0
+	_refresh_dependencies()
+
+
+func _refresh_dependencies() -> void:
+	var settings = Game.camera_settings
+	for key in _controls:
+		var reason: String = settings.inactive_reason(key)
+		var slider: HSlider = _controls[key][0]
+		slider.editable = reason.is_empty()
+		slider.focus_mode = Control.FOCUS_ALL if reason.is_empty() else Control.FOCUS_NONE
+		_rows[key][0].modulate = Color.WHITE if reason.is_empty() else Color(0.65, 0.65, 0.65)
+		_rows[key][1].text = _rows[key][2] if reason.is_empty() else reason
+	match Game.camera_settings.GROUPS[_category.selected]:
+		"Comfort":
+			_summary.text = "FOV: %.0f° at rest → %.0f° at full effect. Set speed FOV change, pullback, inertia & effects and HUD speed lines to zero for reduced motion." % [settings.fov_target(0.0), settings.fov_target(1000.0)]
+		"FOV timing":
+			_summary.text = "FOV ramp: %.0f–%.0f km/h." % [settings.number("fov_start_kmh"), settings.number("fov_start_kmh") + settings.number("fov_ramp_kmh")]
+		"Position spring":
+			var critical := 2.0 * sqrt(settings.number("spring_stiffness"))
+			_summary.text = "Critical damping: %.1f. Below = rebound; above = no rebound, slower catch-up." % critical if settings.spring_enabled() else "Direct follow is active."
+		"Controller":
+			_summary.text = "Fine = small motor; heavy = large motor. Vibration is paused in menus; test on track."
+		_:
+			_summary.text = "Live preview. Settings apply to both chassis."
 
 
 func _sync() -> void:
@@ -75,6 +150,7 @@ func _sync() -> void:
 		var v: float = Game.camera_settings.number(key)
 		_controls[key][0].set_value_no_signal(v)
 		_controls[key][1].text = "%.2f" % v
+	_refresh_dependencies()
 
 
 func _save() -> void:
@@ -94,6 +170,7 @@ func _copy() -> void:
 
 func open() -> void:
 	_sync()
+	_show_group(0)
 	visible = true
 	Game.ui_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

@@ -28,13 +28,13 @@ See [FRAMECROSS visual design guide](docs/VISUAL_DESIGN.md) for the machine fant
 | Chassis | Light is currently dominant. Heavy needs a legitimate racing niche beyond forgiveness of mistakes; rebalance after AI comparisons (top speed, capacity, overspeed drag first). |
 | Tracks | Technical, Speedway, Ridgeline, original aerial proving ground; deliberately different geometry and demands. |
 | Racing | Solo ghosts and five-mech pack races. First opponents improved enjoyment and line decisions, but humans easily beat them. Racing AI now plans a line, braking envelope, eligible high-grip drift, boost and passing; Classic retained as comparator. |
-| Air and camera | World-space spring chase camera, layered impact shake and roll, speed/traction rumble; tuning and human playtest pending. Aerial velocity alignment and vertical racing challenges remain unresolved. |
+| Air and camera | World-space spring chase camera and layered impact feedback improved the illusion of speed in playtest. Controller motor blend needs further hardware testing; grouped tuning and reduced-motion controls now available. Aerial velocity alignment and vertical racing challenges remain unresolved. |
 
 ### Camera feedback experiment
 
 The mech moves first; the camera follows a unit-mass spring (acceleration = k × position error − b × camera velocity). It can overshoot after a landing or crash. The aiming direction and dynamic FOV retain the existing framing modes; a child pivot adds bounded roll and impact shake independent of spring motion. Road vibration increases with speed, drops during drifts and nearly disappears in the air; impacts have a separate pulse. No handling, grip, damage or resource rules change.
 
-In **Camera tuning**, start with k = 160, b = 16, maximum lag = 14 m. Lower k makes the camera looser; higher b reduces rebound (critical damping is 2 × sqrt(k)). Set k to zero for the direct-follow comparator, and set impact kick, shake, wobble and both rumble strengths to zero to compare against the old presentation. Tune one variable at a time using the lab's steering, wall and ramp scenarios. Save only after comparing road visibility and motion comfort on both frames. See [camera experiment](docs/CAMERA_FEEDBACK.md).
+In **Camera tuning**, start with k = 160, b = 16, maximum lag = 14 m. Lower k makes the camera looser; higher b reduces rebound (critical damping is 2 × sqrt(k)). The Comfort group exposes base vertical FOV, speed FOV change, speed-based pullback, a master inertia/effects control and HUD speed-line opacity; zero the motion-related controls for a reduced-motion comparison. Position spring, framing, FOV timing and impact feedback remain individually tunable. Road rumble defaults to the fine motor only, with the heavy motor reserved for hits and a configurable motor blend. Tune one variable at a time using the lab's steering, wall and ramp scenarios. Save only after comparing road visibility and motion comfort on both frames. See [camera experiment](docs/CAMERA_FEEDBACK.md).
 
 ## Deferred ideas — not promised features
 

@@ -124,9 +124,17 @@ func _run() -> void:
 	check("camera menu opens and keeps lab paused", cp != null and cp.visible and Game.ui_open)
 	var camera_panel := cp.get_child(0) as Control
 	check("camera panel fits small viewport", viewport.encloses(camera_panel.get_global_rect()))
+	check("comfort group opens by default", cp._groups["Comfort"].visible and not cp._groups["Framing"].visible)
+	cp._show_group(Game.camera_settings.GROUPS.find("Framing"))
+	check("category selection hides unrelated controls", cp._groups["Framing"].visible and not cp._groups["Comfort"].visible)
 	var old_distance: float = Game.camera_settings.number("distance_low")
 	cp._controls["distance_low"][0].value = old_distance + 4.0
 	check("camera slider modifies live settings", is_equal_approx(Game.camera_settings.number("distance_low"), old_distance + 4.0))
+	cp._show_group(Game.camera_settings.GROUPS.find("Tracking & look"))
+	cp._mode.item_selected.emit(1)
+	check("mode disables unused blend slider", not cp._controls["velocity_weight"][0].editable)
+	cp._mode.item_selected.emit(0)
+	check("blend mode enables blend slider", cp._controls["velocity_weight"][0].editable)
 	cp.close()
 	await frames(2)
 	check("camera tuning restarts telemetry with snapshot", lab.telemetry.rows.is_empty() and not lab.telemetry.tuning_changed())

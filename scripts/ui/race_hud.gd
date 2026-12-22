@@ -105,9 +105,10 @@ func _on_draw() -> void:
 	var spd := player.speed()
 	var hud := Color(0.85, 0.95, 1.0, 0.92)
 
-	# Speed lines past ~250 km/h.
+	# Speed lines past ~234 km/h; independently adjustable for motion comfort.
+	var line_strength: float = Game.camera_settings.number("speed_lines")
 	var fast := clampf((spd - 65.0) / 45.0, 0.0, 1.0)
-	if fast > 0.0:
+	if fast > 0.0 and line_strength > 0.0:
 		var rl := RandomNumberGenerator.new()
 		rl.seed = int(t * 30.0)
 		for i in int(8 + fast * 30):
@@ -115,7 +116,7 @@ func _on_draw() -> void:
 			var dir := Vector2(cos(ang), sin(ang) * 0.7)
 			var r0 := (0.6 + rl.randf() * 0.25) * sz.length() * 0.5
 			var r1 := r0 + (40.0 + rl.randf() * 120.0) * fast
-			draw.draw_line(c + dir * r0, c + dir * r1, Color(1, 1, 1, 0.1 + 0.22 * fast), 1.5)
+			draw.draw_line(c + dir * r0, c + dir * r1, Color(1, 1, 1, (0.1 + 0.22 * fast) * line_strength), 1.5)
 
 	# Fade after a fall.
 	if race._fade > 0.0:

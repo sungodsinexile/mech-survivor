@@ -4,7 +4,7 @@ const Telemetry = preload("res://scripts/lab/telemetry.gd")
 const NAMES := ["Standing start", "High-speed steering", "Wall approach", "Ramp approach", "Airborne steering"]
 const STARTS := [Vector3(0, 0.1, 350), Vector3(0, 0.1, 200), Vector3(120, 0.1, 0), Vector3(-120, 0.1, 100), Vector3(0, 25, 200)]
 const SPEEDS := [0.0, 65.0, 45.0, 55.0, 55.0]
-const CAMERAS := ["Stock blend", "Heading", "Velocity", "Speed-adaptive"]
+const CAMERAS := preload("res://scripts/racer/camera_settings.gd").MODES
 const COUNTDOWN := 1.5
 
 var player: RacerMech

@@ -1,37 +1,46 @@
 extends RefCounted
 ## Camera-only values, shared across both frames and courses. Saved explicitly.
 const SAVE_PATH := "user://camera_tuning.cfg"
-const MODES := ["Stock blend", "Heading", "Velocity", "Speed-adaptive"]
-# key, human label, default, min, max, step
+const MODES := ["Facing / travel blend", "Facing only", "Travel only", "Speed-adaptive"]
+const GROUPS := ["Comfort", "FOV timing", "Framing", "Tracking & look", "Position spring", "Impact & roll", "Controller"]
+const FOV_MIN := 40.0
+const FOV_MAX := 120.0
+# key, label, default, min, max, step, group, description
 const FIELDS := [
-	["distance_low", "Distance at low speed (m)", 14.0, 5.0, 45.0, 0.5],
-	["distance_high", "Distance at high speed (m)", 20.0, 5.0, 60.0, 0.5],
-	["height_low", "Height at low speed (m)", 7.5, 2.0, 30.0, 0.5],
-	["height_high", "Height at high speed (m)", 10.0, 2.0, 35.0, 0.5],
-	["side_offset", "Side offset (m)", 0.0, -10.0, 10.0, 0.25],
-	["aim_height", "Aim height (m)", 2.0, -2.0, 12.0, 0.25],
-	["look_ahead", "Look ahead (m)", 18.0, 0.0, 80.0, 1.0],
-	["fov_low", "Low-speed FOV (deg)", 70.0, 40.0, 110.0, 1.0],
-	["fov_high", "High-speed FOV (deg)", 94.0, 40.0, 120.0, 1.0],
-	["fov_response", "FOV response (1/s)", 4.0, 0.2, 16.0, 0.2],
-	["yaw_low", "Yaw response at low speed (1/s)", 6.0, 0.2, 20.0, 0.2],
-	["yaw_high", "Yaw response at high speed (1/s)", 10.0, 0.2, 25.0, 0.2],
-	["velocity_weight", "Stock velocity blend", 0.55, 0.0, 1.0, 0.05],
-	["slope_follow", "Slope follow strength", 1.0, 0.0, 2.0, 0.05],
-	["look_yaw_range", "Look-around yaw (deg)", 137.5, 0.0, 180.0, 2.5],
-	["look_pitch_range", "Look-around height (m)", 3.0, 0.0, 12.0, 0.25],
-	["look_response", "Look-around response (1/s)", 6.0, 0.2, 20.0, 0.2],
-	["spring_stiffness", "Follow spring k (0 = direct)", 160.0, 0.0, 400.0, 5.0],
-	["spring_damping", "Follow damping b", 16.0, 0.0, 40.0, 0.5],
-	["spring_max_lag", "Maximum follow lag (m)", 14.0, 0.0, 30.0, 0.5],
-	["impact_kick", "Impact spring kick", 0.35, 0.0, 1.0, 0.05],
-	["shake_amount", "Impact shake strength", 1.0, 0.0, 2.0, 0.05],
-	["shake_decay", "Impact shake decay (1/s)", 5.0, 1.0, 15.0, 0.5],
-	["shake_frequency", "Impact shake frequency (Hz)", 14.0, 4.0, 25.0, 1.0],
-	["wobble_amount", "Speed / corner roll wobble (deg)", 1.5, 0.0, 6.0, 0.25],
-	["rumble_strength", "Controller vibration strength", 0.55, 0.0, 1.0, 0.05],
-	["rumble_drift", "Vibration retained in drift", 0.25, 0.0, 1.0, 0.05],
-	["rumble_impact", "Controller impact vibration", 0.65, 0.0, 1.0, 0.05],
+	["fov_low", "Base vertical FOV (°)", 70.0, 40.0, 110.0, 1.0, "Comfort", "Baseline view at rest. Changes the whole FOV range."],
+	["fov_boost", "Speed FOV change (°)", 24.0, -70.0, 80.0, 1.0, "Comfort", "Extra FOV at full effect. Zero = fixed FOV; negative narrows it. Final FOV stays 40–120°."],
+	["speed_framing", "Speed-based pullback", 1.0, 0.0, 1.0, 0.05, "Comfort", "0 = fixed distance and height; 1 = full high-speed distance/height change."],
+	["motion_amount", "Camera inertia & effects", 1.0, 0.0, 1.0, 0.05, "Comfort", "0 = direct positional follow, no impact kick, shake or roll. Does not disable tracking or FOV."],
+	["speed_lines", "HUD speed lines", 1.0, 0.0, 1.0, 0.05, "Comfort", "Opacity of animated peripheral speed streaks. Zero disables them."],
+	["fov_start_kmh", "FOV ramp start (km/h)", 90.0, 0.0, 450.0, 5.0, "FOV timing", "Speed where FOV starts changing."],
+	["fov_ramp_kmh", "FOV ramp width (km/h)", 270.0, 10.0, 600.0, 5.0, "FOV timing", "Additional speed needed to reach full FOV change; always positive."],
+	["fov_response", "FOV response (1/s)", 4.0, 0.2, 16.0, 0.2, "FOV timing", "Higher = adapts faster to speed; lower = more gradual."],
+	["distance_low", "Base chase distance (m)", 14.0, 5.0, 45.0, 0.5, "Framing", "How far behind the mech the target camera sits at rest."],
+	["distance_high", "Full-speed chase distance (m)", 20.0, 5.0, 60.0, 0.5, "Framing", "Target distance at chassis top speed (before spring lag)."],
+	["height_low", "Base camera height (m)", 7.5, 2.0, 30.0, 0.5, "Framing", "Target height above the mech at rest."],
+	["height_high", "Full-speed camera height (m)", 10.0, 2.0, 35.0, 0.5, "Framing", "Target height at chassis top speed."],
+	["side_offset", "Side offset (m)", 0.0, -10.0, 10.0, 0.25, "Framing", "Moves the camera sideways; does not move its aim point."],
+	["aim_height", "Aim height (m)", 2.0, -2.0, 12.0, 0.25, "Framing", "Height of the point the camera aims at, not the camera itself."],
+	["look_ahead", "Aim ahead (m)", 18.0, 0.0, 80.0, 1.0, "Framing", "Aim further down the route; larger values move the mech lower in view."],
+	["slope_follow", "Slope tracking", 1.0, 0.0, 2.0, 0.05, "Framing", "Adjusts both position and aim on rising/falling roads. Zero disables slope response, not road clearance."],
+	["velocity_weight", "Travel-direction blend", 0.55, 0.0, 1.0, 0.05, "Tracking & look", "In blend mode only: 0 follows facing; 1 follows travel direction."],
+	["yaw_low", "Tracking turn response at rest (1/s)", 6.0, 0.2, 20.0, 0.2, "Tracking & look", "Higher = quicker automatic rotation toward the desired direction."],
+	["yaw_high", "Tracking turn response at speed (1/s)", 10.0, 0.2, 25.0, 0.2, "Tracking & look", "The same rotation response at chassis top speed. Separate from position spring."],
+	["look_yaw_range", "Manual look yaw range (°)", 137.5, 0.0, 180.0, 2.5, "Tracking & look", "Right stick horizontal orbit range; zero disables it."],
+	["look_pitch_range", "Manual look height range (m)", 3.0, 0.0, 12.0, 0.25, "Tracking & look", "Right stick vertical orbit moves the camera up/down, not a pitch angle."],
+	["look_response", "Manual look response (1/s)", 6.0, 0.2, 20.0, 0.2, "Tracking & look", "Higher = quicker stick response and recentering."],
+	["spring_stiffness", "Position spring stiffness k", 160.0, 0.0, 400.0, 5.0, "Position spring", "Higher = tighter following; 0 = direct position. Changing k also changes critical damping."],
+	["spring_damping", "Position spring damping b", 16.0, 0.0, 40.0, 0.5, "Position spring", "Higher = less rebound but more lag on steady travel. Critical damping = 2 × sqrt(k)."],
+	["spring_max_lag", "Position lag limit (m)", 14.0, 0.0, 30.0, 0.5, "Position spring", "Caps displacement from target; also capped at 75% of chase distance to keep the mech in view. Zero = direct."],
+	["impact_kick", "Impact inertia kick", 0.35, 0.0, 1.0, 0.05, "Impact & roll", "Adds incoming momentum to the position spring on a hit. Separate from visual shake."],
+	["shake_amount", "Impact shake intensity", 1.0, 0.0, 2.0, 0.05, "Impact & roll", "Strength of local translation and rotation after impact. Zero = no shake."],
+	["shake_decay", "Shake decay (1/s)", 5.0, 1.0, 15.0, 0.5, "Impact & roll", "Higher = shake disappears sooner."],
+	["shake_frequency", "Visual shake frequency (Hz)", 14.0, 4.0, 25.0, 1.0, "Impact & roll", "Oscillation speed of camera shake only; unrelated to controller motors."],
+	["wobble_amount", "Corner bank & speed roll (°)", 1.5, 0.0, 6.0, 0.25, "Impact & roll", "Maximum roll from lateral spring lag and subtle speed wobble. Zero = level horizon between impacts."],
+	["rumble_strength", "Road vibration strength", 0.55, 0.0, 1.0, 0.05, "Controller", "Speed-dependent road vibration; zero disables continuous rumble."],
+	["rumble_motor_blend", "Road motor blend (fine → heavy)", 0.0, 0.0, 1.0, 0.05, "Controller", "0 = small/fast motor only; 1 = large/slow motor only. Hardware determines actual frequency."],
+	["rumble_drift", "Drift vibration retained", 0.25, 0.0, 1.0, 0.05, "Controller", "Fraction of road vibration retained while drifting; 0 = none, 1 = no reduction."],
+	["rumble_impact", "Impact vibration strength", 0.65, 0.0, 1.0, 0.05, "Controller", "Separate low-motor impact pulse; zero disables impact vibration."],
 ]
 var values := {}
 var mode := 0
@@ -56,6 +65,35 @@ func snapshot() -> Dictionary:
 	return {"mode": mode, "values": values.duplicate()}
 
 
+## FOV uses a single source of truth (m/s input, km/h tuning UI).
+func fov_target(speed: float) -> float:
+	var ratio := clampf((speed * 3.6 - number("fov_start_kmh")) / maxf(number("fov_ramp_kmh"), 1.0), 0.0, 1.0)
+	return clampf(number("fov_low") + number("fov_boost") * ratio, FOV_MIN, FOV_MAX)
+
+
+func spring_enabled() -> bool:
+	return number("motion_amount") > 0.0 and number("spring_stiffness") > 0.0 and number("spring_max_lag") > 0.0
+
+
+## The menu uses the same dependencies as the runtime, not hidden UI-only rules.
+func inactive_reason(key: String) -> String:
+	if key == "velocity_weight" and mode != 0:
+		return "Only applies in Facing / travel blend mode."
+	if key in ["fov_start_kmh", "fov_ramp_kmh", "fov_response"] and is_zero_approx(number("fov_boost")):
+		return "Inactive with fixed FOV."
+	if key in ["distance_high", "height_high"] and is_zero_approx(number("speed_framing")):
+		return "Inactive with speed-based pullback off."
+	if key in ["spring_stiffness", "spring_max_lag", "shake_amount", "wobble_amount"] and is_zero_approx(number("motion_amount")):
+		return "Inactive with camera inertia & effects off."
+	if key in ["spring_damping", "impact_kick"] and not spring_enabled():
+		return "Requires an active position spring."
+	if key in ["shake_decay", "shake_frequency"] and (is_zero_approx(number("motion_amount")) or is_zero_approx(number("shake_amount"))):
+		return "Requires impact shake."
+	if key in ["rumble_motor_blend", "rumble_drift"] and is_zero_approx(number("rumble_strength")):
+		return "Requires road vibration."
+	return ""
+
+
 func save() -> Error:
 	var cfg := ConfigFile.new()
 	for row in FIELDS:
@@ -69,10 +107,20 @@ func load_saved() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK:
 		return
+	apply_config(cfg)
+
+
+func apply_config(cfg: ConfigFile) -> void:
+	reset_defaults()
 	for row in FIELDS:
 		var v: Variant = cfg.get_value("camera", row[0], row[2])
 		if v is float or v is int:
 			values[row[0]] = clampf(float(v), row[3], row[4])
+	# Preserve old absolute high-speed endpoints, including intentional narrowing.
+	if not cfg.has_section_key("camera", "fov_boost") and cfg.has_section_key("camera", "fov_high"):
+		var old_high: Variant = cfg.get_value("camera", "fov_high")
+		if old_high is float or old_high is int:
+			values["fov_boost"] = clampf(float(old_high), FOV_MIN, FOV_MAX) - number("fov_low")
 	var stored: Variant = cfg.get_value("camera", "mode", 0)
 	if stored is int:
 		mode = clampi(stored, 0, MODES.size() - 1)

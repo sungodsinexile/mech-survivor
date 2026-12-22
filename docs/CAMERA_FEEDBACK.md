@@ -28,16 +28,64 @@ Road vibration uses horizontal speed relative to chassis top speed; drift retain
 a configurable fraction and airtime retains 10%. Smooth transitions avoid abrupt
 motor changes. Separate impact vibration can temporarily override the road feel.
 Only the local player's last used (or sole connected) controller receives motor
-updates. Pulses expire automatically; menu, countdown, finished trial, bot driving,
-focus loss and scene exit stop output. Hardware support varies by controller.
+updates. Commands refresh only after a meaningful amplitude change or periodic watchdog; menu, countdown, finished trial, bot driving,
+focus loss and scene exit stop output. The watchdog command expires even if the
+game stops updating. Road rumble defaults to the fine (weak) motor only; the
+heavy motor is reserved for impact pulses, with adjustable road motor blend.
+Godot's standard joypad API exposes amplitudes and duration, not Hz. Controller
+driver/motor response still needs hardware playtesting.
 
 ## Tuning and playtest
 
-Use Esc/Select → Camera tuning in either race or lab. The new fields save, reset,
-copy and export alongside the existing camera configuration. Older saved settings
-receive defaults for new fields. Compare direct follow (k=0, impact kick=0, shake=0,
-wobble=0) with spring follow; vibration can be disabled independently using both
-strength sliders. Test at 30/60/120 fps if available, on light and heavy frames.
+Use Esc/Select → Camera & vibration in either race or lab. Seven groups separate
+common comfort options from advanced calibration. Settings save, reset, copy and
+export together. Existing saved absolute high FOV migrates to a signed FOV change,
+preserving the previous rest and full-speed endpoints. Other old settings retain
+their values; new settings receive defaults.
+
+**Comfort:** base vertical FOV (40–110°), signed speed FOV change (0 = fixed),
+speed-based pullback (0 = fixed distance/height) and camera inertia & effects
+(0 = direct positional follow with no impact spring kick, visual shake or roll).
+HUD speed-line opacity can also be set to zero; the streaks are drawn outside the camera rig. For reduced motion, these four independently go to zero. Automatic direction
+tracking, manual looking and slope tracking still work; vibration is independent.
+
+**Interactions and intentional limits:**
+- FOV uses one function for spawn/reset and running. Previously hidden 90–360 km/h
+  ramp is now tunable (start and positive width); final vertical FOV is clamped
+  to 40–120° for readability. Zero change bypasses smoothing; timing sliders are
+  disabled until a change is requested.
+- Speed pullback scales the interpolation between low/high distance and height.
+  It does not change spring lag or yaw tracking. Fast endpoints are inactive at
+  zero pullback. Framing responds relative to chassis top speed; FOV uses absolute
+  speed so both frames feel consistent at the same speed.
+- Tracking blends facing/travel, except below 8 m/s (travel direction is noisy),
+  and holds its direction through forced spinout. Custom blend is active only
+  in its own mode; yaw smoothing controls rotation, spring controls position.
+  Manual look has its own response, then shares the positional spring. These
+  stacked responses are intentional, but too much smoothing can feel sluggish.
+- Stiffness and damping are related; critical damping is 2 × sqrt(k). A higher
+  damping value reduces rebound but increases steady-speed following lag. The
+  menu displays critical damping; zero k or lag selects direct follow. Kick and
+  damping are inactive without a spring. The lag cap is also limited to 75% of
+  target distance to avoid crossing the mech; the comfort master scales the cap.
+- Slope tracking adjusts position and aim; the road clearance clamp (1.5 m) can
+  override height. The 80 m/s impact-impulse cap, 0.25 s hitch reset, 240 Hz
+  integration cap, near/far planes and clearance guard are implementation safety
+  limits, not hidden player preference controls. No geometry collision solver.
+- Impact inertia moves the root; shake is a local visual oscillation; wobble
+  rolls with lateral spring error and speed. They are additive but distinct.
+  Shake frequency affects visuals only. Setting the comfort master to zero
+  disables all three without disabling vibration. The bank portion naturally
+  vanishes with direct position follow; the speed portion remains at nonzero
+  master/roll settings.
+- Road vibration and impacts have separate strengths. Road motor blend chooses
+  fine vs heavy motor; drift retained and airtime attenuation affect road feel
+  only, not discrete impact pulses. No controller Hz control is promised. The
+  motor refresh interval and watchdog are transport details, not tuning sliders.
+
+Try the fine motor first with your controller; if it barely responds, vary road
+motor blend to verify it supports both channels. Compare fixed FOV and reduced
+motion against saved settings. Test at 30/60/120 fps if available, on both frames.
 
 - Standing start: look for a short delay without persistent excessive distance.
 - High-speed steering/drift: road remains readable, roll stays subtle, road rumble
