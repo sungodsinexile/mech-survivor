@@ -5,6 +5,8 @@ var dock_root: ScrollContainer
 var editor_dock: Control
 var toolbar_button: Button
 var info: Label
+var diagnostics: VBoxContainer
+var _diagnostic_signature := ""
 var slug: LineEdit
 var preset: OptionButton
 var offset: SpinBox
@@ -47,6 +49,8 @@ func _enter_tree() -> void:
 	info=Label.new()
 	info.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	dock.add_child(info)
+	diagnostics = VBoxContainer.new()
+	dock.add_child(diagnostics)
 	# Use the native dock API where available; older Godot releases can
 	# still use the original dock registration.
 	if ClassDB.class_exists("EditorDock") and has_method("add_dock"):
@@ -121,6 +125,7 @@ func _process(dt: float) -> void:
 func _status() -> void:
 	if not is_instance_valid(_active):
 		info.text="Open or create a course scene to begin."
+		if not _diagnostic_signature.is_empty(): _clear_diagnostics()
 		return
 	var g := _active.geometry
 	if g==null: return
@@ -128,8 +133,44 @@ func _status() -> void:
 	if g.errors.is_empty():
 		info.text+="Valid for test. Save with Ctrl+S."
 	else:
-		info.text+="FIX BEFORE PLAY:\n"+"\n".join(g.errors)
-	if not g.warnings.is_empty(): info.text+="\nWarnings:\n"+"\n".join(g.warnings)
+		info.text+="FIX BEFORE PLAY: %d errors" % g.errors.size()
+	if not g.warnings.is_empty():
+		info.text+="\n%d advisory warnings — play is allowed if no errors." % g.warnings.size()
+	var signature := str([_active.get_instance_id(),g.errors,g.warnings,g.diagnostic_nodes])
+	if signature==_diagnostic_signature: return
+	_clear_diagnostics()
+	_diagnostic_signature=signature
+	for fatal in [true,false]:
+		for message in (g.errors if fatal else g.warnings):
+			var row := VBoxContainer.new()
+			diagnostics.add_child(row)
+			var label := Label.new()
+			label.text=("Error: " if fatal else "Warning: ")+message
+			label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			label.modulate=Color(1.0,0.45,0.45) if fatal else Color(1.0,0.82,0.45)
+			row.add_child(label)
+			var names: Array = g.diagnostic_nodes.get(message,[])
+			if not names.is_empty():
+				var select := Button.new()
+				select.text="Select markers (F to frame)"
+				select.pressed.connect(_select_diagnostic.bind(names))
+				row.add_child(select)
+			row.add_child(HSeparator.new())
+
+func _clear_diagnostics() -> void:
+	_diagnostic_signature=""
+	for child in diagnostics.get_children():
+		diagnostics.remove_child(child)
+		child.queue_free()
+
+func _select_diagnostic(names: Array) -> void:
+	if not is_instance_valid(_active): return
+	var selection := EditorInterface.get_selection()
+	selection.clear()
+	for marker_name in names:
+		var node := _active.get_node_or_null(NodePath(str(marker_name)))
+		if is_instance_valid(node) and not selection.get_selected_nodes().has(node):
+			selection.add_node(node)
 
 func _refresh() -> void:
 	_active=EditorInterface.get_edited_scene_root() as TrackLayout
