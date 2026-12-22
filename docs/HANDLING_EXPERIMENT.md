@@ -44,6 +44,16 @@ Other Heavy stats are unchanged except the new shunt. Greater capacity also enab
 - Alternate Light and Heavy. First Technical, then Ridgeline and Speedway, with the same camera and a stock tune; after three attempts switch to pack racing. Report typical and best times, recoveries, why time was lost, whether movement reads clearly, whether shunts feel useful without being mandatory, and whether Heavy's momentum reward is compelling. Repeat with another pilot.
 - No weapons or grip-based rail assists added. Do not chase perfect AI parity or tune every system around Technical. Use existing checkpoint splits for race sectors; old ghost records remain separate by handling mode (not by each slider permutation).
 
+## Follow-up: owner playtest of lateral thrust
+
+The owner considers lateral thrust a major success after tuning its strength, duration and cooldown. Observed uses include avoiding obstacles, aggressive positioning and feints, correcting a bad line, and deliberately redirecting momentum through tight corners. Coordinating lateral thrust, orientation drift, steering and throttle modulation can produce faster cornering than boosting and wall-riding or drifting alone. This is a skillful optional combination, not grounds for making every technical turn require a shunt.
+
+The shared capacitor interaction is especially promising: charge now buys access to maneuvers, not merely straight-line acceleration. A damaged/depleted pilot loses shunt opportunities and falls back to ordinary driving. The owner reports naturally checking charge and armor before each feature and planning accordingly. Preserve basic control when depleted; evaluate whether contact/resource depletion creates excessive snowballing before changing costs or adding catch-up systems.
+
+These observations are qualitative, not timed controlled comparisons. The Light tuning was subsequently saved to the repository in [default tuning update](https://github.com/sungodsinexile/mech-survivor/commit/70964bbdc92f507a7c804931dd6233393c9f42a9), verifying the development save/commit workflow. The saved snapshot (e.g. side_delta_v 23 m/s versus the experiment's initial 18) is not the factory preset or evidence that Heavy is now balanced. Use the current `tuning/` files as the reproducible shared baseline; the tables below and above document the original experiment, not live values. Do not overwrite user tuning in order to reproduce historical results.
+
+The next development priority is the [track design laboratory](TRACK_DESIGNER_HANDOFF.md): build complementary course situations that reward different techniques, then compare normal lines, drift and shunt combinations with both frames, charged/depleted states, solo/pack and more than one pilot. Record entry/exit speed and charge, sector time, corrections, contact and recovery. Avoid tuning toward one track/pilot or mistaking current AI limitations for human handling balance.
+
 ## Benchmarks (Godot 4.8 headless)
 Matched Expert time trial from standing start, one lap per frame with final Momentum defaults and no traffic. Lower is better.
 
