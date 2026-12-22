@@ -58,6 +58,22 @@ On a fresh checkout, import the project and select the saved course. No manually
 - Closed, non-intersecting circuits only; optional crest jumps use existing air physics. Arbitrary branching roads, overpasses, off-road areas, continuous alternative aerial shortcuts, separate reset lane markers and a dedicated telemetry comparison panel remain future work. Section starts are standing, not configurable rolling starts. Presets are flexible point/obstacle arrangements, not exact circular-arc CAD pieces or a finished assets library.
 - This is an internal development feature. Exported game packaging is not the target; if exporting, include course scenes and their dependencies explicitly where needed.
 
+## Future scope and milestone boundary
+
+**Owner decision:** stop expanding the initial Track Lab here. It already supports a wide range of conventional circuit styles and situations for tuning the driving feel. Use it to build and iterate on experiments: sweeper entries, linked corners, narrowing lanes and slaloms, crests, steep ramps and recovery situations. Compare both frames and solo/pack behavior without treating any individual course as the balance target. Fix usability or correctness issues that obstruct this loop, but do not turn it into a full production-level designer yet.
+
+Revisit comprehensive level authoring only after the driving mechanics and visual style are locked down. Future creative possibilities include:
+
+| Ambition | Design intent / prerequisite to investigate later |
+|---|---|
+| Branching and rejoining routes | Real choices between routes, with fair lap validation and progress/rank tracking across alternatives. |
+| Grade-separated paths and intersections | Overpasses, underpasses and overlapping routes; spatial identity rather than assuming one road at each horizontal position. |
+| Vertical and aerial shortcuts | Meaningful takeoff, flight and landing decisions, including tradeoffs in charge, momentum, execution and risk versus a viable grounded route. |
+| Intentional wall-riding and non-horizontal surfaces | Deliberately authored traversal features with readable entry, adhesion and exit behavior; not exploiting ordinary collision walls to corner for free. |
+| Wider connected racing spaces | More freely authored traversable volumes, obstacles and alternate approaches, informed by the eventual art direction and geometry scale. |
+
+These are future design goals, not supported features or a settled technical specification. Before extending the tool, use small traversal experiments to validate mechanics, camera readability and visual language; then revisit geometry representation, route-aware checkpoints/progress, safe resets and spawn sites, and AI planning together. Preserve the existing simple circuits as comparison controls and keep the edit–playtest–save–commit workflow. A finished asset library or player-facing track builder is not a current requirement.
+
 ## Verification (Godot 4.8 headless)
 
 Automated tests do not establish human driving feel, controller readability, rendered viewport performance or final AI competitiveness.
