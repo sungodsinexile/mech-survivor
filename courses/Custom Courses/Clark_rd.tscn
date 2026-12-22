@@ -14,15 +14,17 @@ left_wall = 2.5
 
 [node name="Road04" parent="." index="3"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -140.7647, 0, -560)
+road_width = 69.0
 
 [node name="Road05" parent="." index="4"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -332.90778, 59.002777, -700)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -719.1072, 59.002777, -615.3119)
+road_width = 69.0
 bank_deg = 15.0
 left_wall = 29.5
 right_wall = 5.0
 
 [node name="Road06" parent="." index="5"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.75256, 51.89148, -720)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.75256, 59.892273, -1527.1709)
 bank_deg = 15.0
 left_wall = 31.5
 
