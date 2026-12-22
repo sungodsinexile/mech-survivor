@@ -9,3 +9,5 @@ export_presets.cfg
 # Isolated temporary course probes (normal course scenes remain tracked).
 /courses/.track_probe_*.tscn
 /courses/_editor_probe_*.tscn
+
+/courses/_track_probe_*.tscn

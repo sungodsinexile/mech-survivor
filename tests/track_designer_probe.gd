@@ -16,6 +16,22 @@ func _run() -> void:
 	var original := TrackGeometry.new()
 	original.compile(root)
 	check("starter validates",original.errors.is_empty(),str(original.errors))
+	# Reproduce creating an inherited scene via Godot's FileSystem context menu.
+	var inherited_path := "res://courses/_track_probe_%s Test-Course.tscn" % OS.get_process_id()
+	var inherited_text := '[gd_scene format=3]\n\n[ext_resource type="PackedScene" path="res://courses/autocross_lab.tscn" id="1"]\n\n[node name="AutocrossLab" instance=ExtResource("1")]\n\n[node name="Road02" parent="." index="1"]\nroad_width = 48.0\n'
+	var file := FileAccess.open(inherited_path,FileAccess.WRITE)
+	file.store_string(inherited_text)
+	file.close()
+	var inherited_id := TrackCatalog.id_for(inherited_path)
+	check("mixed-case, spaced filename round trips",not inherited_id.is_empty() and TrackCatalog.path_for(inherited_id)==inherited_path)
+	check("inherited course discovered immediately",TrackCatalog.ids().has(inherited_id))
+	var inherited := TrackCatalog.compile(inherited_id)
+	check("inherited course compiles with edited geometry",inherited!=null and inherited.errors.is_empty() and inherited.fingerprint!=original.fingerprint)
+	check("inherited course menu label includes filename",TrackCatalog.menu_title(inherited_id).contains("Test-Course"))
+	DevMenu._sync()
+	var menu_index := DevMenu._course_ids.find(inherited_id)
+	check("inherited course present in actual race selector",menu_index>=0 and DevMenu._selectors["course"].get_item_text(menu_index).contains("Test-Course"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(inherited_path))
 	# Add chicane and slalom with the same factory used by the editor dock.
 	var nodes := TrackPresets.make(points[5],points[6],2,7.0,10.0,4.0)
 	var at := points[5].get_index()+1

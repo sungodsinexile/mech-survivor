@@ -205,7 +205,7 @@ func _sync() -> void:
 	var option: OptionButton = _selectors["course"]
 	option.clear()
 	for id in _course_ids:
-		option.add_item(Race.course_name(id))
+		option.add_item(TrackCatalog.menu_title(id) if id.begins_with(TrackCatalog.PREFIX) else Race.course_name(id))
 	option.select(_course_ids.find(Game.course_id))
 	var race := get_tree().current_scene as Race
 	_section_button.visible = race != null and race.course is AuthoredCourse and (race.course as AuthoredCourse).data.section_start >= 0.0
