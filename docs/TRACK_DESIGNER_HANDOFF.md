@@ -1,5 +1,7 @@
 # Next agent task — FRAMECROSS track design laboratory
 
+> Historical implementation brief. The first milestone is now complete; the owner has chosen to pause further feature expansion while tuning driving feel. See the [current guide and future scope](TRACK_DESIGNER.md#future-scope-and-milestone-boundary) and living README for the active direction.
+
 ## Mission
 
 Build the first usable track/level authoring tool inside Godot for FRAMECROSS. The owner wants to design the game through experience, not repeatedly ask an agent to hardcode tracks. Make it possible to construct, revise, race, and share greybox courses quickly using the existing game. This is a development tool, not a shipped player-facing track editor or a finished level collection.
