@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/track/track_layout.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/track/track_point.gd" id="2"]
+
+[node name="DescentTest" type="Node3D"]
+script = ExtResource("1")
+display_name = "V2 banked descent"
+geometry_version = 2
+closed_circuit = false
+section_on_f6 = true
+section_speed_kmh = 250.0
+
+[node name="Approach" type="Marker3D" parent="."]
+position = Vector3(0, 50, 0)
+script = ExtResource("2")
+segment_mode = 1
+road_width = 32.0
+left_wall = 0.0
+right_wall = 0.0
+
+[node name="Crest" type="Marker3D" parent="."]
+position = Vector3(0, 50, -180)
+script = ExtResource("2")
+segment_mode = 2
+arc_angle_deg = -90.0
+road_width = 32.0
+left_wall = 0.0
+right_wall = 0.0
+
+[node name="Compression" type="Marker3D" parent="."]
+position = Vector3(180, 0, -360)
+script = ExtResource("2")
+segment_mode = 1
+road_width = 32.0
+bank_deg = 35.0
+left_wall = 0.0
+right_wall = 0.0
+
+[node name="Exit" type="Marker3D" parent="."]
+position = Vector3(380, 0, -360)
+script = ExtResource("2")
+road_width = 32.0
+left_wall = 0.0
+right_wall = 0.0

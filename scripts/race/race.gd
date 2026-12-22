@@ -68,10 +68,27 @@ func _ready() -> void:
 					var authored := AuthoredCourse.new()
 					authored.data = data
 					course = authored
-					section_test = Game.section_test and data.section_start >= 0.0
+					section_test = (Game.section_test or not data.closed) and data.section_start >= 0.0
 					if section_test: Game.race_mode = "trial"
+					var issues := data.session_errors(section_test,Game.race_mode=="pack")
+					if not issues.is_empty():
+						# Try solo on a closed route that cannot safely hold a pack.
+						if not section_test and Game.race_mode=="pack" and data.solo_errors.is_empty():
+							Game.race_mode="trial"
+							_course_error="Pack unavailable: "+"; ".join(issues)+" — using solo"
+						elif not section_test and data.section_start>=0 and data.section_errors.is_empty():
+							section_test=true
+							Game.race_mode="trial"
+							_course_error="Full race unavailable: "+"; ".join(issues)+" — using section"
+						else:
+							_course_error="Session unavailable: "+"; ".join(issues)+" — loaded proving ground"
+							course=null
+							authored.free()
+							Game.course_id="original"
+							section_test=false
+					Game.section_test=section_test
 				else:
-					_course_error = "Invalid course: " + ("missing file" if data == null else "; ".join(data.errors))
+					_course_error = "Invalid course: " + ("missing file" if data == null else "; ".join(data.errors)) + " — loaded proving ground"
 					push_error(_course_error)
 					Game.course_id = "original"
 					Game.section_test = false
@@ -107,7 +124,7 @@ func _ready() -> void:
 	player.fell.connect(_on_fell)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Game.say("%s FRAME — R2 to go. D-pad ◀▶ switches frame." % Game.frame_id.to_upper(), Color(0.9, 0.95, 1.0))
-	if not _course_error.is_empty(): Game.say(_course_error + " — loaded proving ground instead.", Color.ORANGE)
+	if not _course_error.is_empty(): Game.say(_course_error, Color.ORANGE)
 	var tests := []
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--test="):
@@ -224,6 +241,8 @@ func _physics_process(dt: float) -> void:
 		if count_t <= 0.0:
 			state = "run"
 			player.locked = false
+			if section_test and (course as AuthoredCourse).data.version==2:
+				_apply_section_entry()
 			if pack != null:
 				pack.set_running(true, true)
 			Sfx.play("go")
@@ -341,10 +360,20 @@ func _play_ghost() -> void:
 	ghost_model.visible = true
 
 
+func _apply_section_entry() -> void:
+	var d := (course as AuthoredCourse).data
+	player.place_at(course.respawn_xform(d.section_start),d.section_speed)
+	player.fuel=player.tuning.fuel_max*clampf(d.section_charge,0,1)
+	player.armor_charge=player.fuel
+	_previous_s=player.progress_s
+
 func _on_fell() -> void:
 	_fade = 1.0
 	var s := last_cp_s
-	player.place_at(course.respawn_xform(s), 0.0, player.resource_mode == "legacy")
+	if section_test and (course as AuthoredCourse).data.version==2:
+		_apply_section_entry()
+	else:
+		player.place_at(course.respawn_xform(s), 0.0, player.resource_mode == "legacy")
 	_previous_s = player.progress_s
 	Game.style_event.emit("BACK ON TRACK", 0.0)
 	Sfx.play("fall")

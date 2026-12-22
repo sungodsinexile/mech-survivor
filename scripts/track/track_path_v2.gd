@@ -1,0 +1,139 @@
+@tool
+class_name TrackPathV2
+extends RefCounted
+## Horizontal alignment and the elevation/cross-section profiles are calculated
+## independently. Dense reference samples are resampled by true 3D arc length.
+const REFERENCE_STEP := 0.75
+const MAX_SAMPLES := 60000 # operational memory bound, not a design guideline
+
+static func flat(p: Vector3) -> Vector3:
+	return Vector3(p.x, 0, p.z)
+
+static func horizontal(points: Array[TrackPoint], i: int, t: float, closed: bool) -> Vector3:
+	var m := points.size()
+	var p := points[i]
+	var q := points[(i+1)%m]
+	var a := flat(p.position)
+	var b := flat(q.position)
+	match p.segment_mode:
+		1: return a.lerp(b,t)
+		2:
+			var angle := deg_to_rad(p.arc_angle_deg)
+			if absf(angle) < 0.0001: return a.lerp(b,t)
+			var center := (a+b)*0.5 + Vector3.UP.cross(b-a)*0.5/tan(angle*0.5)
+			return center+(a-center).rotated(Vector3.UP,angle*t)
+		3:
+			return a.bezier_interpolate(a+Vector3(p.outgoing_handle.x,0,p.outgoing_handle.y),b+Vector3(q.incoming_handle.x,0,q.incoming_handle.y),b,t)
+	var before := flat(points[posmod(i-1,m)].position) if closed or i>0 else a*2-b
+	var after := flat(points[(i+2)%m].position) if closed or i+2<m else b*2-a
+	return TrackGeometry._curve(before,a,b,after,t)
+
+static func stations(points: Array[TrackPoint], closed: bool) -> Array:
+	var count := points.size() if closed else points.size()-1
+	var result := []
+	var budget := 0
+	for i in count:
+		var p := points[i]
+		var q := points[(i+1)%points.size()]
+		var approx := flat(p.position).distance_to(flat(q.position))
+		if p.segment_mode==2 and absf(p.arc_angle_deg)>0.01:
+			var angle := absf(deg_to_rad(p.arc_angle_deg))
+			approx *= angle/(2.0*sin(angle*0.5))
+		elif p.segment_mode==3:
+			approx += 2.0*(p.outgoing_handle.length()+q.incoming_handle.length())
+		if not is_finite(approx) or approx > MAX_SAMPLES*0.5: return []
+		var steps := maxi(16,ceili(approx/0.5))
+		budget += steps
+		if budget > MAX_SAMPLES: return []
+		var samples := PackedVector3Array()
+		var distance := PackedFloat64Array([0.0])
+		for j in range(steps+1):
+			var v := horizontal(points,i,float(j)/steps,closed)
+			if j>0: distance.append(distance[-1]+v.distance_to(samples[-1]))
+			samples.append(v)
+		result.append({"points":samples,"s":distance,"length":distance[-1]})
+	return result
+
+static func grade(points: Array[TrackPoint], segments: Array, i: int, closed: bool) -> float:
+	if points[i].custom_grade: return points[i].grade_percent/100.0
+	var m := points.size()
+	if not closed and i==0: return (points[1].position.y-points[0].position.y)/maxf(0.001,segments[0].length)
+	if not closed and i==m-1: return (points[i].position.y-points[i-1].position.y)/maxf(0.001,segments[i-1].length)
+	var prev := (i+m-1)%m
+	var a := (points[i].position.y-points[prev].position.y)/maxf(0.001,segments[prev].length)
+	var b := (points[(i+1)%m].position.y-points[i].position.y)/maxf(0.001,segments[i].length)
+	# Harmonic mean prevents unrequested overshoot at crests/valleys.
+	return 2.0*a*b/(a+b) if a*b>0.0 else 0.0
+
+static func compile(points: Array[TrackPoint], g: TrackGeometry) -> void:
+	var segments := stations(points,g.closed)
+	if segments.is_empty():
+		g.errors.append("V2 alignment exceeds compiler sample budget; split this experiment.")
+		return
+	# Warn about deliberately sharp joins rather than silently changing an
+	# exact arc/straight to make the current movement controller comfortable.
+	for i in range(0 if g.closed else 1,segments.size()):
+		var incoming:PackedVector3Array=segments[posmod(i-1,segments.size())].points
+		var outgoing:PackedVector3Array=segments[i].points
+		var turn:float=(incoming[-1]-incoming[-2]).angle_to(outgoing[1]-outgoing[0])
+		if turn>deg_to_rad(5.0):
+			g.report("Sharp horizontal join %.1f° at %s. Match tangents for a smooth transition." % [rad_to_deg(turn),points[i].name],false,[str(points[i].name)])
+	var dense := PackedVector3Array()
+	var props: Array[Vector4] = []
+	var source := PackedInt32Array()
+	var acc := PackedFloat64Array([0.0])
+	for i in segments.size():
+		var seg: Dictionary = segments[i]
+		var p := points[i]
+		var q := points[(i+1)%points.size()]
+		var span: float = seg.length
+		if span < 0.01:
+			g.report("Horizontal segment collapses.",true,[str(p.name),str(q.name)])
+			return
+		var ga := grade(points,segments,i,g.closed)
+		var gb := grade(points,segments,(i+1)%points.size(),g.closed)
+		var samples: PackedVector3Array = seg.points
+		for j in range(samples.size() if not g.closed and i==segments.size()-1 else samples.size()-1):
+			var t: float = seg.s[j]/span
+			var t2 := t*t
+			var t3 := t2*t
+			var v := samples[j]
+			v.y = (2*t3-3*t2+1)*p.position.y+(t3-2*t2+t)*span*ga+(-2*t3+3*t2)*q.position.y+(t3-t2)*span*gb
+			if not v.is_finite():
+				g.errors.append("Invalid vertical profile.")
+				return
+			if not dense.is_empty(): acc.append(acc[-1]+v.distance_to(dense[-1]))
+			dense.append(v)
+			var blend := t2*(3-2*t) # continuous rate at profile keys
+			props.append(Vector4(p.road_width,p.bank_deg,p.left_wall,p.right_wall).lerp(Vector4(q.road_width,q.bank_deg,q.left_wall,q.right_wall),blend))
+			source.append(i)
+	if g.closed: acc.append(acc[-1]+dense[-1].distance_to(dense[0]))
+	g.length=acc[-1]
+	if not is_finite(g.length) or g.length < 2.0 or g.length/REFERENCE_STEP>MAX_SAMPLES:
+		g.errors.append("Road is degenerate or exceeds compiler sample budget.")
+		return
+	var intervals := ceili(g.length/REFERENCE_STEP)
+	g.n=intervals if g.closed else intervals+1
+	var banks := PackedFloat32Array()
+	var j := 0
+	for i in g.n:
+		var s := float(i)*g.length/intervals
+		while j<dense.size()-1 and j+1<acc.size()-1 and acc[j+1]<s: j+=1
+		var k := (j+1)%dense.size()
+		var f := clampf((s-acc[j])/maxf(0.00001,acc[j+1]-acc[j]),0,1)
+		var v := props[j].lerp(props[k],f)
+		g.pos.append(dense[j].lerp(dense[k],f))
+		g.distances.append(s)
+		g.source_segments.append(source[j])
+		g.widths.append(v.x)
+		banks.append(v.y)
+		g.left_walls.append(v.z)
+		g.right_walls.append(v.w)
+	for i in g.n:
+		var prev := posmod(i-1,g.n) if g.closed else maxi(0,i-1)
+		var next := (i+1)%g.n if g.closed else mini(g.n-1,i+1)
+		var forward := (g.pos[next]-g.pos[prev]).normalized()
+		var r := forward.cross(Vector3.UP).normalized().rotated(forward,deg_to_rad(banks[i]))
+		g.tan.append(forward)
+		g.right.append(r)
+		g.up.append(r.cross(forward).normalized())

@@ -3,7 +3,15 @@ class_name TrackGeometry
 extends RefCounted
 ## Pure authoring compiler: identical samples, mesh and blocker transforms for editor and race.
 const STEP := 4.0
-const VERSION := 1
+const VERSION := 1 # V1 ghost namespace, never change for V2 edits
+const V2_COMPILER_REVISION := 2
+var version := 1
+var closed := true
+var section_speed := 0.0
+var section_charge := 1.0
+var solo_errors: Array[String] = []
+var pack_errors: Array[String] = []
+var section_errors: Array[String] = []
 var pos := PackedVector3Array()
 var tan := PackedVector3Array()
 var right := PackedVector3Array()
@@ -60,12 +68,20 @@ func compile(layout: Node) -> void:
 	var points: Array[TrackPoint] = []
 	var marks: Array[TrackMarker] = []
 	var bs: Array[TrackBlocker] = []
+	version = int(layout.get("geometry_version"))
+	closed = version==1 or bool(layout.get("closed_circuit"))
+	section_speed = float(layout.get("section_speed_kmh"))/3.6
+	section_charge = float(layout.get("section_charge_fraction"))
+	if version==2 and (not is_finite(section_speed) or section_speed<0.0 or not is_finite(section_charge) or section_charge<0 or section_charge>1):
+		section_errors.append("Invalid section entry speed or charge.")
 	var source := [VERSION, layout.get("checkpoint_spacing")]
+	if version==2: source.append([V2_COMPILER_REVISION,closed,section_speed,section_charge])
 	for child in layout.get_children():
 		if child is TrackPoint:
 			points.append(child)
 			source_names.append(str(child.name))
 			source.append([child.position, child.road_width, child.bank_deg, child.left_wall, child.right_wall])
+			if version==2: source.append(child.v2_properties())
 		elif child is TrackBlocker:
 			bs.append(child)
 			source.append([child.transform, child.shape, child.size])
@@ -73,20 +89,35 @@ func compile(layout: Node) -> void:
 			marks.append(child)
 			source.append([child.position, child.kind])
 	fingerprint = var_to_str(source).sha256_text().substr(0, 20)
-	if points.size() < 4 or points.size() > 160:
-		errors.append("Use 4–160 ordered road points.")
+	if points.size() < (4 if version==1 else (3 if closed else 2)) or points.size() > (160 if version==1 else 512):
+		errors.append("Insufficient control points or compiler control-point budget exceeded.")
 		return
 	for i in points.size():
 		var p := points[i]
 		var next := points[(i+1)%points.size()]
 		if not p.position.is_finite():
 			report("%s: non-finite position." % p.name,true,[str(p.name)])
-		elif p.position.distance_to(next.position) < 12.0:
-			report("%s → %s: adjacent points must be at least 12 m apart." % [p.name,next.name],true,[str(p.name),str(next.name)])
-		if not is_finite(p.road_width) or p.road_width < 18.0 or p.road_width > 160.0 or not is_finite(p.bank_deg) or absf(p.bank_deg) > 15.0 or not is_finite(p.left_wall) or not is_finite(p.right_wall) or minf(p.left_wall,p.right_wall) < 0.0 or maxf(p.left_wall,p.right_wall) > 40.0:
+		elif (closed or i<points.size()-1) and p.position.distance_to(next.position) < (12.0 if version==1 else 0.05):
+			report("%s → %s: adjacent points are too close for this compiler." % [p.name,next.name],true,[str(p.name),str(next.name)])
+		if not is_finite(p.road_width) or p.road_width < (18.0 if version==1 else 0.1) or p.road_width > (160.0 if version==1 else 1000.0) or not is_finite(p.bank_deg) or absf(p.bank_deg) > (15.0 if version==1 else 89.9) or not is_finite(p.left_wall) or not is_finite(p.right_wall) or minf(p.left_wall,p.right_wall) < 0.0 or maxf(p.left_wall,p.right_wall) > (40.0 if version==1 else 1000.0):
 			report("Invalid width/bank/wall at %s." % p.name,true,[str(p.name)])
+		if version==2 and (not p.outgoing_handle.is_finite() or not p.incoming_handle.is_finite() or not is_finite(p.grade_percent) or not is_finite(p.arc_angle_deg) or absf(p.arc_angle_deg)>=359.0 or p.segment_mode not in [0,1,2,3]):
+			report("Invalid V2 segment profile at %s." % p.name,true,[str(p.name)])
 	if not errors.is_empty():
 		return
+	if version==2:
+		TrackPathV2.compile(points,self)
+	else:
+		_sample_v1(points)
+	if not errors.is_empty(): return
+	_validate_road()
+	if not errors.is_empty(): return
+	if version==2 and not TrackRoadMesh.within_budget(self):
+		errors.append("Road mesh exceeds vertex budget; split the experiment.")
+		return
+	_compile_features(layout,marks,bs)
+
+func _sample_v1(points: Array[TrackPoint]) -> void:
 	var dense := PackedVector3Array()
 	var props: Array[Vector4] = []
 	var dense_segments := PackedInt32Array()
@@ -129,29 +160,28 @@ func compile(layout: Node) -> void:
 		tan.append(f)
 		right.append(r)
 		up.append(r.cross(f).normalized())
-	_validate_road()
-	if not errors.is_empty():
-		return
+
+func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackBlocker]) -> void:
 	# Single start marker; otherwise start at the first point. Explicit checkpoints
 	# replace automatic spacing, and are ordered by forward distance from start.
 	var starts := 0
 	for mark in marks:
 		var s := nearest(mark.position)
 		if mark.position.distance_to(pos[idx(s)]) > widths[idx(s)]*0.5+5.0 or absf((mark.position-pos[idx(s)]).dot(up[idx(s)]))>8.0:
-			report("%s is not on/near the road; closest %s." % [mark.name,location(idx(s))],true,[str(mark.name)]+segment_nodes(idx(s)))
+			session_issue("%s is not on/near the road; closest %s." % [mark.name,location(idx(s))],solo_errors if mark.kind in [0,1] else section_errors,[str(mark.name)]+segment_nodes(idx(s)))
 		match mark.kind:
 			0:
 				start_s = s
 				starts += 1
 			1: checkpoints.append(s)
 			2:
-				if section_start >= 0.0: errors.append("Use one section start.")
+				if section_start >= 0.0: session_issue("Use one section start.",section_errors,[str(mark.name)])
 				section_start = s
 			3:
-				if section_end >= 0.0: errors.append("Use one section end.")
+				if section_end >= 0.0: session_issue("Use one section end.",section_errors,[str(mark.name)])
 				section_end = s
-	if starts > 1: errors.append("Use only one start/finish marker.")
-	var automatic := checkpoints.is_empty()
+	if starts > 1: session_issue("Use only one start/finish marker.",solo_errors,[])
+	var automatic := checkpoints.is_empty() and closed
 	if automatic:
 		var spacing := float(layout.get("checkpoint_spacing"))
 		if not is_finite(spacing) or spacing < 60.0 or spacing > 250.0:
@@ -169,17 +199,22 @@ func compile(layout: Node) -> void:
 	for s in checkpoints:
 		var d := fposmod(s-start_s,length)
 		if d-prev < 40.0 or length-d < 40.0:
-			report("Checkpoints must be ≥40 m apart and away from start: %s / %s." % [location(idx(prev_s)),location(idx(s))],true,segment_nodes(idx(prev_s))+segment_nodes(idx(s)))
+			session_issue("Checkpoints must be ≥40 m apart and away from start: %s / %s." % [location(idx(prev_s)),location(idx(s))],solo_errors,segment_nodes(idx(prev_s))+segment_nodes(idx(s)))
 			break
 		if d-prev > 300.0:
 			report("Checkpoint gap exceeds 300 m: %s / %s." % [location(idx(prev_s)),location(idx(s))],false,segment_nodes(idx(prev_s))+segment_nodes(idx(s)))
 		prev = d
 		prev_s = s
-	if length-prev > 300.0:
+	if closed and length-prev > 300.0:
 		report("Final checkpoint gap exceeds 300 m: %s / %s." % [location(idx(prev_s)),location(idx(start_s))],false,segment_nodes(idx(prev_s))+segment_nodes(idx(start_s)))
+	if not closed:
+		if section_start<0: section_start=minf(6.0,length*0.1)
+		if section_end<0: section_end=length-minf(6.0,length*0.1)
+		solo_errors.append("Open road: use a section test.")
+		pack_errors.append("Open road: pack sessions require a closed circuit.")
 	if section_start >= 0.0 and section_end < 0.0: section_end = fposmod(section_start+minf(250.0,length*0.5),length)
-	if section_start < 0.0 and section_end >= 0.0: errors.append("Section end needs a section start.")
-	if section_start >= 0.0 and fposmod(section_end-section_start,length)<40.0: errors.append("Section needs at least 40 m.")
+	if section_start < 0.0 and section_end >= 0.0: session_issue("Section end needs a section start.",section_errors,[])
+	if section_start >= 0.0 and (fposmod(section_end-section_start,length) if closed else section_end-section_start)<(40.0 if version==1 else 2.0): session_issue("Section length/order is invalid.",section_errors,[])
 	for b in bs:
 		if not b.position.is_finite() or not b.size.is_finite() or b.size.x < 1.0 or b.size.y < 1.0 or b.size.z < 1.0 or b.size.length() > 80.0 or not b.scale.is_equal_approx(Vector3.ONE) or absf(b.rotation.x)>0.001 or absf(b.rotation.z)>0.001 or b.shape not in [0,1]:
 			report("%s: use finite positive Size (1–80 m overall), yaw only, no scale." % b.name,true,[str(b.name)])
@@ -205,7 +240,7 @@ func compile(layout: Node) -> void:
 				for sign_i in [1.0,-1.0]:
 					var candidate := distances[idx(nominal+d*sign_i)]
 					if fposmod(candidate-before,length)<40.0 or fposmod(after-candidate,length)<40.0 or absf(delta(nominal,candidate))>44.0: continue
-					if widths[idx(candidate)]>=24.0 and clear_spawn(candidate,10.0):
+					if widths[idx(candidate)]>=(24.0 if version==1 else 4.0) and clear_spawn(candidate,10.0 if version==1 else 2.0):
 						checkpoints[i]=candidate
 						found=true
 						break
@@ -214,13 +249,21 @@ func compile(layout: Node) -> void:
 		var s: float=b.s
 		if not offset_clear(s,safe_offset(s,0.0)):
 			report("Blockers obstruct all conservative AI lanes at %s." % location(idx(s)),false,[b.name]+segment_nodes(idx(s)))
+	if not closed or version==2:
+		if closed:
+			for s in [start_s+6.0]+Array(checkpoints)+[start_s]:
+				if widths[idx(s)]<4.0 or not clear_spawn(s,2.0):
+					session_issue("Solo reset/start lacks clearance at "+location(idx(s)),solo_errors,segment_nodes(idx(s)))
+		if section_start>=0 and (widths[idx(section_start)]<4.0 or not clear_spawn(section_start,2.0)):
+			session_issue("Section spawn lacks clearance at "+location(idx(section_start)),section_errors,segment_nodes(idx(section_start)))
+		if not closed: return
 	# Validate standard full grid + every reset lane (rivals reset at +/-6 m).
 	for s in [start_s+6.0,start_s+16.0,start_s+26.0]+Array(checkpoints)+[start_s]:
 		if widths[idx(s)] < 24.0:
-			report("Start/grid and checkpoint reset zones need ≥24 m width: %s." % location(idx(s)),true,segment_nodes(idx(s)))
+			session_issue("Pack grid/reset needs 24 m width: %s." % location(idx(s)),pack_errors,segment_nodes(idx(s)))
 			break
 		if not clear_spawn(s, 10.0):
-			report("Blocker too close to grid/checkpoint reset at %s. Move the marker or blocker." % location(idx(s)),true,segment_nodes(idx(s)))
+			session_issue("Blocker too close to pack grid/reset at %s." % location(idx(s)),pack_errors,segment_nodes(idx(s)))
 			break
 	# Grid rows are staggered +/-6 m at 6,16,26 m. Tight bends or crests
 	# can put rows into each other despite a locally sufficient width.
@@ -231,19 +274,33 @@ func compile(layout: Node) -> void:
 	for i in grid.size():
 		for other in range(i+1,grid.size()):
 			if grid[i].distance_to(grid[other])<7.0:
-				report("Start grid rows overlap near %s. Move start to a straighter section." % location(idx(start_s)),true,segment_nodes(idx(start_s)))
+				session_issue("Pack grid rows overlap near %s." % location(idx(start_s)),pack_errors,segment_nodes(idx(start_s)))
 				break
-	if section_start >= 0.0 and not clear_spawn(section_start,4.0):
+	if version==1 and section_start >= 0.0 and not clear_spawn(section_start,4.0):
 		report("Section start intersects a blocker at %s." % location(idx(section_start)),true,segment_nodes(idx(section_start)))
+
+func session_issue(message: String, target: Array[String], nodes: Array) -> void:
+	if version==1: report(message,true,nodes)
+	else:
+		target.append(message)
+		diagnostic_nodes[message]=nodes
+
+func session_errors(section: bool, pack: bool) -> Array[String]:
+	if section: return section_errors if section_start>=0 else ["Add a section start marker."]
+	return solo_errors+pack_errors if pack else solo_errors
 
 func _validate_road() -> void:
 	# A steep slope is a playtest concern, not invalid geometry. Report
 	# the steepest sample per authored segment, rather than flooding the dock.
 	var steepest := {}
+	var tilted := {}
 	for i in n:
 		if not tan[i].is_finite() or not right[i].is_finite() or right[i].length_squared()<0.9:
 			report("Road frame is undefined at %s (vertical or degenerate tangent)." % location(i),true,segment_nodes(i))
 			return
+		if version==2 and up[i].dot(Vector3.UP)<cos(deg_to_rad(48.0)):
+			var segment:=source_segments[i]
+			if not tilted.has(segment) or up[i].y<up[tilted[segment]].y: tilted[segment]=i
 		if absf(tan[i].y)>0.36:
 			var segment := source_segments[i]
 			if not steepest.has(segment) or absf(tan[i].y)>absf(tan[steepest[segment]].y):
@@ -253,13 +310,18 @@ func _validate_road() -> void:
 		var angle := rad_to_deg(asin(clampf(absf(tan[i].y),0.0,1.0)))
 		var grade := absf(tan[i].y)/maxf(Vector2(tan[i].x,tan[i].z).length(),0.0001)*100.0
 		report("Steep %s at %s: %.0f%% grade (%.1f°). Playtest traction and landing." % ["uphill" if tan[i].y>0 else "downhill",location(i),grade,angle],false,segment_nodes(i))
+	for sample in tilted.values():
+		var i:int=sample
+		report("Surface tilt %.1f° at %s exceeds current floor angle. Test contact; geometry is allowed." % [rad_to_deg(acos(clampf(up[i].y,-1,1))),location(i)],false,segment_nodes(i))
 	var buckets := {}
-	for i in n:
+	var overlap_reported := false
+	for i in (n if closed else n-1):
 		var q := (i+1)%n
 		for side in [-1.0,1.0]:
 			if (edge(q,side)-edge(i,side)).dot(tan[i]) <= 0.05:
 				report("Road folds at %s: widen turn radius or narrow road." % location(i),true,segment_nodes(i))
 				return
+		if version==2 and (i%8!=0 or overlap_reported): continue
 		var key := Vector2i(floori(pos[i].x/64.0),floori(pos[i].z/64.0))
 		for x in range(-3,4):
 			for y in range(-3,4):
@@ -267,13 +329,15 @@ func _validate_road() -> void:
 					var ds := absf(delta(distances[k],distances[i]))
 					var margin := (widths[k]+widths[i])*0.5
 					if ds > margin*1.7+16.0 and Vector2(pos[k].x-pos[i].x,pos[k].z-pos[i].z).length() < margin+3.0:
-						report("Road approaches/overlaps itself: %s / %s. Branches/overpasses are not supported." % [location(k),location(i)],true,segment_nodes(k)+segment_nodes(i))
-						return
+						report("Road approaches/overlaps itself: %s / %s. Route projection may be ambiguous." % [location(k),location(i)],version==1,segment_nodes(k)+segment_nodes(i))
+						if version==1: return
+						overlap_reported=true
+						break
 		if not buckets.has(key): buckets[key]=[]
 		buckets[key].append(i)
 
 func idx(s: float) -> int:
-	return posmod(roundi(fposmod(s,length)/length*n),n)
+	return posmod(roundi(fposmod(s,length)/length*n),n) if closed else clampi(roundi(s/length*(n-1)),0,n-1)
 
 func nearest(p: Vector3) -> float:
 	var q := 0
@@ -286,7 +350,7 @@ func nearest(p: Vector3) -> float:
 	return distances[q]
 
 func delta(a: float,b: float) -> float:
-	return fposmod(b-a+length*0.5,length)-length*0.5
+	return fposmod(b-a+length*0.5,length)-length*0.5 if closed else b-a
 
 func edge(i: int, side: float) -> Vector3:
 	return pos[i]+right[i]*widths[i]*0.5*side
@@ -319,6 +383,7 @@ func offset_clear(s: float, lateral: float, margin := 4.0) -> bool:
 	return true
 
 func mesh_chunks() -> Array:
+	if version==2: return TrackRoadMesh.build(self)
 	var result := []
 	for c in range(0,n,50):
 		var road := KitMesh.new()
