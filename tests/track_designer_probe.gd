@@ -17,6 +17,21 @@ func _run() -> void:
 	original.compile(root)
 	check("starter validates",original.errors.is_empty(),str(original.errors))
 	# Reproduce creating an inherited scene via Godot's FileSystem context menu.
+	# Steep experiments must still build, and warnings must identify editable points.
+	var steep_point := root.get_node("Road09") as TrackPoint
+	var previous_height := steep_point.position.y
+	steep_point.position.y=105.0
+	var steep := TrackGeometry.new()
+	steep.compile(root)
+	check("steep track remains playable",steep.errors.is_empty() and not steep.checkpoints.is_empty(),str(steep.errors))
+	var grade_count := 0
+	for warning in steep.warnings:
+		if not warning.begins_with("Steep "): continue
+		grade_count+=1
+		var names: Array=steep.diagnostic_nodes.get(warning,[])
+		check("grade warning identifies two real markers",names.size()==2 and root.has_node(NodePath(names[0])) and root.has_node(NodePath(names[1])),warning)
+	check("grade diagnostics present and bounded by authored segments",grade_count>0 and grade_count<=points.size(),str(steep.warnings))
+	steep_point.position.y=previous_height
 	var inherited_path := "res://courses/_track_probe_%s Test-Course.tscn" % OS.get_process_id()
 	var inherited_text := '[gd_scene format=3]\n\n[ext_resource type="PackedScene" path="res://courses/autocross_lab.tscn" id="1"]\n\n[node name="AutocrossLab" instance=ExtResource("1")]\n\n[node name="Road02" parent="." index="1"]\nroad_width = 48.0\n'
 	var file := FileAccess.open(inherited_path,FileAccess.WRITE)

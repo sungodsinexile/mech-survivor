@@ -8,6 +8,25 @@ func run(plugin: EditorPlugin,root: TrackLayout) -> void:
 		failed+=1
 		print("FAIL Track Lab toolbar shortcut")
 	else: print("PASS Track Lab toolbar shortcut and show dock")
+	var steep_point := root.get_node("Road09") as TrackPoint
+	var previous_height := steep_point.position.y
+	steep_point.position.y=105.0
+	root.refresh()
+	plugin._status()
+	var linked := false
+	for warning in root.geometry.warnings:
+		if not warning.begins_with("Steep "): continue
+		var names: Array = root.geometry.diagnostic_nodes.get(warning,[])
+		plugin._select_diagnostic(names)
+		var selected := EditorInterface.get_selection().get_selected_nodes()
+		linked=names.size()==2 and selected.size()==2 and selected.has(root.get_node(NodePath(names[0]))) and selected.has(root.get_node(NodePath(names[1])))
+		break
+	if not linked or not root.geometry.errors.is_empty():
+		failed+=1
+		print("FAIL grade diagnostic selection ",root.geometry.errors)
+	else: print("PASS grade advisory selects authored markers")
+	steep_point.position.y=previous_height
+	root.refresh()
 	var before := root.geometry.fingerprint
 	var a := root.get_node("Road02")
 	EditorInterface.get_selection().clear()
