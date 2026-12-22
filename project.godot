@@ -27,6 +27,10 @@ DevMenu="*res://scripts/ui/dev_menu.gd"
 window/size/viewport_width=1600
 window/size/viewport_height=900
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/track_designer/plugin.cfg")
+
 [physics]
 
 common/physics_interpolation=true
@@ -34,7 +38,3 @@ common/physics_interpolation=true
 [rendering]
 
 anti_aliasing/quality/msaa_3d=2
-
-[editor_plugins]
-
-enabled=PackedStringArray("res://addons/track_designer/plugin.cfg")

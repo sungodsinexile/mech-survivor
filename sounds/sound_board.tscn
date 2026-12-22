@@ -253,7 +253,6 @@ streams_count = 1
 stream_0/stream = ExtResource("50_so4bq")
 
 [sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_ue0mw"]
-random_pitch = 1.06
 streams_count = 1
 stream_0/stream = ExtResource("64_ota03")
 
