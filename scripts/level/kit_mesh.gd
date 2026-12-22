@@ -1,3 +1,4 @@
+@tool
 class_name KitMesh
 extends RefCounted
 ## Accumulates flat-shaded triangles for one material. `xf` transforms everything

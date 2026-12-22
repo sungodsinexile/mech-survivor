@@ -52,7 +52,7 @@ func setup(r: Race) -> void:
 		label.modulate = COLORS[i]
 		m.model.add_child(label)
 		rivals.append(m)
-		records[m] = {"laps": 0, "cp": 0, "last_s": s, "finish": -1.0, "stuck": 0.0, "peak": 0.0, "lap_start": 0.0, "best_lap": 0.0}
+		records[m] = {"laps": 0, "cp": 0, "last_s": s, "previous_s": m.progress_s, "finish": -1.0, "stuck": 0.0, "peak": 0.0, "lap_start": 0.0, "best_lap": 0.0}
 		m.fell.connect(_respawn.bind(m))
 	var peers: Array[RacerMech] = [race.player]
 	peers.append_array(rivals)
@@ -76,6 +76,7 @@ func _respawn(m: RacerMech) -> void:
 		return
 	m.place_at(_grid_transform(float(rec["last_s"]), float(m.bot.lane)), 0.0, m.resource_mode == "legacy")
 	rec["stuck"] = 0.0
+	rec["previous_s"] = m.progress_s
 	# Place_at clears speed and uses the same checkpoint/reset rules as P1.
 
 func tick(dt: float) -> void:
@@ -86,6 +87,8 @@ func tick(dt: float) -> void:
 			continue
 		rec["peak"] = maxf(float(rec["peak"]), m.kmh())
 		var s := m.progress_s
+		var previous: float = rec["previous_s"]
+		rec["previous_s"] = s
 		# A rival that is genuinely stranded uses the same reset-to-checkpoint action
 		# as the player, losing time and keeping depleted experimental reserves.
 		rec["stuck"] = float(rec["stuck"]) + dt if m.speed() < 5.0 else 0.0
@@ -97,12 +100,12 @@ func tick(dt: float) -> void:
 		var cp: int = rec["cp"]
 		if cp < c.checkpoints.size():
 			var d := c.delta_s(c.checkpoints[cp], s)
-			if d >= 0.0 and d < 80.0:
+			if (c as AuthoredCourse).crossed_gate(previous,s,m.global_position,c.checkpoints[cp]) if c is AuthoredCourse else (d >= 0.0 and d < 80.0):
 				rec["last_s"] = c.checkpoints[cp]
 				rec["cp"] = cp + 1
 		else:
 			var d := c.delta_s(c.start_s, s)
-			if d >= 0.0 and d < 80.0:
+			if (c as AuthoredCourse).crossed_gate(previous,s,m.global_position,c.start_s) if c is AuthoredCourse else (d >= 0.0 and d < 80.0):
 				rec["laps"] = int(rec["laps"]) + 1
 				var lap_time := race.run_t - float(rec["lap_start"])
 				rec["lap_start"] = race.run_t

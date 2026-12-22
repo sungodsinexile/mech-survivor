@@ -29,6 +29,7 @@ var boost_mode := "sustained"
 var handling_mode := "momentum"
 var lab_scenario := 0
 var race_mode := "trial"
+var section_test := false
 var ai_skill := "expert"
 var camera_settings := preload("res://scripts/racer/camera_settings.gd").new()
 

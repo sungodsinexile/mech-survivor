@@ -22,6 +22,8 @@ var _alignment: CheckBox
 var _hud_help: CheckBox
 var _clear_ghost: Button
 var _ghost_dialog: ConfirmationDialog
+var _course_ids: Array = []
+var _section_button: Button
 
 
 func _ready() -> void:
@@ -75,7 +77,8 @@ func _ready() -> void:
 		close())
 	_race_controls = VBoxContainer.new()
 	session.add_child(_race_controls)
-	_select(_race_controls, "course", "Course", ["Original proving ground", "Speedway (high speed)", "Ridgeline (mixed)", "Technical circuit"], func(i): _select_course(COURSES[i]))
+	_select(_race_controls, "course", "Course", ["Original proving ground", "Speedway (high speed)", "Ridgeline (mixed)", "Technical circuit"], func(i): _select_course(_course_ids[i]))
+	_section_button = _button(_race_controls, "Section test", _toggle_section)
 	_select(_race_controls, "race", "Race format", ["Solo time trial", "4 rivals / 3 laps"], func(i): _select_race_mode(RACE_MODES[i]))
 	_select(_race_controls, "ai", "Rival skill (pack only)", ["Classic", "Sport", "Expert"], _select_ai)
 	_clear_ghost = _button(_race_controls, "Clear solo best + ghost for current setup", _confirm_clear_ghost)
@@ -197,7 +200,17 @@ func _sync() -> void:
 	_visual_controls.get_parent().get_node("LabNotice").visible = in_lab
 	_selectors["environment"].select(1 if in_lab else 0)
 	_selectors["frame"].select(1 if Game.frame_id == "heavy" else 0)
-	_selectors["course"].select(COURSES.find(Game.course_id))
+	_course_ids = COURSES.duplicate()
+	_course_ids.append_array(TrackCatalog.ids())
+	var option: OptionButton = _selectors["course"]
+	option.clear()
+	for id in _course_ids:
+		option.add_item(Race.course_name(id))
+	option.select(_course_ids.find(Game.course_id))
+	var race := get_tree().current_scene as Race
+	_section_button.visible = race != null and race.course is AuthoredCourse and (race.course as AuthoredCourse).data.section_start >= 0.0
+	_section_button.text = "Return to full race" if Game.section_test else "Test section (solo)"
+
 	_selectors["race"].select(RACE_MODES.find(Game.race_mode))
 	_selectors["ai"].select(AI_SKILLS.find(Game.ai_skill))
 	_selectors["ai"].disabled = Game.race_mode != "pack"
@@ -209,7 +222,7 @@ func _sync() -> void:
 	_selectors["ink"].select(Game.ink_mode)
 	_selectors["palette"].disabled = Game.style != 5
 	_selectors["ink"].disabled = Game.style != 5
-	_clear_ghost.disabled = Game.race_mode != "trial"
+	_clear_ghost.disabled = Game.race_mode != "trial" or Game.section_test
 	if in_lab:
 		_selectors["scenario"].select(lab.scenario)
 		_recovery.set_pressed_no_signal(lab.player.active_recovery)
@@ -285,6 +298,11 @@ func _select_boost(mode: String) -> void:
 
 
 func _select_race_mode(mode: String) -> void:
+	if Game.section_test:
+		Game.section_test = false
+		Game.race_mode = mode
+		_restart()
+		return
 	if Game.race_mode != mode:
 		Game.race_mode = mode
 		_restart()
@@ -299,8 +317,15 @@ func _select_ai(i: int) -> void:
 func _select_course(id: String) -> void:
 	if Game.course_id != id:
 		close()
+		Game.section_test = false
 		Game.course_id = id
 		get_tree().change_scene_to_file("res://scenes/race.tscn")
+
+
+func _toggle_section() -> void:
+	Game.section_test = not Game.section_test
+	if Game.section_test: Game.race_mode = "trial"
+	_restart()
 
 
 func _confirm_clear_ghost() -> void:
@@ -311,7 +336,8 @@ func _confirm_clear_ghost() -> void:
 	dialog.title = "Clear solo record?"
 	dialog.dialog_text = "Delete the best lap and ghost for this course, frame and experiment setup?"
 	dialog.confirmed.connect(func():
-		var path := Race.ghost_path_for(Game.course_id, Game.frame_id, Game.resource_mode, Game.boost_mode, Game.handling_mode)
+		var race := get_tree().current_scene as Race
+		var path := race._ghost_path() if race != null else Race.ghost_path_for(Game.course_id, Game.frame_id, Game.resource_mode, Game.boost_mode, Game.handling_mode)
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 		_restart())

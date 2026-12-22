@@ -13,6 +13,8 @@ func _target_lateral(s: float, m: RacerMech) -> float:
 	# The legacy obstacle/jump course needs its existing tested route.
 	if course.gap1 > course.gap0:
 		return base
+	if course is AuthoredCourse:
+		return (course as AuthoredCourse).data.safe_offset(s,lane+_avoid)
 	return clampf(lane + _avoid, -course.road_width(s) * 0.5 + 4.0, course.road_width(s) * 0.5 - 4.0)
 
 func drive(m: RacerMech) -> Dictionary:

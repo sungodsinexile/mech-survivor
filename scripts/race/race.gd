@@ -36,6 +36,10 @@ var _rec: Array = []                      # [t, Transform3D] this lap
 var _ghost: Array = []                    # best lap
 var _frame_i := 0
 var _fade := 0.0
+var section_test := false
+var _previous_s := 0.0
+var _course_error := ""
+var section_exit_speed := 0.0
 
 
 func _ready() -> void:
@@ -47,13 +51,32 @@ func _ready() -> void:
 			Game.course_id = a.trim_prefix("--course=")
 		if a.begins_with("--ai=") and a.trim_prefix("--ai=") in ["classic", "sport", "expert"]:
 			Game.ai_skill = a.trim_prefix("--ai=")
+	if "--heavy" in OS.get_cmdline_user_args():
+		Game.frame_id = "heavy"
+	if "--section" in OS.get_cmdline_user_args():
+		Game.section_test = true
 	if "--pack" in OS.get_cmdline_user_args():
 		Game.race_mode = "pack"
 	match Game.course_id:
 		"technical": course = TechnicalCourse.new()
 		"speedway": course = SpeedwayCourse.new()
 		"ridgeline": course = RidgelineCourse.new()
-		_: course = Course.new()
+		_:
+			if Game.course_id.begins_with(TrackCatalog.PREFIX):
+				var data := TrackCatalog.compile(Game.course_id)
+				if data != null and data.errors.is_empty():
+					var authored := AuthoredCourse.new()
+					authored.data = data
+					course = authored
+					section_test = Game.section_test and data.section_start >= 0.0
+					if section_test: Game.race_mode = "trial"
+				else:
+					_course_error = "Invalid course: " + ("missing file" if data == null else "; ".join(data.errors))
+					push_error(_course_error)
+					Game.course_id = "original"
+					Game.section_test = false
+			if course == null: course = Course.new()
+	if not section_test: Game.section_test = false
 	course.name = "Course"
 	add_child(course)
 	player = RacerMech.new()
@@ -67,6 +90,7 @@ func _ready() -> void:
 		pack.name = "RacePack"
 		add_child(pack)
 		pack.setup(self)
+	_previous_s = player.progress_s
 	ghost_model = RacerModel.new()
 	ghost_model.setup(Game.frame_id, true)
 	ghost_model.visible = false
@@ -83,6 +107,7 @@ func _ready() -> void:
 	player.fell.connect(_on_fell)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Game.say("%s FRAME — R2 to go. D-pad ◀▶ switches frame." % Game.frame_id.to_upper(), Color(0.9, 0.95, 1.0))
+	if not _course_error.is_empty(): Game.say(_course_error + " — loaded proving ground instead.", Color.ORANGE)
 	var tests := []
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--test="):
@@ -116,16 +141,22 @@ func _environment() -> void:
 
 
 func _grid() -> void:
-	player.place_at(course.respawn_xform(course.start_s + 6.0))
+	var s := (course as AuthoredCourse).data.section_start if section_test else course.start_s + 6.0
+	player.place_at(course.respawn_xform(s))
 	player.locked = true
-	last_cp_s = course.start_s + 6.0
+	last_cp_s = s
 
 
 func _ghost_path() -> String:
-	return ghost_path_for(Game.course_id, Game.frame_id, Game.resource_mode, Game.boost_mode, Game.handling_mode)
+	return ghost_path_for(Game.course_id, Game.frame_id, Game.resource_mode, Game.boost_mode, Game.handling_mode, (course as AuthoredCourse).data.fingerprint if course is AuthoredCourse else "")
 
 
-static func ghost_path_for(course_id: String, frame_id: String, mode := "legacy", boost := "pulse", handling := "legacy") -> String:
+static func ghost_path_for(course_id: String, frame_id: String, mode := "legacy", boost := "pulse", handling := "legacy", revision := "") -> String:
+	if course_id.begins_with(TrackCatalog.PREFIX):
+		if revision.is_empty():
+			var data := TrackCatalog.compile(course_id)
+			if data != null: revision = data.fingerprint
+		if not revision.is_empty(): course_id += "_" + revision
 	if handling == "momentum":
 		return "user://best_momentum_%s_%s_%s_%s.dat" % [course_id, frame_id, mode, boost]
 	# Active recovery changes all lap conditions, including legacy resource mode.
@@ -135,7 +166,7 @@ static func ghost_path_for(course_id: String, frame_id: String, mode := "legacy"
 
 
 func _load_best() -> void:
-	if pack != null or _testing() or not FileAccess.file_exists(_ghost_path()):
+	if section_test or pack != null or _testing() or not FileAccess.file_exists(_ghost_path()):
 		return
 	var f := FileAccess.open(_ghost_path(), FileAccess.READ)
 	if f == null:
@@ -148,7 +179,7 @@ func _load_best() -> void:
 
 
 func _save_best() -> void:
-	if pack != null or _testing():
+	if section_test or pack != null or _testing():
 		return
 	var f := FileAccess.open(_ghost_path(), FileAccess.WRITE)
 	if f != null:
@@ -200,17 +231,39 @@ func _physics_process(dt: float) -> void:
 	lap_t += dt
 	run_t += dt
 	_frame_i += 1
-	if _frame_i % GHOST_EVERY == 0:
+	if not section_test and _frame_i % GHOST_EVERY == 0:
 		_rec.append([lap_t, player.model.global_transform])
 	if pack != null:
 		pack.tick(dt)
-	_checkpoints()
-	if pack == null:
+	if section_test:
+		var authored := course as AuthoredCourse
+		if authored.crossed_gate(_previous_s, player.progress_s, player.global_position, authored.data.section_end):
+			section_exit_speed = player.kmh()
+			state = "finished"
+			player.locked = true
+			print("[section] %.2fs exit %.1f km/h charge %.2f shunts %d crashes %d falls %d" % [lap_t,player.kmh(),player.fuel,player.side_count,player.crashes,player.falls])
+	else:
+		_checkpoints()
+	_previous_s = player.progress_s
+	if pack == null and not section_test:
 		_play_ghost()
 
 
 func _checkpoints() -> void:
 	var s := player.progress_s
+	if course is AuthoredCourse:
+		var gate := course.checkpoints[next_cp] if next_cp < course.checkpoints.size() else course.start_s
+		if not (course as AuthoredCourse).crossed_gate(_previous_s,s,player.global_position,gate): return
+		if next_cp >= course.checkpoints.size():
+			_finish_lap()
+		else:
+			splits.append(lap_t)
+			last_cp_s = gate
+			if best_splits.size() > next_cp:
+				last_delta = lap_t-best_splits[next_cp]
+				delta_t = 2.5
+			next_cp += 1
+		return
 	var on_road := player.global_position.y > course.center(s).y - 6.0
 	if not on_road or (pack != null and player.wrong_way):
 		return
@@ -292,11 +345,13 @@ func _on_fell() -> void:
 	_fade = 1.0
 	var s := last_cp_s
 	player.place_at(course.respawn_xform(s), 0.0, player.resource_mode == "legacy")
+	_previous_s = player.progress_s
 	Game.style_event.emit("BACK ON TRACK", 0.0)
 	Sfx.play("fall")
 
 
 static func course_name(id: String) -> String:
+	if id.begins_with(TrackCatalog.PREFIX): return TrackCatalog.title(id).to_upper()
 	match id:
 		"technical": return "TECHNICAL CIRCUIT"
 		"speedway": return "SPEEDWAY"

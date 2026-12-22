@@ -15,9 +15,11 @@ var draw: Control
 var feed: Array = []      # [label, time_left, count]
 var messages: Array = []
 var show_help := true
+var course_title := ""
 
 
 func _ready() -> void:
+	course_title = Race.course_name(Game.course_id)
 	layer = 5
 	add_to_group("race_hud")
 	draw = Control.new()
@@ -123,12 +125,18 @@ func _on_draw() -> void:
 		draw.draw_rect(Rect2(Vector2.ZERO, sz), Color(0, 0, 0, race._fade * 0.7))
 
 	# Lap timer.
-	_text(Vector2(c.x, 23), Race.course_name(Game.course_id), 14, hud, HORIZONTAL_ALIGNMENT_CENTER)
+	_text(Vector2(c.x, 23), course_title, 14, hud, HORIZONTAL_ALIGNMENT_CENTER)
 	_text(Vector2(c.x, 52), Race.fmt_time(race.run_t if race.pack != null else race.lap_t) if race.state != "countdown" else "0:00.00", 34, hud, HORIZONTAL_ALIGNMENT_CENTER)
 	var lap_label := "LAP %d     LAST %s     BEST %s" % [race.lap, Race.fmt_time(race.last_lap), Race.fmt_time(race.best_lap)]
+	if race.section_test:
+		lap_label = "SECTION TEST • NO GHOST OR LAP RECORD"
 	if race.pack != null:
 		lap_label = "LAP %d/%d     POSITION %d/%d   |   %s" % [mini(race.lap, RacePack.LAPS), RacePack.LAPS, race.pack.position(), race.pack.rivals.size() + 1, Game.ai_skill.to_upper()]
 	_text(Vector2(c.x, 78), lap_label, 15, Color(0.75, 0.85, 0.95, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
+	if race.section_test and race.state == "finished":
+		_text(Vector2(c.x,c.y-40),"SECTION COMPLETE",42,hud,HORIZONTAL_ALIGNMENT_CENTER)
+		_text(Vector2(c.x,c.y+10),"START / ENTER to repeat",20,hud,HORIZONTAL_ALIGNMENT_CENTER)
+		_text(Vector2(c.x,c.y+39),"EXIT %.0f km/h  |  CHARGE %.0f%%  |  SHUNTS %d  |  CRASHES %d" % [race.section_exit_speed,100.0*player.fuel/tun.fuel_max,player.side_count,player.crashes],14,hud,HORIZONTAL_ALIGNMENT_CENTER)
 	if race.state == "finished" and race.pack != null:
 		_text(Vector2(c.x, c.y - 40), "FINISH  %d/%d" % [race.pack.player_place, race.pack.rivals.size() + 1], 52, hud, HORIZONTAL_ALIGNMENT_CENTER)
 		_text(Vector2(c.x, c.y + 10), "START / ENTER to race again", 20, hud, HORIZONTAL_ALIGNMENT_CENTER)
@@ -139,7 +147,7 @@ func _on_draw() -> void:
 		col.a = clampf(race.delta_t, 0.0, 1.0)
 		_text(Vector2(c.x, 112), Race.fmt_delta(d), 26, col, HORIZONTAL_ALIGNMENT_CENTER)
 	# Checkpoint ticks.
-	var ncp := race.course.checkpoints.size()
+	var ncp := 0 if race.section_test else race.course.checkpoints.size()
 	var w := 360.0
 	for i in ncp:
 		var x := c.x - w * 0.5 + w * (i + 0.5) / ncp

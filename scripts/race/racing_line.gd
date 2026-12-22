@@ -50,7 +50,7 @@ func _init(c: Course) -> void:
 			smoothed[i] = (seed[posmod(i - 1, count)] + 2.0 * seed[i] + seed[(i + 1) % count]) * 0.25
 		seed = smoothed
 	for i in count:
-		_set_offset(i, seed[i])
+		_set_offset(i, _safe(i,seed[i]))
 	# Coordinate descent alternates direction to avoid a directional bias.
 	for pass_i in 72:
 		var delta := 2.0 if pass_i < 32 else (0.8 if pass_i < 56 else 0.25)
@@ -60,7 +60,7 @@ func _init(c: Course) -> void:
 			var best := orig
 			var best_cost := _local_cost(i)
 			for sign_i in [-1.0, 1.0]:
-				var candidate := clampf(orig + delta * sign_i, -limits[i], limits[i])
+				var candidate := _safe(i,clampf(orig + delta * sign_i, -limits[i], limits[i]))
 				_set_offset(i, candidate)
 				var cost := _local_cost(i)
 				if cost < best_cost:
@@ -72,6 +72,11 @@ func _init(c: Course) -> void:
 		var b := _flat(points[(i + 1) % count] - points[i])
 		curvature.append(a.signed_angle_to(b, Vector3.UP) / maxf(1.0, (a.length() + b.length()) * 0.5))
 		ds.append(maxf(1.0, points[i].distance_to(points[(i + 1) % count])))
+
+func _safe(i: int,x: float) -> float:
+	if course is AuthoredCourse:
+		return (course as AuthoredCourse).data.safe_offset(i*step,x)
+	return x
 
 func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)

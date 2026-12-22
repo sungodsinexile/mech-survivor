@@ -116,6 +116,8 @@ func drive(m: RacerMech) -> Dictionary:
 	var target := line.point_at(ts)
 	var allowed := course.road_width(ts) * 0.5 - 3.5
 	var offset := clampf(line.offset_at(ts) + lane * 0.12 + _pass_offset, -allowed, allowed)
+	if course is AuthoredCourse:
+		offset = (course as AuthoredCourse).data.safe_offset(ts,offset)
 	target += course.lateral_dir(ts) * (offset - line.offset_at(ts))
 	var to := target - m.global_position
 	to.y = 0.0
@@ -198,6 +200,7 @@ func _passing_shunt(m: RacerMech, goal: float, curvature: float, angle: float) -
 	var endpoint := lat + direction * travel
 	if absf(endpoint) > course.road_width(s + m.speed() * 0.35) * 0.5 - 4.5 or travel > absf(delta) + 3.0:
 		return 0.0
+	if course is AuthoredCourse and not (course as AuthoredCourse).data.offset_clear(s+m.speed()*0.35,endpoint): return 0.0
 	for peer in peers:
 		if peer == m or not is_instance_valid(peer) or not peer.is_physics_processing():
 			continue
