@@ -3,6 +3,11 @@ extends RefCounted
 ## Invoked by the editor dock only for a disposable _editor_probe_ scene.
 func run(plugin: EditorPlugin,root: TrackLayout) -> void:
 	var failed := 0
+	plugin._show_dock()
+	if not is_instance_valid(plugin.toolbar_button) or not plugin.toolbar_button.pressed.is_connected(plugin._show_dock):
+		failed+=1
+		print("FAIL Track Lab toolbar shortcut")
+	else: print("PASS Track Lab toolbar shortcut and show dock")
 	var before := root.geometry.fingerprint
 	var a := root.get_node("Road02")
 	EditorInterface.get_selection().clear()

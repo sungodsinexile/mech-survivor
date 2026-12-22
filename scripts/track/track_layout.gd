@@ -20,7 +20,7 @@ func _ready() -> void:
 func _launch() -> void:
 	var id := TrackCatalog.id_for(scene_file_path)
 	if id.is_empty():
-		push_error("Save the track as res://courses/unique_name.tscn before F6.")
+		push_error("Save the track as a .tscn scene directly inside res://courses/ before F6.")
 		get_tree().quit(1)
 		return
 	Game.course_id=id

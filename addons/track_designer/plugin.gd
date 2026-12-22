@@ -2,6 +2,8 @@
 extends EditorPlugin
 var dock: VBoxContainer
 var dock_root: ScrollContainer
+var editor_dock: Control
+var toolbar_button: Button
 var info: Label
 var slug: LineEdit
 var preset: OptionButton
@@ -45,12 +47,47 @@ func _enter_tree() -> void:
 	info=Label.new()
 	info.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	dock.add_child(info)
-	add_control_to_dock(DOCK_SLOT_RIGHT_UL,dock_root)
+	# Use the native dock API where available; older Godot releases can
+	# still use the original dock registration.
+	if ClassDB.class_exists("EditorDock") and has_method("add_dock"):
+		editor_dock = ClassDB.instantiate("EditorDock") as Control
+		editor_dock.name = "FRAMECROSSTrackLab"
+		editor_dock.set("title", "Track Lab")
+		editor_dock.set("layout_key", "framecross_track_lab")
+		editor_dock.set("default_slot", DOCK_SLOT_RIGHT_UL)
+		editor_dock.add_child(dock_root)
+		dock_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		call("add_dock", editor_dock)
+	else:
+		add_control_to_dock(DOCK_SLOT_RIGHT_UL,dock_root)
+	add_tool_menu_item("Open FRAMECROSS Track Lab", _show_dock)
+	toolbar_button = Button.new()
+	toolbar_button.text = "Track Lab"
+	toolbar_button.tooltip_text = "Open FRAMECROSS Track Lab"
+	toolbar_button.pressed.connect(_show_dock)
+	add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU,toolbar_button)
 	set_process(true)
 
 func _exit_tree() -> void:
-	remove_control_from_docks(dock_root)
-	dock_root.queue_free()
+	remove_tool_menu_item("Open FRAMECROSS Track Lab")
+	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU,toolbar_button)
+	toolbar_button.queue_free()
+	if is_instance_valid(editor_dock):
+		call("remove_dock",editor_dock)
+		editor_dock.queue_free()
+	else:
+		remove_control_from_docks(dock_root)
+		dock_root.queue_free()
+
+func _show_dock() -> void:
+	if is_instance_valid(editor_dock):
+		editor_dock.call("make_visible")
+	else:
+		dock_root.show()
+		var parent := dock_root.get_parent()
+		if parent is TabContainer:
+			parent.current_tab = parent.get_tab_idx_from_control(dock_root)
+	_refresh()
 
 func _button(title: String,action: Callable) -> void:
 	var b := Button.new()
@@ -103,7 +140,7 @@ func _new_course() -> void:
 	var path := TrackCatalog.ROOT+slug.text.strip_edges()+".tscn"
 	var id := TrackCatalog.id_for(path)
 	if id.is_empty() or FileAccess.file_exists(path):
-		_alert("Use a unique lowercase filename (letters, digits, underscores). Existing courses are never overwritten.")
+		_alert("Enter a valid, unique course filename. Existing courses are never overwritten.")
 		return
 	var root := TrackCatalog.layout("custom_autocross_lab")
 	if root==null:
@@ -160,7 +197,7 @@ func _play(section: bool) -> void:
 		_alert("Add a Section start marker first.")
 		return
 	if TrackCatalog.id_for(_active.scene_file_path).is_empty():
-		_alert("Save under res://courses/ with a lowercase filename first.")
+		_alert("Save a .tscn directly under res://courses/ first.")
 		return
 
 	var err := EditorInterface.save_scene()
