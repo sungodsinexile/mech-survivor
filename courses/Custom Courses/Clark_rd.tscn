@@ -1,0 +1,57 @@
+[gd_scene format=3 uid="uid://dqte35u4u2u3"]
+
+[ext_resource type="PackedScene" path="res://courses/autocross_lab.tscn" id="1_joic3"]
+
+[node name="AutocrossLab" unique_id=1019705758 instance=ExtResource("1_joic3")]
+display_name = "Clark rd"
+
+[node name="Road02" parent="." index="1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8546143, 0, -170)
+
+[node name="Road03" parent="." index="2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -54.96237, -340)
+left_wall = 2.5
+
+[node name="Road04" parent="." index="3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -140.7647, 0, -560)
+
+[node name="Road05" parent="." index="4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -332.90778, 159.50632, -700)
+bank_deg = 15.0
+left_wall = 29.5
+right_wall = 5.0
+
+[node name="Road06" parent="." index="5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.75256, 190.28754, -720)
+bank_deg = 15.0
+left_wall = 31.5
+
+[node name="Road07" parent="." index="6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.283875, 0, -580)
+bank_deg = -14.0
+right_wall = 25.0
+
+[node name="Road08" parent="." index="7"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 400, 0, -399.85052)
+
+[node name="Road09" parent="." index="8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 400, 68.99963, -298.78058)
+
+[node name="Road10" parent="." index="9"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 338.00598, 0, 20)
+
+[node name="Road11" parent="." index="10"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 382.64612, 0, 160)
+left_wall = 20.5
+
+[node name="Road12" parent="." index="11"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 0, 160)
+
+[node name="Start" parent="." index="12"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -30)
+
+[node name="SectionStart" parent="." index="13"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -200)
+
+[node name="SectionEnd" parent="." index="14"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -515)
