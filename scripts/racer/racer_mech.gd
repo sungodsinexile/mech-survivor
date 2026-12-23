@@ -193,7 +193,7 @@ func _ready() -> void:
 
 func _refill_resources() -> void:
 	fuel = tuning.fuel_max
-	armor_charge = tuning.fuel_max
+	armor_charge = tuning.armor_max
 	armor_overboost = false
 	_destroyed = false
 	_propulsion_release_required = false
@@ -296,20 +296,20 @@ func _recharge_resources(dt: float) -> void:
 	# No trickle-fed thrust: once empty, hold at zero until propulsion is released.
 	# Armor-backed boosting spends armor only, even if thrust is temporarily capped.
 	if not armor_overboost and not (fuel <= 0.0 and (wants_boost or jump_held)):
-		var amount := minf(tuning.fuel_max * tuning.resource_recharge, 0.9) * dt
+		var amount := minf(tuning.energy_recharge_rate, 0.9) * dt
 		var before := fuel
 		fuel = minf(tuning.fuel_max, fuel + amount)
 		fuel_regained += fuel - before
 	if not armor_overboost:
 		var before := armor_charge
-		armor_charge = minf(tuning.fuel_max, armor_charge + tuning.fuel_max * tuning.armor_recharge * dt)
+		armor_charge = minf(tuning.armor_max, armor_charge + minf(tuning.armor_recharge_rate, 0.9) * dt)
 		armor_regained += armor_charge - before
 
 
 ## Called by the tuning panel when a value changes.
 func _recalc() -> void:
 	fuel = minf(fuel, tuning.fuel_max)
-	armor_charge = minf(armor_charge, tuning.fuel_max)
+	armor_charge = minf(armor_charge, tuning.armor_max)
 
 
 func speed() -> float:
@@ -976,7 +976,7 @@ func _after_move(pre_v: Vector3, dt: float) -> void:
 			touching = true
 			if not _on_wall and not charged_contact:
 				var severity := clampf(into / t.crash_speed, 0.0, 1.0)
-				var covered := _pay_impact(t.fuel_max * t.impact_cost * severity)
+				var covered := _pay_impact(t.impact_charge_cost * severity)
 				var loss := t.scrape_loss * severity * (1.0 - t.armor_cushion * covered)
 				velocity *= 1.0 - loss
 				scrapes += 1
@@ -984,7 +984,7 @@ func _after_move(pre_v: Vector3, dt: float) -> void:
 					rig.add_shake(0.12 + severity * 0.18, -wn * into * 0.5)
 			elif not charged_contact:
 				# Sustained contact is still slow even with available armor.
-				_pay_impact(t.fuel_max * t.grind_cost * dt)
+				_pay_impact(t.grind_charge_cost * dt)
 				velocity = velocity.move_toward(Vector3.ZERO, t.scrape_grind * dt)
 			charged_contact = true
 			MachineFx.of(self).scrape(self, c.get_position(contact), wn, pre_v, into, c.get_collider(contact), global_position.y)
@@ -1033,7 +1033,7 @@ func _racer_contact(other: RacerMech, normal: Vector3, pre_v: Vector3) -> void:
 		mech.last_contact_delta_v = n * impulse * inv_a if mech == self else -n * impulse * inv_b
 		mech._disrupt(mech.last_contact_delta_v.length(), other.tuning if mech == self else tuning)
 		var severity: float = minf(closing / mech.tuning.crash_speed, 2.0)
-		mech._pay_impact(mech.tuning.fuel_max * mech.tuning.impact_cost * severity * 0.5)
+		mech._pay_impact(mech.tuning.impact_charge_cost * severity * 0.5)
 		if not mech.is_rival:
 			mech.rig.add_shake(clampf(severity * 0.35, 0.15, 0.65), -n * impulse * inv_a if mech == self else n * impulse * inv_b)
 			Game.style_event.emit("BODY CHECK" if shunting else "CONTACT", 0.0)
@@ -1224,7 +1224,7 @@ func _on_melee_struck(move: String, side: String, point: Vector3) -> void:
 	velocity -= n * impulse * inv_a * recoil
 	target.velocity += n * impulse * inv_b
 	target._disrupt(impulse * inv_b, tuning)
-	target._pay_impact(target.tuning.fuel_max * target.tuning.impact_cost * minf(impulse * inv_b / 8.0, 2.0) * 0.5)
+	target._pay_impact(target.tuning.impact_charge_cost * minf(impulse * inv_b / 8.0, 2.0) * 0.5)
 	melee_hits += 1
 	if blade:
 		blade_hits += 1
@@ -1285,7 +1285,7 @@ func _crash(at: Vector3, wn: Vector3, pre_v: Vector3, wall := false) -> void:
 	velocity = dir * spd * t.crash_keep + wn * 6.0
 	if wall:
 		var severity := maxf(0.0, -pre_v.dot(wn)) / t.crash_speed
-		var covered := _pay_impact(t.fuel_max * t.impact_cost * severity)
+		var covered := _pay_impact(t.impact_charge_cost * severity)
 		# Keep additional tangential momentum only; a head-on crash still stops you.
 		var keep := lerpf(t.crash_keep, 1.0, t.armor_cushion * covered)
 		velocity = along * keep + wn * 6.0

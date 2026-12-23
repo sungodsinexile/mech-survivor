@@ -105,18 +105,20 @@ extends Resource
 @export_range(0.05, 0.5, 0.01) var hybrid_rearm_time := 0.12
 
 @export_group("Resources")
-## Fraction of energy capacity regenerated per second.
-@export_range(0, 0.3, 0.005) var resource_recharge := 0.06
-## Armor regenerates independently and more slowly; never during armor overboost.
-@export_range(0, 0.3, 0.005) var armor_recharge := 0.025
+## Independent armor reserve (same charge units as energy).
+@export_range(0.1, 6, 0.05) var armor_max := 1.2
+## Absolute charge regenerated per second, independent of capacity.
+@export_range(0, 0.9, 0.005) var energy_recharge_rate := 0.15
+## Armor recharge uses the same units, but can be tuned separately.
+@export_range(0, 0.9, 0.005) var armor_recharge_rate := 0.15
 ## Seconds of clean driving before either pool can regenerate after an impact.
 @export_range(0, 4, 0.05) var resource_recharge_delay := 0.75
-## Fraction of capacity spent on a wall impact at crash_speed.
-@export_range(0, 1, 0.01) var impact_cost := 0.22
+## Absolute armor charge spent on a wall impact at crash_speed.
+@export_range(0, 3, 0.001) var impact_charge_cost := 0.528
 ## Maximum extra collision loss absorbed by charged armor (not normal momentum).
 @export_range(0, 0.9, 0.05) var armor_cushion := 0.5
-## Fraction of capacity per second spent when grinding against a wall.
-@export_range(0, 0.3, 0.01) var grind_cost := 0.04
+## Absolute armor charge per second spent when grinding against a wall.
+@export_range(0, 1.8, 0.001) var grind_charge_cost := 0.096
 
 @export_group("Weight")
 ## Into-the-wall speed that wrecks you (below it you scrape along).
@@ -165,7 +167,12 @@ static func preset(id: String) -> FrameStats:
 	f.frame_id = id
 	if id == "light":
 		f.road_hold = 10.0
+	if id == "medium":
+		f.armor_max = 2.4
 	if id == "heavy":
+		f.armor_max = 3.6
+		f.impact_charge_cost = 0.44
+		f.grind_charge_cost = 0.08
 		f.accel_falloff = 2.3
 		f.coast_drag = 4.0
 		f.brake = 42.0

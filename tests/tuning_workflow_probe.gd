@@ -79,6 +79,24 @@ func _run() -> void:
 	check("factory reset distinct from saved", TuningStore.diff(player.tuning).is_empty())
 	panel._revert()
 	check("Undo after factory reset restores saved values", player.tuning.side_delta_v == 23.0)
+	# Resource migration preserves old absolute costs and equalizes starting regeneration.
+	var legacy_resource := ConfigFile.new()
+	legacy_resource.set_value("tuning", "fuel_max", 3.0)
+	legacy_resource.set_value("tuning", "resource_recharge", 0.06)
+	legacy_resource.set_value("tuning", "armor_recharge", 0.025)
+	legacy_resource.set_value("tuning", "impact_cost", 0.2)
+	legacy_resource.set_value("tuning", "grind_cost", 0.04)
+	var legacy_path := TuningStore.local_file("legacy_resource.cfg")
+	created.append(legacy_path)
+	check("resource legacy fixture writes", TuningStore.write_config(legacy_resource, legacy_path) == OK)
+	var converted := FrameStats.preset("light")
+	TuningStore.apply_file(converted, legacy_path)
+	check("legacy resource fractions convert to absolute units with independent armor", is_equal_approx(converted.energy_recharge_rate, 0.18) and is_equal_approx(converted.armor_recharge_rate, 0.18) and is_equal_approx(converted.impact_charge_cost, 0.6) and is_equal_approx(converted.grind_charge_cost, 0.12) and converted.armor_max == factory.armor_max)
+	legacy_resource.set_value("tuning", "armor_recharge_rate", 0.3)
+	legacy_resource.set_value("tuning", "impact_charge_cost", 0.4)
+	TuningStore.write_config(legacy_resource, legacy_path)
+	TuningStore.apply_file(converted, legacy_path)
+	check("explicit new absolute fields win over legacy fields", is_equal_approx(converted.armor_recharge_rate, 0.3) and is_equal_approx(converted.impact_charge_cost, 0.4))
 	# Camera settings and historical fov_high migration.
 	var camera = Game.camera_settings
 	var original_camera: Dictionary = camera.snapshot()
@@ -117,6 +135,7 @@ func _run() -> void:
 	Game.ink_mode = Game.INK_HAND_DRAWN
 	Game.hud_opacity = 0.5
 	Game.ink_settings["near_width"] = 2.1
+	Game.ink_settings["threshold"] = 0.025
 	Game.fx_settings.set_number("dust_amount", 0.3)
 	Game.fx_settings.set_on("sparks", false)
 	DevMenu._save_visual_defaults()

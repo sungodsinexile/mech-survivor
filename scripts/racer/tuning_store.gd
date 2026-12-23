@@ -157,6 +157,27 @@ static func apply_file(t: Resource, path: String) -> int:
 			push_warning("Ignoring invalid tuning value: %s in %s" % [key, path])
 			continue
 		n += 1
+	# Legacy resources used fractions of the old shared capacity. Preserve absolute
+	# damage and energy recharge; both pools start at that old energy recharge rate.
+	var legacy_cap: Variant = cfg.get_value("tuning", "fuel_max", baseline(t).fuel_max)
+	if not (legacy_cap is float or legacy_cap is int) or not is_finite(float(legacy_cap)) or float(legacy_cap) <= 0.0:
+		legacy_cap = baseline(t).fuel_max
+	var migrations := {
+		"energy_recharge_rate": "resource_recharge",
+		"armor_recharge_rate": "resource_recharge",
+		"impact_charge_cost": "impact_cost",
+		"grind_charge_cost": "grind_cost",
+	}
+	for key in migrations:
+		if cfg.has_section_key("tuning", key) or not cfg.has_section_key("tuning", migrations[key]):
+			continue
+		var old: Variant = cfg.get_value("tuning", migrations[key])
+		if (old is float or old is int) and is_finite(float(old)) and float(old) >= 0.0:
+			var converted := float(old) * float(legacy_cap)
+			if key.ends_with("_rate"):
+				converted = minf(converted, 0.9)
+			t.set(key, converted)
+			n += 1
 	return n
 
 

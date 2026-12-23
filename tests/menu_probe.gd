@@ -34,6 +34,12 @@ func _run() -> void:
 			if group.visible:
 				shown += 1
 		check("one visible frame category %d" % i, shown == 1)
+	var energy_cap := player.tuning.fuel_max
+	var armor_cap := player.tuning.armor_max
+	var energy_rate := player.tuning.energy_recharge_rate
+	panel._rows["armor_max"].value = armor_cap + 0.5
+	panel._rows["armor_recharge_rate"].value = 0.3
+	check("armor capacity and rate sliders are independent of energy", is_equal_approx(player.tuning.armor_max, armor_cap + 0.5) and is_equal_approx(player.tuning.armor_recharge_rate, 0.3) and player.tuning.fuel_max == energy_cap and player.tuning.energy_recharge_rate == energy_rate)
 	var original := player.tuning.top_speed
 	panel._rows["top_speed"].value = original + 5.0
 	check("live slider updates frame", player.tuning.top_speed == original + 5.0 and TuningStore.diff(player.tuning).has("top_speed"))

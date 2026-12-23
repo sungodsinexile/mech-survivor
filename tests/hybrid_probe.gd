@@ -95,7 +95,7 @@ func _run() -> void:
 	_tick(m, Vector2.UP)
 	check("energy recovery while held does not queue a kick", m.side_count == 0)
 	m.fuel = 0.0
-	m.armor_charge = t.fuel_max
+	m.armor_charge = t.armor_max
 	_tick(m, Vector2.UP)
 	check("empty energy continues paid sustain from armor", m.boosting and m.armor_overboost and m.armor_boost_spent > 0.0)
 

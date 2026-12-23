@@ -42,3 +42,5 @@ godot --headless --fixed-fps 60 --path . -- --technical --test=res://tests/tunin
 ```
 
 The workflow probe writes temporary isolated project and local folders, checks deterministic replacement, legacy migration and precedence, full snapshots, independent frame/mode paths, shared-only and factory sources, exported overlay rules, UI save/undo/import, camera migration and cleanup. It never writes the real development snapshot or old local tune. Keep a clean Git state when running experiments, and inspect the resulting tuning diff before committing.
+
+Resource tuning now stores independent `fuel_max` and `armor_max` capacities, absolute `energy_recharge_rate` and `armor_recharge_rate` (charge/s), and absolute `impact_charge_cost` / `grind_charge_cost`. Legacy fractional energy recharge is converted using the saved old capacity (or the old frame factory capacity for sparse files), and initializes both recharge rates unless new fields are already present. Legacy impact/grind fractions convert to absolute charge using the same capacity. Old armor recharge fractions are retired; explicit new absolute rate fields take precedence.

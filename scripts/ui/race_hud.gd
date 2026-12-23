@@ -92,7 +92,8 @@ func _process(dt: float) -> void:
 		return
 	var cap := maxf(player.tuning.fuel_max, 0.01)
 	energy.update(player.fuel / cap, _ignition_price() / cap, dt)
-	armor.update(player.protection_charge() / cap, player.tuning.impact_cost, dt)
+	var armor_cap := maxf(player.tuning.armor_max, 0.01)
+	armor.update(player.protection_charge() / armor_cap, player.tuning.impact_charge_cost / armor_cap, dt)
 	if player.armor_overboost:
 		armor.alert = 1.0
 	if race.lap != _lap_seen:

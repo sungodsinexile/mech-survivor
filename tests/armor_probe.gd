@@ -9,6 +9,7 @@ func _run() -> void:
 	var t := m.tuning
 	var xf := Transform3D(Basis.IDENTITY, race.course.respawn_xform(race.course.start_s + 20.0).origin)
 	var cap := t.fuel_max
+	var armor_cap := t.armor_max
 	var dt := 0.1
 	m.reset_lab_state(xf, 15.0, true)
 	m.fuel = 0.02
@@ -25,8 +26,8 @@ func _run() -> void:
 	check("armor overboost gauge changes color and turns solid", race.hud._armor_color() == RaceHud.LOST and race.hud.armor.alert == 1.0)
 	m.boost_held = false
 	m._recharge_resources(dt)
-	check("release exits armor overboost and starts energy recharge from zero", not m.armor_overboost and is_equal_approx(m.fuel, minf(cap * t.resource_recharge, 0.9) * dt))
-	check("armor recharges independently at slower rate", is_equal_approx(m.armor_charge - armor_before, cap * t.armor_recharge * dt) and t.armor_recharge < t.resource_recharge)
+	check("release exits armor overboost and starts energy recharge from zero", not m.armor_overboost and is_equal_approx(m.fuel, minf(t.energy_recharge_rate, 0.9) * dt))
+	check("armor recharges independently at equal default rate", is_equal_approx(m.armor_charge - armor_before, t.armor_recharge_rate * dt) and is_equal_approx(t.armor_recharge_rate, t.energy_recharge_rate))
 	check("armor color returns to normal after release", race.hud._armor_color() == RaceHud.PAPER)
 
 	m.reset_lab_state(xf, 15.0, true)
@@ -35,24 +36,24 @@ func _run() -> void:
 	m.velocity = m.heading * t.top_speed * t.sustain_speed_factor
 	m._sustain_boost(dt)
 	m._recharge_resources(dt)
-	check("holding empty forward input at speed ceiling cannot regenerate energy", m.fuel == 0.0 and m.armor_charge == cap)
+	check("holding empty forward input at speed ceiling cannot regenerate energy", m.fuel == 0.0 and m.armor_charge == armor_cap)
 	m.reset_lab_state(xf, 15.0, false)
 	m.fuel = 0.0
 	m.jump_held = true
 	m.hopped = false
 	m._air(dt)
 	m._recharge_resources(dt)
-	check("empty held jets neither trickle burn nor spend armor", not m.jetting and m.fuel == 0.0 and m.armor_charge == cap)
+	check("empty held jets neither trickle burn nor spend armor", not m.jetting and m.fuel == 0.0 and m.armor_charge == armor_cap)
 	m.jump_held = false
 	m._recharge_resources(dt)
 	check("jet release restores recharge", m.fuel > 0.0)
 
 	m.reset_lab_state(xf, 15.0, true)
 	m.fuel = 0.0
-	check("prepaid side thrust can use armor", m._start_side(1.0) and is_equal_approx(m.armor_charge, cap - t.side_cost) and m.armor_overboost)
+	check("prepaid side thrust can use armor", m._start_side(1.0) and is_equal_approx(m.armor_charge, armor_cap - t.side_cost) and m.armor_overboost)
 	m.reset_lab_state(xf, 15.0, true)
 	m.fuel = 0.0
-	check("hybrid ignition can use armor", m._try_hybrid_ignition(Vector2.RIGHT) and is_equal_approx(m.armor_charge, cap - t.hybrid_ignition_cost))
+	check("hybrid ignition can use armor", m._try_hybrid_ignition(Vector2.RIGHT) and is_equal_approx(m.armor_charge, armor_cap - t.hybrid_ignition_cost))
 	m.vector_in = Vector2.RIGHT
 	armor_before = m.armor_charge
 	m._apply_hybrid(dt)
@@ -75,7 +76,7 @@ func _run() -> void:
 	m._recharge_resources(dt)
 	check("dead racer cannot regenerate before respawn", m.armor_charge == 0.0 and m.fuel == 0.0)
 	m._finish_destruction()
-	check("destruction respawns at checkpoint centerline at rest with full reserves", m.deaths == 1 and m.is_alive() and m.global_position.distance_to(respawn) < 0.01 and m.speed() == 0.0 and m.fuel == cap and m.armor_charge == cap)
+	check("destruction respawns at checkpoint centerline at rest with full reserves", m.deaths == 1 and m.is_alive() and m.global_position.distance_to(respawn) < 0.01 and m.speed() == 0.0 and m.fuel == cap and m.armor_charge == armor_cap)
 	check("destruction cancels thrust and ignition effects", not m.boosting and not m.jetting and m.side_remaining == 0.0 and m.hybrid_kick_remaining == 0.0)
 	m._finish_destruction()
 	check("death is counted once", m.deaths == 1)
@@ -96,9 +97,38 @@ func _run() -> void:
 	m._finish_destruction()
 	check("impact death uses same reset", m.deaths == 2 and m.is_alive() and m.speed() == 0.0)
 	m.fuel = cap * 0.5
-	m.armor_charge = cap * 0.25
+	m.armor_charge = armor_cap * 0.25
 	race._on_fell()
-	check("ordinary fall does not refill resources", is_equal_approx(m.fuel, cap * 0.5) and is_equal_approx(m.armor_charge, cap * 0.25))
+	check("ordinary fall does not refill resources", is_equal_approx(m.fuel, cap * 0.5) and is_equal_approx(m.armor_charge, armor_cap * 0.25))
+
+	# Capacity and rate sliders are independent; damage remains absolute.
+	m.reset_lab_state(xf, 15.0, true)
+	t.fuel_max = cap + 1.0
+	t.armor_max = armor_cap + 1.0
+	t.energy_recharge_rate = 0.2
+	t.armor_recharge_rate = 0.4
+	m._refill_resources()
+	check("separate capacities refill independently", m.fuel == t.fuel_max and m.armor_charge == t.armor_max)
+	m.fuel = 0.5
+	m.armor_charge = 0.5
+	m._recharge_resources(dt)
+	check("independent absolute recharge rates", is_equal_approx(m.fuel, 0.52) and is_equal_approx(m.armor_charge, 0.54))
+	m._refill_resources()
+	m._crash(m.global_position, Vector3.BACK, Vector3.FORWARD * t.crash_speed, true)
+	check("collision charge is independent of either capacity", is_equal_approx(t.armor_max - m.armor_charge, t.impact_charge_cost) and m.fuel == t.fuel_max)
+	t.fuel_max = cap
+	t.armor_max = armor_cap
+	t.energy_recharge_rate = 0.15
+	t.armor_recharge_rate = 0.15
+	m._recalc()
+	check("lowering capacities clamps each pool separately", m.fuel <= cap and m.armor_charge <= armor_cap)
+	var light := FrameStats.preset("light")
+	var medium := FrameStats.preset("medium")
+	var heavy := FrameStats.preset("heavy")
+	check("distinct factory armor reserves", light.armor_max < medium.armor_max and medium.armor_max < heavy.armor_max)
+	for frame in [light, medium, heavy]:
+		TuningStore.apply_file(frame, TuningStore.shared_path_for(frame))
+	check("shared armor reserves and equal recharge defaults", light.armor_max < medium.armor_max and medium.armor_max < heavy.armor_max and is_equal_approx(light.energy_recharge_rate, light.armor_recharge_rate) and is_equal_approx(medium.energy_recharge_rate, medium.armor_recharge_rate) and is_equal_approx(heavy.energy_recharge_rate, heavy.armor_recharge_rate))
 
 	# Model flame response must depend on delivered thrust, not held input.
 	m.boosting = true
@@ -127,7 +157,7 @@ func _run() -> void:
 	Input.action_press("vector_forward")
 	m.set_physics_process(true)
 	await _frames(3)
-	check("live held hybrid overboost reaches destruction and respawns once", m.deaths == count + 1 and m.is_alive() and m.fuel == cap and m.armor_charge == cap and not m.boosting)
+	check("live held hybrid overboost reaches destruction and respawns once", m.deaths == count + 1 and m.is_alive() and m.fuel == cap and m.armor_charge == armor_cap and not m.boosting)
 	Input.action_release("vector_forward")
 	Game.boost_input_mode = "buttons"
 	print("=== ARMOR DONE: %d failures ===" % fails)

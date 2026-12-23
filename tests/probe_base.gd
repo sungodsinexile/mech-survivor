@@ -55,6 +55,7 @@ func _set_frame(id: String) -> void:
 	var t := TuningStore.runtime_preset(id)
 	player.tuning = t
 	player.fuel = t.fuel_max
+	player.armor_charge = t.armor_max
 	player.model.queue_free()
 	player.model = RacerModel.new()
 	player.model.mech = player

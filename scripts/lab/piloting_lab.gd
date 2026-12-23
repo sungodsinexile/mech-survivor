@@ -316,7 +316,7 @@ func _physics_process(dt: float) -> void:
 	if is_instance_valid(contact_peer):
 		readout.text += "\n" + ("Closing peer — Circle / F to intercept; hold throttle, then pass." if scenario >= 9 else "Peer on right — R1 / C to test contact; hold pace or change line.") + "\nContacts %d | shunt contacts %d | closing %.1f m/s | impulse Δv %.1f m/s\nPeer %.0f km/h | energy %.0f%% | armor %.0f%% | lateral gap %+.1f m" % [
 			player.contact_hits, player.shunt_contacts, player.last_contact_closing, player.last_contact_delta_v.length(),
-			contact_peer.kmh(), 100.0 * contact_peer.fuel / contact_peer.tuning.fuel_max, 100.0 * contact_peer.protection_charge() / contact_peer.tuning.fuel_max,
+			contact_peer.kmh(), 100.0 * contact_peer.fuel / contact_peer.tuning.fuel_max, 100.0 * contact_peer.protection_charge() / contact_peer.tuning.armor_max,
 			contact_peer.global_position.x - player.global_position.x]
 		readout.text += "\n%s | melee %d/%d hit | %s | peer recovery %.2fs" % [Game.contact_mode.to_upper(), player.melee_hits, player.melee_attempts, player.melee_event if player.melee_event_t > 0.0 else ("%s READY" % player.attack_preview_move.to_upper()) if player.ready_attack_target() != null else "Circle / F: attack" if Game.contact_mode == "blade" else "", contact_peer.disruption_remaining]
 		if Game.contact_mode == "blade":

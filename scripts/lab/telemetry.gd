@@ -94,7 +94,7 @@ func summary() -> String:
 func resource_summary() -> String:
 	return "%s | charge %.0f%% | armor %.0f%%\nSpent: thrust %.2f / impact %.2f | %s %s" % [
 		(player.resource_mode + " / " + player.boost_mode).to_upper(), 100.0 * player.fuel / player.tuning.fuel_max,
-		100.0 * player.protection_charge() / player.tuning.fuel_max,
+		100.0 * player.protection_charge() / player.tuning.armor_max,
 		player.boost_spent, player.impact_spent, player.resource_event, player.boost_event]
 
 

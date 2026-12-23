@@ -419,7 +419,7 @@ func _apply_section_entry() -> void:
 	var d := (course as AuthoredCourse).data
 	player.place_at(course.respawn_xform(d.section_start),d.section_speed)
 	player.fuel=player.tuning.fuel_max*clampf(d.section_charge,0,1)
-	player.armor_charge=player.tuning.fuel_max # section charge controls energy; zero armor is lethal
+	player.armor_charge=player.tuning.armor_max # section charge controls energy; zero armor is lethal
 	_previous_s=player.progress_s
 
 func _on_destroyed() -> void:

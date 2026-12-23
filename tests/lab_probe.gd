@@ -80,9 +80,13 @@ func _run() -> void:
 	lab.scenario = 2
 	lab.reset_trial()
 	var m: RacerMech = lab.player
+	var wall_hits := [0]
+	var record_wall_hit := func(): wall_hits[0] += 1
+	m.crashed.connect(record_wall_hit)
 	m.bot = HoldThrottle.new()
 	await frames(260)
-	check("wall lane produces a crash", m.crashes > 0)
+	m.crashed.disconnect(record_wall_hit)
+	check("wall lane produces a crash", wall_hits[0] > 0)
 	m.bot = null
 	lab.scenario = 3
 	lab.reset_trial()
@@ -191,7 +195,7 @@ func _run() -> void:
 	var cap := m.tuning.fuel_max
 	var impact := Vector3(20.0, 0.0, -m.tuning.crash_speed)
 	m._crash(m.global_position, Vector3.BACK, impact, true)
-	check("wall impact spends armor only", is_equal_approx(m.impact_spent, cap * m.tuning.impact_cost) and is_equal_approx(m.fuel, cap))
+	check("wall impact spends armor only", is_equal_approx(m.impact_spent, m.tuning.impact_charge_cost) and is_equal_approx(m.fuel, cap))
 	check("charged armor preserves tangent, not incoming normal", m.velocity.x > 20.0 * m.tuning.crash_keep and is_equal_approx(m.velocity.z, 6.0))
 	m.fuel = cap * 0.5
 	var before := m.fuel
@@ -200,8 +204,8 @@ func _run() -> void:
 	check("impact delays recharge of both pools", is_equal_approx(m.fuel, before) and is_equal_approx(m.protection_charge(), armor_before))
 	m.impact_recharge_delay = 0.0
 	m._recharge_resources(0.1)
-	var recharge := minf(cap * m.tuning.resource_recharge, 0.9) * 0.1
-	check("both pools recharge after delay, armor slower", is_equal_approx(m.fuel - before, recharge) and is_equal_approx(m.protection_charge() - armor_before, cap * m.tuning.armor_recharge * 0.1))
+	var recharge := minf(m.tuning.energy_recharge_rate, 0.9) * 0.1
+	check("both pools recharge after delay, independently", is_equal_approx(m.fuel - before, recharge) and is_equal_approx(m.protection_charge() - armor_before, m.tuning.armor_recharge_rate * 0.1))
 	armor_before = m.protection_charge()
 	m._sustain_boost(0.1)
 	check("boost does not spend armor", m.fuel < before + recharge and is_equal_approx(m.protection_charge(), armor_before))
@@ -220,9 +224,9 @@ func _run() -> void:
 	m._air(0.1)
 	check("jets debit energy", is_equal_approx(m.fuel, cap * 0.5 - 0.1))
 	m.fuel = cap * 0.5
-	m.armor_charge = cap * 0.25
+	m.armor_charge = m.tuning.armor_max * 0.25
 	m.place_at(Transform3D.IDENTITY, 0.0, false)
-	check("checkpoint cannot refill either pool", is_equal_approx(m.fuel, cap * 0.5) and is_equal_approx(m.armor_charge, cap * 0.25))
+	check("checkpoint cannot refill either pool", is_equal_approx(m.fuel, cap * 0.5) and is_equal_approx(m.armor_charge, m.tuning.armor_max * 0.25))
 	m.fuel = 0.0
 	m.velocity = Vector3.ZERO
 	m.heading = Vector3.FORWARD
@@ -233,9 +237,14 @@ func _run() -> void:
 	check("empty energy still allows normal thrust", m.velocity.dot(Vector3.FORWARD) > 0.0)
 	lab.scenario = 2
 	lab.reset_trial()
+	# A lethal collision resets the lab counters, so observe damage at the crash signal.
+	var wall_damage := [0.0]
+	var record_wall_damage := func(): wall_damage[0] = maxf(wall_damage[0], m.impact_spent)
+	m.crashed.connect(record_wall_damage)
 	m.bot = HoldThrottle.new()
 	await frames(260)
-	check("real collider spends protection", m.crashes > 0 and m.impact_spent > 0.0)
+	m.crashed.disconnect(record_wall_damage)
+	check("real collider spends protection", wall_damage[0] > 0.0)
 	m.bot = null
 	# Same initial state, same frame: continuous thrust scales with duration.
 	lab.scenario = 0

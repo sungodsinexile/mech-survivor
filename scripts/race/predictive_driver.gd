@@ -296,7 +296,7 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 			v+=thrust_dir*side_accel*burn
 			side_left-=burn
 		recharge_delay=maxf(0.0,recharge_delay-SIM_DT)
-		if recharge_delay<=0.0: fuel=minf(t.fuel_max,fuel+minf(t.fuel_max*t.resource_recharge,0.9)*SIM_DT)
+		if recharge_delay<=0.0: fuel=minf(t.fuel_max,fuel+minf(t.energy_recharge_rate,0.9)*SIM_DT)
 		var next := p+v*SIM_DT
 		var ns := corridor.project_step(next,s)
 		var lat := corridor.lateral(ns,next)
