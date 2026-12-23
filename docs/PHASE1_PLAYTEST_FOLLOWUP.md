@@ -65,8 +65,7 @@ and extra prop generation. The original layout is unchanged and selectable.
 - 6/6 technical checks: 2,086.3 m length, 90° and 180° samples, ghost namespace,
   two completed bot laps. Light 37.12 s (468 braking ticks), Heavy 39.02 s
   (415 ticks), no crashes/falls in either lap.
-- No script errors in final headless runs. Existing shutdown object/resource
-  warnings remain. Godot 4.7 target and rendered camera/menu behavior still
+- No script errors in final headless runs. See the [known headless audio shutdown issue](HEADLESS_SHUTDOWN.md) for the later investigation. Godot 4.7 target and rendered camera/menu behavior still
   require human validation. Bots are not evidence of enjoyable cornering.
 
 Commands:

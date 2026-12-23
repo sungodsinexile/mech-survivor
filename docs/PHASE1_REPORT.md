@@ -116,8 +116,8 @@ godot --headless --fixed-fps 60 --path . -- --test=res://tests/racer_probe.gd
   menu callback, export and tuning resnapshot.
 - Racer: 21/21 existing/updated checks passing. Release without throttle:
   74.22 → 73.57 m/s (no reward). Bot laps Light 1:15.95, Heavy 1:20.98.
-- No GDScript runtime errors in final runs; Godot reports ObjectDB/resource
-  leak warnings at process shutdown. These have not been isolated or fixed.
+- No GDScript runtime errors in final runs; Godot reported ObjectDB/resource
+  leak warnings at process shutdown; see the [known headless audio shutdown issue](HEADLESS_SHUTDOWN.md) for the later investigation.
 - Project declares Godot 4.7; verification used 4.8. Human gameplay, render
   quality, controller navigation and camera comfort have not been verified.
   Bot laps are regression data, not evidence of fun or balance.

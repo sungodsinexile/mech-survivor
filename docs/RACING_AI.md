@@ -33,7 +33,7 @@ Expert beats Classic and Sport in all eight matched cases. Sport isn't uniformly
 In headless pack tests with the previous controller driving the player seat, all rivals finished before the player on Technical and Ridgeline, two on Speedway, and all on the original course (the player missed a lap checkpoint there, costing about one extra lap). With drift_grip=90 in the pack, four Expert rivals finished before the old driver on Technical; the fastest completed three laps in 73.18 s. This is evidence of improvement against the prior AI, not proof of beating a skilled human. The two heavy rivals still had many crashes on the original obstacle course. No rubber-banding or extra stat buffs.
 
 ## Validation
-289 checks passed across 13 headless suites: four paired AI benchmark configs (11 each), five pack configs (Technical 14, Ridgeline 16, Speedway 17, original 14, high-grip Technical 15), two lab suites (71 each), movement (21), and technical regression (6). High-grip pack also confirms actual drift entries using control input. Existing Godot exit cleanup warnings remain. No rendered performance or controller-feel verification.
+289 checks passed across 13 headless suites: four paired AI benchmark configs (11 each), five pack configs (Technical 14, Ridgeline 16, Speedway 17, original 14, high-grip Technical 15), two lab suites (71 each), movement (21), and technical regression (6). High-grip pack also confirms actual drift entries using control input. See the [known headless audio shutdown issue](HEADLESS_SHUTDOWN.md) (investigated subsequently). No rendered performance or controller-feel verification.
 
 Commands:
 ```

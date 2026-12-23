@@ -67,8 +67,7 @@ mechanical checks, not human difficulty or real-time performance guarantees.
 - Autocross Mix predictive pack: all four rivals and bot player completed a
   validated lap; zero crashes/scrapes/falls in the run. This is not a full
   three-lap or human-versus-rival benchmark.
-- Menu regression passed with the additional AI tab and comparator. The established Technical Classic/Sport/Expert benchmark also passed all checks on both frames (Light 32.28/30.78/28.15 s, Heavy 32.40/30.22/27.65 s). Existing
-  headless runs still report exit cleanup warnings.
+- Menu regression passed with the additional AI tab and comparator. The established Technical Classic/Sport/Expert benchmark also passed all checks on both frames (Light 32.28/30.78/28.15 s, Heavy 32.40/30.22/27.65 s). See the [known headless audio shutdown issue](HEADLESS_SHUTDOWN.md) (investigated subsequently).
 
 Commands:
 ```
