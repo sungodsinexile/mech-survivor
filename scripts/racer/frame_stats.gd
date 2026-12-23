@@ -122,6 +122,22 @@ extends Resource
 ## Heavier frames bump others further (P2) and are pushed less.
 @export_range(0.3, 5, 0.05) var mass := 1.0
 
+@export_group("Combat experiment")
+## Relative multiplier on the pair impulse (average of both frames).
+@export_range(1, 4, 0.05) var contact_impulse_scale := 1.8
+## Forward motion lost at a nominal 8 m/s impact delta-v.
+@export_range(0, 0.45, 0.01) var contact_scrub := 0.14
+## Lowest grip fraction inflicted at full severity; steering remains available.
+@export_range(0.15, 1, 0.05) var contact_grip_floor := 0.35
+@export_range(0, 2, 0.05) var contact_recovery := 0.65
+## Contextual shove: prepaid capacitor charge; a miss does not refund it.
+@export_range(0.05, 2, 0.05) var melee_cost := 0.35
+## Initial search distance; the actual limb must reach the target at strike time.
+@export_range(2.6, 6, 0.1) var melee_range := 4.2
+## Equal-mass shove velocity transfer (m/s), mass scales both participants.
+@export_range(1, 30, 0.5) var melee_impulse := 12.0
+@export_range(0.4, 3, 0.05) var melee_cooldown := 0.8
+
 
 static func preset(id: String) -> FrameStats:
 	var f := FrameStats.new()

@@ -166,7 +166,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
 	if ghost or mech == null or bool(mech.get("is_rival")) or k == null or not k.pressed or k.echo or Game.ui_open:
 		return
-	if k.keycode in [KEY_J, KEY_K, KEY_L]:
+	if k.keycode in [KEY_J, KEY_K, KEY_L] and Game.contact_mode != "melee":
 		var near: Node3D = null
 		for m: Node3D in get_tree().get_nodes_in_group("race_mech"):
 			var d := global_position.distance_to(m.global_position)
@@ -202,7 +202,9 @@ func _physics_process(dt: float) -> void:
 	_place_body(tg)          # so moves know where the shoulders and hips are
 	if st["name"] == "spin":
 		moves.cancel()
-	moves.apply(tg, self, dt)
+	# Paused races/lab trials must not consume a gameplay strike. Bench previews still run.
+	var move_dt := 0.0 if mech is RacerMech and (Game.ui_open or not mech.is_physics_processing()) else dt
+	moves.apply(tg, self, move_dt)
 	_ground(tg, dt)
 	_solve(tg, st)
 	targets = tg

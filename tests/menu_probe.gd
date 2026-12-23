@@ -14,6 +14,7 @@ func _run() -> void:
 	check("corner HUD selectable", Game.charge_hud == "corner")
 	DevMenu._selectors["charge_hud"].item_selected.emit(1)
 	check("center HUD selectable independently of physics", Game.charge_hud == "center" and Game.resource_mode == "shared")
+	check("three combat comparators", DevMenu._selectors["contact"].item_count == 3)
 	check("solo AI skill inactive", DevMenu._selectors["ai"].disabled == (Game.race_mode != "pack"))
 	var shoulder := InputEventJoypadButton.new()
 	shoulder.button_index = JOY_BUTTON_RIGHT_SHOULDER
@@ -25,7 +26,7 @@ func _run() -> void:
 	var panel := get_tree().get_first_node_in_group("tuning_panel") as TuningPanel
 	DevMenu._open_panel(panel)
 	check("frame panel opens without releasing gameplay", panel.visible and not DevMenu.visible and Game.ui_open)
-	check("all frame properties represented exactly once", panel._rows.size() == TuningStore.props(player.tuning).size() and panel._category.item_count == 8)
+	check("all frame properties represented exactly once", panel._rows.size() == TuningStore.props(player.tuning).size() and panel._category.item_count == 9)
 	for i in panel._category.item_count:
 		panel._show_group(i)
 		var shown := 0
