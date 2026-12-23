@@ -145,6 +145,47 @@ func _run() -> void:
 	check("camera Undo restores saved snapshot", camera.number("fov_low") == 80.0)
 	cp.close()
 	camera.restore_snapshot(original_camera)
+	# Experiment choices have their own explicit shared/local snapshot.
+	var experiment_shared := TuningStore.shared_file("experiments.cfg")
+	var experiment_local := TuningStore.local_file("experiments.cfg")
+	Game.boost_input_mode = "hybrid"
+	Game.contact_mode = "blade"
+	Game.road_mode = "snap"
+	Game.lab_active_recovery = false
+	Game.lab_air_alignment = false
+	var experiment_snapshot := Game.experiment_snapshot()
+	DevMenu.open()
+	check("experiment menu reports unsaved choices without writing", DevMenu._experiment_status.text.begins_with("Unsaved") and not FileAccess.file_exists(experiment_shared))
+	DevMenu._experiment_save.pressed.emit()
+	created.append(experiment_shared)
+	check("experiment menu saves to shared path", FileAccess.file_exists(experiment_shared) and DevMenu._experiment_status.text.contains("ready to commit"))
+	var experiment_bytes := FileAccess.get_file_as_string(experiment_shared)
+	Game.boost_input_mode = "buttons"
+	Game.contact_mode = "enhanced"
+	Game.road_mode = "hold"
+	Game.lab_active_recovery = true
+	Game.lab_air_alignment = true
+	Game.load_experiment_defaults(true)
+	check("all experiment choices reload", Game.experiment_snapshot() == experiment_snapshot)
+	check("experiment save is deterministic", Game.save_experiment_defaults() == OK and FileAccess.get_file_as_string(experiment_shared) == experiment_bytes)
+	var experiment_override := ConfigFile.new()
+	experiment_override.set_value("experiments", "boost_input_mode", "vector")
+	experiment_override.set_value("experiments", "road_mode", "retired")
+	experiment_override.set_value("experiments", "contact_mode", 1)
+	experiment_override.set_value("experiments", "lab_active_recovery", true)
+	experiment_override.set_value("experiments", "lab_air_alignment", "invalid")
+	check("local experiment fixture writes", TuningStore.write_config(experiment_override, experiment_local) == OK)
+	created.append(experiment_local)
+	Game.load_experiment_defaults(true)
+	check("editor prefers shared experiment settings", Game.experiment_snapshot() == experiment_snapshot)
+	Game.load_experiment_defaults(false)
+	check("export overlays valid fields and ignores invalid choices", Game.boost_input_mode == "vector" and Game.road_mode == "snap" and Game.contact_mode == "blade" and Game.lab_active_recovery and not Game.lab_air_alignment)
+	Game.load_experiment_defaults(false, true)
+	check("shared-only probes ignore local experiment overrides", Game.experiment_snapshot() == experiment_snapshot)
+	DevMenu.open()
+	check("menu reflects restored experiment choices", DevMenu._selectors["boost_input"].selected == 2 and DevMenu._selectors["road"].selected == 1 and DevMenu._selectors["contact"].selected == 1)
+	check("lab preferences do not change race player flags", player.active_recovery and player.air_alignment_rate > 0.0)
+	DevMenu.close()
 	# Visuals use the same storage policy but do not modify camera or frame settings.
 	Game.style = Game.STYLE_HAZE_INK
 	Game.palette = 3

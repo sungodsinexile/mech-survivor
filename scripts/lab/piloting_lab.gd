@@ -61,6 +61,8 @@ func _ready() -> void:
 	if "--lab-test" in OS.get_cmdline_user_args() and "--heavy" in OS.get_cmdline_user_args():
 		Game.frame_id = "heavy"
 	player.tuning = TuningStore.runtime_preset(Game.frame_id)
+	player.active_recovery = Game.lab_active_recovery
+	player.air_alignment_rate = 0.35 if Game.lab_air_alignment else 0.0
 	add_child(player)
 	player.fell.connect(reset_trial, CONNECT_DEFERRED)
 	player.destroyed.connect(reset_trial, CONNECT_DEFERRED)
@@ -227,12 +229,22 @@ func road_summary() -> String:
 
 
 func toggle_recovery() -> void:
-	player.active_recovery = not player.active_recovery
+	set_active_recovery(not player.active_recovery)
+
+
+func set_active_recovery(on: bool) -> void:
+	Game.lab_active_recovery = on
+	player.active_recovery = on
 	reset_trial()
 
 
 func toggle_air_alignment() -> void:
-	player.air_alignment_rate = 0.0 if player.air_alignment_rate > 0.0 else 0.35
+	set_air_alignment(player.air_alignment_rate <= 0.0)
+
+
+func set_air_alignment(on: bool) -> void:
+	Game.lab_air_alignment = on
+	player.air_alignment_rate = 0.35 if on else 0.0
 	reset_trial()
 
 

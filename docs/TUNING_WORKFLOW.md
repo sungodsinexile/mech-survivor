@@ -18,6 +18,10 @@ The in-game editor is part of the FRAMECROSS development engine. Tune by experie
    ```
 5. On another checkout, pull and launch the project. Player, lab and same-frame rivals all initialize from the same shared frame snapshot. Camera tuning is shared for development. Unsaved frame drafts survive scene reloads and frame/course switches in the current game process; quitting discards them. Save explicitly to write Git-trackable files. Session choices are staged together: choose environment, driven frame, track, format and grid (or lab scenario), then press **OK — Launch / restart run** once. Resume / Esc cancels pending setup without restarting. Grid capacity is measured on the currently loaded full course; a new course validates its capacity on launch.
 
+## Experiment defaults
+
+Use **Experiments → Save settings as default** to persist the selected boost input mode, road contact mode, combat comparison, and lab-only recovery and air alignment switches. Changes remain session-only until explicitly saved. In development the snapshot is `res://tuning/experiments.cfg`, ready for Git; exports save `user://experiments.cfg`. Existing defaults are unchanged until the first save. Lab switches affect only the laboratory player and survive scene reloads. Command-line road mode overrides take precedence at startup; ordinary factory probes ignore saved defaults unless run with `--shared-tuning`.
+
 ## Existing tuning / migration
 
 The previous Save wrote to Godot's local application data, outside Git. Those files remain unchanged:

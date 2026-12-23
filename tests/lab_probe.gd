@@ -30,12 +30,12 @@ func _run() -> void:
 	check("launch restarts chosen trial", lab.scenario == 6 and lab.telemetry.rows.is_empty() and not Game.ui_open)
 	DevMenu.open()
 	DevMenu._recovery.button_pressed = false
-	check("recovery control changes trial", not lab.player.active_recovery and not DevMenu.visible)
+	check("recovery control changes trial", not lab.player.active_recovery and not Game.lab_active_recovery and not DevMenu.visible)
 	DevMenu.open()
 	DevMenu._recovery.button_pressed = true
 	DevMenu.open()
 	DevMenu._alignment.button_pressed = false
-	check("alignment toggle changes trial", lab.player.air_alignment_rate == 0.0)
+	check("alignment toggle changes trial", lab.player.air_alignment_rate == 0.0 and not Game.lab_air_alignment)
 	DevMenu.open()
 	DevMenu._alignment.button_pressed = true
 	DevMenu.open()
