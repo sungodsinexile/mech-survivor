@@ -1,6 +1,6 @@
 # Racing AI experiment
 
-> Historical benchmark and controller notes. The later owner-authored Track Lab test exposed open-edge failures and unresolved rival recovery. See [current AI follow-up](TRACK_LAB_FINDINGS.md#3-rival-reliability-deferred-do-not-change-in-track-build); these results do not establish general track robustness.
+> Historical benchmark and controller notes. The optional [Predictive pilot experiment](PREDICTIVE_PILOTS.md) is the current obstacle-avoidance workstream; these controllers remain comparison baselines. The later owner-authored Track Lab test exposed open-edge failures and unresolved rival recovery. See [current AI follow-up](TRACK_LAB_FINDINGS.md#3-rival-reliability-deferred-do-not-change-in-track-build); these results do not establish general track robustness.
 
 ## Playtest question
 Can competitive racing be enjoyable without new combat abilities? The user and partner enjoyed the pack dimension but could beat every rival without deliberately throwing. Shared capacitor and sustained boost remain the current defaults. Chassis remain unchanged in this build to isolate AI effects; the previous 9 m/s² overspeed deceleration is now an exposed frame tuning parameter with the same default.

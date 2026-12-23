@@ -49,7 +49,13 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--course="):
 			Game.course_id = a.trim_prefix("--course=")
-		if a.begins_with("--ai=") and a.trim_prefix("--ai=") in ["classic", "sport", "expert"]:
+			# Godot decodes command-line percent escapes before scripts see them.
+			# Restore the catalog's canonical ID for filenames containing spaces.
+			if Game.course_id.begins_with(TrackCatalog.PREFIX):
+				var raw := Game.course_id.trim_prefix(TrackCatalog.PREFIX).uri_decode()
+				var canonical := TrackCatalog.id_for(TrackCatalog.ROOT+raw+".tscn")
+				if not canonical.is_empty(): Game.course_id=canonical
+		if a.begins_with("--ai=") and a.trim_prefix("--ai=") in ["classic", "sport", "expert", "predictive"]:
 			Game.ai_skill = a.trim_prefix("--ai=")
 	if "--heavy" in OS.get_cmdline_user_args():
 		Game.frame_id = "heavy"

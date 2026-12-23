@@ -8,7 +8,7 @@ const RESOURCES := ["legacy", "separate", "shared"]
 const HANDLING := ["momentum", "legacy"]
 const BOOSTS := ["sustained", "pulse"]
 const RACE_MODES := ["trial", "pack"]
-const AI_SKILLS := ["classic", "sport", "expert"]
+const AI_SKILLS := ["classic", "sport", "expert", "predictive"]
 
 var _panel: PanelContainer
 var _tabs: TabContainer
@@ -80,7 +80,8 @@ func _ready() -> void:
 	_select(_race_controls, "course", "Course", ["Original proving ground", "Speedway (high speed)", "Ridgeline (mixed)", "Technical circuit"], func(i): _select_course(_course_ids[i]))
 	_section_button = _button(_race_controls, "Section test", _toggle_section)
 	_select(_race_controls, "race", "Race format", ["Solo time trial", "4 rivals / 3 laps"], func(i): _select_race_mode(RACE_MODES[i]))
-	_select(_race_controls, "ai", "Rival skill (pack only)", ["Classic", "Sport", "Expert"], _select_ai)
+	_select(_race_controls, "ai", "Rival skill (pack only)", ["Classic", "Sport", "Expert", "Predictive"], _select_ai)
+	_check(_race_controls, "Predictive AI trajectory overlay", func(on): Game.ai_debug = on)
 	_clear_ghost = _button(_race_controls, "Clear solo best + ghost for current setup", _confirm_clear_ghost)
 	_button(session, "Restart run   (Start)", _restart)
 	_button(session, "Quit game", func(): get_tree().quit())
@@ -108,6 +109,15 @@ func _ready() -> void:
 	_help(tuning, "Per frame and handling model: speed, steering, drift, propulsion, resources and collisions.")
 	_button(tuning, "Camera & vibration", _open_camera_panel)
 	_help(tuning, "Shared across frames: comfort, framing, tracking, position spring and controller feedback.")
+	var pilot := _tab("AI & Racecraft")
+	_help(pilot, "Predictive AI — changes affect the next decision; the old policies are unchanged.")
+	_pilot_slider(pilot,"Prediction horizon (seconds)","horizon",1.5,4.0,0.1)
+	_pilot_slider(pilot,"Replan interval (seconds)","replan",0.15,0.8,0.05)
+	_pilot_slider(pilot,"Extra clearance (metres)","margin",0.4,4.0,0.1)
+	_pilot_slider(pilot,"Grip confidence","confidence",0.45,1.0,0.05)
+	_pilot_slider(pilot,"Charge reserve (fraction)","reserve",0.0,0.8,0.05)
+	var ai_status := _help(pilot,"")
+	_button(pilot,"Save predictive AI settings",func(): ai_status.text=Game.pilot_settings.save())
 	_button(tuning, "Sound mixer", func(): _open_panel(Sfx.mixer))
 	_help(tuning, "Bus and individual sound levels, preview, mute and audio file sync.")
 
@@ -420,3 +430,18 @@ func _input(event: InputEvent) -> void:
 			close()
 		else:
 			open()
+
+
+func _pilot_slider(parent: Control,title: String,key: String,lo: float,hi: float,step: float) -> void:
+	var label := Label.new()
+	var slider := HSlider.new()
+	slider.min_value=lo
+	slider.max_value=hi
+	slider.step=step
+	slider.value=float(Game.pilot_settings.get(key))
+	label.text="%s: %.2f" % [title,slider.value]
+	parent.add_child(label)
+	parent.add_child(slider)
+	slider.value_changed.connect(func(value: float):
+		Game.pilot_settings.set(key,value)
+		label.text="%s: %.2f" % [title,value])

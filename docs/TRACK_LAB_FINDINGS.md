@@ -14,7 +14,9 @@ Observation: racers flew airborne on steep descents; some surfaces felt jagged. 
 
 Next task: compare V1 and V2 on matched alignment/height and entry speeds, then test single-variable changes to slope-transition curvature, bank, floor snapping and contact strategy. Track grounded flags, surface/collision normals, speed, vertical velocity, explicit hop inputs and unintended loss of ground. Consider bounded skating suspension/ground following only if the smoother road still exhibits unwanted departures. Preserve deliberate hops, ballistic launches and landing skill; do not clamp to a centerline or glue to every surface. Test both frames and both handling modes; do not alter tuning in the geometry revision.
 
-## 3. Rival reliability (deferred, do not change in track build)
+## 3. Rival reliability (deferred from track build; independent follow-up underway)
+
+See [Predictive pilots](PREDICTIVE_PILOTS.md) for the implemented experimental comparator and current validation boundaries. The following records the original track-build findings.
 
 Observation: entire pack left an open outer edge. Earlier successful benchmarks on conventional tracks and Autocross Mix only showed those routes are navigable, not general robustness. RacingLine samples roughly every 12 m; curvature/cost and RacingDriver steering largely flatten movement to XZ. The backward braking envelope addresses line curvature but not predicted departures based on actual lateral momentum, width changes, grades/vertical curvature or banking. Clamped local offsets do not ensure a feasible trajectory to a target. Relying on exterior walls conceals bad approaches.
 

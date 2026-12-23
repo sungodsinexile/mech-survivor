@@ -31,6 +31,8 @@ var lab_scenario := 0
 var race_mode := "trial"
 var section_test := false
 var ai_skill := "expert"
+var ai_debug := false
+var pilot_settings := preload("res://scripts/race/pilot_settings.gd").new()
 var camera_settings := preload("res://scripts/racer/camera_settings.gd").new()
 
 var _flash_mesh: SphereMesh
