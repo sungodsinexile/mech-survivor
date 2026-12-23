@@ -7,7 +7,89 @@ Sport and Expert remain comparison controls. The original gap/mesa course still
 uses the old bespoke jump controller. No chassis, player inputs, damage, charge
 or handling laws changed. No catch-up, special steering, or AI velocity writes.
 
-## Run and tune
+## Competitive piloting — Phase 1 (current)
+
+Owner playtest: obstacle navigation is mostly adequate, but experienced humans
+escape the pack easily. The previous control law deliberately prevented drift
+entry, released any drift immediately, and disallowed boost during drift. It
+also treated traffic as a hard collision constraint. Phase 1 addresses solo
+pace, not contact strategy or difficulty. The existing corridor, inflated
+blocker/edge checks, slower pace alternatives, emergency braking and same
+player-input interface remain. The original gap course still uses its bespoke
+fallback.
+
+- Each complete corridor adds a faster speed envelope (closer to actual grip,
+  less conservative braking allowance, and a modest thrust-assisted curvature
+  hypothesis) and evaluates normal steering alongside an orientation-drift
+  candidate. A candidate can press brake while steering hard, lead heading
+  into the intended velocity correction, boost along that heading and release
+  drift when the correction is finished. It can lose if ordinary grip is faster.
+- The approximate rollout now models the brake edge, drift hold/release, drift
+  turn rate, grip and scrub, no ordinary braking during drift, resource refill,
+  disruption-dependent grip and actual thrust limits. The engine's real
+  physics still exclusively owns movement and collision. Prediction uses 0.1 s
+  steps and assumes ground contact; it is not an exact future simulation.
+- A lateral shunt can be evaluated for a smaller shift and alongside the faster
+  vector policy. It still uses real charge and cooldown. It is only proposed at
+  the start of a rollout; future timed shunts are not solved yet.
+- Score progress and exit velocity along the course, rather than rewarding
+  speed in any direction. Static blockers, edges and peer collisions retain
+  their previous rejection behavior. Grade/crest safety limits are unchanged.
+  The debug overlay labels the selected grip / fast grip / vector policy.
+- No player tuning or physics changes, speed bonuses, extra resources, rubber
+  banding, identity profiles or difficulty settings.
+
+### Measured first-pass comparison
+
+Godot 4.8 headless, fixed 60 FPS, shared committed tuning, solo first validated
+lap, same course/starting position, previous branch head `0aec8fd`. Reported
+race-clock times (seconds), not wall time. No crashes, scrapes or falls in
+these ten runs.
+
+| Course / frame | Previous | Phase 1 | Actual drift + boost time |
+| --- | ---: | ---: | ---: |
+| Technical / Light | 30.87 | 28.85 | 0.75 s |
+| Technical / Heavy | 31.98 | 29.57 | 1.03 s |
+| Speedway / Light | 38.35 | 38.02 | 0.00 s |
+| Autocross Mix / Light | 29.23 | 26.77 | 0.00 s |
+| Hill Test / Light | 35.15 | 34.13 | 0.23 s |
+
+Factory (without `--shared-tuning`) also completed clean solo laps; Technical,
+Autocross Mix and Hill Test improved, while Speedway slowed from 40.28 to
+41.15 s. This is a real tuning-dependent tradeoff, not universal improvement.
+The new driver did not execute a shunt in the five shared solo laps; the
+factory Technical Light run executed one. Do not interpret predicted
+drift/shunt plans as actual maneuver usage.
+
+Shared-tuning rolling 70 m/s blocker probes on both obstacle courses passed
+all checks for Light and Heavy (no crashes, scrapes or falls). The shared
+Technical pack also completed one lap with all five machines, no crashes,
+scrapes or falls, and all four rivals actually drift-boosted; one used a
+shunt. These are limited runs, not a full race validation. Peaks exceeded
+a 16.7 ms frame in headless tests; concurrent runs make wall-clock timing
+noisy, so profile on actual hardware. Existing shutdown warnings persisted.
+
+Reproduce with `--shared-tuning --clean` and `--expect-vector` on Technical
+(add `--heavy` for Heavy):
+
+```
+godot --headless --fixed-fps 60 --path . -- --course=technical --shared-tuning --clean --expect-vector --test=res://tests/predictive_lap_probe.gd
+```
+
+The lap probe prints actual drift and drift+boost seconds, shunt count,
+predicted drift-plan count, falls and peak plan cost. `--grip-only` disables
+the extra candidate family for the probe's player (not the pack); this is an
+ablation with the updated ground predictor, not the exact old implementation.
+The old branch commit is the exact A/B control. The ordinary rival HUD/menu
+does not expose redundant policies.
+
+Next: compare against owner ghosts and sector times, increase useful vector
+and shunt timing opportunities, address sustained boost resource management on
+fast courses, profile CPU peaks on the owner's machine, then separate traffic
+contact from hard environmental hazards and implement tactical overtaking.
+Difficulty and personalities follow once expert pace is genuinely competitive.
+
+## Historical first-pass setup and architecture
 
 Esc/Select → Session → 4 rivals / 3 laps → Rival skill: Predictive. The same
 menu enables the trajectory overlay (cyan desired corridor, green predicted
@@ -79,7 +161,7 @@ godot --headless --fixed-fps 60 --path . -- --course=technical --test=res://test
 godot --headless --fixed-fps 60 --path . -- --course=custom_autocross_mix --pack --ai=predictive --test=res://tests/predictive_lap_probe.gd
 ```
 
-## Boundaries and follow-up
+## Historical first-pass boundaries and follow-up
 
 The lattice discretization can miss narrow routes; its conservative inflated
 boxes may reject routes a human can thread. Obstacle mapping currently covers

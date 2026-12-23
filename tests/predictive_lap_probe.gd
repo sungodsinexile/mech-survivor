@@ -8,6 +8,7 @@ func _run() -> void:
 	var line := Line.new(c)
 	var d := Driver.new(c)
 	d.configure(line)
+	d.competitive = not "--grip-only" in OS.get_cmdline_user_args()
 	if race.pack != null:
 		d.peers.assign([player]+race.pack.rivals)
 		race.count_t=0.05
@@ -21,11 +22,15 @@ func _run() -> void:
 		elapsed+=1.0/60.0
 		max_ms=maxf(max_ms,d.last_plan_ms)
 	player.bot=null
-	print("[predictive lap] ",Game.course_id," lap=",race.laps_done," elapsed=",elapsed," crashes=",player.crashes," scrapes=",player.scrapes," falls=",player.falls," plans=",d.plans," max_plan_ms=",max_ms)
+	print("[predictive lap] ",Game.course_id," lap=",race.laps_done," elapsed=",elapsed," crashes=",player.crashes," scrapes=",player.scrapes," falls=",player.falls," plans=",d.plans," max_plan_ms=",max_ms," drift_s=",d.drift_seconds," vector_boost_s=",d.vector_boost_seconds," shunts=",player.side_count," drift_plans=",d.drift_plans)
 	if race.pack!=null:
 		for rival in race.pack.rivals:
-			print("[rival] ",rival.name," lap=",race.pack.records[rival].laps," crashes=",rival.crashes," scrapes=",rival.scrapes," falls=",rival.falls," plans=",rival.bot.plans)
+			print("[rival] ",rival.name," lap=",race.pack.records[rival].laps," crashes=",rival.crashes," scrapes=",rival.scrapes," falls=",rival.falls," plans=",rival.bot.plans," drift_s=",rival.bot.drift_seconds," vector_boost_s=",rival.bot.vector_boost_seconds," shunts=",rival.side_count)
 	check("one validated lap",race.laps_done>=1)
+	if "--expect-vector" in OS.get_cmdline_user_args():
+		check("intentional drift and boost executed through real physics",d.drift_seconds>0.1 and d.vector_boost_seconds>0.1)
+	if "--clean" in OS.get_cmdline_user_args():
+		check("clean lap",player.crashes==0 and player.scrapes==0 and player.falls==0)
 	if race.pack!=null:
 		check("all four predictive rivals complete a lap",race.pack.rivals.all(func(m): return race.pack.records[m].laps>=1))
 	get_tree().quit(1 if fails else 0)
