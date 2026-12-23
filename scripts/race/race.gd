@@ -43,6 +43,10 @@ var section_test := false
 var _previous_s := 0.0
 var _course_error := ""
 var section_exit_speed := 0.0
+# Point to point: "arrived" lets the machine roll to a stop behind the result.
+var arrival_delta := 0.0
+var arrival_first := true
+var _off_t := 0.0
 
 
 func _ready() -> void:
@@ -73,6 +77,7 @@ func _ready() -> void:
 		"technical": course = TechnicalCourse.new()
 		"speedway": course = SpeedwayCourse.new()
 		"ridgeline": course = RidgelineCourse.new()
+		"descent": course = DescentCourse.new()
 		_:
 			if Game.course_id.begins_with(TrackCatalog.PREFIX):
 				var data := TrackCatalog.compile(Game.course_id)
@@ -112,7 +117,7 @@ func _ready() -> void:
 		pack_grid = RacePack.available_grid(course)
 	if Game.race_mode == "pack" and pack_grid.size() < Game.MIN_RACERS:
 		Game.race_mode = "trial"
-		_course_error = "Pack unavailable: no safe starting grid — using solo"
+		_course_error = "Rivals cannot race point to point yet — using solo" if course.finish_s >= 0.0 else "Pack unavailable: no safe starting grid — using solo"
 	elif Game.race_mode == "pack" and pack_grid.size() < Game.racer_count:
 		_course_error = "Grid fits %d of %d requested racers — using %d" % [pack_grid.size(),Game.racer_count,pack_grid.size()]
 	player = RacerMech.new()
@@ -288,6 +293,9 @@ func _physics_process(dt: float) -> void:
 		pack.set_running(not Game.ui_open and state != "finished", state == "run")
 	if Game.ui_open or state == "finished":
 		return
+	if state == "arrived":
+		player.velocity = player.velocity.move_toward(Vector3(0.0, player.velocity.y, 0.0), 32.0 * dt)
+		return
 	_fade = maxf(0.0, _fade - dt * 2.0)
 	delta_t = maxf(0.0, delta_t - dt)
 	if state == "countdown":
@@ -319,6 +327,11 @@ func _physics_process(dt: float) -> void:
 			player.locked = true
 			print("[section] %.2fs exit %.1f km/h charge %.2f shunts %d crashes %d falls %d" % [lap_t,player.kmh(),player.fuel,player.side_count,player.crashes,player.falls])
 	else:
+		_off_t = _off_t + dt if player.grounded and course.off_course(player.global_position, player.progress_s) else 0.0
+		if _off_t > 0.5:
+			_off_t = 0.0
+			player.falls += 1
+			_on_fell()
 		_checkpoints()
 	_previous_s = player.progress_s
 	if pack == null and not section_test:
@@ -354,7 +367,7 @@ func _checkpoints() -> void:
 				delta_t = 2.5
 			next_cp += 1
 	else:
-		var d := course.delta_s(course.start_s, s)
+		var d := course.delta_s(course.finish_s if course.finish_s >= 0.0 else course.start_s, s)
 		if d >= 0.0 and d < 80.0:
 			_finish_lap()
 
@@ -362,6 +375,8 @@ func _checkpoints() -> void:
 func _finish_lap() -> void:
 	last_lap = lap_t
 	laps_done += 1
+	arrival_first = best_lap <= 0.0
+	arrival_delta = lap_t - best_lap
 	var best := best_lap <= 0.0 or lap_t < best_lap
 	if best:
 		best_lap = lap_t
@@ -374,6 +389,10 @@ func _finish_lap() -> void:
 		Game.style_event.emit("LAP  %s  (%s)" % [fmt_time(lap_t), fmt_delta(lap_t - best_lap)], 0.0)
 		Sfx.play("lap")
 	print("[lap] %d  %s  best %s  crashes %d falls %d" % [lap, fmt_time(lap_t), fmt_time(best_lap), player.crashes - lap_crashes, player.falls - lap_falls])
+	if course.finish_s >= 0.0:
+		state = "arrived"
+		player.locked = true
+		return
 	print("[resources] cumulative thrust %.2f impact %.2f regained %.2f contacts %d" % [player.boost_spent, player.impact_spent, player.fuel_regained, player.contact_hits])
 	lap += 1
 	lap_t = 0.0
@@ -453,6 +472,7 @@ static func course_name(id: String) -> String:
 		"technical": return "TECHNICAL CIRCUIT"
 		"speedway": return "SPEEDWAY"
 		"ridgeline": return "RIDGELINE"
+		"descent": return "MOUNTAIN DESCENT"
 		_: return "PROVING GROUND"
 
 

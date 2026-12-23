@@ -165,6 +165,9 @@ func _ready() -> void:
 	floor_snap_length = FLOOR_SNAP
 	floor_constant_speed = true
 	floor_block_on_wall = false   # slide along walls (scrape), never stop dead in the corner
+	# Godot wipes all horizontal speed when a grounded body "slides on a ceiling", and a seam
+	# in a road mesh can report itself as one. That stopped mechs dead on open road.
+	slide_on_ceiling = false
 	max_slides = 4
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()

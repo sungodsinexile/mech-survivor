@@ -50,6 +50,8 @@ Existing tracks remain unchanged comparison controls. Do not rebalance handling 
 
 **Jump testing.** The piloting laboratory now has a jump wing with 27 lanes of kickers, tabletops, gaps, drops, step-ups, rollers and air-steering problems, with every flight measured. Use it to decide what airborne moments are worth building. See [the jump lab](docs/JUMP_LAB.md).
 
+**Point-to-point racing.** The mountain descent is a standalone 12.6 km run from a summit to the sea, for testing sight-reading over memorization and jumps at a scale the lab cannot show. Solo for now. See [the descent](docs/DESCENT.md).
+
 **Later — creative spatial level design.** Once the core mechanics and visual style are established, revisit the course architecture for branching/rejoining paths, grade-separated routes, vertical and aerial shortcuts, intentional wall-riding and transitions between surfaces. The goal is a three-dimensional racing volume with meaningful alternative approaches, not a single optimized rail. Route validity, checkpoints, resets, AI and camera readability must evolve with that geometry. Grounded skating remains the primary activity; alternative routes should have distinct skill, momentum, energy or risk tradeoffs. These are design ambitions, not current features or a commitment to a particular implementation. See the [future scope in the Track Lab guide](docs/TRACK_DESIGNER.md#future-scope-and-milestone-boundary).
 
 ### Camera feedback experiment

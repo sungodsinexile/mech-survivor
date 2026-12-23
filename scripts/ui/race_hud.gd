@@ -114,7 +114,7 @@ func _on_draw() -> void:
 	match race.state:
 		"countdown":
 			_text(Vector2(size.x * 0.5, size.y * 0.42), str(int(ceil(race.count_t))), 120 * unit, 0.5)
-		"finished":
+		"finished", "arrived":
 			_draw_result(size, unit)
 		_:
 			_draw_gauges(size, unit)
@@ -182,7 +182,9 @@ func _draw_standing(size: Vector2, unit: float) -> void:
 		_text(Vector2(size.x - margin, line), "LAP %d/%d" % [mini(race.lap, RacePack.LAPS), RacePack.LAPS], 26 * unit, 1.0)
 		return
 	_text(Vector2(margin, line), Race.fmt_time(race.lap_t), 44 * unit)
-	if not race.section_test:
+	if race.course.finish_s >= 0.0:
+		_text(Vector2(size.x - margin, line), "%.1f km" % (maxf(0.0, race.course.finish_s - player.progress_s) / 1000.0), 26 * unit, 1.0)
+	elif not race.section_test:
 		_text(Vector2(size.x - margin, line), "LAP %d" % race.lap, 26 * unit, 1.0)
 
 
@@ -202,6 +204,10 @@ func _draw_result(size: Vector2, unit: float) -> void:
 	var again := "START / ENTER to race again"
 	if race.pack != null:
 		_text(at, "%d/%d" % [race.pack.player_place, race.pack.rivals.size() + 1], 110 * unit, 0.5)
+	elif race.state == "arrived":
+		_text(at, Race.fmt_time(race.last_lap), 90 * unit, 0.5)
+		var note := "FIRST RUN" if race.arrival_first else ("NEW BEST  " if race.arrival_delta < 0.0 else "") + Race.fmt_delta(race.arrival_delta)
+		_text(at + Vector2(0, 76 * unit), "%s   CRASHES %d   FALLS %d" % [note, player.crashes, player.falls], 24 * unit, 0.5)
 	else:
 		_text(at, "SECTION COMPLETE", 64 * unit, 0.5)
 		_text(at + Vector2(0, 76 * unit), "EXIT %.0f km/h   CHARGE %.0f%%   SHUNTS %d   CRASHES %d" % [race.section_exit_speed, 100.0 * energy.value, player.side_count, player.crashes], 24 * unit, 0.5)

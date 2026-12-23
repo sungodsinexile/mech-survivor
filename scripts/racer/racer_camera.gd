@@ -123,6 +123,9 @@ func _process(dt: float) -> void:
 	var d := _dir.rotated(Vector3.UP, look_yaw)
 	# Height follows the road's pitch a little (climbs and descents read).
 	var vy := clampf(vel.y / maxf(spd, 1.0), -0.5, 0.5) if player.grounded else 0.0
+	if not player.grounded and vel.y < 0.0:
+		# A hop keeps the view level. A long fall tips it down, so you can see where you land.
+		vy = clampf(vel.y / maxf(spd, 1.0), -0.7, 0.0) * smoothstep(0.8, 2.0, player.air_t)
 	var framing_ratio := minf(k, 1.0) * settings.number("speed_framing")
 	var dist := lerpf(settings.number("distance_low"), settings.number("distance_high"), framing_ratio)
 	var height := lerpf(settings.number("height_low"), settings.number("height_high"), framing_ratio) + look_pitch * settings.number("look_pitch_range")

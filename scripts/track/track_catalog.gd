@@ -4,7 +4,7 @@ extends RefCounted
 ## Stable identifier = file basename, not display name. Rename display_name freely.
 const ROOT := "res://courses/"
 const PREFIX := "custom_"
-const STOCK := ["original","speedway","ridgeline","technical"]
+const STOCK := ["original","speedway","ridgeline","technical","descent"]
 
 static func id_for(path: String) -> String:
 	if path.get_base_dir()+"/" != ROOT or path.get_extension()!="tscn": return ""
