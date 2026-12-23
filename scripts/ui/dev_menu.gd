@@ -86,7 +86,12 @@ func _ready() -> void:
 	_select(session, "frame", "Frame", ["Light", "Medium", "Heavy"], func(i): _select_frame(RigFrames.ORDER[i]))
 	_lab_controls = VBoxContainer.new()
 	session.add_child(_lab_controls)
+	_select(_lab_controls, "wing", "Lab wing", LAB.WINGS, _select_wing)
 	_select(_lab_controls, "scenario", "Lab scenario", LAB.NAMES, _select_scenario)
+	_select(_lab_controls, "entry", "Jump entry speed", LAB.ENTRY_NAMES, func(i):
+		Game.lab_entry = i
+		_lab().reset_trial()
+		close())
 	_button(_lab_controls, "Export trial telemetry", func():
 		_lab().export_trial()
 		close())
@@ -308,6 +313,9 @@ func _sync() -> void:
 	_clear_ghost.disabled = Game.race_mode != "trial" or Game.section_test
 	if in_lab:
 		_selectors["scenario"].select(lab.scenario)
+		_selectors["wing"].select(1 if lab.in_jump_wing() else 0)
+		_selectors["entry"].select(Game.lab_entry)
+		_selectors["entry"].disabled = not lab.in_jump_wing()
 		_recovery.set_pressed_no_signal(lab.player.active_recovery)
 		_alignment.set_pressed_no_signal(lab.player.air_alignment_rate > 0.0)
 	_hud_opacity.set_value_no_signal(Game.hud_opacity)
@@ -491,6 +499,13 @@ func _select_scenario(i: int) -> void:
 	if lab != null and i != lab.scenario:
 		lab.scenario = i
 		_restart()
+
+
+func _select_wing(i: int) -> void:
+	var lab := _lab()
+	if lab != null and i != (1 if lab.in_jump_wing() else 0):
+		lab.select_wing(i)
+		close()
 
 
 func _select_frame(id: String) -> void:

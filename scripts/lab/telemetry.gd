@@ -13,6 +13,7 @@ var snapshot := {}
 var previous_velocity := Vector3.ZERO
 var sector_times: Array[float] = []
 var missed_gates := 0
+var flights: Array[Dictionary] = []   # measured by the jump wing
 
 
 func _ready() -> void:
@@ -113,6 +114,6 @@ func export_csv() -> String:
 	var meta := FileAccess.open(stem + ".json", FileAccess.WRITE)
 	if meta == null:
 		return "CSV saved; metadata failed: " + stem
-	meta.store_string(JSON.stringify({"scenario":scenario,"settings":snapshot,"sample_count":rows.size(),"duration_s":elapsed,"sector_times_s":sector_times,"missed_gates":missed_gates}, "\t"))
+	meta.store_string(JSON.stringify({"scenario":scenario,"settings":snapshot,"sample_count":rows.size(),"duration_s":elapsed,"sector_times_s":sector_times,"missed_gates":missed_gates,"flights":flights}, "\t"))
 	meta.close()
 	return "Saved: " + ProjectSettings.globalize_path(stem + ".csv")

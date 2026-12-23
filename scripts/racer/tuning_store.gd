@@ -14,7 +14,7 @@ static func development_build() -> bool:
 
 static func testing() -> bool:
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--test=") or arg in ["--probe", "--shots", "--lab-test"]:
+		if arg.begins_with("--test=") or arg in ["--probe", "--shots", "--lab-test", "--jump-test"]:
 			return true
 	return false
 

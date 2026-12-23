@@ -90,6 +90,7 @@ var _contact_ticks := {} # other racer instance id -> last contact physics frame
 var heading := Vector3.FORWARD
 var grounded := false
 var floor_n := Vector3.UP
+var ride_rise := 0.0       # climb rate (m/s) of the slope being ridden; a takeoff keeps it
 var fuel := 0.0
 # All resource quantities use the existing seconds-of-jet capacity.
 # Armor and energy have separate reserves.
@@ -239,6 +240,7 @@ func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
 	heading = -xf.basis.z
 	heading = Vector3(heading.x, heading.y, heading.z).normalized()
 	velocity = heading * spd
+	ride_rise = 0.0
 	spin_t = 0.0
 	drifting = false
 	jetting = false
@@ -355,9 +357,8 @@ func _physics_process(dt: float) -> void:
 	_shunt_contact_tick = Engine.get_physics_frames()
 	_apply_side(dt)
 	var pre_v := velocity
-	var rise := get_real_velocity().y if grounded else 0.0   # Godot keeps a grounded body's velocity level on slopes
 	move_and_slide()
-	_after_move(pre_v, dt, rise)
+	_after_move(pre_v, dt)
 	_recharge_resources(dt)
 	_track(dt)
 	_orient_model(dt)
@@ -451,7 +452,7 @@ func _ground(dt: float) -> void:
 	velocity += Vector3.DOWN * t.gravity * dt
 	# Jump.
 	if jump_pressed:
-		velocity.y = maxf(velocity.y, get_real_velocity().y)   # keep a ramp's rise
+		velocity.y = maxf(velocity.y, ride_rise)   # keep a ramp's rise
 		velocity += n * t.jump_speed
 		grounded = false
 		air_t = 0.0
@@ -566,7 +567,29 @@ func _cancel_side() -> void:
 	side_direction = Vector3.ZERO
 
 
-func _after_move(pre_v: Vector3, dt: float, rise := 0.0) -> void:
+## Read the slope under the mech's centre and remember how fast it is climbing.
+## Returns true when a climb has just run out: the centre is past the lip.
+##
+## Why not use the floor normal or the last tick's movement? The collision capsule is
+## round. For one tick it can hang on the lip with the edge as its "floor", and that
+## edge can read as flat. About 1 takeoff in 25 lost its lift that way.
+func _past_lip() -> bool:
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	var space := get_world_3d().direct_space_state
+	# The second ray, slightly ahead, keeps a hairline seam between pieces from counting.
+	for ahead: float in [0.0, 0.5]:
+		var from := global_position + flat.normalized() * ahead + Vector3.UP
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 2.2, Game.LAYER_WORLD))
+		if hit.is_empty():
+			continue
+		var n: Vector3 = hit.normal
+		if n.y > 0.6:   # a road, not the side of something
+			ride_rise = flat.slide(n).normalized().y * flat.length()
+		return false
+	return ride_rise > 1.0
+
+
+func _after_move(pre_v: Vector3, dt: float) -> void:
 	var t := tuning
 	var was := grounded
 	grounded = is_on_floor()
@@ -574,9 +597,12 @@ func _after_move(pre_v: Vector3, dt: float, rise := 0.0) -> void:
 		floor_n = get_floor_normal()
 		if not was:
 			_landed(pre_v)
-	else:
-		if was and rise > velocity.y:
-			velocity.y = rise    # off a lip: you leave at the slope's climb rate
+		if _past_lip():
+			grounded = false
+	if not grounded:
+		if was and ride_rise > velocity.y:
+			velocity.y = ride_rise    # off a lip: you leave at the slope's climb rate
+		ride_rise = 0.0
 		if was and not hopped:
 			air_t = 0.0
 			top_air = 0.0

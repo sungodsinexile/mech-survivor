@@ -1,9 +1,14 @@
 extends Node3D
 ## A shared-physics test environment, not a second vehicle controller.
 const Telemetry = preload("res://scripts/lab/telemetry.gd")
-const NAMES := ["Standing start", "High-speed steering", "Wall approach", "Ramp approach", "Airborne steering", "Constant-radius turn (60 m)", "Slalom / lateral thrust", "Body check / Light peer", "Body check / Heavy peer", "Closing intercept / Light peer", "Closing intercept / Heavy peer"]
-const STARTS := [Vector3(0, 0.1, 350), Vector3(0, 0.1, 200), Vector3(120, 0.1, 0), Vector3(-120, 0.1, 100), Vector3(0, 25, 200), Vector3(-260, 0.1, -100), Vector3(320, 0.1, 200), Vector3(0, 0.1, 350), Vector3(0, 0.1, 350), Vector3(0, 0.1, 350), Vector3(0, 0.1, 350)]
-const SPEEDS := [0.0, 65.0, 45.0, 55.0, 55.0, 40.0, 45.0, 55.0, 55.0, 80.0, 80.0]
+const JumpWing = preload("res://scripts/lab/jump_wing.gd")
+const HANDLING_NAMES := ["Standing start", "High-speed steering", "Wall approach", "Ramp approach", "Airborne steering", "Constant-radius turn (60 m)", "Slalom / lateral thrust", "Body check / Light peer", "Body check / Heavy peer", "Closing intercept / Light peer", "Closing intercept / Heavy peer"]
+const HANDLING_STARTS := [Vector3(0, 0.1, 350), Vector3(0, 0.1, 200), Vector3(120, 0.1, 0), Vector3(-120, 0.1, 100), Vector3(0, 25, 200), Vector3(-260, 0.1, -100), Vector3(320, 0.1, 200), Vector3(0, 0.1, 350), Vector3(0, 0.1, 350), Vector3(0, 0.1, 350), Vector3(0, 0.1, 350)]
+const HANDLING_SPEEDS := [0.0, 65.0, 45.0, 55.0, 55.0, 40.0, 45.0, 55.0, 55.0, 80.0, 80.0]
+const FIRST_JUMP := 11            # scenarios from here on are the jump wing
+const CONTACT_SCENARIOS := [7, 8, 9, 10]
+const WINGS := ["Handling and contact", "Jumps"]
+const ENTRY_NAMES := ["As designed", "Slow (60%)", "Frame top speed"]
 const CAMERAS := preload("res://scripts/racer/camera_settings.gd").MODES
 const COUNTDOWN := 1.5
 const CIRCLE_CENTER := Vector3(-320, 0, -100)
@@ -13,6 +18,11 @@ const SLALOM_START_Z := 145.0
 const SLALOM_SPACING := 35.0
 const SLALOM_GATES := 8
 const SLALOM_OFFSET := 6.0
+
+# Both wings in one list, so the menu, telemetry and tests treat them alike.
+static var NAMES: Array = HANDLING_NAMES + JumpWing.names()
+static var STARTS: Array = HANDLING_STARTS + JumpWing.starts()
+static var SPEEDS: Array = HANDLING_SPEEDS + JumpWing.speeds()
 
 # Non-aggressive rolling peer: uses ordinary throttle/brake, no lane lock,
 # velocity override, defense or AI privileges. Its purpose is reproducibility.
@@ -25,6 +35,7 @@ class ContactPeerDriver:
 var player: RacerMech
 var contact_peer: RacerMech
 var telemetry: Telemetry
+var jumps: JumpWing
 var readout: Label
 var scenario := 0
 var countdown := COUNTDOWN
@@ -42,6 +53,8 @@ func _ready() -> void:
 	add_to_group("piloting_lab")
 	process_physics_priority = -10
 	_build_arena()
+	jumps = JumpWing.new()
+	add_child(jumps)
 	player = RacerMech.new()
 	player.name = "Player"
 	# Use the same tuning source as races and rivals.
@@ -69,6 +82,10 @@ func _ready() -> void:
 	reset_trial()
 	if "--lab-test" in OS.get_cmdline_user_args():
 		var probe := preload("res://tests/lab_probe.gd").new()
+		probe.lab = self
+		add_child(probe)
+	elif "--jump-test" in OS.get_cmdline_user_args():
+		var probe := preload("res://tests/jump_probe.gd").new()
 		probe.lab = self
 		add_child(probe)
 
@@ -145,9 +162,9 @@ func reset_trial() -> void:
 		remove_child(contact_peer)
 		contact_peer.queue_free()
 		contact_peer = null
-	player.pack_contact = scenario >= 7
+	player.pack_contact = scenario in CONTACT_SCENARIOS
 	player.collision_mask = Game.LAYER_WORLD | (Game.LAYER_PLAYER if player.pack_contact else 0)
-	player.reset_lab_state(Transform3D(Basis.IDENTITY, STARTS[scenario]), SPEEDS[scenario], scenario != 4)
+	player.reset_lab_state(Transform3D(Basis.IDENTITY, STARTS[scenario]), entry_speed(), scenario != 4)
 	if player.pack_contact:
 		contact_peer = RacerMech.new()
 		contact_peer.is_rival = true
@@ -164,6 +181,8 @@ func reset_trial() -> void:
 	trial_started = false
 	contact_finished = false
 	telemetry.begin(NAMES[scenario])
+	jumps.begin(scenario - FIRST_JUMP if in_jump_wing() else -1)
+	telemetry.flights = jumps.flights
 	gate_index = 0
 	missed_gates = 0
 	previous_trial_position = player.global_position
@@ -171,8 +190,31 @@ func reset_trial() -> void:
 
 
 func next_scenario() -> void:
-	scenario = (scenario + 1) % NAMES.size()
+	# Tab stays inside the current wing.
+	scenario += 1
+	if scenario == FIRST_JUMP:
+		scenario = 0
+	elif scenario == NAMES.size():
+		scenario = FIRST_JUMP
 	reset_trial()
+
+
+func in_jump_wing() -> bool:
+	return scenario >= FIRST_JUMP
+
+
+func select_wing(i: int) -> void:
+	scenario = FIRST_JUMP if i == 1 else 0
+	reset_trial()
+
+
+## Jump lanes can be entered slow or flat out, to see a jump come up short or overshoot.
+func entry_speed() -> float:
+	if in_jump_wing() and Game.lab_entry == 1:
+		return SPEEDS[scenario] * 0.6
+	if in_jump_wing() and Game.lab_entry == 2:
+		return player.tuning.top_speed
+	return SPEEDS[scenario]
 
 
 func toggle_recovery() -> void:
@@ -245,6 +287,7 @@ func _physics_process(dt: float) -> void:
 		telemetry.recording = trial_started and not contact_finished
 		if trial_started:
 			_measure_gates()
+			jumps.measure(player, dt)
 		if player.global_position.y < -20.0:
 			# Preserve the failed trial until the player chooses reset.
 			player.set_physics_process(false)
@@ -255,6 +298,8 @@ func _physics_process(dt: float) -> void:
 		telemetry.summary(), telemetry.resource_summary(), "Active" if player.active_recovery else "Forced",
 		player.air_alignment_rate, CAMERAS[player.rig.framing_mode], player.crashes, player.scrapes, player.hard_landings, player.velocity.y, status]
 	readout.text += "\nYaw requested / applied / grip: %+.2f / %+.2f / %.2f rad/s   |   shunts %d (%.2f charge)" % [player.yaw_requested, player.yaw_applied, player.grip_yaw_limit, player.side_count, player.side_spent]
+	if in_jump_wing():
+		readout.text += "\nEntry: %s | %s" % [ENTRY_NAMES[Game.lab_entry], jumps.summary()]
 	if scenario in [5, 6]:
 		readout.text += "\nGates %d / %d | misses %d | %s" % [gate_index, 4 if scenario == 5 else SLALOM_GATES, missed_gates, "last %.2fs" % telemetry.sector_times[-1] if not telemetry.sector_times.is_empty() else ""]
 
