@@ -15,6 +15,10 @@ uniform float softness = 0.025;
 uniform float ink_alpha = 0.85;
 uniform float jitter_pixels = 1.0;
 uniform float jitter_speed = 0.15;
+// Boost shake, set every frame by StyleDirector. The seed steps, so lines are redrawn rather
+// than sliding, and changing the rate never makes the pattern lurch.
+uniform float shake_pixels = 0.0;
+uniform float shake_seed = 0.0;
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
@@ -25,12 +29,20 @@ void fragment() {
 	vec2 uv = SCREEN_UV;
 	// Shift the whole symmetric kernel, not individual taps. Independent
 	// jittered taps would reintroduce first-order slope on flat roads.
+	vec2 offset = vec2(0.0);
 	if (jitter_pixels > 0.0) {
 		vec2 noise_uv = uv * VIEWPORT_SIZE / 64.0 + TIME * jitter_speed * vec2(0.13, 0.09);
 		vec2 wobble = vec2(texture(jitter_tex, noise_uv).r,
 				texture(jitter_tex, noise_uv + vec2(0.37, 0.61)).r) * 2.0 - 1.0;
-		uv += round(wobble * jitter_pixels) * pixel;
+		offset = wobble * jitter_pixels;
 	}
+	if (shake_pixels > 0.0) {
+		// Broader than the jitter noise, so whole strokes bend instead of fraying.
+		vec2 shake_uv = uv * VIEWPORT_SIZE / 200.0 + fract(shake_seed * vec2(0.618, 0.755));
+		offset += (vec2(texture(jitter_tex, shake_uv).r,
+				texture(jitter_tex, shake_uv + vec2(0.37, 0.61)).r) * 2.0 - 1.0) * shake_pixels;
+	}
+	uv += round(offset) * pixel;
 	uv = clamp(uv, pixel * 0.5, vec2(1.0) - pixel * 0.5);
 	float c = texture(depth_tex, uv).r;
 	// One reconstruction for distance only, with renderer-specific NDC.

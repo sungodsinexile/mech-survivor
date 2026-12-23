@@ -2,6 +2,22 @@ extends "res://tests/probe_base.gd"
 ## godot --headless --fixed-fps 60 --path . -- --test=res://tests/ink_probe.gd
 ## Checks scene integration and the mathematical kernel, not GPU pixels.
 
+class Hold:
+	var boost := false
+	func drive(_m: Object) -> Dictionary: return {"throttle": 1.0, "boost": boost}
+
+
+## Holds one speed long enough for the camera's ramp to settle.
+func _drive(hold: Hold, boost: bool, speed: float) -> void:
+	hold.boost = boost
+	await _place(race.course.start_s + 20.0, speed)
+	player.rig.strain = 0.0
+	for i in 40:
+		player.fuel = player.tuning.fuel_max
+		player.velocity = player.velocity.normalized() * speed if player.velocity.length() > 1.0 else player.heading * speed
+		await _frames(1)
+
+
 func _run() -> void:
 	await _frames(3)
 	var director: StyleDirector
@@ -24,10 +40,31 @@ func _run() -> void:
 	check("depth-only shader selected", material.shader.resource_path.ends_with("hand_drawn_ink.gdshader"))
 	check("overlay before transparent effects", material.render_priority == Material.RENDER_PRIORITY_MIN)
 	for row in Game.INK_FIELDS:
+		if row[0].begins_with("boost_shake"):
+			continue   # driven every frame, checked below
 		check("uniform " + row[0], is_equal_approx(float(material.get_shader_parameter(row[0])), float(row[2])))
 	Game.ink_settings["near_width"] = 2.2
 	director.apply_ink_settings()
 	check("live update without replacing material", quad.material_override == material and is_equal_approx(float(material.get_shader_parameter("near_width")), 2.2))
+	# Boost shake: needs both boost and speed, and settles again.
+	var hold := Hold.new()
+	player.bot = hold
+	race.state = "run"
+	player.locked = false
+	var fast := player.tuning.top_speed
+	await _drive(hold, false, fast)
+	check("top speed without boost leaves outlines still", player.rig.strain < 0.02 and float(material.get_shader_parameter("shake_pixels")) < 0.05, "%.3f" % player.rig.strain)
+	await _drive(hold, true, fast * 0.35)
+	check("boosting while slow leaves outlines still", player.rig.strain < 0.05, "%.3f at %.0f km/h" % [player.rig.strain, player.kmh()])
+	await _drive(hold, true, fast)
+	check("boosting at top speed shakes them", player.boosting and player.rig.strain > 0.6 and float(material.get_shader_parameter("shake_pixels")) > 1.0, "%.3f" % player.rig.strain)
+	Game.ink_settings["boost_shake"] = 0.0
+	await _frames(2)
+	check("zero turns boost shake off", is_zero_approx(float(material.get_shader_parameter("shake_pixels"))))
+	Game.ink_settings["boost_shake"] = 2.5
+	hold.boost = false
+	await _frames(90)
+	check("outlines settle after boost", player.rig.strain < 0.02, "%.3f" % player.rig.strain)
 	Game.palette = 3
 	director.apply()
 	check("ink follows palette", material.get_shader_parameter("ink") == StyleDirector.PALETTES[3]["ink"])

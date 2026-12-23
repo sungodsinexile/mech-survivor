@@ -125,7 +125,13 @@ transparent machine effects; it does not sample screen colour or normals or
 render a second camera. Full Ink falls back to Hand Drawn on non-Forward+
 renderers without overwriting the stored preference.
 
-All eight Hand Drawn controls apply immediately and save with Visuals defaults.
+**Boost shake** makes the outlines tremble under full boost near top speed. It needs both:
+it follows the camera's FOV ramp from 60% up (`STRAIN_FROM` in `racer_camera.gd`) and is
+zero without boost, because normal driving can already fill that ramp. It fades in and out
+at the camera's FOV response, and the camera's inertia & effects slider scales it to zero for
+reduced motion. It adds to the resting jitter and only affects Hand Drawn.
+
+All Hand Drawn controls apply immediately and save with Visuals defaults.
 Start with threshold, near/far width and fade distance to keep the horizon
 readable, then adjust jitter and opacity. The depth-only approach intentionally
 misses some coplanar material/normal-only edges and cannot distinguish surfaces

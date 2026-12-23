@@ -11,6 +11,10 @@ var cam: Camera3D
 var look_yaw := 0.0
 var look_pitch := 0.0
 var shake := 0.0
+## 0 to 1: boosting hard near the top of the FOV ramp. Drives the outline shake. Speed alone
+## never raises it, because normal driving can already fill the ramp.
+var strain := 0.0
+const STRAIN_FROM := 0.6   # how far up the FOV ramp it begins
 var _dir := Vector3.FORWARD
 var feedback_pivot: Node3D
 var _spring_velocity := Vector3.ZERO
@@ -158,6 +162,8 @@ func _process(dt: float) -> void:
 		cam.fov = desired_fov
 	else:
 		cam.fov = lerpf(cam.fov, desired_fov, 1.0 - exp(-settings.number("fov_response") * dt))
+	var strain_target := smoothstep(STRAIN_FROM, 1.0, settings.speed_ramp(spd)) if player.boosting else 0.0
+	strain = lerpf(strain, strain_target, 1.0 - exp(-settings.number("fov_response") * dt))
 	_update_feedback(dt, minf(k, 1.0), cam_pos)
 	_update_rumble(dt)
 

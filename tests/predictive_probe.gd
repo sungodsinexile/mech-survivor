@@ -8,6 +8,33 @@ func _run() -> void:
 	var c := race.course
 	var line := Line.new(c)
 	var corridor := Corridor.new(c,line)
+	# Pure control-law checks, independent of the tested course topology.
+	var policy := Driver.new(c)
+	policy.configure(line)
+	var top := player.tuning.top_speed*player.tuning.sustain_speed_factor
+	var straight := PackedVector3Array([Vector3.ZERO,Vector3.FORWARD*12,Vector3.FORWARD*24,Vector3.FORWARD*36])
+	var sample := {"points":straight,"start":0.0,"complete":true,"pace":1.0,"speeds":PackedFloat32Array([top,top,top,top]),"limit_labels":PackedStringArray(["speed ceiling","speed ceiling","speed ceiling","speed ceiling"])}
+	var cmd := policy._controls(sample,player,Vector3.ZERO,Vector3.FORWARD*(top+1.0),Vector3.FORWARD,0.0,0.0,false,false)
+	check("open speed ceiling does not cut ordinary throttle",cmd.throttle==1.0 and cmd.brake==0.0)
+	sample["speeds"]=PackedFloat32Array([25,25,25,25])
+	sample["limit_labels"]=PackedStringArray(["corner","corner","corner","corner"])
+	sample["acceleration_first"]=true
+	cmd=policy._controls(sample,player,Vector3.ZERO,Vector3.FORWARD*60,Vector3.FORWARD,0.0,0.0,false,false)
+	check("acceleration-first candidate can challenge a heuristic corner limit",cmd.throttle==1.0 and cmd.brake==0.0)
+	sample["limit_labels"]=PackedStringArray(["crest","crest","crest","crest"])
+	cmd=policy._controls(sample,player,Vector3.ZERO,Vector3.FORWARD*60,Vector3.FORWARD,0.0,0.0,false,false)
+	check("crest still forces a lift and brake",cmd.throttle==0.0 and cmd.brake>0.0)
+	sample["complete"]=false
+	sample["limit_labels"]=PackedStringArray(["blocked corridor","blocked corridor","blocked corridor","blocked corridor"])
+	cmd=policy._controls(sample,player,Vector3.ZERO,Vector3.FORWARD*60,Vector3.FORWARD,0.0,0.0,false,false)
+	check("incomplete corridor cannot opt out of braking",cmd.throttle==0.0 and cmd.brake>0.0)
+	sample["complete"]=true
+	sample["mode"]="vector"
+	sample["points"]=PackedVector3Array([Vector3.ZERO,Vector3(8,0,-8),Vector3(16,0,-16),Vector3(24,0,-24)])
+	sample["speeds"]=PackedFloat32Array([top,top,top,top])
+	sample["limit_labels"]=PackedStringArray(["corner","corner","corner","corner"])
+	cmd=policy._controls(sample,player,Vector3.ZERO,Vector3.FORWARD*(player.tuning.drift_min_speed+5),Vector3.FORWARD,0.0,0.0,false,false)
+	check("zero energy still permits intentional lift-off drift",cmd.brake==1.0 and absf(cmd.steer)>0.5 and cmd.throttle==0.0 and not cmd.boost)
 	if c is AuthoredCourse and not c.data.blockers.is_empty():
 		var o: Dictionary = c.data.blockers[0]
 		var p: Vector3 = o.position
