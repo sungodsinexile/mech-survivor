@@ -55,9 +55,15 @@ The mech moves first; the camera follows a unit-mass spring (acceleration = k ×
 
 In **Tuning → Camera & vibration**, start with k = 160, b = 16, maximum lag = 14 m. Lower k makes the camera looser; higher b reduces rebound (critical damping is 2 × sqrt(k)). The Comfort group exposes base vertical FOV, speed FOV change, speed-based pullback, a master inertia/effects control and HUD speed-line opacity; zero the motion-related controls for a reduced-motion comparison. Position spring, framing, FOV timing and impact feedback remain individually tunable. Road rumble defaults to the fine motor only, with the heavy motor reserved for hits and a configurable motor blend. Tune one variable at a time using the lab's steering, wall and ramp scenarios. Save only after comparing road visibility and motion comfort on both frames. See [camera experiment](docs/CAMERA_FEEDBACK.md).
 
+## Combat phase 1 — contact and resource readability
+
+See [contact experiment](docs/CONTACT_EXPERIMENT.md). Owner reports unpredictable boost availability after wall contact, potentially compounded by peripheral HUD placement. Compare the new centered energy strip against the original corner gauge independently from resource mode. Shared remains the baseline; Decoupled adds independent armor/energy recharge (historical Separate only separates the reserves). Momentum penalties and ordinary controls remain unchanged. Armor is protection, not lethal health.
+
+Two rolling lab scenarios expose deliberate shunts against a non-aggressive Light or Heavy peer with the same movement/impact rules. Measure actual contact, displacement, closing speed, recovery and expenditures; no new attack input or physics bonus. Evaluate the physical check before promoting the presentation-only shove, kick or spin into gameplay. Do not use unreliable rivals to establish combat balance or use combat to conceal driving problems.
+
 ## Deferred ideas — not promised features
 
-- **First combat experiment:** deliberate body checks using the now-implemented lateral thrust and existing contact physics; evaluate pack positioning, relative velocity, mass, risk and recovery before introducing targeted attacks. No auto-targeted impulse or stun.
+- **After phase 1:** evaluate a single directional shove against body checking; only expand if it creates a distinct positional choice. No auto-targeted impulse or stun.
 - Drafting as a positional opportunity, possibly useful to chasing racers; test before adopting catch-up systems.
 - More competitive behaviors (defending and deliberate aggression), only after reliable racing and passing. Future pre-written pilot characters should be recognizable by racecraft and visual identity; personality preferences are independent of physics, and existing rival names are placeholders.
 - Weapons only if they create meaningful racing decisions: directional disruption, contesting a lane, or an opportunity to overtake. Guns, missiles, blades and shields are possible fantasies, not requirements. No weapons or pickups currently implemented.

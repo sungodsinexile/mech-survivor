@@ -4,7 +4,7 @@ extends CanvasLayer
 
 const LAB = preload("res://scripts/lab/piloting_lab.gd")
 const COURSES := ["original", "speedway", "ridgeline", "technical"]
-const RESOURCES := ["legacy", "separate", "shared"]
+const RESOURCES := ["legacy", "separate", "shared", "decoupled"]
 const HANDLING := ["momentum", "legacy"]
 const BOOSTS := ["sustained", "pulse"]
 const RACE_MODES := ["trial", "pack"]
@@ -89,7 +89,8 @@ func _ready() -> void:
 	var experiments := _tab("Experiments")
 	_help(experiments, "Compare mechanics. Changes restart the run or trial; frame parameters live under Tuning.")
 	_select(experiments, "handling", "Handling model", ["Momentum experiment", "Legacy comparison"], func(i): _select_handling(HANDLING[i]))
-	_select(experiments, "resource", "Resource model", ["Legacy", "Separate", "Shared"], func(i): _select_resource(RESOURCES[i]))
+	_select(experiments, "resource", "Resource model", ["Legacy", "Separate (impact delays both)", "Shared", "Decoupled (independent recharge)"], func(i): _select_resource(RESOURCES[i]))
+	_help(experiments, "Decoupled: impacts spend armor and delay armor recharge only. Shared and Separate retain their original rules.")
 	_select(experiments, "boost", "Forward boost", ["Sustained", "Pulse"], func(i): _select_boost(BOOSTS[i]))
 	var lab_experiments := VBoxContainer.new()
 	lab_experiments.name = "LabExperiments"
@@ -137,6 +138,7 @@ func _ready() -> void:
 	_select(_visual_controls, "ink", "Haze Ink outlines", Game.INK_NAMES, func(i):
 		Game.ink_mode = i
 		_apply_style())
+	_select(_visual_controls, "charge_hud", "Energy HUD (race)", ["Corner (original)", "Center"], func(i): Game.charge_hud = "corner" if i == 0 else "center")
 	_hud_help = _check(_visual_controls, "Show race controls on HUD", func(on):
 		for h in get_tree().get_nodes_in_group("race_hud"):
 			h.show_help = on)
@@ -231,6 +233,7 @@ func _sync() -> void:
 	_selectors["handling"].select(HANDLING.find(Game.handling_mode))
 	_selectors["resource"].select(RESOURCES.find(Game.resource_mode))
 	_selectors["boost"].select(BOOSTS.find(Game.boost_mode))
+	_selectors["charge_hud"].select(0 if Game.charge_hud == "corner" else 1)
 	_selectors["style"].select(Game.style)
 	_selectors["palette"].select(Game.palette)
 	_selectors["ink"].select(Game.ink_mode)

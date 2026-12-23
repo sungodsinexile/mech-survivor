@@ -9,6 +9,11 @@ func _run() -> void:
 	check("five main tabs including AI", DevMenu._tabs.get_tab_count() == 5)
 	check("Predictive comparator available",DevMenu._selectors["ai"].item_count==4 and DevMenu._selectors["ai"].get_item_text(3)=="Predictive")
 	check("race context and current selections", DevMenu._race_controls.visible and not DevMenu._lab_controls.visible and DevMenu._selectors["frame"].selected == 0)
+	check("resource and HUD comparators exposed", DevMenu._selectors["resource"].item_count == 4 and DevMenu._selectors["charge_hud"].item_count == 2)
+	DevMenu._selectors["charge_hud"].item_selected.emit(0)
+	check("corner HUD selectable", Game.charge_hud == "corner")
+	DevMenu._selectors["charge_hud"].item_selected.emit(1)
+	check("center HUD selectable independently of physics", Game.charge_hud == "center" and Game.resource_mode == "shared")
 	check("solo AI skill inactive", DevMenu._selectors["ai"].disabled == (Game.race_mode != "pack"))
 	var shoulder := InputEventJoypadButton.new()
 	shoulder.button_index = JOY_BUTTON_RIGHT_SHOULDER

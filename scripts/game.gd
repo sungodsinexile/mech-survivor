@@ -24,6 +24,8 @@ var frame_id := "light"
 var course_id := "original"
 ## Session-local experiment selector. Changing mode restarts the trial or race.
 var resource_mode := "shared"
+# Independent HUD A/B; session-local, survives scene restart.
+var charge_hud := "center"
 var boost_mode := "sustained"
 # Legacy preserves the original vehicle presets, steering and saved tuning files.
 var handling_mode := "momentum"

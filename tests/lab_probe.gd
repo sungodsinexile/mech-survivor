@@ -279,5 +279,34 @@ func _run() -> void:
 	check("releasing stops boost spending immediately", not m.boosting and is_equal_approx(m.boost_spent, spent))
 	DevMenu._select_boost("pulse")
 	check("pulse comparator restarts recording", m.boost_mode == "pulse" and lab.telemetry.rows.is_empty())
+	# New phase-one comparator: hit armor without blocking propulsion recharge.
+	DevMenu._select_resource("decoupled")
+	m.fuel = m.tuning.fuel_max * 0.5
+	var energy_before := m.fuel
+	var armor_before := m.protection_charge()
+	m._pay_impact(m.tuning.fuel_max * 0.25)
+	check("decoupled impact spends only armor", is_equal_approx(m.fuel, energy_before) and m.protection_charge() < armor_before)
+	armor_before = m.protection_charge()
+	m._recharge_resources(0.1)
+	check("decoupled energy recharges during armor delay", m.fuel > energy_before and is_equal_approx(m.protection_charge(), armor_before))
+	m._recharge_resources(1.0)
+	check("decoupled armor recharges after delay", m.protection_charge() > armor_before)
+	check("decoupled records isolated from historical Separate", Race.ghost_path_for("technical", "light", "decoupled") != Race.ghost_path_for("technical", "light", "separate"))
+	for contact_scenario in [7, 8]:
+		lab.scenario = contact_scenario
+		lab.reset_trial()
+		var peer: RacerMech = lab.contact_peer
+		check("contact trial spawns same-physics peer", peer != null and peer.pack_contact and m.pack_contact and peer.resource_mode == "decoupled")
+		await frames(92)
+		m._start_side(1.0)
+		await frames(25)
+		check("paid shunt produces real peer collision", m.contact_hits > 0 and peer.contact_hits > 0 and m.side_spent > 0.0)
+		check("body check records relative speed and impulse", m.shunt_contacts > 0 and m.last_contact_closing > 2.0 and m.last_contact_delta_v.length() > 0.0)
+		check("contact spends armor without forced spinout", peer.impact_spent > 0.0 and m.spin_t == 0.0 and peer.spin_t == 0.0)
+		lab.reset_trial()
+		check("contact trial clears metrics and resets opponent", m.contact_hits == 0 and m.shunt_contacts == 0 and lab.contact_peer.contact_hits == 0 and lab.telemetry.rows.is_empty())
+	lab.scenario = 0
+	lab.reset_trial()
+	check("solo trials remove peer collision and telemetry", lab.contact_peer == null and not m.pack_contact and lab.telemetry.peer == null)
 	print("[lab test] %d failures" % failures)
 	get_tree().quit(1 if failures else 0)

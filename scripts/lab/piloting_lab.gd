@@ -1,9 +1,9 @@
 extends Node3D
 ## A shared-physics test environment, not a second vehicle controller.
 const Telemetry = preload("res://scripts/lab/telemetry.gd")
-const NAMES := ["Standing start", "High-speed steering", "Wall approach", "Ramp approach", "Airborne steering", "Constant-radius turn (60 m)", "Slalom / lateral thrust"]
-const STARTS := [Vector3(0, 0.1, 350), Vector3(0, 0.1, 200), Vector3(120, 0.1, 0), Vector3(-120, 0.1, 100), Vector3(0, 25, 200), Vector3(-260, 0.1, -100), Vector3(320, 0.1, 200)]
-const SPEEDS := [0.0, 65.0, 45.0, 55.0, 55.0, 40.0, 45.0]
+const NAMES := ["Standing start", "High-speed steering", "Wall approach", "Ramp approach", "Airborne steering", "Constant-radius turn (60 m)", "Slalom / lateral thrust", "Body check / Light peer", "Body check / Heavy peer"]
+const STARTS := [Vector3(0, 0.1, 350), Vector3(0, 0.1, 200), Vector3(120, 0.1, 0), Vector3(-120, 0.1, 100), Vector3(0, 25, 200), Vector3(-260, 0.1, -100), Vector3(320, 0.1, 200), Vector3(0, 0.1, 350), Vector3(0, 0.1, 350)]
+const SPEEDS := [0.0, 65.0, 45.0, 55.0, 55.0, 40.0, 45.0, 55.0, 55.0]
 const CAMERAS := preload("res://scripts/racer/camera_settings.gd").MODES
 const COUNTDOWN := 1.5
 const CIRCLE_CENTER := Vector3(-320, 0, -100)
@@ -14,13 +14,23 @@ const SLALOM_SPACING := 35.0
 const SLALOM_GATES := 8
 const SLALOM_OFFSET := 6.0
 
+# Non-aggressive rolling peer: uses ordinary throttle/brake, no lane lock,
+# velocity override, defense or AI privileges. Its purpose is reproducibility.
+class ContactPeerDriver:
+	extends RefCounted
+	func drive(mech: RacerMech) -> Dictionary:
+		var err := 55.0 - mech.velocity.dot(Vector3.FORWARD)
+		return {"throttle": clampf(err * 0.4, 0.0, 1.0), "brake": clampf(-err * 0.2, 0.0, 1.0)}
+
 var player: RacerMech
+var contact_peer: RacerMech
 var telemetry: Telemetry
 var readout: Label
 var scenario := 0
 var countdown := COUNTDOWN
 var status := ""
 var trial_started := false
+var contact_finished := false
 var _was_menu := false
 var gate_index := 0
 var missed_gates := 0
@@ -128,9 +138,31 @@ func _block(pos: Vector3, size: Vector3, color: Color, solid := true) -> Node3D:
 func reset_trial() -> void:
 	Game.lab_scenario = scenario
 	player.set_physics_process(false)
+	if is_instance_valid(contact_peer):
+		contact_peer.set_physics_process(false)
+		contact_peer.collision_layer = 0
+		contact_peer.collision_mask = 0
+		remove_child(contact_peer)
+		contact_peer.queue_free()
+		contact_peer = null
+	player.pack_contact = scenario >= 7
+	player.collision_mask = Game.LAYER_WORLD | (Game.LAYER_PLAYER if player.pack_contact else 0)
 	player.reset_lab_state(Transform3D(Basis.IDENTITY, STARTS[scenario]), SPEEDS[scenario], scenario != 4)
+	if player.pack_contact:
+		contact_peer = RacerMech.new()
+		contact_peer.is_rival = true
+		contact_peer.pack_contact = true
+		contact_peer.tuning = TuningStore.runtime_preset("light" if scenario == 7 else "heavy")
+		contact_peer.bot = ContactPeerDriver.new()
+		add_child(contact_peer)
+		contact_peer.set_physics_process(false)
+		contact_peer.reset_lab_state(Transform3D(Basis.IDENTITY, STARTS[scenario] + Vector3(3.6, 0, 0)), SPEEDS[scenario], true)
+		contact_peer.model.mat_trim.albedo_color = Color(1.0, 0.45, 0.2)
+		contact_peer.model.mat_glow.albedo_color = Color(1.0, 0.45, 0.2)
+	telemetry.peer = contact_peer
 	countdown = COUNTDOWN
 	trial_started = false
+	contact_finished = false
 	telemetry.begin(NAMES[scenario])
 	gate_index = 0
 	missed_gates = 0
@@ -196,6 +228,8 @@ func _physics_process(dt: float) -> void:
 	if Game.ui_open:
 		_was_menu = true
 		player.set_physics_process(false)
+		if is_instance_valid(contact_peer):
+			contact_peer.set_physics_process(false)
 		telemetry.recording = false
 	else:
 		if _was_menu and telemetry.tuning_changed():
@@ -205,8 +239,10 @@ func _physics_process(dt: float) -> void:
 			countdown = maxf(0.0, countdown - dt)
 			if countdown <= 0.0:
 				trial_started = true
-		player.set_physics_process(trial_started)
-		telemetry.recording = trial_started
+		player.set_physics_process(trial_started and not contact_finished)
+		if is_instance_valid(contact_peer):
+			contact_peer.set_physics_process(trial_started and not contact_finished)
+		telemetry.recording = trial_started and not contact_finished
 		if trial_started:
 			_measure_gates()
 		if player.global_position.y < -20.0:
@@ -219,8 +255,20 @@ func _physics_process(dt: float) -> void:
 		telemetry.summary(), telemetry.resource_summary(), "Active" if player.active_recovery else "Forced",
 		player.air_alignment_rate, CAMERAS[player.rig.framing_mode], player.crashes, player.scrapes, player.hard_landings, player.velocity.y, status]
 	readout.text += "\nYaw requested / applied / grip: %+.2f / %+.2f / %.2f rad/s   |   shunts %d (%.2f charge)" % [player.yaw_requested, player.yaw_applied, player.grip_yaw_limit, player.side_count, player.side_spent]
-	if scenario >= 5:
+	if scenario in [5, 6]:
 		readout.text += "\nGates %d / %d | misses %d | %s" % [gate_index, 4 if scenario == 5 else SLALOM_GATES, missed_gates, "last %.2fs" % telemetry.sector_times[-1] if not telemetry.sector_times.is_empty() else ""]
+
+	if is_instance_valid(contact_peer):
+		readout.text += "\nPeer on right — R1 / C to test contact; hold pace or change line.\nContacts %d | shunt contacts %d | closing %.1f m/s | impulse Δv %.1f m/s\nPeer %.0f km/h | energy %.0f%% | armor %.0f%% | lateral gap %+.1f m" % [
+			player.contact_hits, player.shunt_contacts, player.last_contact_closing, player.last_contact_delta_v.length(),
+			contact_peer.kmh(), 100.0 * contact_peer.fuel / contact_peer.tuning.fuel_max, 100.0 * contact_peer.protection_charge() / contact_peer.tuning.fuel_max,
+			contact_peer.global_position.x - player.global_position.x]
+		if contact_finished or player.global_position.z < -400.0 or contact_peer.global_position.z < -400.0 or player.global_position.y < -20.0 or contact_peer.global_position.y < -20.0 or absf(player.global_position.x) > 450.0 or absf(contact_peer.global_position.x) > 450.0:
+			contact_finished = true
+			player.set_physics_process(false)
+			contact_peer.set_physics_process(false)
+			telemetry.recording = false
+			readout.text += "\nEND OF CONTACT TRIAL — export or reset"
 
 
 func _unhandled_input(event: InputEvent) -> void:

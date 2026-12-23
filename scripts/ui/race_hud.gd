@@ -167,30 +167,33 @@ func _on_draw() -> void:
 	_text(br, "%d" % int(player.kmh()), 64, hud, HORIZONTAL_ALIGNMENT_RIGHT)
 	_text(br + Vector2(0, 24), "km/h", 15, Color(0.75, 0.85, 0.95, 0.8), HORIZONTAL_ALIGNMENT_RIGHT)
 	_bar(Rect2(br.x - 260, br.y + 34, 260, 8), spd / (tun.top_speed * 1.2), Color(0.6, 0.9, 1.0, 0.85))
-	var fk := player.fuel / maxf(tun.fuel_max, 0.01)
-	var fcol := Color(0.4, 1.0, 0.9) if fk > 0.3 else Color(1.0, 0.5, 0.35, 0.6 + 0.4 * sin(t * 14.0))
-	if player.jetting or player.boosting or player.side_remaining > 0.0:
-		fcol = Color(1.0, 0.95, 0.6)
-	var tank_label := "CAPACITOR" if player.resource_mode == "shared" else "BOOSTER"
-	_text(Vector2(br.x - 208, br.y + 51), "%s  %d%%" % [tank_label, roundi(fk * 100)], 13, hud)
-	if player.resource_mode == "separate":
-		var ak := player.protection_charge() / maxf(tun.fuel_max, 0.01)
-		_text(Vector2(br.x - 208, br.y - 98), "ARMOR  %d%%" % roundi(ak * 100), 13, hud)
-		_bar(Rect2(br.x - 200, br.y - 90, 200, 10), ak, Color(1.0, 0.65, 0.35))
-	if player.resource_mode != "legacy" and player.resource_event_t > 0.0:
-		_text(Vector2(br.x - 208, br.y + 86), player.resource_event, 13, Color(1.0, 0.55, 0.35))
-	if player.resource_mode != "legacy" and player.boost_event_t > 0.0:
-		_text(Vector2(br.x, br.y + 86), player.boost_event, 13, Color(0.45, 1.0, 0.9), HORIZONTAL_ALIGNMENT_RIGHT)
-	_bar(Rect2(br.x - 200, br.y + 56, 200, 12), fk, fcol)
-	# qb cost tick
-	var qk := tun.qb_cost / maxf(tun.fuel_max, 0.01)
-	if Game.handling_mode == "momentum":
-		var side_ready := player.side_cd <= 0.0 and player.fuel >= tun.side_cost
-		_text(Vector2(br.x, br.y - (128 if player.resource_mode == "separate" else 110)), "L1 / R1 READY" if side_ready else "SHUNT %.1fs" % player.side_cd if player.side_cd > 0.0 else "SHUNT CHARGE LOW", 12, hud if side_ready else Color(1.0, 0.65, 0.35), HORIZONTAL_ALIGNMENT_RIGHT)
-		var sk := clampf(tun.side_cost / maxf(tun.fuel_max, 0.01), 0.0, 1.0)
-		draw.draw_line(Vector2(br.x - 200 + 200 * sk, br.y + 54), Vector2(br.x - 200 + 200 * sk, br.y + 70), Color(0.9, 0.8, 0.4), 1.5)
-	if player.boost_mode == "pulse":
-		draw.draw_line(Vector2(br.x - 200 + 200 * qk, br.y + 54), Vector2(br.x - 200 + 200 * qk, br.y + 70), Color(1, 1, 1, 0.5), 1.5)
+	if Game.charge_hud == "corner":
+		var fk := player.fuel / maxf(tun.fuel_max, 0.01)
+		var fcol := Color(0.4, 1.0, 0.9) if fk > 0.3 else Color(1.0, 0.5, 0.35, 0.6 + 0.4 * sin(t * 14.0))
+		if player.jetting or player.boosting or player.side_remaining > 0.0:
+			fcol = Color(1.0, 0.95, 0.6)
+		var tank_label := "CAPACITOR" if player.resource_mode == "shared" else "BOOSTER"
+		_text(Vector2(br.x - 208, br.y + 51), "%s  %d%%" % [tank_label, roundi(fk * 100)], 13, hud)
+		if player.resource_mode in ["separate", "decoupled"]:
+			var ak := player.protection_charge() / maxf(tun.fuel_max, 0.01)
+			_text(Vector2(br.x - 208, br.y - 98), "ARMOR  %d%%" % roundi(ak * 100), 13, hud)
+			_bar(Rect2(br.x - 200, br.y - 90, 200, 10), ak, Color(1.0, 0.65, 0.35))
+		if player.resource_mode != "legacy" and player.resource_event_t > 0.0:
+			_text(Vector2(br.x - 208, br.y + 86), player.resource_event, 13, Color(1.0, 0.55, 0.35))
+		if player.resource_mode != "legacy" and player.boost_event_t > 0.0:
+			_text(Vector2(br.x, br.y + 86), player.boost_event, 13, Color(0.45, 1.0, 0.9), HORIZONTAL_ALIGNMENT_RIGHT)
+		_bar(Rect2(br.x - 200, br.y + 56, 200, 12), fk, fcol)
+		# qb cost tick
+		var qk := tun.qb_cost / maxf(tun.fuel_max, 0.01)
+		if Game.handling_mode == "momentum":
+			var side_ready := player.side_cd <= 0.0 and player.fuel >= tun.side_cost
+			_text(Vector2(br.x, br.y - (128 if player.resource_mode in ["separate", "decoupled"] else 110)), "L1 / R1 READY" if side_ready else "SHUNT %.1fs" % player.side_cd if player.side_cd > 0.0 else "SHUNT CHARGE LOW", 12, hud if side_ready else Color(1.0, 0.65, 0.35), HORIZONTAL_ALIGNMENT_RIGHT)
+			var sk := clampf(tun.side_cost / maxf(tun.fuel_max, 0.01), 0.0, 1.0)
+			draw.draw_line(Vector2(br.x - 200 + 200 * sk, br.y + 54), Vector2(br.x - 200 + 200 * sk, br.y + 70), Color(0.9, 0.8, 0.4), 1.5)
+		if player.boost_mode == "pulse":
+			draw.draw_line(Vector2(br.x - 200 + 200 * qk, br.y + 54), Vector2(br.x - 200 + 200 * qk, br.y + 70), Color(1, 1, 1, 0.5), 1.5)
+	elif race.state == "run":
+		_draw_center_charge(sz, hud)
 	_text(Vector2(br.x, br.y - 70), "%s / %s / %s" % [tun.frame_id.to_upper(), player.resource_mode.to_upper(), Game.handling_mode.to_upper()], 15, Color(0.8, 0.9, 1.0, 0.75), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	if Game.handling_mode == "momentum" and player.grounded and player.speed() > 20.0 and not player.drifting and player.slip > deg_to_rad(12.0):
@@ -232,3 +235,38 @@ func _on_draw() -> void:
 				var pw := _pill(Vector2(x, yy), key)
 				_text(Vector2(x + pw + 8, yy), row[1], 13, Color(0.85, 0.9, 1.0, 0.75))
 			yy += 21.0
+
+
+## Stable screen-space strip below the racing focal point, not attached to a
+## shaking or off-screen chassis. No flashing or duplicated corner charge.
+func _draw_center_charge(sz: Vector2, hud: Color) -> void:
+	var tun := player.tuning
+	var cap := maxf(tun.fuel_max, 0.01)
+	var frac := player.fuel / cap
+	var width := clampf(sz.x * 0.26, 180.0, 340.0)
+	var center := Vector2(sz.x * 0.5, minf(sz.y * 0.66, sz.y - (242.0 if show_help else 120.0)))
+	var bar := Rect2(center.x - width * 0.5, center.y, width, 12)
+	var col := Color(0.4, 1.0, 0.9) if frac > 0.3 else Color(1.0, 0.58, 0.3)
+	if player.boosting or player.jetting or player.side_remaining > 0.0:
+		col = Color(1.0, 0.95, 0.6)
+	_text(center - Vector2(0, 7), "ENERGY  %d%%" % roundi(frac * 100.0), 14, hud, HORIZONTAL_ALIGNMENT_CENTER)
+	_bar(bar, frac, col)
+	var readiness: Array[String] = []
+	if Game.handling_mode == "momentum":
+		var ready := player.side_cd <= 0.0 and player.fuel >= tun.side_cost and player.side_remaining <= 0.0 and tun.side_delta_v > 0.0 and player.spin_t <= 0.0
+		readiness.append("SHUNT READY" if ready else ("SHUNT %.1fs" % player.side_cd if player.side_cd > 0.0 else ("SHUNT LOW" if player.fuel < tun.side_cost else "SHUNT UNAVAILABLE")))
+		var x := bar.position.x + width * clampf(tun.side_cost / cap, 0.0, 1.0)
+		draw.draw_line(Vector2(x, bar.position.y - 2), Vector2(x, bar.end.y + 2), Color(1.0, 0.8, 0.35), 2.0)
+	if player.boost_mode == "pulse":
+		var x := bar.position.x + width * clampf(tun.qb_cost / cap, 0.0, 1.0)
+		draw.draw_line(Vector2(x, bar.position.y), Vector2(x, bar.end.y), Color.WHITE, 1.5)
+		readiness.append("BOOST READY" if player.fuel >= tun.qb_cost and player.qb_cd <= 0.0 and player.spin_t <= 0.0 else "BOOST UNAVAILABLE")
+	else:
+		readiness.append("BOOST LOW" if frac <= 0.05 else "BOOST CHARGED")
+	_text(center + Vector2(0, 29), "  |  ".join(readiness), 12, hud, HORIZONTAL_ALIGNMENT_CENTER)
+	if player.resource_mode in ["separate", "decoupled"]:
+		var armor := player.protection_charge() / cap
+		_bar(Rect2(bar.position.x, center.y + 38, width, 5), armor, Color(1.0, 0.65, 0.35))
+		_text(center + Vector2(0, 57), "ARMOR  %d%%" % roundi(armor * 100.0), 12, hud, HORIZONTAL_ALIGNMENT_CENTER)
+	elif player.resource_mode == "shared" and player.resource_event_t > 0.0:
+		_text(center + Vector2(0, 48), "IMPACT / SHARED ENERGY", 12, Color(1.0, 0.65, 0.35), HORIZONTAL_ALIGNMENT_CENTER)

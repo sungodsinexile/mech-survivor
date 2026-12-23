@@ -59,6 +59,11 @@ var locked := false        # countdown: no throttle yet
 var is_rival := false
 var pack_contact := false
 var contact_hits := 0
+var shunt_contacts := 0
+var last_contact_closing := 0.0
+var last_contact_delta_v := Vector3.ZERO
+var _shunt_contact_direction := Vector3.ZERO
+var _shunt_contact_tick := -1
 var _contact_ticks := {} # other racer instance id -> last contact physics frame
 
 # State.
@@ -155,7 +160,7 @@ func _refill_resources() -> void:
 func protection_charge() -> float:
 	if resource_mode == "shared":
 		return fuel
-	return armor_charge if resource_mode == "separate" else 0.0
+	return armor_charge if resource_mode in ["separate", "decoupled"] else 0.0
 
 
 ## Return the fraction of the requested impact cost actually absorbed.
@@ -189,13 +194,13 @@ func _pay_boost(amount: float, label: String) -> float:
 func _recharge_resources(dt: float) -> void:
 	# Cap the refill below jet consumption, including at extreme tuning values.
 	impact_recharge_delay = maxf(0.0, impact_recharge_delay - dt)
-	if impact_recharge_delay > 0.0:
+	if impact_recharge_delay > 0.0 and resource_mode != "decoupled":
 		return
 	var amount := minf(tuning.fuel_max * tuning.resource_recharge, 0.9) * dt
 	var before := fuel
 	fuel = minf(tuning.fuel_max, fuel + amount)
 	fuel_regained += fuel - before
-	if resource_mode == "separate":
+	if resource_mode in ["separate", "decoupled"] and impact_recharge_delay <= 0.0:
 		before = armor_charge
 		armor_charge = minf(tuning.fuel_max, armor_charge + amount)
 		armor_regained += armor_charge - before
@@ -228,6 +233,8 @@ func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
 		_refill_resources()
 	qb_t = 0.0
 	_cancel_side()
+	_shunt_contact_direction = Vector3.ZERO
+	_shunt_contact_tick = -1
 	side_cd = 0.0
 	yaw_applied = 0.0
 	yaw_requested = 0.0
@@ -321,6 +328,8 @@ func _physics_process(dt: float) -> void:
 			_sustain_boost(dt, was_boosting)
 		elif boost_mode == "pulse" and qb_pressed:
 			_quick_boost()
+	_shunt_contact_direction = side_direction if side_remaining > 0.0 else Vector3.ZERO
+	_shunt_contact_tick = Engine.get_physics_frames()
 	_apply_side(dt)
 	var pre_v := velocity
 	var rise := get_real_velocity().y if grounded else 0.0   # Godot keeps a grounded body's velocity level on slopes
@@ -652,6 +661,8 @@ func _racer_contact(other: RacerMech, normal: Vector3, pre_v: Vector3) -> void:
 		return
 	_contact_ticks[other.get_instance_id()] = tick
 	other._contact_ticks[get_instance_id()] = tick
+	var self_shunt := _shunt_contact_direction.dot(-n) > 0.5
+	var other_shunt := other.side_direction.dot(n) > 0.5 or (other._shunt_contact_tick == tick and other._shunt_contact_direction.dot(n) > 0.5)
 	var inv_a := 1.0 / tuning.mass
 	var inv_b := 1.0 / other.tuning.mass
 	var impulse := 1.10 * closing / (inv_a + inv_b)
@@ -660,11 +671,16 @@ func _racer_contact(other: RacerMech, normal: Vector3, pre_v: Vector3) -> void:
 	other.velocity -= n * impulse * inv_b
 	for mech in [self, other]:
 		mech.contact_hits += 1
+		var shunting: bool = self_shunt if mech == self else other_shunt
+		if shunting:
+			mech.shunt_contacts += 1
+		mech.last_contact_closing = closing
+		mech.last_contact_delta_v = n * impulse * inv_a if mech == self else -n * impulse * inv_b
 		var severity: float = minf(closing / mech.tuning.crash_speed, 2.0)
 		mech._pay_impact(mech.tuning.fuel_max * mech.tuning.impact_cost * severity * 0.5)
 		if not mech.is_rival:
 			mech.rig.add_shake(clampf(severity * 0.35, 0.15, 0.65), -n * impulse * inv_a if mech == self else n * impulse * inv_b)
-			Game.style_event.emit("CONTACT", 0.0)
+			Game.style_event.emit("BODY CHECK" if shunting else "CONTACT", 0.0)
 
 
 func _landed(pre_v: Vector3) -> void:
@@ -786,6 +802,11 @@ func reset_lab_state(xf: Transform3D, spd: float, on_ground: bool) -> void:
 	slip = 0.0
 	lean = 0.0
 	boost_spent = 0.0
+	_contact_ticks.clear()
+	contact_hits = 0
+	shunt_contacts = 0
+	last_contact_closing = 0.0
+	last_contact_delta_v = Vector3.ZERO
 	side_count = 0
 	side_spent = 0.0
 	slide_speed_lost = 0.0

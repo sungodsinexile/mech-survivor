@@ -112,7 +112,7 @@ const DESCRIPTIONS := {
 	"side_cost": "Capacitor units paid on activation; no refund if interrupted.",
 	"side_grip_factor": "Grip during the shunt relative to ordinary grip; returns immediately after thrust.",
 	"resource_recharge": "Fraction of capacity regenerated per second (separate and shared modes).",
-	"resource_recharge_delay": "Seconds of clean driving before the experiment can regenerate after an impact.",
+	"resource_recharge_delay": "Seconds before armor regenerates after an impact; also delays propulsion recharge in Shared and historical Separate.",
 	"impact_cost": "Fraction of capacity spent on a wall impact at crash_speed.",
 	"armor_cushion": "Maximum extra collision loss absorbed by charged armor (not normal momentum).",
 	"grind_cost": "Fraction of capacity per second spent when grinding against a wall.",
