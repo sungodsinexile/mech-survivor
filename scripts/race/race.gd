@@ -15,6 +15,7 @@ var player: RacerMech
 var hud: RaceHud
 var ghost_model: RacerModel
 var pack: RacePack
+var pack_grid: Array[Vector2] = []
 
 var state := "countdown"
 var count_t := COUNTDOWN
@@ -100,6 +101,13 @@ func _ready() -> void:
 	if not section_test: Game.section_test = false
 	course.name = "Course"
 	add_child(course)
+	if not section_test:
+		pack_grid = RacePack.available_grid(course)
+	if Game.race_mode == "pack" and pack_grid.size() < Game.MIN_RACERS:
+		Game.race_mode = "trial"
+		_course_error = "Pack unavailable: no safe starting grid — using solo"
+	elif Game.race_mode == "pack" and pack_grid.size() < Game.racer_count:
+		_course_error = "Grid fits %d of %d requested racers — using %d" % [pack_grid.size(),Game.racer_count,pack_grid.size()]
 	player = RacerMech.new()
 	player.name = "Player"
 	player.course = course

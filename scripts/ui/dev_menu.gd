@@ -33,6 +33,7 @@ var _clear_ghost: Button
 var _ghost_dialog: ConfirmationDialog
 var _course_ids: Array = []
 var _section_button: Button
+var _grid_notice: Label
 
 
 func _ready() -> void:
@@ -88,7 +89,12 @@ func _ready() -> void:
 	session.add_child(_race_controls)
 	_select(_race_controls, "course", "Course", ["Original proving ground", "Speedway (high speed)", "Ridgeline (mixed)", "Technical circuit"], func(i): _select_course(_course_ids[i]))
 	_section_button = _button(_race_controls, "Section test", _toggle_section)
-	_select(_race_controls, "race", "Race format", ["Solo time trial", "4 rivals / 3 laps"], func(i): _select_race_mode(RACE_MODES[i]))
+	_select(_race_controls, "race", "Race format", ["Solo time trial", "Pack race / 3 laps"], func(i): _select_race_mode(RACE_MODES[i]))
+	var counts := []
+	for count in range(Game.MIN_RACERS,Game.MAX_RACERS+1):
+		counts.append("%d racers (%d AI)" % [count,count-1])
+	_select(_race_controls, "racer_count", "Starting grid size", counts, func(i): _select_racer_count(Game.MIN_RACERS+i))
+	_grid_notice = _help(_race_controls, "")
 	_check(_race_controls, "Predictive AI trajectory overlay", func(on): Game.ai_debug = on)
 	_clear_ghost = _button(_race_controls, "Clear solo best + ghost for current setup", _confirm_clear_ghost)
 	_button(session, "Restart run   (Start)", _restart)
@@ -266,6 +272,16 @@ func _sync() -> void:
 	_selectors["race"].disabled=open_section
 
 	_selectors["race"].select(RACE_MODES.find(Game.race_mode))
+	var grid: OptionButton = _selectors["racer_count"]
+	var capacity := race.pack_grid.size() if race != null else 0
+	grid.disabled = Game.race_mode != "pack" or capacity<Game.MIN_RACERS
+	for i in grid.item_count:
+		grid.set_item_disabled(i, i+Game.MIN_RACERS>capacity)
+	grid.select(clampi(mini(Game.racer_count,capacity) if Game.race_mode=="pack" else Game.racer_count,Game.MIN_RACERS,Game.MAX_RACERS)-Game.MIN_RACERS)
+	_grid_notice.visible = Game.race_mode == "pack"
+	_grid_notice.text = "Safe grid capacity: %d. Changing count restarts the race." % capacity
+	if Game.racer_count>capacity:
+		_grid_notice.text += " Requested %d; using %d." % [Game.racer_count,capacity]
 	_selectors["contact"].select(CONTACTS.find(Game.contact_mode))
 	_selectors["style"].select(Game.style)
 	_selectors["palette"].select(Game.palette)
@@ -355,6 +371,15 @@ func _select_race_mode(mode: String) -> void:
 		return
 	if Game.race_mode != mode:
 		Game.race_mode = mode
+		_restart()
+
+
+func _select_racer_count(count: int) -> void:
+	var race := get_tree().current_scene as Race
+	if race == null or Game.race_mode != "pack" or count < Game.MIN_RACERS or count>race.pack_grid.size():
+		return
+	if Game.racer_count != count:
+		Game.racer_count = count
 		_restart()
 
 

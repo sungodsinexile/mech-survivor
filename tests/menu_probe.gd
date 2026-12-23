@@ -9,6 +9,7 @@ func _run() -> void:
 	check("five main tabs including AI", DevMenu._tabs.get_tab_count() == 5)
 	check("Predictive is the only rival policy", Game.ai_skill == "predictive" and not DevMenu._selectors.has("ai"))
 	check("race context and current selections", DevMenu._race_controls.visible and not DevMenu._lab_controls.visible and DevMenu._selectors["frame"].selected == 0)
+	check("racer count is disabled in solo", DevMenu._selectors["racer_count"].disabled)
 	for retired in ["handling", "resource", "boost", "charge_hud"]:
 		check("retired selector removed: " + retired, not DevMenu._selectors.has(retired))
 	check("two combat comparisons remain", DevMenu._selectors["contact"].item_count == 2)

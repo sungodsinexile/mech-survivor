@@ -32,5 +32,5 @@ func _run() -> void:
 	if "--clean" in OS.get_cmdline_user_args():
 		check("clean lap",player.crashes==0 and player.scrapes==0 and player.falls==0)
 	if race.pack!=null:
-		check("all four predictive rivals complete a lap",race.pack.rivals.all(func(m): return race.pack.records[m].laps>=1))
+		check("all predictive rivals complete a lap",race.pack.rivals.all(func(m): return race.pack.records[m].laps>=1))
 	get_tree().quit(1 if fails else 0)

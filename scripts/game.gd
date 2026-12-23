@@ -36,6 +36,10 @@ const boost_mode := "sustained"
 const handling_mode := "momentum"
 var lab_scenario := 0
 var race_mode := "trial"
+# Total machines including the player. Session-local, like race format.
+const MIN_RACERS := 2
+const MAX_RACERS := 16
+var racer_count := 5
 var section_test := false
 const ai_skill := "predictive"
 var ai_debug := false
@@ -47,6 +51,13 @@ var _flash_mesh: SphereMesh
 
 func _ready() -> void:
 	rng.randomize()
+	# Startup override for reproducible probes; subsequent menu changes survive
+	# scene restarts rather than being overwritten by the command-line value.
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--racers="):
+			var value := arg.trim_prefix("--racers=")
+			if value.is_valid_int():
+				racer_count = clampi(value.to_int(),MIN_RACERS,MAX_RACERS)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
 	if not TuningStore.testing() or TuningStore.shared_test():

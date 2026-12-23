@@ -7,6 +7,35 @@ Sport and Expert remain comparison controls. The original gap/mesa course still
 uses the old bespoke jump controller. No chassis, player inputs, damage, charge
 or handling laws changed. No catch-up, special steering, or AI velocity writes.
 
+## Playtest pack composition (current)
+
+Esc / Select → Session → Race format → Pack race / 3 laps → Starting grid size.
+Choose 2–16 total racers (1–15 AI opponents), default five. Changing the
+count reloads the race; the requested count survives restarts, course/frame
+changes and solo/lab switches but resets on game launch. The actual count
+is limited by validated start slots; the menu disables counts beyond capacity,
+and a course with insufficient slots falls back to solo. Existing pack and
+checkpoint/reset restrictions are unchanged. The grid retains its original
+five slots, then adds front/rear rows without crossing the first checkpoint,
+nearby authored blockers, narrow edges or overlapping another slot. The
+original jump course spaces extra rows farther apart for its legacy AI.
+
+Rivals retain alternating Light/Heavy defaults, with stable per-slot names,
+colors, normal frame presets and a complete peer list. A later roster editor
+can replace the slot's frame ID without changing race bookkeeping. No driving
+policy or physical rules change. Larger fields are deliberately a stress test,
+not a guarantee of real-time performance or clean racecraft.
+
+Reproducible launch: `--pack --racers=12 --course=technical`.
+`tests/roster_probe.gd` tests dynamic field construction, identity/frame/peer
+records, clearance, ranking, count menu and reload. With `--grid-only` it
+tests the given count directly; without it, default 5 → 12 → 2 via menu.
+Validated 16-machine starts on Technical, Autocross Mix, Hill Test and the
+original proving ground (all rivals moving after five seconds with bot P1).
+A 12-machine Technical pack completed one validated lap for every racer,
+without crashes or falls (one rival scrape); no full three-lap or real-time
+performance guarantee.
+
 ## Competitive piloting — Phase 1 (current)
 
 Owner playtest: obstacle navigation is mostly adequate, but experienced humans

@@ -7,48 +7,103 @@ const Predictive := preload("res://scripts/race/predictive_driver.gd")
 const Line := preload("res://scripts/race/racing_line.gd")
 const NAMES := ["MICA", "FERRITE", "KITE", "BASALT"]
 const COLORS := [Color(0.8, 0.3, 0.4), Color(0.8, 0.7, 0.2), Color(0.55, 0.45, 1.0), Color(0.25, 0.9, 0.5)]
+# Slot order retains the original layout for the default five machines:
+# (distance from timing line, lateral offset). Player first.
+const BASE_GRID := [Vector2(16, 0), Vector2(26, -6), Vector2(26, 6), Vector2(6, -6), Vector2(6, 6)]
+const FRAME_ROTATION := ["light", "heavy"]
 var race: Race
 var rivals: Array[RacerMech] = []
 var records := {}
 var finish_order: Array[RacerMech] = []
 var player_place := 0
 
+## A deterministic maximum grid used by both menu and spawning. No slot
+## beyond checkpoint one (or more than 70 m behind the timing line).
+## Keep the existing authored pack/reset restrictions; extra rows need
+## their own clearance checks rather than assuming the original grid fits.
+static func available_grid(c: Course) -> Array[Vector2]:
+	var slots: Array[Vector2] = []
+	if c is AuthoredCourse and (not c.data.closed or not c.data.pack_errors.is_empty()):
+		return slots
+	if c.checkpoints.is_empty():
+		return slots
+	var first_cp := fposmod(c.checkpoints[0]-c.start_s,c.length)
+	var candidates: Array[Vector2] = []
+	candidates.assign(BASE_GRID)
+	# Expand around the original start, front then rear, in staggered rows.
+	# Legacy aerial-course traffic brakes for a same-lane rival within
+	# 10 m; give its extra rows more room (the base five remain unchanged).
+	var row_spacing := 16.0 if c.gap1>c.gap0 else 10.0
+	for row in range(1, 9):
+		for offset in [26.0+row*row_spacing, 6.0-row*row_spacing]:
+			for lateral in [-6.0, 6.0]:
+				candidates.append(Vector2(offset,lateral))
+	var origins: Array[Vector3] = []
+	for slot in candidates:
+		if slots.size() >= Game.MAX_RACERS:
+			break
+		if slot.x > first_cp-8.0 or slot.x < -70.0 or absf(slot.x)>c.length*0.4:
+			continue
+		var station := fposmod(c.start_s+slot.x,c.length)
+		if c.road_width(station)<24.0 or c.in_gap(station):
+			continue
+		if c is AuthoredCourse and not c.data.clear_spawn(station,10.0):
+			continue
+		var origin := c.respawn_xform(station).origin+c.lateral_dir(station)*slot.y
+		if origins.any(func(p): return origin.distance_to(p)<7.0):
+			continue
+		# Player slot is mandatory; never silently place the player in a rival slot.
+		if slots.is_empty() and slot!=BASE_GRID[0]:
+			return []
+		slots.append(slot)
+		origins.append(origin)
+	return slots
+
+
 func setup(r: Race) -> void:
 	race = r
 	var c := race.course
-	# Grid is forward of the timing line, but before the first checkpoint.
-	race.player.place_at(_grid_transform(c.start_s + 16.0, 0.0))
-	race.last_cp_s = c.start_s + 16.0
+	var total := mini(Game.racer_count, race.pack_grid.size())
+	var player_slot: Vector2 = race.pack_grid[0]
+	var player_s := fposmod(c.start_s+player_slot.x,c.length)
+	race.player.place_at(_grid_transform(player_s, player_slot.y))
+	race.last_cp_s = player_s
 	var shared_line: Line = Line.new(c) if c.gap1 <= c.gap0 else null
-	for i in NAMES.size():
+	# Each slot owns its frame ID; later a session roster can supply explicit
+	# choices instead of the original alternating defaults.
+	for i in range(total-1):
+		var slot: Vector2 = race.pack_grid[i+1]
+		var frame_id: String = FRAME_ROTATION[i % FRAME_ROTATION.size()]
 		var m := RacerMech.new()
-		m.name = NAMES[i]
+		m.name = NAMES[i] if i<NAMES.size() else "Rival%02d" % (i+1)
 		m.is_rival = true
 		m.pack_contact = true
-		m.tuning = TuningStore.runtime_preset("light" if i % 2 == 0 else "heavy")
+		m.tuning = TuningStore.runtime_preset(frame_id)
 		m.course = c
 		var driver := Predictive.new(c)
 		driver.configure(shared_line)
-		driver.phase_offset = i*0.065
+		driver.phase_offset = i*minf(0.065,Game.pilot_settings.replan/maxi(1,total-1))
 		driver.route = "high"
-		driver.lane = [-6.0, 6.0, -6.0, 6.0][i]
-		driver.aggression = [0.64, 0.58, 0.52, 0.68][i]
+		driver.lane = slot.y
+		driver.aggression = [0.64, 0.58, 0.52, 0.68][i % 4]
 		if c.gap1 > c.gap0:
 			driver.aggression = 0.70
 		m.bot = driver
 		m.locked = true
 		add_child(m)
-		var s := c.start_s + (26.0 if i < 2 else 6.0)
-		m.place_at(_grid_transform(s, driver.lane))
-		m.model.mat_trim.albedo_color = COLORS[i]
-		m.model.mat_glow.albedo_color = COLORS[i]
+		var station := fposmod(c.start_s+slot.x,c.length)
+		m.place_at(_grid_transform(station, driver.lane))
+		var color: Color = COLORS[i] if i<COLORS.size() else Color.from_hsv(fposmod(i*0.618,1.0),0.65,0.92)
+		m.model.mat_trim.albedo_color = color
+		m.model.mat_glow.albedo_color = color
 		rivals.append(m)
-		records[m] = {"laps": 0, "cp": 0, "last_s": s, "previous_s": m.progress_s, "finish": -1.0, "stuck": 0.0, "peak": 0.0, "lap_start": 0.0, "best_lap": 0.0, "resets": 0}
+		records[m] = {"laps": 0, "cp": 0, "last_s": station, "previous_s": m.progress_s, "finish": -1.0, "stuck": 0.0, "peak": 0.0, "lap_start": 0.0, "best_lap": 0.0, "resets": 0}
 		m.fell.connect(_respawn.bind(m))
 	var peers: Array[RacerMech] = [race.player]
 	peers.append_array(rivals)
 	for m in rivals:
 		m.bot.peers = peers
+
 
 func _grid_transform(s: float, lateral: float) -> Transform3D:
 	var xf := race.course.respawn_xform(s)
