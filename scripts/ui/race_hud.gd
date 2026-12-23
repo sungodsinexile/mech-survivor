@@ -15,9 +15,9 @@ const LOST := Color("ff8a1f")
 const LOW := Color("ff3b3b")
 const AHEAD := Color("5cf08c")
 
-const GAUGE_OFFSET := 0.112   # machine centre line to the inner edge of a gauge
-const GAUGE_TOP := 0.492
-const GAUGE_HEIGHT := 0.115
+const GAUGE_OFFSET := 0.14   # machine centre line to the inner edge of a gauge
+const GAUGE_TOP := 0.445
+const GAUGE_HEIGHT := 0.135
 const LOST_HOLD := 0.35       # seconds the lost armor stays before draining
 const LOST_DRAIN := 1.2       # bar lengths per second
 const REST_FADE := 0.5        # seconds from solid back to resting

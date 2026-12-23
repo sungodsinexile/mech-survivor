@@ -10,7 +10,7 @@ Code: `scripts/ui/race_hud.gd`. Test: `tests/hud_probe.gd`.
 - **Boost energy**, right of the machine, cyan. The small mark is the price of one dodge. It disappears while the dodge cools down.
 - **Position** top left and **lap** top right. Alone on the track, the running lap time replaces position.
 
-The gauges are as tall as the machine and stay at fixed screen positions so the eye learns where to look. The chase camera holds the machine almost still on screen, so they read as attached to it. They are placed beside it because the road ahead must stay clear and the space behind is full of dust and flame.
+The gauges are as tall as the machine and stay at fixed screen positions so the eye learns where to look. The machine stays near the centre, so they read as attached to it. In tight corners and at walls it can swing across a gauge. They are placed beside it because the road ahead must stay clear and the space behind is full of dust and flame.
 
 You tell the two apart by side first and colour second.
 
@@ -36,3 +36,7 @@ When contextual melee is on, a gold bracket labelled BLADE or SHOVE marks the ex
 Speed number (the camera, flames and dust already show it and there are no gears), course title, race clock, checkpoint squares, frame and mode names, style feed, slip and melee text, speed lines and rival name tags. The controls list is at the bottom of **Esc → Session**. Attack hits, actionable windows, ready time and input presses are in **Esc → Experiments** while contextual melee is on.
 
 Before adding something, ask what the pilot would do differently after reading it.
+
+## If the camera changes
+
+The gauge position is fitted to `tuning/camera.cfg`. If you change camera distance, height, aim height or field of view a lot, adjust `GAUGE_OFFSET`, `GAUGE_TOP` and `GAUGE_HEIGHT` at the top of `race_hud.gd`. They are fractions of screen height. Scripted `--test=` runs use the default camera unless you add `--shared-tuning`, so add it when judging the layout.
