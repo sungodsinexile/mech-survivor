@@ -541,7 +541,6 @@ func _sustain_boost(dt: float, was_boosting := false) -> void:
 	boosting = true
 	if not was_boosting and not is_rival:
 		Sfx.play("quick_boost")
-		Game.flash(global_position + Vector3.UP * 2.0 - heading * 1.5, model.mat_glow.albedo_color, 2.5, 0.15)
 
 
 func orientation_drift_enabled() -> bool:
@@ -581,7 +580,7 @@ func _start_side(side: float) -> bool:
 	if not is_rival:
 		Sfx.play("quick_boost")
 		Game.style_event.emit("SHUNT LEFT" if side < 0.0 else "SHUNT RIGHT", 0.0)
-	Game.flash(global_position + Vector3.UP * 2.0 - side_direction * 1.5, model.mat_glow.albedo_color, 2.5, 0.15)
+	MachineFx.of(self).blast(global_position + Vector3.UP * 2.4 - side_direction * 1.4, -side_direction, model.mat_glow.albedo_color, 1.25, velocity * 0.85)
 	return true
 
 
@@ -618,7 +617,7 @@ func _quick_boost() -> void:
 		velocity += heading * add
 	if not is_rival:
 		Sfx.play("quick_boost")
-	Game.flash(global_position + Vector3.UP * 2.0 - heading * 1.5, model.mat_glow.albedo_color, 2.5, 0.15)
+	MachineFx.of(self).blast(global_position + Vector3.UP * 2.0 - heading * 1.5, -heading, model.mat_glow.albedo_color, 1.0, velocity * 0.8)
 
 
 func _after_move(pre_v: Vector3, dt: float, rise := 0.0) -> void:
@@ -660,6 +659,7 @@ func _after_move(pre_v: Vector3, dt: float, rise := 0.0) -> void:
 			continue
 		var wn := c.get_normal(contact)
 		if into >= t.crash_speed and spin_t <= 0.0:
+			model.hit_steel = MachineFx.of(self).surface(c.get_collider(contact)) == "steel"
 			_crash(c.get_position(contact), wn, pre_v, true)
 			_on_wall = true
 			return
@@ -678,7 +678,7 @@ func _after_move(pre_v: Vector3, dt: float, rise := 0.0) -> void:
 				_pay_impact(t.fuel_max * t.grind_cost * dt)
 				velocity = velocity.move_toward(Vector3.ZERO, t.scrape_grind * dt)
 			charged_contact = true
-			Game.flash(c.get_position(contact), Color(1.0, 0.8, 0.4), 1.6, 0.1)
+			MachineFx.of(self).scrape(self, c.get_position(contact), wn, pre_v, into, c.get_collider(contact), global_position.y)
 			if _scrape_msg_t <= 0.0:
 				_scrape_msg_t = 1.2
 				if not is_rival:
@@ -871,7 +871,7 @@ func _on_melee_struck(move: String, side: String, point: Vector3) -> void:
 		rig.add_shake(0.35, -n * impulse * inv_a * recoil)
 	if target.rig != null:
 		target.rig.add_shake(0.45, n * impulse * inv_b)
-	Game.flash(nearest if blade else point, Color(0.4, 0.85, 1.0) if blade else Color(1.0, 0.65, 0.35), 2.0, 0.16)
+	MachineFx.of(self).hit(nearest if blade else point, n, clampf(impulse * inv_b / 12.0, 0.3, 1.0), Color(0.4, 0.85, 1.0) if blade else model.mat_glow.albedo_color, global_position.y)
 	Sfx.play("hard_punch", nearest if blade else point)
 
 
@@ -896,10 +896,11 @@ func _landed(pre_v: Vector3) -> void:
 		var heavy := t.mass > 1.5
 		if not is_rival:
 			Game.style_event.emit("STOMP" if heavy else "HARD LANDING", 0.0)
-		Game.ring(global_position + Vector3.UP * 0.3, 6.0 + 4.0 * t.mass, Color(1.0, 0.85, 0.6, 0.6), 0.35)
+		model.land_dust(floor_n, pre_v, clampf(down / maxf(t.hard_land, 1.0) * sqrt(t.mass) * 0.8, 0.6, 1.8))
 		if not is_rival:
 			Sfx.play("land_hard")
 	elif air_t > 0.5:
+		model.land_dust(floor_n, pre_v, 0.35)
 		if not is_rival:
 			Game.style_event.emit("CLEAN LANDING", 0.0)
 			Sfx.play("land")
@@ -930,7 +931,7 @@ func _crash(at: Vector3, wn: Vector3, pre_v: Vector3, wall := false) -> void:
 	jetting = false
 	if rig != null:
 		rig.add_shake(clampf(spd / maxf(t.crash_speed, 1.0) * 0.45, 0.45, 1.0), pre_v - velocity)
-	Game.flash(at, Color(1.0, 0.6, 0.3), 5.0, 0.25)
+	MachineFx.of(self).crash(at, wn, pre_v, model.hit_steel, model.mat_shell.albedo_color, global_position.y)
 	if not is_rival:
 		Game.style_event.emit("CRASH", 0.0)
 		Sfx.play("crash", at)

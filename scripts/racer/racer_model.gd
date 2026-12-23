@@ -32,7 +32,6 @@ var mat_shell: StandardMaterial3D
 var mat_dark: StandardMaterial3D
 var mat_trim: StandardMaterial3D      # race_pack recolours this and the glow per rival
 var mat_glow: StandardMaterial3D
-var mat_flame: StandardMaterial3D
 var mat_metal: StandardMaterial3D
 var mat_suit: StandardMaterial3D
 var mat_stripe: StandardMaterial3D
@@ -46,12 +45,19 @@ var _ground_n := {"L": Vector3.UP, "R": Vector3.UP}
 var _grounded := true
 var _prev_v := Vector3.ZERO
 var _phase := 0.0
+var hit_steel := false     ## last wall struck was metal (chooses crash dust)
 var _bob := 0.0
-var _spark_t := 0.0
 var _ankle_h := 0.4        # ankle above the road, as modelled
 var _blade: MeshInstance3D
 var _main_flames: Array[MeshInstance3D] = []
 var _heel_flames: Array[MeshInstance3D] = []
+var _thrust := 0.0         # what the engines are showing, eased
+var _ignite := 0.0         # 1 the instant boost lights, gone in a quarter second
+var _was_boost := false
+var _was_jet := false
+var _foot_at := {}         # last two positions of each skate, on the ground
+var _dust_due := {"L": 0.0, "R": 0.0}
+var _under := {"L": "none", "R": "none"}      # what each skate is on
 
 
 # ------------------------------------------------------------------ building
@@ -67,11 +73,6 @@ func setup(id: String, as_ghost := false) -> void:
 	mat_suit = Game.standard_mat(c["suit"], 0.0, 0.75)
 	mat_stripe = Game.standard_mat(c["stripe"], 0.0, 0.7)
 	mat_glow = Game.glow_mat(c["glow"], 3.0)
-	mat_flame = StandardMaterial3D.new()
-	mat_flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat_flame.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat_flame.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat_flame.albedo_color = Color(c["glow"], 0.85)
 	if ghost:
 		for m: StandardMaterial3D in [mat_shell, mat_metal, mat_dark, mat_trim, mat_suit, mat_stripe, mat_glow]:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -109,22 +110,19 @@ func _build() -> void:
 			_main_flames.append(f)
 	for s in SIDES:
 		_heel_flames.append(_flame(_part["heel_" + s], Vector3.ZERO, cfg["heel_flame"]))
-	for f: MeshInstance3D in _main_flames + _heel_flames:
-		f.rotation.x = -PI * 0.5
 
 
+## One drawn flame. Length and shape are set every tick in _effects.
 func _flame(parent: Node3D, p: Vector3, r: float) -> MeshInstance3D:
 	var fm := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = r
-	cyl.bottom_radius = 0.02
-	cyl.height = 1.0
-	cyl.radial_segments = 8
-	fm.mesh = cyl
-	fm.material_override = mat_flame
+	fm.mesh = MachineFx.flame_mesh()
+	fm.material_override = MachineFx.exhaust_material()
 	fm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fm.custom_aabb = AABB(Vector3(-4, -4, -1), Vector3(8, 8, 14))
 	fm.position = p
 	fm.set_meta("no_style", true)
+	fm.set_meta("radius", r)
+	fm.set_instance_shader_parameter("seed", randf())
 	parent.add_child(fm)
 	return fm
 
@@ -174,6 +172,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			if m != mech and d < 9.0 and (near == null or d < global_position.distance_to(near.global_position)):
 				near = m
 		do_move({KEY_J: "shove", KEY_K: "kick", KEY_L: "spin"}[k.keycode], near)
+
+
+## Dust or sparks thrown up by a landing. power about 0.3 (light) to 1.8 (a stomp).
+func land_dust(normal: Vector3, velocity: Vector3, power: float) -> void:
+	if ghost or not is_inside_tree():
+		return
+	var fx := MachineFx.of(self)
+	var hit := _ray(Vector3(0, 1.0, 0), Vector3(0, -2.5, 0))
+	fx.land(mech.global_position, normal, velocity, power, fx.surface(hit["collider"]) if not hit.is_empty() else "dust")
 
 
 func shoulder_now(s: String) -> Vector3:
@@ -362,6 +369,7 @@ func _ground(tg: RigTargets, dt: float) -> void:
 			var at := turn * (tg.foot[s] as Vector3)
 			var hit := _ray(Vector3(at.x, 1.7, at.z), Vector3(at.x, -1.3, at.z))
 			if not hit.is_empty():
+				_under[s] = MachineFx.of(self).surface(hit["collider"])
 				y = clampf((global_transform.affine_inverse() * (hit["position"] as Vector3)).y, -0.7, 0.9)
 				n = turn.inverse() * (global_basis.orthonormalized().inverse() * (hit["normal"] as Vector3))
 				if n.y < 0.5:
@@ -517,26 +525,118 @@ func _kick(key: String, velocity: Vector3) -> void:
 
 # ------------------------------------------------------------------ flames and sparks
 func _effects(st: Dictionary) -> void:
-	var push := clampf(float(st["throttle"]), 0.0, 1.0)
-	if st["boost"]:
-		push = 1.6
+	var dt := get_physics_process_delta_time()
 	var jet: bool = st["jet"]
-	var n := (0.5 + push * 2.0 + (1.2 if jet else 0.0)) * (0.88 + 0.12 * sin(_bob * 40.0))
+	var boost: bool = st["boost"]
+	var push := clampf(float(st["throttle"]), 0.0, 1.0)
+	var color := mat_glow.albedo_color
+	mat_glow.emission_energy_multiplier = 3.0 + push * 3.0 + (3.0 if boost else 0.0) + (4.0 if jet else 0.0)
+	if boost and not _was_boost:
+		_ignite = 1.0
+	_ignite = maxf(0.0, _ignite - dt * 4.0)
+	_thrust = lerpf(_thrust, 1.0 if boost else 0.0, 1.0 - exp(-14.0 * dt))
+
+	# Flames. Each machine has its own: C a needle, A a matched pair, B square and sooty.
+	var length: float = (0.5 + push * 1.3) + float(cfg["flame_boost"]) * _thrust + (1.4 if jet else 0.0) + _ignite * 1.6
+	var local_v := global_basis.orthonormalized().inverse() * (st["v"] as Vector3)
+	var drag := Vector2(-local_v.x, -local_v.y).limit_length(40.0) * 0.022
 	for f in _main_flames:
-		var l: float = n * float(f.get_meta("size"))
-		f.scale = Vector3(1, l, 1)
-		f.position.z = l * 0.5 - 0.05
-		f.visible = push > 0.05 or jet
+		var size := float(f.get_meta("size"))
+		f.visible = push > 0.05 or boost or jet
+		_set_flame(f, color, length * size, float(f.get_meta("radius")) * (0.85 + 0.2 * _thrust + 0.5 * _ignite), maxf(_thrust, 0.6 if jet else 0.0), drag * length * 0.35, cfg["flame_square"])
 	for f in _heel_flames:
-		var l := (0.25 + push * 0.7) if st["grounded"] else (1.6 if jet else 0.0)
+		var l := (0.2 + push * 0.5 + _thrust * 0.7) if st["grounded"] else (1.7 if jet else 0.0)
 		f.visible = l > 0.05
-		f.scale = Vector3(1, l, 1)
-		f.position.z = l * 0.5
-	mat_glow.emission_energy_multiplier = 3.0 + push * 3.0 + (4.0 if jet else 0.0)
-	if st["grounded"] and float(st["speed"]) > 25.0 and not ghost and mech != null and not bool(mech.get("is_rival")):
-		_spark_t -= get_physics_process_delta_time()
-		if _spark_t <= 0.0:
-			_spark_t = 0.05
-			for s in SIDES:
-				if targets.planted[s] > 0.6:
-					Game.flash(_part["heel_" + s].global_position, Color(1.0, 0.75, 0.4, 0.7), 0.5, 0.12)
+		_set_flame(f, color, l, float(f.get_meta("radius")), 0.0, Vector2.ZERO, cfg["flame_square"])
+
+	if not ghost and mech != null and is_inside_tree():
+		_ground_effects(st, dt, color)
+	_was_boost = boost
+	_was_jet = jet
+
+
+func _set_flame(f: MeshInstance3D, color: Color, reach: float, fat: float, drive: float, bend: Vector2, square: float) -> void:
+	f.set_instance_shader_parameter("tint", Color(color, 1.0))
+	f.set_instance_shader_parameter("reach", reach)
+	f.set_instance_shader_parameter("fat", fat)
+	f.set_instance_shader_parameter("drive", drive)
+	f.set_instance_shader_parameter("bend", bend)
+	f.set_instance_shader_parameter("square", square)
+
+
+## Dust, sparks and tracks from the skates. What comes up depends on what is underneath.
+func _ground_effects(st: Dictionary, dt: float, color: Color) -> void:
+	var fx := MachineFx.of(self)
+	var v: Vector3 = st["v"]
+	var speed: float = st["speed"]
+	var up := global_basis.y.normalized()
+	if _ignite >= 1.0 and not _main_flames.is_empty():
+		for f in _main_flames:
+			fx.blast(f.global_position, f.global_basis.z.normalized(), color, float(f.get_meta("radius")) * 3.0, v * 0.75)
+	var cam := get_viewport().get_camera_3d()
+	if cam != null and cam.global_position.distance_to(global_position) > MachineFx.DUST_RANGE:
+		_foot_at.clear()
+		return
+
+	# B burns dirty.
+	var soot: float = cfg["soot"]
+	if soot > 0.0 and _thrust > 0.4 and Engine.get_physics_frames() % 6 == 0:
+		var f: MeshInstance3D = _main_flames.pick_random()
+		fx.puff(f.global_position + f.global_basis.z.normalized() * 4.0, v * 0.35 + up * 4.0, 0.75 * soot, 0.45, Color(0.42, 0.39, 0.4))
+
+	# Jets blow the ground about when there is some just below.
+	if st["jet"] and Engine.get_physics_frames() % 2 == 0:
+		var hit := _ray(Vector3(0, 0.5, 0), Vector3(0, -9.0, 0))
+		if not hit.is_empty() and fx.surface(hit["collider"]) != "steel":
+			var close := 1.0 - clampf(global_position.distance_to(hit["position"]) / 9.0, 0.0, 1.0)
+			var out := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
+			fx.puff((hit["position"] as Vector3) + out + up * 0.4, out * 14.0 + v * 0.5, 0.8 + close, 0.5, fx.dust_for(fx.surface(hit["collider"])))
+
+	if not st["grounded"]:
+		_foot_at.clear()
+		return
+	var fast := smoothstep(14.0, 85.0, speed)
+	var sliding := clampf(absf(float(st["slip"])) * 1.6, 0.0, 1.0) if speed > 12.0 else 0.0
+	if st["name"] == "drift":
+		sliding = maxf(sliding, 0.6)
+	var braking := 1.0 if st["name"] == "brake" and speed > 12.0 else 0.0
+	var work := clampf(fast * 0.45 + sliding * 0.7 + braking * 0.6 + _thrust * 0.25, 0.0, 1.5) * float(cfg["dust"]) * MachineFx.DUST
+	var side := up.cross(-global_basis.z.normalized()).normalized()        # left
+	for s in SIDES:
+		if targets.planted[s] < 0.7:
+			_foot_at.erase(s)
+			continue
+		var skate := _part["skate_" + s]
+		var at := skate.global_transform * Vector3(0, -_ankle_h, 0.35)
+		if not _foot_at.has(s):
+			_foot_at[s] = [at, at]
+			continue
+		# The model is drawn up to a tick behind the physics, so work one step back.
+		var a: Vector3 = _foot_at[s][0]
+		var b: Vector3 = _foot_at[s][1]
+		_foot_at[s] = [b, at]
+		var step := a.distance_to(b)
+		if step > 12.0:
+			continue
+		var out := side * (1.0 if s == "L" else -1.0)
+		var kind: String = _under[s]
+		if kind == "steel":
+			# Skates on plate: a steady hiss of sparks.
+			if speed > 10.0 and randf() < 0.6 + work:
+				fx.sparks(b + up * 0.08, (-v.normalized() * 0.2 + v.normalized() * 0.55 + out * 0.25 + up * 0.2).normalized(), 1 + int(work * 4.0), speed * 0.6, 0.2, b.y, 0.05)
+			continue
+		if kind == "none":
+			continue
+		if speed > 8.0:
+			fx.track(a, b, up, 0.34 + sliding * 0.5 + braking * 0.2, 0.35 + sliding * 0.6 + braking * 0.5)
+		# Dust by distance travelled, so the trail is even at any speed.
+		_dust_due[s] += step * (0.25 + work) / 1.15 * fast
+		var n := mini(int(_dust_due[s]), 4)
+		_dust_due[s] -= n
+		_dust_due[s] = minf(_dust_due[s], 1.0)
+		for i in n:
+			var p := a.lerp(b, (i + randf()) / n)
+			var throw := v * lerpf(0.42, 0.7, braking) + out * randf_range(1.5, 5.0) * (1.0 + sliding) + up * randf_range(1.0, 3.0)
+			if sliding > 0.2:
+				throw += side * signf(side.dot(v)) * 7.0 * sliding           # fans to the outside of the slide
+			fx.puff(p + up * 0.3, throw, lerpf(0.6, 1.6, clampf(work, 0.0, 1.0)), lerpf(0.38, 0.75, clampf(work, 0.0, 1.0)), fx.dust_for(kind))

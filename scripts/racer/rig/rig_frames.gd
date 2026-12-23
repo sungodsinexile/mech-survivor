@@ -10,6 +10,9 @@ extends RefCounted
 ## move_time  stretches every shove, kick and spin. 1.2 = 20% slower.
 ## fin_axis   hinge the airbrakes turn on (right side; mirrored for the left).
 ##
+## flame / heel_flame    nozzle radius.   flame_boost  extra metres of flame on full boost.
+## flame_square  0 round, 1 box.   soot  dark smoke on boost.   dust  how much it raises.
+##
 ## stances: hips = offset from the modelled hip centre. fR/fL = ankles, y above the road.
 ## hR/hL = offset from the modelled wrist, carried by the chest. -z is forward.
 ## x means "outward" on both sides. engine = nozzle tilt down, fins 0..1 = airbrake.
@@ -25,6 +28,7 @@ const FRAMES := {
 			"suit": Color(0.1, 0.46, 0.58), "stripe": Color(0.93, 0.9, 0.8), "glow": Color(0.4, 1.0, 0.95)},
 		"pace": 1.0, "damp": 1.0, "sway": 1.0, "stride": 1.0, "move_time": 1.0,
 		"fin_axis": Vector3(0.34, 0.94, 0), "flame": 0.34, "heel_flame": 0.13,
+		"flame_boost": 4.6, "flame_square": 0.0, "soot": 0.0, "dust": 0.85,
 		"stances": {
 			"coast": {"hips": Vector3(0, -0.28, 0.0), "pitch": 0.3, "fR": Vector3(1.0, 0, -0.2), "fL": Vector3(1.0, 0, 0.2), "hR": Vector3(0, 0, 0.05), "hL": Vector3(0, 0, 0.05), "toe": 0.0, "fins": 0.05, "engine": 0.0},
 			"skate": {"hips": Vector3(0, -0.48, 0.0), "pitch": 0.62, "fR": Vector3(0.95, 0, -0.5), "fL": Vector3(1.0, 0, 0.55), "hR": Vector3(-0.02, -0.1, 0.45), "hL": Vector3(-0.02, -0.1, 0.45), "toe": 0.0, "fins": 0.0, "engine": 0.0},
@@ -42,7 +46,8 @@ const FRAMES := {
 		"colors": {"shell": Color(0.86, 0.2, 0.16), "metal": Color(0.58, 0.53, 0.46), "trim": Color(0.94, 0.88, 0.77),
 			"suit": Color(0.92, 0.88, 0.8), "stripe": Color(0.9, 0.22, 0.18), "glow": Color(1.0, 0.88, 0.55)},
 		"pace": 1.15, "damp": 0.92, "sway": 1.15, "stride": 1.2, "move_time": 0.9,
-		"fin_axis": Vector3(0.29, 0.96, 0), "flame": 0.25, "heel_flame": 0.13,
+		"fin_axis": Vector3(0.29, 0.96, 0), "flame": 0.3, "heel_flame": 0.13,
+		"flame_boost": 3.4, "flame_square": 0.0, "soot": 0.0, "dust": 1.0,
 		"stances": {
 			"coast": {"hips": Vector3(0, -0.24, 0.0), "pitch": 0.32, "fR": Vector3(1.05, 0, -0.3), "fL": Vector3(1.05, 0, 0.3), "hR": Vector3(0.1, 0.0, 0.0), "hL": Vector3(0.1, 0.0, 0.0), "toe": 0.0, "fins": 0.05, "engine": 0.0},
 			"skate": {"hips": Vector3(0, -0.5, -0.05), "pitch": 0.75, "fR": Vector3(1.0, 0, -0.55), "fL": Vector3(1.05, 0, 0.6), "hR": Vector3(0.25, 0.15, 0.3), "hL": Vector3(0.25, 0.15, 0.3), "toe": 0.0, "fins": 0.0, "engine": 0.0},
@@ -60,7 +65,8 @@ const FRAMES := {
 		"colors": {"shell": Color(0.95, 0.66, 0.16), "metal": Color(0.46, 0.43, 0.41), "trim": Color(0.93, 0.87, 0.8),
 			"suit": Color(0.27, 0.28, 0.33), "stripe": Color(0.93, 0.87, 0.8), "glow": Color(1.0, 0.6, 0.2)},
 		"pace": 0.72, "damp": 1.15, "sway": 0.8, "stride": 0.45, "move_time": 1.2,
-		"fin_axis": Vector3(0, 1, 0), "flame": 0.2, "heel_flame": 0.17,
+		"fin_axis": Vector3(0, 1, 0), "flame": 0.27, "heel_flame": 0.17,
+		"flame_boost": 2.3, "flame_square": 1.0, "soot": 1.0, "dust": 1.35,
 		"stances": {
 			"coast": {"hips": Vector3(0, -0.16, 0.0), "pitch": 0.2, "fR": Vector3(1.15, 0, -0.15), "fL": Vector3(1.15, 0, 0.15), "hR": Vector3(0, 0, 0), "hL": Vector3(0, 0, 0), "toe": 0.0, "fins": 0.0, "engine": 0.0},
 			"skate": {"hips": Vector3(0, -0.32, 0.0), "pitch": 0.5, "fR": Vector3(1.15, 0, -0.4), "fL": Vector3(1.2, 0, 0.4), "hR": Vector3(-0.05, 0.15, -0.1), "hL": Vector3(-0.05, 0.15, -0.1), "toe": 0.0, "fins": 0.0, "engine": 0.0},
