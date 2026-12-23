@@ -29,6 +29,8 @@ Cross-section width, signed bank and wall heights are smoothly interpolated alon
 
 The **Insert selected feature** dropdown still offers freeform point, sweeper, chicane, crest, slalom, Chicago box, blocker and gate presets. These expand to normal editable nodes, not linked procedural modules. Point presets apply to Auto spline spans in V2 (set the mode first if intentionally replacing an exact segment). V2 blocker and gate presets are placed on the compiled surface when available. Blockers remain world-up physical primitives; adjust placement on a twisting road as needed. Save/undo works through Godot.
 
+Any other node under the layout root, such as [scrapyard kit](SCRAPYARD_KIT.md) pieces, is kept as scenery when the course runs. Kit pieces with **Obstacle** on are treated as blockers when they stand on the road.
+
 ## Run a reproducible experiment
 
 - Closed circuits support ordinary solo/pack races and isolated solo sections. **Start / finish** and **Checkpoint + reset** are optional markers; automatic timing gates remain available. Grid/reset clearance is evaluated separately by session format.

@@ -50,6 +50,9 @@ func _process(dt: float) -> void:
 		if c is TrackPoint: signature+=str([c.name,c.position,c.road_width,c.bank_deg,c.left_wall,c.right_wall,c.v2_properties()])
 		elif c is TrackBlocker: signature+=str([c.name,c.transform,c.shape,c.size])
 		elif c is TrackMarker: signature+=str([c.name,c.position,c.kind])
+		elif c != _preview:
+			for piece in KitPiece.all_under(c):
+				if piece.obstacle: signature+=str(piece.block_in(self))
 	if signature != _last:
 		_last=signature
 		refresh()
@@ -73,6 +76,7 @@ func refresh() -> void:
 				for i in 3:
 					_show_mesh(chunk[i],mats[i])
 			for b in geometry.blockers:
+				if b.has("kit"): continue
 				var mi := _show_mesh(TrackGeometry.blocker_mesh(b),Color(1,0.48,0.13))
 				mi.transform=Transform3D(b.basis,b.position+Vector3.UP*b.size.y*0.5)
 			if show_surface_normals and geometry.version==2:

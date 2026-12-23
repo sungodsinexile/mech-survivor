@@ -30,7 +30,9 @@ func _build_road() -> void:
 
 func _build_extras() -> void:
 	var mat := Game.standard_mat(Color(0.95,0.36,0.06),0.1,0.65)
+	_adopt_scenery()
 	for b in data.blockers:
+		if b.has("kit"): continue   # the piece brings its own mesh and collision
 		var body := StaticBody3D.new()
 		body.collision_layer=Game.LAYER_WORLD
 		body.collision_mask=0
@@ -56,6 +58,18 @@ func _build_extras() -> void:
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		add_child(label)
 		label.position = center(data.section_end) + Vector3.UP * 9.0
+
+## Everything in the course scene that is not a road point, blocker or marker: kit pieces,
+## assemblies, lights, anything. Moved over as is.
+func _adopt_scenery() -> void:
+	var layout := TrackCatalog.layout(data.source_id)
+	if layout==null: return
+	for child in layout.get_children():
+		if child is TrackPoint or child is TrackBlocker or child is TrackMarker: continue
+		layout.remove_child(child)
+		child.owner=null
+		add_child(child)
+	layout.free()
 
 func _build_start_gate() -> void:
 	_paint_gate(start_s,mat_strip)

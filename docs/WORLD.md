@@ -18,11 +18,13 @@ The setting, and what it means for tracks, colour and people. Sections marked **
 
 **Pilots are real people.** They lean young, as extreme sports do. Better armour and medicine mean there are also grizzled veterans and middle-aged aces at the top of their game. They are a diverse group. No anime caricatures and no one-note archetypes.
 
-**The circuit is underground and regional.** Racers do not travel far. No world tournament. The owner's preferred area is Mediterranean and alpine Europe.
+**The circuit is underground and regional.** Racers do not travel far. No world tournament. The setting is the head of the Adriatic around Trieste, from the lagoons and shipyards up to the Karst and the Alps.
 
-## Proposed: the northern Adriatic
+**The scrapyard is a level, probably an early one.** Whether tracks are linear, branching or fully three-dimensional is still open.
 
-Within that area, the head of the Adriatic packs the most variety into the least distance. Trieste sits where Italy, Slovenia, Austria and Croatia nearly meet. In straight lines it is roughly 25 km from the Monfalcone shipyards, 25 km from the Sečovlje salt pans, 115 km from Venice and 160 km from Cortina in the Dolomites. A crew with a truck and a barge could reach every track in a day.
+## Why the northern Adriatic
+
+The region is decided. The reasoning and details here are proposals. The head of the Adriatic packs the most variety into the least distance. Trieste sits where Italy, Slovenia, Austria and Croatia nearly meet. In straight lines it is roughly 25 km from the Monfalcone shipyards, 25 km from the Sečovlje salt pans, 115 km from Venice and 160 km from Cortina in the Dolomites. A crew with a truck and a barge could reach every track in a day.
 
 It also suits the story.
 
@@ -61,7 +63,7 @@ Whether every weapon really shut down should never be answered. A wreck beside a
 | Existing track | Place | Why it fits the driving |
 |---|---|---|
 | Speedway | A coastal motorway, raceable only at low tide | Long, wide and fast, with water taking the edges |
-| Technical | A breaker's yard in the old shipyards, half swallowed by forest | Tight, stacked and full of obstacles |
+| Technical | A breaker's yard in the old shipyards, half swallowed by forest ([kit](SCRAPYARD_KIT.md)) | Tight, stacked and full of obstacles |
 | Ridgeline | A mountain road past trenches older than the war | Climbs, drops and long views |
 | Original (aerial) | Collapsed limestone caverns on the Karst | Chasms, tubes and jumps |
 

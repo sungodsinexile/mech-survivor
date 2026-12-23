@@ -30,6 +30,9 @@ var blockers: Array[Dictionary] = []
 var errors: Array[String] = []
 var warnings: Array[String] = []
 var fingerprint := ""
+## Course this was compiled from; AuthoredCourse reloads its scenery from here.
+var source_id := ""
+var kit_blocks: Array[Dictionary] = []
 ## Diagnostics identify authored nodes, not just anonymous resampled metres.
 var diagnostic_nodes := {}
 var source_names: Array[String] = []
@@ -88,6 +91,14 @@ func compile(layout: Node) -> void:
 		elif child is TrackMarker:
 			marks.append(child)
 			source.append([child.position, child.kind])
+		else:
+			# Kit pieces marked as obstacles, at any depth. Other scenery is ignored here.
+			for piece in KitPiece.all_under(child):
+				if piece.obstacle:
+					var block := piece.block_in(layout)
+					block["name"]=str(piece.name)
+					kit_blocks.append(block)
+					source.append([block.position,block.basis,block.size])
 	fingerprint = var_to_str(source).sha256_text().substr(0, 20)
 	if points.size() < (4 if version==1 else (3 if closed else 2)) or points.size() > (160 if version==1 else 512):
 		errors.append("Insufficient control points or compiler control-point budget exceeded.")
@@ -228,6 +239,14 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 		blockers.append({"name":str(b.name),"position":b.position,"basis":b.basis,"size":b.size,"shape":b.shape,"s":s,"lat":lateral,"r":radius})
 		if widths[q]*0.5+absf(lateral)-radius < 9.0:
 			report("%s leaves no conservative 9 m passing lane at %s." % [b.name,location(q)],false,[str(b.name)]+segment_nodes(q))
+	for b in kit_blocks:
+		# Pieces off the road or up on a deck are scenery, not an error.
+		var s := nearest(b.position)
+		var q := idx(s)
+		var lateral: float = (b.position-pos[q]).dot(right[q])
+		var radius := Vector2(b.size.x,b.size.z).length()*0.5
+		if absf(lateral)<=widths[q]*0.5+radius and absf((b.position-pos[q]).dot(up[q]))<=4.0:
+			blockers.append({"name":b.name,"position":b.position,"basis":b.basis,"size":b.size,"shape":0,"s":s,"lat":lateral,"r":radius,"kit":true})
 	if automatic:
 		# Automatic suggestions move away from blockers/too-narrow reset sites.
 		# Explicit checkpoint markers never move silently.

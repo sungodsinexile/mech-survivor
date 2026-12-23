@@ -17,7 +17,7 @@ A hobby game about piloting a high-speed mecha at the edge of stability. It grew
 
 See [FRAMECROSS visual design guide](docs/VISUAL_DESIGN.md) for the machine fantasy, art-direction dos and don'ts, FC-01 concept lessons, and model/animation review criteria. Visual design remains provisional and must support the piloting and racing pillars above, not replace their validation.
 
-The game is set on Earth in 219X. See the [world guide](docs/WORLD.md) for the setting, what is decided and what is only proposed.
+The game is set on Earth in 219X. See the [world guide](docs/WORLD.md) for the setting, what is decided and what is only proposed. The first environment pieces are the [scrapyard kit](docs/SCRAPYARD_KIT.md), drivable as the course "Scrapyard kit test".
 
 The box racers have been replaced by three greybox machines on a shared code-driven IK rig: Light is concept C (13), Medium is concept A (07), Heavy is concept B (44). Looks only; Medium drives on Light's factory numbers until it is tuned. See [racer models and rig](docs/FRAME_RIG.md) for detailing rules and tuning.
 

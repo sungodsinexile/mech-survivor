@@ -26,7 +26,11 @@ const LEVEL_MATS := {
 	"res://materials/rock.tres": "rock", "res://materials/rock_dark.tres": "rock_dark",
 	"res://materials/sand.tres": "sand", "res://materials/grid_path.tres": "gold",
 	"res://materials/kit_steel.tres": "steel", "res://materials/kit_paint.tres": "paint",
-	"res://materials/kit_strip.tres": "strip",
+	"res://materials/kit_strip.tres": "strip", "res://materials/kit_rust.tres": "rust",
+	"res://materials/kit_hull.tres": "hull", "res://materials/kit_hull_red.tres": "hull",
+	"res://materials/kit_hull_ochre.tres": "hull", "res://materials/kit_hull_bone.tres": "hull",
+	"res://materials/kit_concrete.tres": "concrete",
+	"res://materials/kit_leaf.tres": "leaf",
 }
 
 ## HAZE INK palettes. Not blue/orange.
@@ -473,17 +477,26 @@ func _make(kind: String, base: Material) -> Material:
 		g.albedo_color = PALETTES[Game.palette]["light"]
 		g.emission = PALETTES[Game.palette]["light"]
 		return g
-	if Game.style == 5 and (kind == "steel" or kind == "paint"):
+	if Game.style == 5 and kind in ["steel", "paint", "rust", "hull"]:
 		var PP: Dictionary = PALETTES[Game.palette]
 		var km := ShaderMaterial.new()
 		km.shader = load("res://shaders/style/kit_metal.gdshader")
-		km.set_shader_parameter("albedo", PP["paint"].lerp(PP["steel"], 0.25) if kind == "paint" else PP["steel"])
+		var tone: Color = PP["steel"]
+		match kind:
+			"paint": tone = PP["paint"].lerp(PP["steel"], 0.25)
+			"rust", "hull": tone = c.lerp(PP["steel"], 0.12)
+		km.set_shader_parameter("albedo", tone)
 		km.set_shader_parameter("dirt", PP["strata"].lerp(PP["dark_low"], 0.35) * 0.8)
 		km.set_shader_parameter("dust", PP["sand"].lerp(PP["rock_high"], 0.3))
 		km.set_shader_parameter("grain", _tex["haze"])
 		km.set_shader_parameter("streaks", _tex["streak"])
 		km.set_shader_parameter("panel", 2.6 if kind == "steel" else 1.8)
 		km.set_shader_parameter("grime", 1.0)
+		if kind == "rust" or kind == "hull":
+			# Old iron keeps its own colour: it weathers toward rust, not toward the rock.
+			km.set_shader_parameter("dirt", Color(0.3, 0.15, 0.11).lerp(PP["strata"], 0.15))
+			km.set_shader_parameter("dust", tone.lerp(PP["sand"], 0.35))
+			km.set_shader_parameter("grime", 0.75)
 		return km
 	match Game.style:
 		1:   # COMIC
@@ -647,6 +660,13 @@ func _make(kind: String, base: Material) -> Material:
 						"paint":
 							m.albedo_color = P["paint"]
 							m.uv1_scale = Vector3.ONE * 0.15
+						"concrete":
+							# Below the road in value, so the driving line stays the brighter one.
+							m.albedo_color = P["sand"].lerp(P["dark_low"], 0.45) * 0.9
+							m.uv1_scale = Vector3.ONE * 0.03
+						"leaf":
+							m.albedo_color = c.lerp(P["dark_low"], 0.45)
+							m.uv1_scale = Vector3.ONE * 0.3
 						_:
 							var col := c
 							if _near(c, PLAYER_ACCENT):

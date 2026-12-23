@@ -67,6 +67,7 @@ static func compile(id: String) -> TrackGeometry:
 	if node==null: return null
 	var data := TrackGeometry.new()
 	data.compile(node)
+	data.source_id=id
 	if not node.transform.is_equal_approx(Transform3D.IDENTITY):
 		data.errors.append("Layout root must have identity transform.")
 	node.free()
