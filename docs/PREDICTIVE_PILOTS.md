@@ -36,7 +36,123 @@ A 12-machine Technical pack completed one validated lap for every racer,
 without crashes or falls (one rival scrape); no full three-lap or real-time
 performance guarantee.
 
-## Competitive piloting — Phase 2 (current)
+## Fundamental race pace — Phase 3 (current)
+
+Owner control experiment: on Ridgeline against ten NPCs, holding ordinary
+throttle and steering/drifting, without quick boost or lateral thrust, beat
+the entire field. Visible exhausts pulsed as rivals chased speed targets.
+The owner also discovered a useful lift-off rotation, followed by ordinary
+throttle/boost and optional lateral correction. The objective is to teach
+the AI to race using those same inputs, not to increase chassis performance.
+
+### Policy
+
+- Try an acceleration-first rollout on each complete corridor before trying
+  the speed-envelope grip fallback. The ordinary throttle stays down on an
+  open, aligned route; the chassis controls its own speed limit. Curvature is
+  still used for boost spending and the capped fallback, not as an absolute
+  speed governor for the race candidate. Existing swept blocker, road-edge,
+  moving-peer and emergency escape tests remain authoritative. Crest and
+  incomplete-corridor limits and severe heading recovery remain constraints.
+- If a full-throttle trajectory is rejected, test the existing full, reduced
+  and emergency pacing alternatives. The capped controller now cuts throttle
+  when braking instead of alternating an arbitrary 20% command near the
+  target. If the attack rollout held full throttle safely, skip the redundant
+  fast-grip simulation; skip drift search when that safe rollout has little
+  steering demand. The Phase 2 scheduler, broad phase and LOD remain.
+- Ordinary orientation drift no longer requires energy. Lift for larger
+  heading rotation, resume ordinary throttle as the heading becomes useful,
+  and spend boost only when charge and alignment permit. Release the brake
+  input at the end of drift, allowing a powered exit. This is a short
+  approximate rollout, not a fully solved lift/rotate/exit technique.
+- NPCs still use their prior sustained/side propulsion inputs. Hybrid
+  directional ignition and sustain, armor-backed depletion planning, dynamic
+  road loading and actual airborne trajectories are separate follow-up work.
+  No player handling, resources, frame tunes, collision rules, course geometry,
+  catch-up or invisible speed changes.
+- The CPU profiling overlay now shows current throttle, ground-time full
+  throttle percentage since this driver was created, and the latest lift
+  reason even when no brake is applied. The displayed speed envelope is
+  advisory for the acceleration-first candidate. Time by lift reason is
+  accumulated from issued commands (not hypothetical rollouts); reason
+  totals print in the lap probe. Airborne time and countdown are excluded
+  from the grounded percentage.
+
+### Matched headless comparison
+
+Baseline branch head `9ceb9cdc`; same shared committed Light frame, solo
+first validated lap, fixed 60 physics ticks. Race times are simulated seconds,
+not measured rendering FPS. Local source checkout with actual GLB assets
+and temporary silent audio fixtures (not part of the commit).
+
+| Course | Old lap | Phase 3 lap | Old full throttle | Phase 3 full throttle |
+|---|---:|---:|---:|---:|
+| Ridgeline | 44.05 s | 41.35 s | 51.0% | 72.4% |
+| Speedway | 39.15 s | 36.52 s | 55.6% | 91.1% |
+| Technical | 32.40 s | 30.80 s | 47.7% | 60.0% |
+| Hill Test | 35.62 s | 32.18 s | 49.8% | 75.7% |
+
+All four solo laps validated (no severe crashes/falls/scrapes in the final
+runs). Eleven-machine Ridgeline pack: all ten rivals completed a validated
+first lap; fastest/slowest rival improved from 45.03/49.00 s to 38.97/42.78 s.
+No crashes, falls or scrapes in that final pack run. Heavy pilots spent about
+21–34% of their grounded first lap drifting, much more than Light; verify
+that this looks and feels appropriate in the owner's playtest.
+
+Both 70 m/s rolling blocker probes (Light/Heavy, Hill and Autocross Mix)
+passed with no scrapes, severe crashes or falls. Synthetic control checks
+cover full throttle at the ceiling, unrestricted race candidate, crest and
+incomplete corridor braking, and drift at zero energy. Ten-machine Phase 2
+launch and profiling probe passed. Technical with propulsion disabled
+completed a clean lap in 33.47 s with 3.10 s of actual drift, no boosts or
+shunts. Ridgeline without propulsion completed a clean 44.67 s lap (80.3%
+grounded full throttle, 3.02 s of drift). Existing headless shutdown warnings
+remain.
+
+Eight-machine Hill Test, 12 race seconds after 2-second warm-up, sequential
+headless samples: mean planning CPU 3.92 → 3.75 ms/tick, P95 17.08 → 18.88,
+peak 39.23 → 34.25. This is one local sample, not a hardware guarantee.
+Eleven-machine Ridgeline full-lap pack had 10,193 → 11,330 rollouts total;
+tail planning spikes and complex obstacle-heavy packs remain important
+performance risks. The owner previously reported smooth eight-machine packs
+on Hill and Scrapyard but unacceptable Hill performance above eight; do not
+assume the new policy changes that limit.
+
+Eight-machine Hill and Scrapyard full first-lap comparisons also completed
+for every machine, but the faster policy has a contact cost. Hill fastest
+and slowest rivals improved from 36.17/41.37 s to 31.50/34.77 s (one armor
+depletion reset in the new run, versus none in baseline). Scrapyard improved
+from 22.17/26.83 s to 20.28/25.63 s; both runs had one armor depletion reset,
+and the new run had more crashes/scrapes. No falls in either course's new
+run. These are not clean-pack guarantees; investigate the accuracy of
+predictions in close traffic before making risk-taking more aggressive.
+
+Reproduce:
+```
+godot --headless --fixed-fps 60 --path . -- --course=ridgeline --pack --racers=11 --shared-tuning --test=res://tests/predictive_lap_probe.gd
+godot --headless --fixed-fps 60 --path . -- --course=technical --shared-tuning --no-propulsion --expect-drift --clean --test=res://tests/predictive_lap_probe.gd
+godot --headless --fixed-fps 60 --path . -- --course=custom_hill%20test --pack --racers=8 --shared-tuning --test=res://tests/ai_stress_probe.gd
+```
+
+### Next priorities and course topology
+
+The game must support both closed circuits (memorization, refinement) and
+point-to-point races (sight-reading, reaction). The summit-to-sea descent
+already distinguishes its finish via `finish_s`. Its solo mode remains
+unchanged. Future AI navigation must wrap stations only for closed courses,
+clamp and handle terminal progress on open courses, and avoid connecting
+the final racing-line sample to the first. Pack start slots, checkpoints,
+ranking, resets, finish order and run times must support A-to-B without laps.
+Reuse the same piloting policy and physics on both topologies. Test open
+course endpoints and route completion before enabling descent packs; the
+descent's gaps and drops also require a dedicated airborne planner.
+Do not give a point-to-point pilot hidden stat bonuses. Course familiarity,
+risk, recklessness, aggression and resource discipline are future personality
+traits, separate from skill and frame tuning. Eight-machine laptop tests,
+human sector comparisons and a repeat of the owner's throttle-only
+experiment are the immediate acceptance checks.
+
+## Competitive piloting — Phase 2 (historical benchmark)
 
 Owner stress test: Speedway remains smooth with roughly eleven active racers,
 while six on Scrapyard can tank frame rate even without the outline or dust

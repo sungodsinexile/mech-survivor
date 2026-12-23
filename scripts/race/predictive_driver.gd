@@ -19,6 +19,11 @@ var drift_plans := 0
 var drift_seconds := 0.0
 var vector_boost_seconds := 0.0
 var competitive := true # probe-only ablation; no alternative player physics
+var allow_propulsion := true # probe-only: ordinary throttle/steering/drift
+var throttle_reason := ""
+var grounded_input_seconds := 0.0
+var full_throttle_seconds := 0.0
+var throttle_limit_seconds := {}
 var target_speed := 0.0
 var _timer := 0.0
 var _side_request := 0.0
@@ -155,49 +160,70 @@ func _controls(path: Dictionary, m: RacerMech, p: Vector3, v: Vector3, h: Vector
 	var angle := heading.signed_angle_to(flat.normalized(),Vector3.UP) if flat.length()>0.5 else 0.0
 	var slip := flat_v.normalized().signed_angle_to(heading,Vector3.UP) if flat_v.length()>4.0 else 0.0
 	var steer := clampf(-angle*2.65-slip*0.35,-1.0,1.0)
-	var goal := _pace(path,s+clampf(speed*0.12,3,12))
+	var pace_s := s+clampf(speed*0.12,3,12)
+	var goal := _pace(path,pace_s)
 	var limit_reason := "speed envelope" if path.complete else "blocked corridor"
-	if (Game.ai_profile or Game.ai_debug) and path.has("limit_labels"):
+	# Labels are control inputs, not just debug text. A crest must remain a
+	# limit even for the acceleration-first rollout. Inspect both endpoints
+	# of the interpolated envelope so a crest cannot disappear between nodes.
+	var hard_crest := false
+	if path.has("limit_labels"):
 		var labels: PackedStringArray = path.limit_labels
-		var i := clampi(roundi((s+clampf(speed*0.12,3,12)-float(path.start))/Corridor.STEP),0,labels.size()-1)
-		limit_reason = labels[i] if float(path.pace)>=0.99 else "reduced pace / "+labels[i]
-	if absf(angle)>0.55:
+		var f := clampf((pace_s-float(path.start))/Corridor.STEP,0.0,labels.size()-1.0)
+		var i := int(f)
+		var j := mini(i+1,labels.size()-1)
+		hard_crest = labels[i]=="crest" or labels[j]=="crest"
+		limit_reason = "crest" if hard_crest else labels[roundi(f)]
+		if float(path.pace)<0.99: limit_reason = "reduced pace / "+limit_reason
+	var emergency := bool(path.get("emergency",false))
+	var racing: bool = bool(path.get("acceleration_first",false)) and path.complete and not emergency
+	var recovering := absf(angle)>(0.95 if racing else 0.55)
+	if recovering:
 		goal = minf(goal,maxf(9.0,speed*0.72))
 		limit_reason = "heading recovery"
-	if bool(path.get("emergency",false)):
+	if emergency:
 		goal = 0.0
 		limit_reason = "emergency"
 	var mode := str(path.get("mode", "grip"))
-	if mode == "vector" and not bool(path.get("emergency", false)):
-		# Heading leads the desired travel direction to steer thrust into the
-		# corner. Slip feedback is intentionally different from grip steering.
+	if mode == "vector" and not emergency:
+		# Rotate with ordinary drift even on an empty energy bar. Lift during
+		# the larger rotation; use throttle again once the heading is useful.
 		var travel := flat_v.normalized() if flat_v.length() > 4.0 else heading
 		var demand := travel.signed_angle_to(flat.normalized(), Vector3.UP) if flat.length()>0.5 else 0.0
 		var lead := clampf(demand * 0.70, -0.40, 0.40)
 		var steer_vector := clampf(-(angle + lead)*2.65, -1.0, 1.0)
-		var enough_charge := fuel > m.tuning.fuel_max * settings.reserve
-		var begin := not braking and speed > m.tuning.drift_min_speed + 2.0 and absf(steer_vector)>0.58 and absf(demand)>0.15 and speed<goal*1.15 and enough_charge
-		var hold := drifting and absf(steer_vector)>0.32 and absf(demand)>0.075 and absf(slip)<0.85 and speed<goal*1.18 and enough_charge
+		var enough_charge := allow_propulsion and fuel > m.tuning.fuel_max * settings.reserve
+		var begin := not braking and speed > m.tuning.drift_min_speed + 2.0 and absf(steer_vector)>0.58 and absf(demand)>0.15 and speed<goal*1.15
+		var hold := drifting and absf(steer_vector)>0.32 and absf(demand)>0.075 and absf(slip)<0.85 and speed<goal*1.18
 		if begin or hold:
-			return {"throttle":0.65 if speed<goal else 0.0,"steer":steer_vector,"brake":1.0,"jump":false,"boost":absf(angle+lead)<0.85 and absf(demand)>0.10,"side":0.0,"goal":goal}
-		# One released tick permits a later intentional brake edge.
-		if drifting:
-			return {"throttle":0.0,"steer":steer,"brake":0.0,"jump":false,"boost":false,"side":0.0,"goal":goal}
-	var throttle := 1.0 if speed < goal-1.0 else (0.2 if speed < goal+0.5 else 0.0)
-	var brake := clampf((speed-goal)/7.0,0.0,1.0)
+			var lift := absf(angle+lead)>0.40 or speed>goal*1.05
+			var vector_boost := enough_charge and not lift and absf(demand)>0.10
+			return {"throttle":0.0 if lift else 1.0,"steer":steer_vector,"brake":1.0,"jump":false,"boost":vector_boost,"side":0.0,"goal":goal,"limit_reason":"drift rotation"}
+		# Release drift for the powered exit, rather than coasting by default.
+	var top := m.tuning.top_speed*m.tuning.sustain_speed_factor
+	# The chassis already limits its own thrust at top speed. A clear road's
+	# speed ceiling is NOT a reason to lift or brake, even in the fallback.
+	var unrestricted: bool = not emergency and path.complete and not hard_crest and not recovering and float(path.pace)>=0.99 and (racing or goal>=top*0.999)
+	var throttle := 1.0
+	var brake := 0.0
+	if not unrestricted:
+		# Coast only once there is meaningful excess speed. Do not pulse
+		# 20% throttle around an arbitrary speed target.
+		var excess := speed-goal
+		throttle = 0.0 if excess>0.5 or emergency else 1.0
+		brake = clampf(excess/7.0,0.0,1.0)
+		if brake>0.05: throttle=0.0
 	if brake > 0.5 and not braking and absf(steer)>0.5:
 		steer = signf(steer)*0.49 # begin ordinary braking before hard steering
 	if drifting:
 		brake = 0.0 # release drift before applying a normal brake
-		throttle = 0.0
-	# Spend charge where the envelope permits a useful acceleration. Preserve
-	# maneuver charge near slower corners; on open routes use most of the tank.
-	var top := m.tuning.top_speed*m.tuning.sustain_speed_factor
+	# Boost still respects the envelope and charge reserve; ordinary throttle
+	# may exceed the heuristic corner cap only in a swept, validated rollout.
 	var open_pace := goal>top*0.96 and _pace(path,s+maxf(36.0,speed*0.7))>top*0.93
 	var reserve := settings.reserve*(0.25 if open_pace else 1.0)
 	var gap := 1.0 if open_pace else 5.0
 	var room_ahead := _pace(path,s+maxf(18.0,speed*0.35))>speed+2.0 or open_pace
-	var boost: bool = brake<0.05 and absf(angle)<0.18 and speed<goal-gap and room_ahead and fuel>m.tuning.fuel_max*reserve and path.complete and not drifting
+	var boost: bool = allow_propulsion and brake<0.05 and throttle>0.99 and absf(angle)<0.18 and speed<goal-gap and room_ahead and fuel>m.tuning.fuel_max*reserve and path.complete and not drifting
 	return {"throttle":throttle,"steer":steer,"brake":brake,"jump":false,"boost":boost,"side":0.0,"goal":goal,"limit_reason":limit_reason}
 
 ## Lightweight simulation of the grounded control law. Real collision/ground contact
@@ -229,6 +255,8 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 	var recharge_delay := m.impact_recharge_delay
 	var drift_ticks := 0
 	var vector_ticks := 0
+	var full_ticks := 0
+	var max_steer := 0.0
 	var min_clearance := INF
 	var soft_contacts := {}
 	var contact_cost := 0.0
@@ -238,6 +266,8 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 		if i==0: n=m.floor_n
 		if n.y<0: n = -n
 		var cmd := _controls(path,m,p,v,h,s,fuel,brake,drifting)
+		if float(cmd.throttle)>=0.99: full_ticks+=1
+		max_steer=maxf(max_steer,absf(float(cmd.steer)))
 		var brake_now := float(cmd.brake)>0.5
 		if brake_now and not brake and absf(float(cmd.steer))>0.5 and v.slide(n).length()>t.drift_min_speed and not drifting:
 			drifting = true
@@ -341,7 +371,7 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 	var utility := progress+v.dot(course.forward(s))*0.35-(m.fuel-fuel)*(3.0 if bool(path.get("direct",false)) else 6.0)-absf(float(path.bias)-_bias)*4.0-contact_cost
 	if not risk.is_empty():
 		utility = -10000.0+end_time*100.0-v.length()*0.3
-	return {"score":utility,"risk":risk,"points":points,"side":side,"path":path,"clearance":min_clearance,"drift_ticks":drift_ticks,"vector_ticks":vector_ticks}
+	return {"score":utility,"risk":risk,"points":points,"side":side,"path":path,"clearance":min_clearance,"drift_ticks":drift_ticks,"vector_ticks":vector_ticks,"full_ticks":full_ticks,"max_steer":max_steer}
 
 func _replan(m: RacerMech) -> void:
 	var tick := Time.get_ticks_usec()
@@ -381,13 +411,28 @@ func _replan(m: RacerMech) -> void:
 		var fast_speeds := PackedFloat32Array()
 		var fast_labels := PackedStringArray()
 		path["speeds"] = _envelope(path,m)
-		for pace in [1.0,0.78,0.5]:
-			var candidate := path.duplicate()
-			candidate["pace"] = pace
-			var sim := _simulate(candidate,m,0.0)
+		var attack_safe := false
+		var attack_full := false
+		var attack_steer := 1.0
+		if path.complete:
+			var attack := path.duplicate()
+			attack["pace"] = 1.0
+			attack["acceleration_first"] = true
+			attack["mode"] = "race"
+			var sim := _simulate(attack,m,0.0)
 			if float(sim.score)>float(best.score): best=sim
-			if not str(sim.risk).is_empty() and float(sim.score)>float(bad.score): bad=sim
-			if str(sim.risk).is_empty(): break
+			attack_safe = str(sim.risk).is_empty()
+			attack_full = attack_safe and int(sim.full_ticks)==ceili(settings.horizon/SIM_DT)
+			attack_steer = float(sim.max_steer)
+			if not attack_safe and float(sim.score)>float(bad.score): bad=sim
+		if not attack_safe:
+			for pace in [1.0,0.78,0.5]:
+				var candidate := path.duplicate()
+				candidate["pace"] = pace
+				var sim := _simulate(candidate,m,0.0)
+				if float(sim.score)>float(best.score): best=sim
+				if not str(sim.risk).is_empty() and float(sim.score)>float(bad.score): bad=sim
+				if str(sim.risk).is_empty(): break
 		# Full-speed, validated routine path. No hypothetical drift/shunt is
 		# needed when the ordinary control law is already at the speed ceiling.
 		var routine: bool = biases.size()==1 and bool(path.get("direct",false)) and path.complete and not _traffic_near and str(best.risk).is_empty() and float(best.path.pace)==1.0
@@ -408,15 +453,18 @@ func _replan(m: RacerMech) -> void:
 			fast_labels = fast.limit_labels
 			fast["pace"] = 1.0
 			fast["mode"] = "fast grip"
-			var fast_sim := _simulate(fast,m,0.0)
-			if float(fast_sim.score)>float(best.score): best=fast_sim
-			# Skip drift rollouts below entry speed or without maneuver charge.
-			if speed>m.tuning.drift_min_speed+2.0 and m.fuel>m.tuning.fuel_max*settings.reserve:
+			# A safe full-throttle rollout already establishes grip pace.
+			# Do not spend another rollout on the lower-speed grip policy.
+			if not attack_full:
+				var fast_sim := _simulate(fast,m,0.0)
+				if float(fast_sim.score)>float(best.score): best=fast_sim
+			# Ordinary drift needs no energy. Skip only below its entry speed.
+			if speed>m.tuning.drift_min_speed+2.0 and (not attack_safe or attack_steer>0.25):
 				var vector := fast.duplicate()
 				vector["mode"] = "vector"
 				var vector_sim := _simulate(vector,m,0.0)
 				if float(vector_sim.score)>float(best.score): best=vector_sim
-		if m.grounded and m.side_cd<=0.0 and m.side_remaining<=0.0 and m.fuel>=m.tuning.side_cost+m.tuning.fuel_max*settings.reserve and speed>25.0:
+		if allow_propulsion and m.grounded and m.side_cd<=0.0 and m.side_remaining<=0.0 and m.fuel>=m.tuning.side_cost+m.tuning.fuel_max*settings.reserve and speed>25.0:
 			var target := corridor.path_at(path,s+maxf(18.0,speed*0.5))
 			var shift := (target-corridor.point(s+maxf(18.0,speed*0.5),lat)).dot(course.lateral_dir(s))
 			if absf(shift)>(2.0 if competitive else 3.5):
@@ -500,18 +548,33 @@ func _launch(m: RacerMech, dt: float) -> Dictionary:
 		if closing>3.0 and ahead<6.0+closing*0.55:
 			cmd["boost"]=false
 			cmd["throttle"]=0.0
+			cmd["limit_reason"]="launch traffic"
 			if ahead<4.5+closing*0.25:
 				cmd["brake"]=maxf(float(cmd.brake),0.4)
-				cmd["limit_reason"]="launch traffic"
 	launch_ticks+=1
 	target_speed = float(cmd.goal)
 	return cmd
+
+# Record issued commands once per live physics tick, never for rollouts.
+func _record_command(cmd: Dictionary, dt: float, grounded: bool) -> void:
+	throttle_reason = "" if float(cmd.throttle)>=0.99 else str(cmd.get("limit_reason","lift"))
+	brake_reason = str(cmd.get("limit_reason","drift")) if float(cmd.brake)>0.05 else ""
+	var category := throttle_reason
+	if not reason.is_empty() and throttle_reason!="": throttle_reason += " / "+reason
+	if not grounded: return
+	grounded_input_seconds += dt
+	if float(cmd.throttle)>=0.99:
+		full_throttle_seconds += dt
+	else:
+		throttle_limit_seconds[category] = float(throttle_limit_seconds.get(category,0.0))+dt
 
 func drive(m: RacerMech) -> Dictionary:
 	if course.gap1>course.gap0 or corridor==null:
 		return super.drive(m)
 	if m.locked or m.spin_t>0.0:
 		reset_plan()
+		brake_reason=""
+		throttle_reason="locked / recovery"
 		return {"throttle":0.0,"steer":0.0,"brake":0.0}
 	var dt := m.get_physics_process_delta_time()
 	if m.boosting: boost_seconds += dt
@@ -533,11 +596,13 @@ func drive(m: RacerMech) -> Dictionary:
 		if to.length()>1.0 and desired.dot(to.normalized())>0.3:
 			desired=desired.lerp(to.normalized(),0.45).normalized()
 		var steer := clampf(-flat_h.signed_angle_to(desired,Vector3.UP)*2.8,-1.0,1.0)
-		return {"throttle":0.0,"steer":steer,"brake":0.0}
+		var air_cmd := {"throttle":0.0,"steer":steer,"brake":0.0,"limit_reason":"airborne"}
+		_record_command(air_cmd,dt,false)
+		return air_cmd
 	if _launch_remaining>0.0 and m.grounded:
 		var cmd := _launch(m,dt)
 		if not cmd.is_empty():
-			brake_reason = str(cmd.get("limit_reason","launch")) if float(cmd.brake)>0.05 else ""
+			_record_command(cmd,dt,true)
 			return cmd
 	# Wake the tactical planner early if a new nearby racer enters the
 	# routine plan's immediate path. No camera-dependent AI behavior.
@@ -562,8 +627,7 @@ func drive(m: RacerMech) -> Dictionary:
 	var s := _relative(corridor.racer_station(m),float(selected.start))
 	var cmd := _controls(selected,m,m.global_position,m.velocity,m.heading,s,m.fuel,m.brake_in>0.5,m.drifting)
 	target_speed = float(cmd.goal)
-	brake_reason = str(cmd.get("limit_reason","drift")) if float(cmd.brake)>0.05 else ""
-	if not reason.is_empty() and brake_reason!="": brake_reason += " / "+reason
+	_record_command(cmd,dt,true)
 	cmd["side"] = _side_request
 	_side_request=0.0
 	if cmd.side!=0.0: cmd["boost"]=false
@@ -600,7 +664,7 @@ func _draw(m: RacerMech) -> void:
 	mesh.surface_end()
 	_overlay.mesh=mesh
 	_overlay.visible=true
-	_debug_label.text="%s | %.0f km/h | %.1f ms" % [reason if not reason.is_empty() else (brake_reason if not brake_reason.is_empty() else str(selected.get("mode","grip")).to_upper()), _pace(selected,float(selected.start))*3.6,last_plan_ms]
+	_debug_label.text="%s | %.0f km/h | %.1f ms" % [reason if not reason.is_empty() else (throttle_reason if not throttle_reason.is_empty() else str(selected.get("mode","grip")).to_upper()), _pace(selected,float(selected.start))*3.6,last_plan_ms]
 	_debug_label.visible=true
 
 

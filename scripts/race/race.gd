@@ -282,8 +282,9 @@ func _process(dt: float) -> void:
 				closest=m
 		info += "\nPlans %d | Routine %d | Rollouts %d" % [plans,routine,rolls]
 		if closest!=null and closest.bot.corridor!=null:
-			info += "\n%s: %d → %d km/h" % [closest.name,roundi(closest.kmh()),roundi(closest.bot.target_speed*3.6)]
-			info += "\n%s" % (closest.bot.brake_reason if closest.bot.brake_reason!="" else str(closest.bot.selected.get("mode","launch")))
+			info += "\n%s: %d km/h | envelope %d" % [closest.name,roundi(closest.kmh()),roundi(closest.bot.target_speed*3.6)]
+			info += "\nThrottle %d%% | full %.0f%% (ground)" % [roundi(closest.throttle_in*100.0),100.0*closest.bot.full_throttle_seconds/maxf(0.001,closest.bot.grounded_input_seconds)]
+			info += "\n%s" % (closest.bot.throttle_reason if closest.bot.throttle_reason!="" else str(closest.bot.selected.get("mode","launch")))
 	_profile_label.text=info
 
 
