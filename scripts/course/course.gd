@@ -60,6 +60,7 @@ var seg_s := PackedFloat32Array()     # s at each control point
 
 # Features (s ranges along the lap).
 var start_s := 0.0
+var finish_s := -1.0                  # 0 or more = point to point: one run that ends here
 var gap0 := 0.0
 var gap1 := 0.0
 var mesa0 := 0.0
@@ -597,6 +598,11 @@ func respawn_xform(s: float) -> Transform3D:
 ## Below this you've fallen (into the chasm).
 func kill_y(s: float) -> float:
 	return pos[idx(s)].y - 15.0
+
+
+## Grounded somewhere that is not the course? Closed courses are walled in.
+func off_course(_p: Vector3, _s: float) -> bool:
+	return false
 
 
 ## Signed distance along the lap from a to b (shortest way round).

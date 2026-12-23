@@ -3,7 +3,7 @@ extends CanvasLayer
 ## tuning panels edit the live configuration without changing scene.
 
 const LAB = preload("res://scripts/lab/piloting_lab.gd")
-const COURSES := ["original", "speedway", "ridgeline", "technical"]
+const COURSES := ["original", "speedway", "ridgeline", "technical", "descent"]
 const RACE_MODES := ["trial", "pack"]
 const CONTROLS := [
 	["Throttle", "R2 / L-stick up (vector)", "W"], ["Brake", "L2", "S / Shift"], ["Steer", "Left stick", "A / D"],
@@ -112,7 +112,7 @@ func _ready() -> void:
 		close())
 	_race_controls = VBoxContainer.new()
 	session.add_child(_race_controls)
-	_select(_race_controls, "course", "Course", ["Original proving ground", "Speedway (high speed)", "Ridgeline (mixed)", "Technical circuit"], func(i): _select_course(_course_ids[i]))
+	_select(_race_controls, "course", "Course", ["Original proving ground", "Speedway (high speed)", "Ridgeline (mixed)", "Technical circuit", "Mountain descent (A to B)"], func(i): _select_course(_course_ids[i]))
 	_section_button = _button(_race_controls, "Section test", _toggle_section)
 	_select(_race_controls, "race", "Race format", ["Solo time trial", "Pack race / 3 laps"], func(i): _select_race_mode(RACE_MODES[i]))
 	var counts := []
