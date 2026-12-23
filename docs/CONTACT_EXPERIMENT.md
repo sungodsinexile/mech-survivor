@@ -1,5 +1,7 @@
 # Combat phase 1 — contact and resource readability
 
+**Historical experiment record:** the owner has selected Momentum with orientation drift, separate energy/armor with both recharges delayed by impact, held boost, centered HUD, and Predictive AI only. Enhanced contact is standard; blade + shove remains an active comparison. Old selector/setup commands below describe the historical build, not current behavior. Refer to the README for current controls.
+
 ## Hypothesis
 
 Combat should create positional opportunities, not a parallel damage game. A body check is ordinary lateral thrust into another machine, with a cost, mutual momentum transfer, and active recovery. Before adding limb attacks, find out whether contact is rewarding at racing speed and whether it creates useful differences between frames.

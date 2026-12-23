@@ -1,5 +1,7 @@
 # Momentum handling experiment
 
+**Historical experiment record:** the owner has selected Momentum with orientation drift, separate energy/armor with both recharges delayed by impact, held boost, centered HUD, and Predictive AI only. Enhanced contact is standard; blade + shove remains an active comparison. Old selector/setup commands below describe the historical build, not current behavior. Refer to the README for current controls.
+
 ## Purpose
 The owner and partner found that Technical rewarded a 98/100 drift-grip tune, whereas wider courses and traffic rewarded smooth racing lines. A new player expected steering to control travel direction and did not understand why strong steering caused slip. Both wanted independent sideways quick-boosts. FRAMECROSS should be about anticipation AND contextual reaction: overtaking, defending, evading obstacles, baiting mistakes and active recovery. Grounded skating is central; aerial shortcuts are meaningful but secondary.
 
@@ -65,7 +67,7 @@ Matched Expert time trial from standing start, one lap per frame with final Mome
 
 No crashes or scrapes in these six runs. This makes Heavy competitive in the provisional setting, but it is still quicker in all three bot comparisons. Light's orientation-drift and shunt techniques are not optimized by solo AI; do not claim balanced human performance yet. The original high-grip AI report was also reproduced in Legacy (24.90 s Light / 30.55 s Heavy on Technical at drift grip 90). The initial Momentum candidate produced a much larger Heavy advantage (e.g. 31.85 s Heavy vs 36.03 s Light on Speedway in the prior AI harness), hence the reduced final pace/capacity.
 
-Validation includes the dedicated handling rule probe (44 checks), both frame lab suites including timed gates, Legacy movement and lab regressions, camera probe, Expert time-trial runs and pack smoke tests. Controlled AI tests confirm that a clear passing lane can request a paid shunt and a narrow/curved lane cannot; natural shunts were not observed in the first two pack smoke tests. Further human pack playtesting and AI opportunity tuning are needed. Known Godot exit cleanup warnings persist; rendered feel and controller hardware were not tested here.
+Validation includes the dedicated handling rule probe (44 checks), both frame lab suites including timed gates, Legacy movement and lab regressions, camera probe, Expert time-trial runs and pack smoke tests. Controlled AI tests confirm that a clear passing lane can request a paid shunt and a narrow/curved lane cannot; natural shunts were not observed in the first two pack smoke tests. Further human pack playtesting and AI opportunity tuning are needed. See the [known headless audio shutdown issue](HEADLESS_SHUTDOWN.md); rendered feel and controller hardware were not tested here.
 
 Commands:
 ```sh

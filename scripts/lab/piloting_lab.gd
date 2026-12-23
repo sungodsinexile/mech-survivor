@@ -263,7 +263,7 @@ func _physics_process(dt: float) -> void:
 			player.contact_hits, player.shunt_contacts, player.last_contact_closing, player.last_contact_delta_v.length(),
 			contact_peer.kmh(), 100.0 * contact_peer.fuel / contact_peer.tuning.fuel_max, 100.0 * contact_peer.protection_charge() / contact_peer.tuning.fuel_max,
 			contact_peer.global_position.x - player.global_position.x]
-		readout.text += "\n%s | melee %d/%d hit | %s | peer recovery %.2fs" % [Game.contact_mode.to_upper(), player.melee_hits, player.melee_attempts, player.melee_event if player.melee_event_t > 0.0 else "INTERCEPT READY" if player.blade_ready else "Circle / F: attack" if Game.contact_mode in ["melee", "blade"] else "", contact_peer.disruption_remaining]
+		readout.text += "\n%s | melee %d/%d hit | %s | peer recovery %.2fs" % [Game.contact_mode.to_upper(), player.melee_hits, player.melee_attempts, player.melee_event if player.melee_event_t > 0.0 else "INTERCEPT READY" if player.blade_ready else "Circle / F: attack" if Game.contact_mode == "blade" else "", contact_peer.disruption_remaining]
 		if Game.contact_mode == "blade":
 			var gap := contact_peer.global_position - player.global_position
 			readout.text += "\nForward gap %.1fm | blade %d/%d | windows %d | presses %d" % [gap.dot(player.heading), player.blade_hits, player.blade_attempts, player.blade_opportunities, player.melee_presses]

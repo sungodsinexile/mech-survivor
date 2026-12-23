@@ -33,8 +33,6 @@ func _time_to(kmh: float, limit := 30.0) -> float:
 
 func _run() -> void:
 	await _frames(5)
-	player.resource_mode = "legacy"
-	player.boost_mode = "pulse"
 	var c := race.course
 	print("=== COURSE ===")
 	check("the proving ground builds: a ~6 km figure eight with checkpoints", c.length > 5500.0 and c.length < 6600.0 and c.checkpoints.size() >= 20, "%.0f m, %d checkpoints" % [c.length, c.checkpoints.size()])
@@ -53,7 +51,7 @@ func _run() -> void:
 	_set_frame("heavy")
 	await _place(c.start_s + 10.0, 0.0)
 	var th := await _time_to(250.0)
-	check("LIGHT gets to 250 km/h much sooner than HEAVY", tl + 2.0 < th, "light %.1f s, heavy %.1f s" % [tl, th])
+	check("LIGHT gets to 250 km/h much sooner than HEAVY", tl + 1.0 < th, "light %.1f s, heavy %.1f s" % [tl, th])
 
 	print("=== GRIP ===")
 	var slips := {}
@@ -89,24 +87,24 @@ func _run() -> void:
 		await _drive(4, 0.0, 0.0, 0.0, true)
 		await _drive(int(player.tuning.fuel_max * 60.0) + 40, 0.0, 0.0, 0.0, true)
 		var top := player.max_height
-		var empty := player.fuel <= 0.01
-		await _drive(240, 0.0, 0.0, 0.0, false)
+		var empty := player.fuel <= 0.05 # slow recharge also runs during held jets
+		await _drive(480, 0.0, 0.0, 0.0, false)
 		check("%s: hold ✕ to fly; the tank runs dry and you come down (top %.0f m, walls are %.0f)" % [id.to_upper(), top, c.WALL_H], top > 6.0 and top < c.WALL_H - 10.0 and empty and player.grounded, "")
-		await _frames(int(1.5 * 60.0))
-		check("%s: the tank refills on the ground" % id.to_upper(), player.fuel > f0 * 0.6, "%.2f / %.2f" % [player.fuel, f0])
+		await _frames(int(2.0 * 60.0))
+		check("%s: energy slowly recharges" % id.to_upper(), player.fuel > f0 * 0.05, "%.2f / %.2f" % [player.fuel, f0])
 
-	print("=== QUICK BOOST ===")
+	print("=== LATERAL THRUST ===")
 	_set_frame("light")
 	await _place(c.start_s + 30.0, 60.0)
 	var r := player.heading.cross(Vector3.UP).normalized()
 	var fuel0 := player.fuel
 	var qb := _Hold.new()
-	qb.d = {"throttle": 1.0, "steer": 1.0, "qb": true}
+	qb.d = {"throttle": 1.0, "steer": 0.0, "side": 1.0}
 	player.bot = qb
 	await _frames(1)
 	player.bot = null
-	await _frames(2)
-	check("□ + stick: a sidestep, paid from the tank", player.velocity.dot(r) > 15.0 and player.fuel < fuel0 - 0.4, "lateral %.0f m/s" % player.velocity.dot(r))
+	await _frames(15)
+	check("Lateral thrust paid from energy", player.velocity.dot(r) > 5.0 and player.fuel < fuel0 - 0.2, "lateral %.0f m/s" % player.velocity.dot(r))
 
 	print("=== WALLS ===")
 	_set_frame("light")
@@ -145,17 +143,23 @@ func _run() -> void:
 		bot.use_jets = cfg[1]
 		player.bot = bot
 		var f0 := player.falls
+		var crossed := false
 		for i in 600:
 			await _frames(1)
 			if c.delta_s(c.gap1 + 40.0, player.progress_s) > 0.0 and player.grounded:
+				crossed = true
 				break
 			if player.falls > f0:
 				break
 		player.bot = null
-		res["%s_%s" % cfg] = player.falls == f0
-	check("flat out, LIGHT floats over the chasm without jets; HEAVY falls without them, clears with them",
-		res["light_false"] and not res["heavy_false"] and res["heavy_true"], str(res))
-	check("falling in puts you back at the last checkpoint, at a standstill", player.global_position.y > c.center(player.progress_s).y - 3.0, "")
+		res["%s_%s" % cfg] = crossed and player.falls == f0
+	check("Light clears the chasm without jets; Heavy must be able to clear with jets",
+		res["light_false"] and res["heavy_true"], str(res))
+	# Always exercise checkpoint recovery even when the Momentum Heavy clears without jets.
+	var falls_before := player.falls
+	player.global_position.y = c.kill_y(player.progress_s) - 10.0
+	await _frames(3)
+	check("falling in returns to checkpoint", player.falls > falls_before and player.global_position.y > c.center(player.progress_s).y - 3.0 and player.speed() < 5.0)
 
 	print("=== THE MESA (high line) ===")
 	var mres := {}

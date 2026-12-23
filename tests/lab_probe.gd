@@ -44,7 +44,7 @@ func _run() -> void:
 	camera._reset()
 	camera.close()
 	await frames(2)
-	check("prototype defaults shared and sustained", lab.player.resource_mode == "shared" and lab.player.boost_mode == "sustained")
+	check("prototype defaults separate and sustained", lab.player.resource_mode == "separate" and lab.player.boost_mode == "sustained")
 	for i in lab.NAMES.size():
 		lab.scenario = i
 		lab.reset_trial()
@@ -185,72 +185,56 @@ func _run() -> void:
 	cp.close()
 	await frames(2)
 	check("camera tuning restarts telemetry with snapshot", lab.telemetry.rows.is_empty() and not lab.telemetry.tuning_changed())
-	# Resource A/B: identical charge arithmetic and protection before coupling.
+	# Separate pools: impact costs armor and delays BOTH recharges.
+	lab.scenario = 0
+	lab.reset_trial()
 	var cap := m.tuning.fuel_max
 	var impact := Vector3(20.0, 0.0, -m.tuning.crash_speed)
-	var separate_fuel := 0.0
-	var separate_velocity := Vector3.ZERO
-	for mode in ["separate", "shared"]:
-		DevMenu.open()
-		DevMenu._select_resource(mode)
-		check(mode + " selection resets samples and tank", m.resource_mode == mode and lab.telemetry.rows.is_empty() and is_equal_approx(m.fuel, cap))
-		m._crash(m.global_position, Vector3.BACK, impact, true)
-		check(mode + " wall impact spends expected armor", is_equal_approx(m.impact_spent, cap * m.tuning.impact_cost))
-		check(mode + " buffer preserves tangent, not incoming normal", m.velocity.x > 20.0 * m.tuning.crash_keep and is_equal_approx(m.velocity.z, 6.0))
-		if mode == "separate":
-			separate_fuel = m.fuel
-			separate_velocity = m.velocity
-			check("separate impact does not spend fuel", is_equal_approx(m.fuel, cap))
-		else:
-			check("shared impact drains boost, same protection", m.fuel < separate_fuel and m.velocity.is_equal_approx(separate_velocity))
-		var before := m.fuel
-		var armor_before := m.protection_charge()
-		m.qb_cd = 0.0
-		m.steer_in = 1.0
-		m._quick_boost()
-		check(mode + " pulse debits existing cost", is_equal_approx(before - m.fuel, m.tuning.qb_cost) and is_equal_approx(m.boost_spent, m.tuning.qb_cost))
-		check(mode + " propulsion / armor relationship", is_equal_approx(m.protection_charge(), armor_before if mode == "separate" else armor_before - m.tuning.qb_cost))
-		before = m.fuel
-		m._recharge_resources(0.1)
-		check(mode + " no immediate post-impact refill", is_equal_approx(before, m.fuel))
-		m.impact_recharge_delay = 0.0
-		m._recharge_resources(1.0)
-		check(mode + " slow passive recharge", is_equal_approx(m.fuel - before, minf(cap * m.tuning.resource_recharge, 0.9)))
-		m.fuel = 0.0
-		m.qb_cd = 0.0
-		var v := m.velocity
-		m._quick_boost()
-		check(mode + " empty blocks pulse only", m.velocity.is_equal_approx(v) and m.spin_t == 0.0 and m.is_alive())
-		m.armor_charge = 0.0
-		m._crash(m.global_position, Vector3.BACK, impact, true)
-		check(mode + " empty armor retains steering, no cushion", is_equal_approx(m.velocity.x, 20.0 * m.tuning.crash_keep) and m.spin_t == 0.0)
-		m.fuel = cap * 0.5
-		m.jump_held = true
-		m.hopped = false
-		m._air(0.1)
-		check(mode + " jets debit the same reserve", is_equal_approx(m.fuel, cap * 0.5 - 0.1))
-		m._refill_resources()
-		m.fuel = cap * 0.5
-		m.place_at(Transform3D.IDENTITY, 0.0, false)
-		check(mode + " checkpoint cannot refill experiment", is_equal_approx(m.fuel, cap * 0.5))
-		m.fuel = 0.0
-		m.velocity = Vector3.ZERO
-		m.heading = Vector3.FORWARD
-		m.throttle_in = 1.0
-		m.steer_in = 0.0
-		m.grounded = true
-		m._ground(0.1)
-		check(mode + " empty reserve still allows normal thrust", m.velocity.dot(Vector3.FORWARD) > 0.0)
-		lab.scenario = 2
-		lab.reset_trial()
-		m.bot = HoldThrottle.new()
-		await frames(260)
-		check(mode + " real collider spends protection", m.crashes > 0 and m.impact_spent > 0.0)
-		m.bot = null
-	check("resource ghost namespaces distinct", Race.ghost_path_for("technical", "light", "shared") != Race.ghost_path_for("technical", "light", "separate"))
+	m._crash(m.global_position, Vector3.BACK, impact, true)
+	check("wall impact spends armor only", is_equal_approx(m.impact_spent, cap * m.tuning.impact_cost) and is_equal_approx(m.fuel, cap))
+	check("charged armor preserves tangent, not incoming normal", m.velocity.x > 20.0 * m.tuning.crash_keep and is_equal_approx(m.velocity.z, 6.0))
+	m.fuel = cap * 0.5
+	var before := m.fuel
+	var armor_before := m.protection_charge()
+	m._recharge_resources(0.1)
+	check("impact delays recharge of both pools", is_equal_approx(m.fuel, before) and is_equal_approx(m.protection_charge(), armor_before))
+	m.impact_recharge_delay = 0.0
+	m._recharge_resources(0.1)
+	var recharge := minf(cap * m.tuning.resource_recharge, 0.9) * 0.1
+	check("both pools recharge after delay", is_equal_approx(m.fuel - before, recharge) and is_equal_approx(m.protection_charge() - armor_before, recharge))
+	armor_before = m.protection_charge()
+	m._sustain_boost(0.1)
+	check("boost does not spend armor", m.fuel < before + recharge and is_equal_approx(m.protection_charge(), armor_before))
+	m.fuel = 0.0
+	var v := m.velocity
+	m._sustain_boost(0.1)
+	check("empty energy denies boost without forced recovery", m.velocity.is_equal_approx(v) and m.spin_t == 0.0 and m.is_alive())
+	m.armor_charge = 0.0
+	m._crash(m.global_position, Vector3.BACK, impact, true)
+	check("empty armor retains steering, no cushion", is_equal_approx(m.velocity.x, 20.0 * m.tuning.crash_keep) and m.spin_t == 0.0)
+	m.fuel = cap * 0.5
+	m.jump_held = true
+	m.hopped = false
+	m._air(0.1)
+	check("jets debit energy", is_equal_approx(m.fuel, cap * 0.5 - 0.1))
+	m.fuel = cap * 0.5
+	m.place_at(Transform3D.IDENTITY, 0.0, false)
+	check("checkpoint cannot refill either pool", is_equal_approx(m.fuel, cap * 0.5) and is_zero_approx(m.armor_charge))
+	m.fuel = 0.0
+	m.velocity = Vector3.ZERO
+	m.heading = Vector3.FORWARD
+	m.throttle_in = 1.0
+	m.steer_in = 0.0
+	m.grounded = true
+	m._ground(0.1)
+	check("empty energy still allows normal thrust", m.velocity.dot(Vector3.FORWARD) > 0.0)
+	lab.scenario = 2
+	lab.reset_trial()
+	m.bot = HoldThrottle.new()
+	await frames(260)
+	check("real collider spends protection", m.crashes > 0 and m.impact_spent > 0.0)
+	m.bot = null
 	# Same initial state, same frame: continuous thrust scales with duration.
-	DevMenu._select_boost("sustained")
-	m.resource_mode = "shared"
 	lab.scenario = 0
 	lab.reset_trial()
 	var initial_fuel := m.fuel
@@ -278,26 +262,11 @@ func _run() -> void:
 	var spent := m.boost_spent
 	await frames(10)
 	check("releasing stops boost spending immediately", not m.boosting and is_equal_approx(m.boost_spent, spent))
-	DevMenu._select_boost("pulse")
-	check("pulse comparator restarts recording", m.boost_mode == "pulse" and lab.telemetry.rows.is_empty())
-	# New phase-one comparator: hit armor without blocking propulsion recharge.
-	DevMenu._select_resource("decoupled")
-	m.fuel = m.tuning.fuel_max * 0.5
-	var energy_before := m.fuel
-	var armor_before := m.protection_charge()
-	m._pay_impact(m.tuning.fuel_max * 0.25)
-	check("decoupled impact spends only armor", is_equal_approx(m.fuel, energy_before) and m.protection_charge() < armor_before)
-	armor_before = m.protection_charge()
-	m._recharge_resources(0.1)
-	check("decoupled energy recharges during armor delay", m.fuel > energy_before and is_equal_approx(m.protection_charge(), armor_before))
-	m._recharge_resources(1.0)
-	check("decoupled armor recharges after delay", m.protection_charge() > armor_before)
-	check("decoupled records isolated from historical Separate", Race.ghost_path_for("technical", "light", "decoupled") != Race.ghost_path_for("technical", "light", "separate"))
 	for contact_scenario in [7, 8]:
 		lab.scenario = contact_scenario
 		lab.reset_trial()
 		var peer: RacerMech = lab.contact_peer
-		check("contact trial spawns same-physics peer", peer != null and peer.pack_contact and m.pack_contact and peer.resource_mode == "decoupled")
+		check("contact trial spawns same-physics peer", peer != null and peer.pack_contact and m.pack_contact and peer.resource_mode == "separate")
 		await frames(92)
 		m._start_side(1.0)
 		await frames(25)
@@ -309,7 +278,7 @@ func _run() -> void:
 	lab.scenario = 0
 	lab.reset_trial()
 	check("solo trials remove peer collision and telemetry", lab.contact_peer == null and not m.pack_contact and lab.telemetry.peer == null)
-	# Compare enhanced and physical on the same collision. Then use the actual
+	# Validate enhanced contact, then use the actual
 	# model strike signal in the contact scenario, not a direct damage call.
 	Game.contact_mode = "enhanced"
 	lab.scenario = 7
@@ -319,7 +288,7 @@ func _run() -> void:
 	peer.velocity = Vector3.FORWARD * 55.0
 	m._racer_contact(peer, Vector3.LEFT, m.velocity)
 	check("enhanced contact scrubs forward pace and compromises grip", peer.velocity.z > -55.0 and peer.disruption_remaining > 0.0 and peer._effective_grip() < peer.tuning.grip and peer.spin_t == 0.0)
-	Game.contact_mode = "melee"
+	Game.contact_mode = "blade"
 	lab.reset_trial()
 	await frames(92)
 	peer = lab.contact_peer
@@ -396,7 +365,7 @@ func _run() -> void:
 	check("blade mode preserves lateral shove fallback", m._try_melee() and m.model.moves.current == "shove")
 	await frames(40)
 	check("fallback still lands", m.melee_hits == 1 and m.blade_hits == 0)
-	Game.contact_mode = "physical"
+	Game.contact_mode = "enhanced"
 	lab.scenario = 0
 	lab.reset_trial()
 	print("[lab test] %d failures" % failures)

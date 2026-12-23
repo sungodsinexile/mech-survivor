@@ -27,7 +27,7 @@ func _run() -> void:
 	for frame in ["light","heavy"]:
 		_set_frame(frame)
 		var driver := Driver.new(c)
-		driver.configure("predictive",line)
+		driver.configure(line)
 		var s := c.start_s+10.0
 		if c is AuthoredCourse and not c.data.blockers.is_empty():
 			s = float(c.data.blockers[0].s)-120.0

@@ -1,21 +1,18 @@
 extends "res://tests/probe_base.gd"
 ## godot --headless --fixed-fps 60 --path . -- --test=res://tests/menu_probe.gd
-## Also run with --legacy-handling. Does not write settings or ghost files.
+## Does not write settings or ghost files.
 
 func _run() -> void:
 	await _frames(2)
 	DevMenu.open()
 	check("menu opens and blocks gameplay", DevMenu.visible and Game.ui_open)
 	check("five main tabs including AI", DevMenu._tabs.get_tab_count() == 5)
-	check("Predictive comparator available",DevMenu._selectors["ai"].item_count==4 and DevMenu._selectors["ai"].get_item_text(3)=="Predictive")
+	check("Predictive is the only rival policy", Game.ai_skill == "predictive" and not DevMenu._selectors.has("ai"))
 	check("race context and current selections", DevMenu._race_controls.visible and not DevMenu._lab_controls.visible and DevMenu._selectors["frame"].selected == 0)
-	check("resource and HUD comparators exposed", DevMenu._selectors["resource"].item_count == 4 and DevMenu._selectors["charge_hud"].item_count == 2)
-	DevMenu._selectors["charge_hud"].item_selected.emit(0)
-	check("corner HUD selectable", Game.charge_hud == "corner")
-	DevMenu._selectors["charge_hud"].item_selected.emit(1)
-	check("center HUD selectable independently of physics", Game.charge_hud == "center" and Game.resource_mode == "shared")
-	check("four combat comparators", DevMenu._selectors["contact"].item_count == 4)
-	check("solo AI skill inactive", DevMenu._selectors["ai"].disabled == (Game.race_mode != "pack"))
+	for retired in ["handling", "resource", "boost", "charge_hud"]:
+		check("retired selector removed: " + retired, not DevMenu._selectors.has(retired))
+	check("two combat comparisons remain", DevMenu._selectors["contact"].item_count == 2)
+	check("selected physics", Game.handling_mode == "momentum" and Game.resource_mode == "separate" and Game.boost_mode == "sustained")
 	var shoulder := InputEventJoypadButton.new()
 	shoulder.button_index = JOY_BUTTON_RIGHT_SHOULDER
 	shoulder.pressed = true
@@ -37,18 +34,14 @@ func _run() -> void:
 	var original := player.tuning.top_speed
 	panel._rows["top_speed"].value = original + 5.0
 	check("live slider updates frame", player.tuning.top_speed == original + 5.0 and TuningStore.diff(player.tuning).has("top_speed"))
-	check("pulse controls inactive in sustained mode", not panel._rows["qb_speed"].editable and panel._rows["sustain_accel"].editable)
-	player.boost_mode = "pulse"
+	for retired in ["qb_speed", "qb_cost", "qb_cooldown", "fuel_refill", "drift_grip", "orientation_drift"]:
+		check("retired frame field removed: " + retired, not panel._rows.has(retired))
+	check("chosen rule controls usable", panel._rows["sustain_accel"].editable and panel._rows["power_slide_grip"].editable)
+	check("contact mode remains a live comparator", panel._rows["contact_impulse_scale"].editable and not panel._rows["blade_cost"].editable)
+	Game.contact_mode = "blade"
 	panel._refresh()
-	check("pulse and sustained dependency reverses", panel._rows["qb_speed"].editable and not panel._rows["sustain_accel"].editable)
-	player.boost_mode = Game.boost_mode
-	check("legacy refill inactive with shared capacitor", not panel._rows["fuel_refill"].editable)
-	if Game.handling_mode == "momentum":
-		check("orientation drift uses relative grip", not panel._rows["drift_grip"].editable and panel._rows["power_slide_grip"].editable)
-		panel._rows["orientation_drift"].button_pressed = false
-		check("orientation A/B updates dependencies", panel._rows["drift_grip"].editable and not panel._rows["power_slide_grip"].editable)
-	else:
-		check("legacy disables momentum controls", not panel._rows["side_delta_v"].editable and panel._rows["orientation_drift"].disabled)
+	check("blade fields activate in contextual mode", panel._rows["blade_cost"].editable and panel._rows["melee_cost"].editable)
+	Game.contact_mode = "enhanced"
 	panel._defaults()
 	check("baseline reset covers all properties", TuningStore.diff(player.tuning).is_empty())
 	panel._first.pressed.emit()

@@ -1,5 +1,7 @@
 # Racing expansion: propulsion and the first pack
 
+**Historical experiment record:** the owner has selected Momentum with orientation drift, separate energy/armor with both recharges delayed by impact, held boost, centered HUD, and Predictive AI only. Enhanced contact is standard; blade + shove remains an active comparison. Old selector/setup commands below describe the historical build, not current behavior. Refer to the README for current controls.
+
 ## Playtest decisions (provisional)
 Shared and sustained are the prototype defaults. Previous separate-resource, legacy-tank and pulse modes remain selectable in both the laboratory and the race. Existing saved drift grip, steering, camera and frame data are untouched; no changes to the baseline light/heavy presets. The resource recharge and wall-damage tuning also remains unchanged. The lack of strategic impact in solo play is a reason to test with a pack, not to add arbitrary punishment.
 
@@ -38,7 +40,7 @@ Vehicle contact is physical and uses a modest symmetric normal impulse with mass
 - The original proving ground is supported, but its obstacle-heavy route can make the basic AI fall far behind; it is a less reliable opponent benchmark and a good later aerial/pathfinding test.
 
 ## Validation (Godot 4.8 headless)
-All eight suites passed: lab 71 checks per chassis; original legacy regression 21; technical regression 6; Speedway pack 17; Ridgeline pack 16; technical pack 14; original pack 14 (230 total). Pack probes drove the player through three laps and verified countdown, pause, finite finish, rank change, symmetric contact cost and separate ghost namespace. All four rivals completed at least one lap on all four courses; many completed three before the test player finished. Natural contacts were observed in multiple runs. Automated runs don't prove human driving feel, controller/HUD readability, final AI strength or rendered performance. Existing engine shutdown resource/object leak warnings remain.
+All eight suites passed: lab 71 checks per chassis; original legacy regression 21; technical regression 6; Speedway pack 17; Ridgeline pack 16; technical pack 14; original pack 14 (230 total). Pack probes drove the player through three laps and verified countdown, pause, finite finish, rank change, symmetric contact cost and separate ghost namespace. All four rivals completed at least one lap on all four courses; many completed three before the test player finished. Natural contacts were observed in multiple runs. Automated runs don't prove human driving feel, controller/HUD readability, final AI strength or rendered performance. See the [known headless audio shutdown issue](HEADLESS_SHUTDOWN.md) (investigated subsequently).
 
 Run pack regression:
 ```

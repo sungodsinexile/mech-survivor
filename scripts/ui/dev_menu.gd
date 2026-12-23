@@ -4,12 +4,8 @@ extends CanvasLayer
 
 const LAB = preload("res://scripts/lab/piloting_lab.gd")
 const COURSES := ["original", "speedway", "ridgeline", "technical"]
-const RESOURCES := ["legacy", "separate", "shared", "decoupled"]
-const HANDLING := ["momentum", "legacy"]
-const CONTACTS := ["physical", "enhanced", "melee", "blade"]
-const BOOSTS := ["sustained", "pulse"]
+const CONTACTS := ["enhanced", "blade"]
 const RACE_MODES := ["trial", "pack"]
-const AI_SKILLS := ["classic", "sport", "expert", "predictive"]
 
 var _panel: PanelContainer
 var _tabs: TabContainer
@@ -21,6 +17,8 @@ var _visual_controls: VBoxContainer
 var _recovery: CheckBox
 var _alignment: CheckBox
 var _hud_help: CheckBox
+var _visual_status: Label
+var _visual_saved: Array
 var _clear_ghost: Button
 var _ghost_dialog: ConfirmationDialog
 var _course_ids: Array = []
@@ -81,22 +79,17 @@ func _ready() -> void:
 	_select(_race_controls, "course", "Course", ["Original proving ground", "Speedway (high speed)", "Ridgeline (mixed)", "Technical circuit"], func(i): _select_course(_course_ids[i]))
 	_section_button = _button(_race_controls, "Section test", _toggle_section)
 	_select(_race_controls, "race", "Race format", ["Solo time trial", "4 rivals / 3 laps"], func(i): _select_race_mode(RACE_MODES[i]))
-	_select(_race_controls, "ai", "Rival skill (pack only)", ["Classic", "Sport", "Expert", "Predictive"], _select_ai)
 	_check(_race_controls, "Predictive AI trajectory overlay", func(on): Game.ai_debug = on)
 	_clear_ghost = _button(_race_controls, "Clear solo best + ghost for current setup", _confirm_clear_ghost)
 	_button(session, "Restart run   (Start)", _restart)
 	_button(session, "Quit game", func(): get_tree().quit())
 
 	var experiments := _tab("Experiments")
-	_help(experiments, "Compare mechanics. Changes restart the run or trial; frame parameters live under Tuning.")
-	_select(experiments, "handling", "Handling model", ["Momentum experiment", "Legacy comparison"], func(i): _select_handling(HANDLING[i]))
-	_select(experiments, "resource", "Resource model", ["Legacy", "Separate (impact delays both)", "Shared", "Decoupled (independent recharge)"], func(i): _select_resource(RESOURCES[i]))
-	_help(experiments, "Decoupled: impacts spend armor and delay armor recharge only. Shared and Separate retain their original rules.")
-	_select(experiments, "contact", "Combat experiment", ["Physical (original)", "Enhanced contact", "Contextual melee (shove)", "Contextual melee (blade + shove)"], func(i):
+	_help(experiments, "Only unfinished comparisons remain. Momentum handling, separate reserves and sustained boost are now standard.")
+	_select(experiments, "contact", "Combat experiment", ["Enhanced contact", "Contextual melee (blade + shove)"], func(i):
 		Game.contact_mode = CONTACTS[i]
 		_restart())
 	_help(experiments, "Circle / F: contextual attack. Blade mode prioritizes a forward intercept, then shove. Tune outgoing impact effects under Frame physics → Combat.")
-	_select(experiments, "boost", "Forward boost", ["Sustained", "Pulse"], func(i): _select_boost(BOOSTS[i]))
 	var lab_experiments := VBoxContainer.new()
 	lab_experiments.name = "LabExperiments"
 	experiments.add_child(lab_experiments)
@@ -112,11 +105,11 @@ func _ready() -> void:
 	var tuning := _tab("Tuning")
 	_help(tuning, "Live edits take effect immediately. Each panel has its own save and reset controls.")
 	_button(tuning, "Frame physics", func(): _open_panel(get_tree().get_first_node_in_group("tuning_panel")))
-	_help(tuning, "Per frame and handling model: speed, steering, drift, propulsion, resources and collisions.")
+	_help(tuning, "Per frame: speed, steering, drift, propulsion, resources and collisions.")
 	_button(tuning, "Camera & vibration", _open_camera_panel)
 	_help(tuning, "Shared across frames: comfort, framing, tracking, position spring and controller feedback.")
 	var pilot := _tab("AI & Racecraft")
-	_help(pilot, "Predictive AI — changes affect the next decision; the old policies are unchanged.")
+	_help(pilot, "Predictive AI — changes affect the next decision.")
 	_pilot_slider(pilot,"Prediction horizon (seconds)","horizon",1.5,4.0,0.1)
 	_pilot_slider(pilot,"Replan interval (seconds)","replan",0.15,0.8,0.05)
 	_pilot_slider(pilot,"Extra clearance (metres)","margin",0.4,4.0,0.1)
@@ -139,14 +132,18 @@ func _ready() -> void:
 		palettes.append(p["name"])
 	_select(_visual_controls, "palette", "Haze Ink palette", palettes, func(i):
 		Game.palette = i
-		_apply_style())
+		_apply_style()
+		_sync_visual_status())
 	_select(_visual_controls, "ink", "Haze Ink outlines", Game.INK_NAMES, func(i):
 		Game.ink_mode = i
-		_apply_style())
-	_select(_visual_controls, "charge_hud", "Energy HUD (race)", ["Corner (original)", "Center"], func(i): Game.charge_hud = "corner" if i == 0 else "center")
+		_apply_style()
+		_sync_visual_status())
 	_hud_help = _check(_visual_controls, "Show race controls on HUD", func(on):
-		for h in get_tree().get_nodes_in_group("race_hud"):
-			h.show_help = on)
+		Game.show_race_help = on
+		_sync_visual_status())
+	_button(_visual_controls, "Save settings as default", _save_visual_defaults)
+	_visual_status = _help(_visual_controls, "Save to reload these visual and HUD preferences on next launch.")
+	_visual_saved = _visual_snapshot()
 	var lab_notice := _help(visuals, "Visual style and race HUD are available on race courses. Camera comfort settings are under Tuning.")
 	lab_notice.name = "LabNotice"
 	visible = false
@@ -233,13 +230,7 @@ func _sync() -> void:
 	_selectors["race"].disabled=open_section
 
 	_selectors["race"].select(RACE_MODES.find(Game.race_mode))
-	_selectors["ai"].select(AI_SKILLS.find(Game.ai_skill))
-	_selectors["ai"].disabled = Game.race_mode != "pack"
-	_selectors["handling"].select(HANDLING.find(Game.handling_mode))
-	_selectors["resource"].select(RESOURCES.find(Game.resource_mode))
 	_selectors["contact"].select(CONTACTS.find(Game.contact_mode))
-	_selectors["boost"].select(BOOSTS.find(Game.boost_mode))
-	_selectors["charge_hud"].select(0 if Game.charge_hud == "corner" else 1)
 	_selectors["style"].select(Game.style)
 	_selectors["palette"].select(Game.palette)
 	_selectors["ink"].select(Game.ink_mode)
@@ -250,10 +241,30 @@ func _sync() -> void:
 		_selectors["scenario"].select(lab.scenario)
 		_recovery.set_pressed_no_signal(lab.player.active_recovery)
 		_alignment.set_pressed_no_signal(lab.player.air_alignment_rate > 0.0)
+	_hud_help.set_pressed_no_signal(Game.show_race_help)
+	_sync_visual_status()
+
+
+func _visual_snapshot() -> Array:
+	return [Game.style, Game.palette, Game.ink_mode, Game.show_race_help]
+
+
+func _sync_visual_status() -> void:
+	if _visual_snapshot() != _visual_saved:
+		_visual_status.text = "Unsaved visual changes — save to keep them on next launch."
+	elif _visual_status.text.begins_with("Unsaved"):
+		_visual_status.text = "Current visual settings match defaults."
+
+
+func _save_visual_defaults() -> void:
+	var err := Game.save_visual_defaults()
+	if err == OK:
+		_visual_saved = _visual_snapshot()
+		_visual_status.text = "Saved: " + Game.visual_defaults_path()
+		if TuningStore.development_build():
+			_visual_status.text += " — ready to commit."
 	else:
-		var hud := get_tree().get_first_node_in_group("race_hud")
-		if hud != null:
-			_hud_help.set_pressed_no_signal(hud.show_help)
+		_visual_status.text = "Save failed: " + error_string(err)
 
 
 func _apply_style() -> void:
@@ -292,34 +303,6 @@ func _select_frame(id: String) -> void:
 		get_tree().reload_current_scene()
 
 
-func _select_resource(mode: String) -> void:
-	if Game.resource_mode == mode:
-		return
-	Game.resource_mode = mode
-	var lab := _lab()
-	if lab != null:
-		lab.player.resource_mode = mode
-	_restart()
-
-
-func _select_handling(mode: String) -> void:
-	if Game.handling_mode == mode:
-		return
-	close()
-	Game.handling_mode = mode
-	get_tree().reload_current_scene()
-
-
-func _select_boost(mode: String) -> void:
-	if Game.boost_mode == mode:
-		return
-	Game.boost_mode = mode
-	var lab := _lab()
-	if lab != null:
-		lab.player.boost_mode = mode
-	_restart()
-
-
 func _select_race_mode(mode: String) -> void:
 	if Game.section_test:
 		Game.section_test = false
@@ -328,12 +311,6 @@ func _select_race_mode(mode: String) -> void:
 		return
 	if Game.race_mode != mode:
 		Game.race_mode = mode
-		_restart()
-
-
-func _select_ai(i: int) -> void:
-	if Game.ai_skill != AI_SKILLS[i]:
-		Game.ai_skill = AI_SKILLS[i]
 		_restart()
 
 
@@ -360,7 +337,7 @@ func _confirm_clear_ghost() -> void:
 	dialog.dialog_text = "Delete the best lap and ghost for this course, frame and experiment setup?"
 	dialog.confirmed.connect(func():
 		var race := get_tree().current_scene as Race
-		var path := race._ghost_path() if race != null else Race.ghost_path_for(Game.course_id, Game.frame_id, Game.resource_mode, Game.boost_mode, Game.handling_mode)
+		var path := race._ghost_path() if race != null else Race.ghost_path_for(Game.course_id, Game.frame_id)
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 		_restart())

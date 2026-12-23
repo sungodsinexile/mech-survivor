@@ -11,9 +11,9 @@ func _run() -> void:
 	await _frames(5)
 	player.set_physics_process(false)
 	player.locked = false
-	var current_mode := Game.handling_mode
+
 	check("dedicated shoulder button actions exist", InputMap.has_action("side_boost_left") and InputMap.has_action("side_boost_right"))
-	Game.handling_mode = "momentum"
+
 	for id in ["light", "heavy"]:
 		_set_frame(id)
 		var m := player
@@ -48,16 +48,9 @@ func _run() -> void:
 		m.brake_pressed = true
 		m.brake_in = 1.0
 		m.steer_in = 1.0
-		t.drift_grip = 100.0
+
 		m._ground(dt)
 		check(id + " orientation drift bypasses saturation, not grip", m.drifting and is_equal_approx(m._effective_grip(), t.grip * t.power_slide_grip) and is_equal_approx(absf(m.yaw_applied), t.drift_turn))
-		t.orientation_drift = false
-		check(id + " orientation A/B restores absolute grip without changing frame", is_equal_approx(m._effective_grip(), 100.0))
-		t.orientation_drift = true
-		Game.handling_mode = "legacy"
-		check(id + " legacy still uses absolute drift grip", is_equal_approx(m._effective_grip(), 100.0))
-		check(id + " legacy disables lateral boost", not m._start_side(1.0))
-		Game.handling_mode = "momentum"
 		for side in [-1.0, 1.0]:
 			m.reset_lab_state(init, 65.0, true)
 			var old_v := m.velocity
@@ -87,15 +80,8 @@ func _run() -> void:
 		check(id + " countdown blocks shunt input and activation", m.side_in == 0.0 and not m._start_side(1.0))
 		m.locked = false
 		m.bot = null
-	# Compare presets and storage namespaces.
 	var heavy := FrameStats.preset("heavy")
-	var momentum_path := TuningStore.path_for(heavy)
-	var momentum_ghost := Race.ghost_path_for("technical", "heavy", "shared", "sustained", "momentum")
-	Game.handling_mode = "legacy"
-	var legacy := FrameStats.preset("heavy")
-	check("heavy gains pace and reservoir in experiment only", heavy.top_speed > legacy.top_speed and heavy.accel > legacy.accel and heavy.fuel_max > legacy.fuel_max and heavy.overspeed_drag < legacy.overspeed_drag and heavy.grip == legacy.grip)
-	check("tuning and ghost namespaces isolated", momentum_path != TuningStore.path_for(legacy) and momentum_ghost != Race.ghost_path_for("technical", "heavy", "shared", "sustained"))
-	Game.handling_mode = "momentum"
+	check("selected heavy factory tune retained", heavy.top_speed == 100.0 and heavy.fuel_max == 2.0 and heavy.side_delta_v == 14.0)
 	_set_frame("light")
 	await _place(race.course.start_s + 20.0, 40.0)
 	var live := player
@@ -109,22 +95,7 @@ func _run() -> void:
 	live.bot.side = 0.0
 	await _frames(18)
 	check("live shunt displaces physics body and charges reserve", (live.global_position - origin).dot(right) > 1.0 and live.fuel < initial_fuel and live.side_remaining == 0.0 and live.side_cd > 0.0)
-	var driver := preload("res://scripts/race/racing_driver.gd").new(race.course)
-	driver.configure("expert")
-	driver._pass_hold = 0.8
-	live.side_cd = 0.0
-	live.side_remaining = 0.0
-	live.fuel = live.tuning.fuel_max
-	live.progress_s = race.course.start_s + 20.0
-	var track_xf := race.course.respawn_xform(live.progress_s)
-	live.global_position = track_xf.origin
-	live.heading = -track_xf.basis.z
-	live.velocity = live.heading * 45.0
-	live.grounded = true
-	live.floor_n = Vector3.UP
-	check("expert policy requests same shunt on a clear passing lane", absf(driver._passing_shunt(live, 7.0, 0.0, 0.0)) == 1.0)
-	check("expert policy refuses a narrow or curved passing lane", driver._passing_shunt(live, 25.0, 0.01, 0.0) == 0.0)
 	live.bot = null
-	Game.handling_mode = current_mode
+
 	print("=== HANDLING DONE: %d failures ===" % fails)
 	get_tree().quit(1 if fails else 0)

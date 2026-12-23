@@ -10,8 +10,6 @@ func _run() -> void:
 	TuningStore.shared_root = "res://tuning/.workflow_test_" + suffix
 	TuningStore.local_root = "user://workflow_test_" + suffix
 	var created: Array[String] = []
-	var mode_before := Game.handling_mode
-	Game.handling_mode = "momentum"
 	var factory := FrameStats.preset("light")
 	var local := TuningStore.local_path_for(factory)
 	var shared := TuningStore.shared_path_for(factory)
@@ -51,9 +49,6 @@ func _run() -> void:
 	var other := FrameStats.preset("heavy")
 	TuningStore.load_for(other, true)
 	check("light tune cannot change Heavy", other.side_delta_v == FrameStats.preset("heavy").side_delta_v and TuningStore.shared_path_for(other) != shared)
-	Game.handling_mode = "legacy"
-	check("Momentum and Legacy paths distinct", TuningStore.shared_path_for(factory) != shared and TuningStore.local_path_for(factory) != local)
-	Game.handling_mode = "momentum"
 	var use_shared := TuningStore.shared_test()
 	var fresh := TuningStore.runtime_preset("light")
 	check("runtime preset honors requested test source", fresh.side_delta_v == (23.0 if use_shared else factory.side_delta_v))
@@ -116,6 +111,40 @@ func _run() -> void:
 	check("camera Undo restores saved snapshot", camera.number("fov_low") == 80.0)
 	cp.close()
 	camera.restore_snapshot(original_camera)
+	# Visuals use the same storage policy but do not modify camera or frame settings.
+	Game.style = 5
+	Game.palette = 3
+	Game.ink_mode = 2
+	Game.show_race_help = false
+	DevMenu._save_visual_defaults()
+	var visuals_shared := TuningStore.shared_file("visuals.cfg")
+	var visuals_local := TuningStore.local_file("visuals.cfg")
+	created.append(visuals_shared)
+	check("Visuals menu saves shared defaults", FileAccess.file_exists(visuals_shared) and DevMenu._visual_status.text.contains("ready to commit"))
+	var visual_bytes := FileAccess.get_file_as_string(visuals_shared)
+	Game.palette = 4
+	Game.show_race_help = true
+	Game.load_visual_defaults(true)
+	check("visual defaults restore all saved choices", Game.style == 5 and Game.palette == 3 and Game.ink_mode == 2 and Game.charge_hud == "center" and not Game.show_race_help)
+	check("visual saves are deterministic", Game.save_visual_defaults() == OK and FileAccess.get_file_as_string(visuals_shared) == visual_bytes)
+	var visual_override := ConfigFile.new()
+	visual_override.set_value("visuals", "palette", "SALT PAN")
+	visual_override.set_value("visuals", "style", "removed style")
+	visual_override.set_value("visuals", "ink", 999)
+	visual_override.set_value("visuals", "charge_hud", "corner")
+	visual_override.set_value("visuals", "show_race_help", true)
+	check("local visual fixture writes", TuningStore.write_config(visual_override, visuals_local) == OK)
+	created.append(visuals_local)
+	Game.load_visual_defaults(true)
+	check("editor prefers shared visuals", Game.palette == 3 and not Game.show_race_help)
+	Game.load_visual_defaults(false)
+	check("export overlays valid local visual fields; ignores invalid ones", Game.palette == 4 and Game.style == 5 and Game.ink_mode == 2 and Game.charge_hud == "center" and Game.show_race_help)
+	Game.load_visual_defaults(false, true)
+	check("shared-only runs ignore local visual overrides", Game.palette == 3 and not Game.show_race_help)
+	DevMenu.open()
+	check("menu reflects saved visual selections", DevMenu._selectors["palette"].selected == 3 and not DevMenu._hud_help.button_pressed)
+	DevMenu.close()
+
 	for file in created:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
@@ -123,6 +152,5 @@ func _run() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TuningStore.local_root))
 	TuningStore.shared_root = prior_shared
 	TuningStore.local_root = prior_local
-	Game.handling_mode = mode_before
 	print("=== TUNING WORKFLOW DONE: %d failures ===" % fails)
 	get_tree().quit(1 if fails else 0)
