@@ -1,5 +1,7 @@
 # Predictive pilots — grounded racing experiment
 
+**Historical experiment record:** the owner has selected Momentum with orientation drift, separate energy/armor with both recharges delayed by impact, held boost, centered HUD, and Predictive AI only. Enhanced contact is standard; blade + shove remains an active comparison. Old selector/setup commands below describe the historical build, not current behavior. Refer to the README for current controls.
+
 This is a new **Predictive** rival policy, not a replacement for Expert. Classic,
 Sport and Expert remain comparison controls. The original gap/mesa course still
 uses the old bespoke jump controller. No chassis, player inputs, damage, charge

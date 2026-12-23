@@ -21,11 +21,11 @@ var _first: Button
 const GROUPS := {
 	"Speed": ["top_speed", "accel", "accel_falloff", "coast_drag", "brake", "overspeed_drag"],
 	"Steering": ["turn_low", "turn_high", "grip", "slide_scrub", "steer_saturation", "yaw_accel"],
-	"Drift": ["orientation_drift", "drift_turn", "drift_min_speed", "drift_grip", "power_slide_grip", "power_slide_scrub"],
+	"Drift": ["drift_turn", "drift_min_speed", "power_slide_grip", "power_slide_scrub"],
 	"Jump & jets": ["jump_speed", "jet_lift", "jet_push", "air_turn", "gravity", "hard_land", "land_loss"],
-	"Forward boost": ["sustain_accel", "sustain_burn", "sustain_speed_factor", "qb_speed", "qb_cost", "qb_cooldown"],
+	"Forward boost": ["sustain_accel", "sustain_burn", "sustain_speed_factor"],
 	"Lateral thrust": ["side_delta_v", "side_duration", "side_cost", "side_cooldown", "side_grip_factor"],
-	"Resources": ["fuel_max", "fuel_refill", "resource_recharge", "resource_recharge_delay", "impact_cost", "armor_cushion", "grind_cost"],
+	"Resources": ["fuel_max", "resource_recharge", "resource_recharge_delay", "impact_cost", "armor_cushion", "grind_cost"],
 	"Collision & mass": ["crash_speed", "scrape_loss", "scrape_grind", "crash_keep", "spin_time", "mass"],
 	"Combat": ["contact_impulse_scale", "contact_scrub", "contact_grip_floor", "contact_recovery", "melee_cost", "melee_range", "melee_impulse", "melee_cooldown", "blade_reach", "blade_width", "blade_cost", "blade_impulse", "blade_recoil"],
 }
@@ -55,10 +55,8 @@ const DISPLAY_NAMES := {
 	"slide_scrub": "Slip speed loss",
 	"steer_saturation": "Steering saturation",
 	"yaw_accel": "Yaw acceleration (rad/s²)",
-	"orientation_drift": "Orientation drift (A/B)",
 	"drift_turn": "Drift turn rate (rad/s)",
 	"drift_min_speed": "Drift entry speed (m/s)",
-	"drift_grip": "Legacy drift grip (m/s²)",
 	"power_slide_grip": "Orientation drift grip fraction",
 	"power_slide_scrub": "Orientation drift scrub multiplier",
 	"jump_speed": "Hop velocity (m/s)",
@@ -71,16 +69,12 @@ const DISPLAY_NAMES := {
 	"sustain_accel": "Sustained acceleration (m/s²)",
 	"sustain_burn": "Sustained charge burn / s",
 	"sustain_speed_factor": "Sustained top speed multiplier",
-	"qb_speed": "Pulse boost velocity (m/s)",
-	"qb_cost": "Pulse boost charge cost",
-	"qb_cooldown": "Pulse boost cooldown (s)",
 	"side_delta_v": "Shunt velocity (m/s)",
 	"side_duration": "Shunt duration (s)",
 	"side_cost": "Shunt charge cost",
 	"side_cooldown": "Shunt cooldown (s)",
 	"side_grip_factor": "Shunt grip fraction",
-	"fuel_max": "Capacitor capacity",
-	"fuel_refill": "Legacy ground refill / s",
+	"fuel_max": "Energy / armor capacity (each)",
 	"resource_recharge": "Recharge fraction / s",
 	"resource_recharge_delay": "Impact recharge delay (s)",
 	"impact_cost": "Impact charge cost fraction",
@@ -120,26 +114,22 @@ const DESCRIPTIONS := {
 	"steer_saturation": "Suppresses yaw exceeding available grip; corrective steering stays unrestricted.",
 	"yaw_accel": "Rate of yaw response. Zero = instantaneous.",
 	"drift_turn": "Body turn rate while drifting.",
-	"orientation_drift": "Momentum A/B: on uses relative grip and scrub; off uses original absolute drift grip.",
 	"power_slide_grip": "Fraction of ordinary ground grip retained while orientation drifting.",
 	"power_slide_scrub": "Multiplier on ordinary slip loss while orientation drifting.",
-	"fuel_max": "Shared capacity for propulsion; also used for separate armor capacity.",
-	"fuel_refill": "Tank refill per second while on the ground.",
+	"fuel_max": "Capacity of each independent reserve (energy and armor).",
 	"jump_speed": "✕ tap: hop speed (m/s up).",
 	"jet_lift": "Hold ✕ in the air: upward thrust (gravity is below).",
 	"jet_push": "Forward push while jetting with the throttle held (m/s²).",
 	"air_turn": "Steering in the air, as a fraction of on the ground.",
-	"qb_speed": "□: sidestep (or forward) dash speed.",
-	"qb_cost": "What a quick boost costs from the tank (seconds of jet).",
 	"sustain_accel": "Extra forward acceleration applied while the boost button is held (m/s²).",
 	"sustain_burn": "Seconds-of-jet capacity burned per second of full boost.",
 	"sustain_speed_factor": "Upper forward speed while using sustained thrust, relative to base top speed.",
 	"side_delta_v": "Total sideways velocity added by a full shunt (m/s), before grip acts.",
 	"side_duration": "Duration over which the impulse is delivered.",
-	"side_cost": "Capacitor units paid on activation; no refund if interrupted.",
+	"side_cost": "Energy units paid on activation; no refund if interrupted.",
 	"side_grip_factor": "Grip during the shunt relative to ordinary grip; returns immediately after thrust.",
-	"resource_recharge": "Fraction of capacity regenerated per second (separate and shared modes).",
-	"resource_recharge_delay": "Seconds before armor regenerates after an impact; also delays propulsion recharge in Shared and historical Separate.",
+	"resource_recharge": "Fraction of capacity regenerated per second for each pool.",
+	"resource_recharge_delay": "Seconds after impact before either pool can regenerate.",
 	"impact_cost": "Fraction of capacity spent on a wall impact at crash_speed.",
 	"armor_cushion": "Maximum extra collision loss absorbed by charged armor (not normal momentum).",
 	"grind_cost": "Fraction of capacity per second spent when grinding against a wall.",
@@ -151,9 +141,7 @@ const DESCRIPTIONS := {
 	"hard_land": "Landing this fast (m/s down) is a hard landing...",
 	"land_loss": "...and costs this fraction of your speed.",
 	"mass": "Relative inertia in racer-to-racer contact.",
-	"drift_grip": "Absolute grip used by Legacy drift or when Orientation drift is off.",
 	"drift_min_speed": "Minimum speed for initiating a drift.",
-	"qb_cooldown": "Minimum time between pulse boosts.",
 	"side_cooldown": "Minimum time between lateral shunts.",
 	"gravity": "Downward acceleration on ground and in air.",
 }
@@ -313,31 +301,11 @@ func _build_row(section: VBoxContainer, prop: Dictionary, t: Resource) -> void:
 
 
 func _inactive_reason(pname: String) -> String:
-	if pname.begins_with("contact_") and Game.contact_mode == "physical":
-		return "Select Enhanced contact or Contextual melee in Experiments."
-	if pname.begins_with("melee_") and Game.contact_mode not in ["melee", "blade"]:
-		return "Select a Contextual melee mode in Experiments."
-	if pname.begins_with("blade_") and Game.contact_mode != "blade":
+	if (pname.begins_with("melee_") or pname.begins_with("blade_")) and Game.contact_mode != "blade":
 		return "Select Contextual melee (blade + shove) in Experiments."
-	if Game.handling_mode == "legacy" and (pname.begins_with("side_") or pname in ["steer_saturation", "yaw_accel", "orientation_drift"]):
-		return "Only used by Momentum handling."
-	if pname == "drift_grip" and player.orientation_drift_enabled():
-		return "Inactive while Orientation drift is on."
-	if pname in ["power_slide_grip", "power_slide_scrub"] and not player.orientation_drift_enabled():
-		return "Enable Momentum handling and Orientation drift to use this."
-	if pname.begins_with("qb_") and player.boost_mode != "pulse":
-		return "Only used by Pulse boost."
-	if pname.begins_with("sustain_") and player.boost_mode != "sustained":
-		return "Only used by Sustained boost."
-	if pname == "fuel_refill" and player.resource_mode != "legacy":
-		return "Only used by the Legacy resource model."
-	if pname in ["resource_recharge", "resource_recharge_delay", "impact_cost", "armor_cushion", "grind_cost"] and player.resource_mode == "legacy":
-		return "Only used by Separate or Shared resources."
 	if pname == "spin_time" and player.active_recovery:
 		return "Only used when active crash recovery is off (lab experiment)."
 	return ""
-
-
 
 
 func _fmt(v: float) -> String:

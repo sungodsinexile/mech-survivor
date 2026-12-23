@@ -1,5 +1,7 @@
 # Momentum handling experiment
 
+**Historical experiment record:** the owner has selected Momentum with orientation drift, separate energy/armor with both recharges delayed by impact, held boost, centered HUD, and Predictive AI only. Enhanced contact is standard; blade + shove remains an active comparison. Old selector/setup commands below describe the historical build, not current behavior. Refer to the README for current controls.
+
 ## Purpose
 The owner and partner found that Technical rewarded a 98/100 drift-grip tune, whereas wider courses and traffic rewarded smooth racing lines. A new player expected steering to control travel direction and did not understand why strong steering caused slip. Both wanted independent sideways quick-boosts. FRAMECROSS should be about anticipation AND contextual reaction: overtaking, defending, evading obstacles, baiting mistakes and active recovery. Grounded skating is central; aerial shortcuts are meaningful but secondary.
 

@@ -1,5 +1,7 @@
 # Resource economy experiment
 
+**Historical experiment record:** the owner has selected Momentum with orientation drift, separate energy/armor with both recharges delayed by impact, held boost, centered HUD, and Predictive AI only. Enhanced contact is standard; blade + shove remains an active comparison. Old selector/setup commands below describe the historical build, not current behavior. Refer to the README for current controls.
+
 Historical A/B baseline. The subsequent [racing expansion](RACING_EXPANSION.md) selects Shared and sustained boost as prototype defaults; pulse mode reproduces the original experiment.
 
 ## Question

@@ -1,5 +1,7 @@
 # Racing expansion: propulsion and the first pack
 
+**Historical experiment record:** the owner has selected Momentum with orientation drift, separate energy/armor with both recharges delayed by impact, held boost, centered HUD, and Predictive AI only. Enhanced contact is standard; blade + shove remains an active comparison. Old selector/setup commands below describe the historical build, not current behavior. Refer to the README for current controls.
+
 ## Playtest decisions (provisional)
 Shared and sustained are the prototype defaults. Previous separate-resource, legacy-tank and pulse modes remain selectable in both the laboratory and the race. Existing saved drift grip, steering, camera and frame data are untouched; no changes to the baseline light/heavy presets. The resource recharge and wall-damage tuning also remains unchanged. The lack of strategic impact in solo play is a reason to test with a pack, not to add arbitrary punishment.
 

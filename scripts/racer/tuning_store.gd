@@ -32,12 +32,12 @@ static func local_file(filename: String) -> String:
 
 
 static func shared_path_for(t: Resource) -> String:
-	return shared_file("%s_%s.cfg" % [Game.handling_mode, str(t.get("frame_id"))])
+	return shared_file("momentum_%s.cfg" % str(t.get("frame_id")))
 
 
 static func local_path_for(t: Resource) -> String:
 	# Preserve the old on-disk names to make migration and exported saves compatible.
-	return local_file("tuning_%s%s.cfg" % ["momentum_" if Game.handling_mode == "momentum" else "", str(t.get("frame_id"))])
+	return local_file("tuning_momentum_%s.cfg" % str(t.get("frame_id")))
 
 
 static func path_for(t: Resource) -> String:

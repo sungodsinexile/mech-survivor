@@ -55,8 +55,6 @@ func _ready() -> void:
 				var raw := Game.course_id.trim_prefix(TrackCatalog.PREFIX).uri_decode()
 				var canonical := TrackCatalog.id_for(TrackCatalog.ROOT+raw+".tscn")
 				if not canonical.is_empty(): Game.course_id=canonical
-		if a.begins_with("--ai=") and a.trim_prefix("--ai=") in ["classic", "sport", "expert", "predictive"]:
-			Game.ai_skill = a.trim_prefix("--ai=")
 	if "--heavy" in OS.get_cmdline_user_args():
 		Game.frame_id = "heavy"
 	if "--section" in OS.get_cmdline_user_args():
@@ -171,21 +169,16 @@ func _grid() -> void:
 
 
 func _ghost_path() -> String:
-	return ghost_path_for(Game.course_id, Game.frame_id, Game.resource_mode, Game.boost_mode, Game.handling_mode, (course as AuthoredCourse).data.fingerprint if course is AuthoredCourse else "")
+	return ghost_path_for(Game.course_id, Game.frame_id, (course as AuthoredCourse).data.fingerprint if course is AuthoredCourse else "")
 
 
-static func ghost_path_for(course_id: String, frame_id: String, mode := "legacy", boost := "pulse", handling := "legacy", revision := "") -> String:
+static func ghost_path_for(course_id: String, frame_id: String, revision := "") -> String:
 	if course_id.begins_with(TrackCatalog.PREFIX):
 		if revision.is_empty():
 			var data := TrackCatalog.compile(course_id)
 			if data != null: revision = data.fingerprint
 		if not revision.is_empty(): course_id += "_" + revision
-	if handling == "momentum":
-		return "user://best_momentum_%s_%s_%s_%s.dat" % [course_id, frame_id, mode, boost]
-	# Active recovery changes all lap conditions, including legacy resource mode.
-	if boost == "pulse":
-		return "user://best_active_%s_%s_%s.dat" % [course_id, frame_id, mode]
-	return "user://best_active_%s_%s_%s_%s.dat" % [course_id, frame_id, mode, boost]
+	return "user://best_momentum_%s_%s_separate_sustained.dat" % [course_id, frame_id]
 
 
 func _load_best() -> void:
@@ -379,7 +372,7 @@ func _on_fell() -> void:
 	if section_test and (course as AuthoredCourse).data.version==2:
 		_apply_section_entry()
 	else:
-		player.place_at(course.respawn_xform(s), 0.0, player.resource_mode == "legacy")
+		player.place_at(course.respawn_xform(s), 0.0, false)
 	_previous_s = player.progress_s
 	Game.style_event.emit("BACK ON TRACK", 0.0)
 	Sfx.play("fall")

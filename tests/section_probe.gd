@@ -7,8 +7,8 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 	check("section start placement",absf(c.delta_s(c.data.section_start,player.progress_s))<5.0)
-	var driver := preload("res://scripts/race/racing_driver.gd").new(c)
-	driver.configure("expert")
+	var driver := preload("res://scripts/race/predictive_driver.gd").new(c)
+	driver.configure()
 	player.bot=driver
 	race.count_t=0.05
 	for i in 3600:

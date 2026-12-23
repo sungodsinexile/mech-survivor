@@ -7,7 +7,7 @@ func _run() -> void:
 	var c := race.course
 	var line := Line.new(c)
 	var d := Driver.new(c)
-	d.configure("predictive",line)
+	d.configure(line)
 	if race.pack != null:
 		d.peers.assign([player]+race.pack.rivals)
 		race.count_t=0.05

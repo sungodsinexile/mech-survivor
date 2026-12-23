@@ -1,5 +1,7 @@
 # Racing AI experiment
 
+**Historical experiment record:** the owner has selected Momentum with orientation drift, separate energy/armor with both recharges delayed by impact, held boost, centered HUD, and Predictive AI only. Enhanced contact is standard; blade + shove remains an active comparison. Old selector/setup commands below describe the historical build, not current behavior. Refer to the README for current controls.
+
 > Historical benchmark and controller notes. The optional [Predictive pilot experiment](PREDICTIVE_PILOTS.md) is the current obstacle-avoidance workstream; these controllers remain comparison baselines. The later owner-authored Track Lab test exposed open-edge failures and unresolved rival recovery. See [current AI follow-up](TRACK_LAB_FINDINGS.md#3-rival-reliability-deferred-do-not-change-in-track-build); these results do not establish general track robustness.
 
 ## Playtest question

@@ -7,9 +7,9 @@ extends CharacterBody3D
 ##   L2: brake (and trail-brake into turns). To DRIFT, steer hard first and then press
 ##   L2: the body swings faster than you travel; release restores normal grip.
 ##   Drifting never grants a speed or direction impulse.
-##   ✕: tap to hop; hold in the air for JUMP JETS, from the booster tank. Legacy refills on the ground; experimental modes recharge slowly.
-##   □: hold for sustained forward thrust. The original pulse is a dev comparator.
-##   L1/R1: paid lateral thrust in Momentum handling, independent of steer.
+##   ✕: tap to hop; hold in the air for JUMP JETS, from the booster tank. Both energy and armor recharge slowly after an impact-free delay.
+##   □: hold for sustained forward thrust.
+##   L1/R1: paid lateral thrust, independent of steer.
 ##   Walls: brush one and you SCRAPE (speed lost); hit one too square and you CRASH:
 ##   keep only a fraction of your speed. Active recovery retains control; forced
 ##   recovery is a laboratory comparator.
@@ -36,9 +36,8 @@ var brake_pressed := false     # L2 went down this frame
 var _brake_prev := 0.0
 var jump_held := false
 var jump_pressed := false
-var qb_pressed := false
-var qb_held := false
-var boost_mode := "sustained"
+var boost_held := false
+const boost_mode := "sustained"
 var boosting := false
 var side_in := 0.0
 var side_cd := 0.0
@@ -51,7 +50,6 @@ var yaw_requested := 0.0
 var yaw_applied := 0.0
 var grip_yaw_limit := 0.0
 var slide_speed_lost := 0.0
-var stick_y := 0.0
 var reset_held_t := 0.0
 ## A bot (tests) drives instead of the pad: an object with drive(mech) -> Dictionary.
 var bot: Object = null
@@ -88,8 +86,8 @@ var grounded := false
 var floor_n := Vector3.UP
 var fuel := 0.0
 # All resource quantities use the existing seconds-of-jet capacity.
-# Shared armor draws directly from fuel; separate armor has its own reserve.
-var resource_mode := "legacy"
+# Armor and energy have separate reserves.
+const resource_mode := "separate"
 var armor_charge := 0.0
 var boost_spent := 0.0
 var impact_spent := 0.0
@@ -107,8 +105,6 @@ var drifting := false
 var drift_t := 0.0 # duration for the drift audio envelope, not a reward
 var drift_release_t := 0.0
 var spin_t := 0.0
-var qb_t := 0.0
-var qb_cd := 0.0
 var air_t := 0.0
 var slip := 0.0            # angle between where you face and where you go (rad)
 var lean := 0.0
@@ -159,8 +155,6 @@ func _ready() -> void:
 		rig = RacerCamera.new()
 		rig.player = self
 		add_child(rig)
-	resource_mode = Game.resource_mode
-	boost_mode = Game.boost_mode
 	_refill_resources()
 
 
@@ -175,22 +169,17 @@ func _refill_resources() -> void:
 
 
 func protection_charge() -> float:
-	if resource_mode == "shared":
-		return fuel
-	return armor_charge if resource_mode in ["separate", "decoupled"] else 0.0
+	return armor_charge
 
 
 ## Return the fraction of the requested impact cost actually absorbed.
 ## The protection cannot restore velocity normal to a wall.
 func _pay_impact(amount: float) -> float:
-	if resource_mode == "legacy" or amount <= 0.0:
+	if amount <= 0.0:
 		return 0.0
 	impact_recharge_delay = tuning.resource_recharge_delay
 	var paid := minf(protection_charge(), amount)
-	if resource_mode == "shared":
-		fuel -= paid
-	else:
-		armor_charge -= paid
+	armor_charge -= paid
 	impact_spent += paid
 	if paid > 0.0:
 		resource_event = "IMPACT / ARMOR"
@@ -211,16 +200,15 @@ func _pay_boost(amount: float, label: String) -> float:
 func _recharge_resources(dt: float) -> void:
 	# Cap the refill below jet consumption, including at extreme tuning values.
 	impact_recharge_delay = maxf(0.0, impact_recharge_delay - dt)
-	if impact_recharge_delay > 0.0 and resource_mode != "decoupled":
+	if impact_recharge_delay > 0.0:
 		return
 	var amount := minf(tuning.fuel_max * tuning.resource_recharge, 0.9) * dt
 	var before := fuel
 	fuel = minf(tuning.fuel_max, fuel + amount)
 	fuel_regained += fuel - before
-	if resource_mode in ["separate", "decoupled"] and impact_recharge_delay <= 0.0:
-		before = armor_charge
-		armor_charge = minf(tuning.fuel_max, armor_charge + amount)
-		armor_regained += armor_charge - before
+	before = armor_charge
+	armor_charge = minf(tuning.fuel_max, armor_charge + amount)
+	armor_regained += armor_charge - before
 
 
 ## Called by the tuning panel when a value changes.
@@ -248,7 +236,6 @@ func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
 	boosting = false
 	if refill:
 		_refill_resources()
-	qb_t = 0.0
 	_cancel_side()
 	_cancel_melee()
 	melee_cd = 0.0
@@ -281,11 +268,9 @@ func _read_input() -> void:
 		steer_in = float(d.get("steer", 0.0))
 		brake_in = float(d.get("brake", 0.0))
 		jump_held = bool(d.get("jump", false))
-		qb_pressed = bool(d.get("qb", false))
-		qb_held = bool(d.get("boost", d.get("qb", false)))
+		boost_held = bool(d.get("boost", false))
 		side_in = clampf(float(d.get("side", 0.0)), -1.0, 1.0)
 		melee_pressed = bool(d.get("melee", false))
-		stick_y = float(d.get("stick_y", 0.0))
 		jump_pressed = jump_held and not prev_jump
 	elif Game.ui_open:
 		throttle_in = 0.0
@@ -293,8 +278,7 @@ func _read_input() -> void:
 		brake_in = 0.0
 		jump_held = false
 		jump_pressed = false
-		qb_pressed = false
-		qb_held = false
+		boost_held = false
 	else:
 		throttle_in = Input.get_action_strength("throttle")
 		steer_in = Input.get_axis("steer_left", "steer_right")
@@ -302,10 +286,8 @@ func _read_input() -> void:
 		jump_held = Input.is_action_pressed("jump")
 		jump_pressed = Input.is_action_just_pressed("jump")
 		melee_pressed = Input.is_action_just_pressed("melee")
-		qb_pressed = Input.is_action_just_pressed("quick_boost")
-		qb_held = Input.is_action_pressed("quick_boost")
+		boost_held = Input.is_action_pressed("quick_boost")
 		side_in = float(Input.is_action_just_pressed("side_boost_right")) - float(Input.is_action_just_pressed("side_boost_left"))
-		stick_y = Input.get_axis("stick_down", "stick_up")
 		if Input.is_action_pressed("reset"):
 			reset_held_t += get_physics_process_delta_time()
 		else:
@@ -316,8 +298,7 @@ func _read_input() -> void:
 		melee_pressed = false
 		side_in = 0.0
 		throttle_in = 0.0
-		qb_pressed = false
-		qb_held = false
+		boost_held = false
 		jump_pressed = false
 		jump_held = false
 
@@ -342,13 +323,11 @@ func _physics_process(dt: float) -> void:
 	if melee_pressed:
 		melee_presses += 1
 		_try_melee()
-	qb_cd = maxf(0.0, qb_cd - dt)
 	side_cd = maxf(0.0, side_cd - dt)
 	if spin_t > 0.0 or locked:
 		_cancel_side()
 	elif absf(side_in) > 0.5:
 		_start_side(signf(side_in))
-	qb_t = maxf(0.0, qb_t - dt)
 	_scrape_msg_t = maxf(0.0, _scrape_msg_t - dt)
 	resource_event_t = maxf(0.0, resource_event_t - dt)
 	if resource_event_t <= 0.0:
@@ -366,11 +345,8 @@ func _physics_process(dt: float) -> void:
 		_air(dt)
 	var was_boosting := boosting
 	boosting = false
-	if spin_t <= 0.0 and not locked:
-		if boost_mode == "sustained" and qb_held:
-			_sustain_boost(dt, was_boosting)
-		elif boost_mode == "pulse" and qb_pressed:
-			_quick_boost()
+	if spin_t <= 0.0 and not locked and boost_held:
+		_sustain_boost(dt, was_boosting)
 	_shunt_contact_direction = side_direction if side_remaining > 0.0 else Vector3.ZERO
 	_shunt_contact_tick = Engine.get_physics_frames()
 	_apply_side(dt)
@@ -378,8 +354,7 @@ func _physics_process(dt: float) -> void:
 	var rise := get_real_velocity().y if grounded else 0.0   # Godot keeps a grounded body's velocity level on slopes
 	move_and_slide()
 	_after_move(pre_v, dt, rise)
-	if resource_mode != "legacy":
-		_recharge_resources(dt)
+	_recharge_resources(dt)
 	_track(dt)
 	_orient_model(dt)
 	if reset_held_t > 0.6:
@@ -430,12 +405,12 @@ func _ground(dt: float) -> void:
 	yaw_requested = -steer_in * turn
 	grip_yaw_limit = _effective_grip() / maxf(spd, 1.0)
 	var target_yaw := yaw_requested
-	if Game.handling_mode == "momentum" and not drifting and spd > 1.0:
+	if not drifting and spd > 1.0:
 		var error := heading.signed_angle_to(vt.normalized(), n)
 		if target_yaw * error <= 0.0 or absf(error) < 0.01:
 			var excess := maxf(0.0, absf(target_yaw) - grip_yaw_limit)
 			target_yaw -= signf(target_yaw) * excess * t.steer_saturation
-	yaw_applied = move_toward(yaw_applied, target_yaw, t.yaw_accel * dt) if Game.handling_mode == "momentum" and t.yaw_accel > 0.0 else target_yaw
+	yaw_applied = move_toward(yaw_applied, target_yaw, t.yaw_accel * dt) if t.yaw_accel > 0.0 else target_yaw
 	heading = heading.rotated(n, yaw_applied * dt).normalized()
 	# Throttle pushes along where you face; brake and drag slow you along where you go.
 	if throttle_in > 0.01 and f < t.top_speed:
@@ -461,7 +436,7 @@ func _ground(dt: float) -> void:
 				dir = dir.rotated(axis.normalized(), minf(slip, max_turn))
 		slip = dir.angle_to(want)
 		# Sliding scrubs speed.
-		var scrub_factor := (t.power_slide_scrub if orientation_drift_enabled() else 0.35) if drifting else 1.0
+		var scrub_factor := t.power_slide_scrub if drifting else 1.0
 		var scrub := t.slide_scrub * spd * sin(minf(slip, PI * 0.5)) * dt * scrub_factor
 		slide_speed_lost += minf(spd, scrub)
 		spd = maxf(spd - scrub, 0.0)
@@ -481,11 +456,6 @@ func _ground(dt: float) -> void:
 		hopped = true
 		if not is_rival:
 			Sfx.play("jump")
-	# Fuel refills on the ground.
-	if resource_mode == "legacy":
-		var before := fuel
-		fuel = minf(t.fuel_max, fuel + t.fuel_refill * dt)
-		fuel_regained += fuel - before
 	jetting = false
 
 
@@ -499,11 +469,9 @@ func _air(dt: float) -> void:
 	velocity += Vector3.DOWN * t.gravity * dt
 	if jetting:
 		var paid := _pay_boost(dt, "JETS")
-		var burn := dt if resource_mode == "legacy" else paid
+		var burn := paid
 		velocity += Vector3.UP * t.jet_lift * burn
 		velocity += Vector3(heading.x, 0, heading.z).normalized() * t.jet_push * throttle_in * burn
-		if fuel <= 0.0 and resource_mode == "legacy" and not is_rival:
-			Game.style_event.emit("TANK EMPTY", 0.0)
 	# Air steering: the body turns, momentum follows a little.
 	heading = Vector3(heading.x, 0.0, heading.z).normalized()
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
@@ -543,20 +511,14 @@ func _sustain_boost(dt: float, was_boosting := false) -> void:
 		Sfx.play("quick_boost")
 
 
-func orientation_drift_enabled() -> bool:
-	return Game.handling_mode == "momentum" and tuning.orientation_drift
-
-
 ## Effective alignment budget, shared by physics and the telemetry readout.
 func _effective_grip() -> float:
 	var g := tuning.grip
 	if drifting:
-		g = tuning.grip * tuning.power_slide_grip if orientation_drift_enabled() else tuning.drift_grip
-	if qb_t > 0.0:
-		g *= 0.15
+		g = tuning.grip * tuning.power_slide_grip
 	if side_remaining > 0.0:
 		g *= tuning.side_grip_factor
-	if disruption_remaining > 0.0 and Game.contact_mode != "physical":
+	if disruption_remaining > 0.0:
 		g *= lerpf(1.0, disruption_floor, disruption_remaining / maxf(disruption_duration, 0.001))
 	return g
 
@@ -564,7 +526,7 @@ func _effective_grip() -> float:
 ## Dedicated lateral thrust: prepaid, fixed world-space direction, finite impulse.
 ## A press never reorients the chassis or teleports it. Both players and bots use this.
 func _start_side(side: float) -> bool:
-	if Game.handling_mode != "momentum" or locked or spin_t > 0.0 or side_cd > 0.0 or side_remaining > 0.0:
+	if locked or spin_t > 0.0 or side_cd > 0.0 or side_remaining > 0.0:
 		return false
 	if tuning.side_delta_v <= 0.0 or fuel < tuning.side_cost or absf(side) < 0.5:
 		return false
@@ -598,26 +560,6 @@ func _cancel_side() -> void:
 	side_remaining = 0.0
 	side_accel = 0.0
 	side_direction = Vector3.ZERO
-
-
-func _quick_boost() -> void:
-	var t := tuning
-	if qb_cd > 0.0 or fuel < t.qb_cost:
-		return
-	_pay_boost(t.qb_cost, "QUICK BOOST")
-	qb_cd = t.qb_cooldown
-	qb_t = 0.22
-	var n := floor_n if grounded else Vector3.UP
-	var r := heading.cross(n).normalized()
-	if absf(steer_in) > 0.3:
-		velocity += r * signf(steer_in) * t.qb_speed
-	else:
-		var f := velocity.dot(heading)
-		var add := minf(t.qb_speed * 0.5, maxf(t.top_speed * 1.08 - f, 0.0))
-		velocity += heading * add
-	if not is_rival:
-		Sfx.play("quick_boost")
-	MachineFx.of(self).blast(global_position + Vector3.UP * 2.0 - heading * 1.5, -heading, model.mat_glow.albedo_color, 1.0, velocity * 0.8)
 
 
 func _after_move(pre_v: Vector3, dt: float, rise := 0.0) -> void:
@@ -710,7 +652,7 @@ func _racer_contact(other: RacerMech, normal: Vector3, pre_v: Vector3) -> void:
 	var other_shunt := other.side_direction.dot(n) > 0.5 or (other._shunt_contact_tick == tick and other._shunt_contact_direction.dot(n) > 0.5)
 	var inv_a := 1.0 / tuning.mass
 	var inv_b := 1.0 / other.tuning.mass
-	var scale := 1.0 if Game.contact_mode == "physical" else (tuning.contact_impulse_scale + other.tuning.contact_impulse_scale) * 0.5
+	var scale := (tuning.contact_impulse_scale + other.tuning.contact_impulse_scale) * 0.5
 	var impulse := 1.10 * closing / (inv_a + inv_b) * scale
 	var normal_after := pre_v.dot(n) + impulse * inv_a
 	velocity += n * (normal_after - velocity.dot(n))
@@ -722,8 +664,7 @@ func _racer_contact(other: RacerMech, normal: Vector3, pre_v: Vector3) -> void:
 			mech.shunt_contacts += 1
 		mech.last_contact_closing = closing
 		mech.last_contact_delta_v = n * impulse * inv_a if mech == self else -n * impulse * inv_b
-		if Game.contact_mode != "physical":
-			mech._disrupt(mech.last_contact_delta_v.length(), other.tuning if mech == self else tuning)
+		mech._disrupt(mech.last_contact_delta_v.length(), other.tuning if mech == self else tuning)
 		var severity: float = minf(closing / mech.tuning.crash_speed, 2.0)
 		mech._pay_impact(mech.tuning.fuel_max * mech.tuning.impact_cost * severity * 0.5)
 		if not mech.is_rival:
@@ -788,9 +729,9 @@ func _blade_envelope(offset: Vector3, right: Vector3) -> bool:
 
 
 func _try_melee() -> bool:
-	if Game.contact_mode not in ["melee", "blade"] or not pack_contact or locked or spin_t > 0.0 or not grounded or Game.ui_open or melee_cd > 0.0 or model.moves.current != "":
+	if Game.contact_mode != "blade" or not pack_contact or locked or spin_t > 0.0 or not grounded or Game.ui_open or melee_cd > 0.0 or model.moves.current != "":
 		return false
-	var target: RacerMech = _blade_target() if Game.contact_mode == "blade" else null
+	var target: RacerMech = _blade_target()
 	var move := "blade" if target != null else "shove"
 	var cost := tuning.blade_cost if move == "blade" else tuning.melee_cost
 	var right := heading.cross(floor_n).normalized()
@@ -839,7 +780,7 @@ func _melee_clear(from: Vector3, to: Vector3) -> bool:
 func _on_melee_struck(move: String, side: String, point: Vector3) -> void:
 	var target := melee_target
 	melee_target = null # one resolution even if a second signal arrives
-	if move not in ["shove", "blade"] or not is_instance_valid(target) or Game.contact_mode not in ["melee", "blade"] or (move == "blade" and Game.contact_mode != "blade") or locked or spin_t > 0.0 or Game.ui_open or not is_physics_processing() or not grounded:
+	if move not in ["shove", "blade"] or not is_instance_valid(target) or Game.contact_mode != "blade" or locked or spin_t > 0.0 or Game.ui_open or not is_physics_processing() or not grounded:
 		return
 	var offset := target.global_position - global_position
 	var right := heading.cross(floor_n).normalized()
@@ -917,7 +858,7 @@ func _crash(at: Vector3, wn: Vector3, pre_v: Vector3, wall := false) -> void:
 	var along := pre_v - wn * pre_v.dot(wn)
 	var dir := along.normalized() if along.length() > 1.0 else wn
 	velocity = dir * spd * t.crash_keep + wn * 6.0
-	if wall and resource_mode != "legacy":
+	if wall:
 		var severity := maxf(0.0, -pre_v.dot(wn)) / t.crash_speed
 		var covered := _pay_impact(t.fuel_max * t.impact_cost * severity)
 		# Keep additional tangential momentum only; a head-on crash still stops you.
@@ -978,7 +919,7 @@ func reset_lab_state(xf: Transform3D, spd: float, on_ground: bool) -> void:
 	place_at(xf, spd)
 	grounded = on_ground
 	floor_n = Vector3.UP
-	qb_cd = 0.0
+
 	drift_t = 0.0
 	air_t = 0.0
 	hold_t = 0.0
@@ -989,13 +930,11 @@ func reset_lab_state(xf: Transform3D, spd: float, on_ground: bool) -> void:
 	reset_held_t = 0.0
 	jump_held = false
 	jump_pressed = false
-	qb_pressed = false
-	qb_held = false
+	boost_held = false
 	boosting = false
 	throttle_in = 0.0
 	steer_in = 0.0
 	brake_in = 0.0
-	stick_y = 0.0
 	_on_wall = false
 	_scrape_msg_t = 0.0
 	_land_vy = 0.0

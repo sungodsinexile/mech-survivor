@@ -1,5 +1,7 @@
 # Archived prototype reference — before AI refinement
 
+**Archive:** historical prototype setup; current rules, menu and tuning workflow live in the README.
+
 # Racer (working title): P1, the skating mech
 
 Forked from Tempo on December 20. Tempo was two games at once: blistering speed on the

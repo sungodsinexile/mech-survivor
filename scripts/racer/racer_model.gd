@@ -165,7 +165,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
 	if ghost or mech == null or bool(mech.get("is_rival")) or k == null or not k.pressed or k.echo or Game.ui_open:
 		return
-	if k.keycode in [KEY_J, KEY_K, KEY_L] and Game.contact_mode not in ["melee", "blade"]:
+	if k.keycode in [KEY_J, KEY_K, KEY_L] and Game.contact_mode != "blade":
 		var near: Node3D = null
 		for m: Node3D in get_tree().get_nodes_in_group("race_mech"):
 			var d := global_position.distance_to(m.global_position)

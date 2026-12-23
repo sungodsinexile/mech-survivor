@@ -1,6 +1,8 @@
-extends "res://scripts/race/racing_driver.gd"
+extends "res://scripts/race/rival_driver.gd"
 ## Grounded receding-horizon pilot. Predicts ordinary inputs; never changes the mech.
 ## Original jump course retains the tested bespoke driver as a compatibility mode.
+const Line := preload("res://scripts/race/racing_line.gd")
+var line: Line
 const Corridor := preload("res://scripts/race/pilot_corridor.gd")
 const Settings := preload("res://scripts/race/pilot_settings.gd")
 const SIM_DT := 0.10
@@ -22,10 +24,25 @@ var _overlay: MeshInstance3D
 var _debug_label: Label3D
 var last_plan_ms := 0.0
 
-func configure(level: String, shared_line: Line = null) -> void:
-	super.configure(level, shared_line)
-	corridor = Corridor.new(course,line)
-	corridor.margin = settings.margin
+func configure(shared_line: Line = null) -> void:
+	if course.gap1 <= course.gap0:
+		line = shared_line if shared_line != null else Line.new(course)
+		corridor = Corridor.new(course,line)
+		corridor.margin = settings.margin
+
+func _normal_limit(t: FrameStats, k: float, confidence: float) -> float:
+	if k < 0.00012:
+		return t.top_speed * t.sustain_speed_factor
+	var radius := 1.0 / k
+	var v := minf(t.top_speed * t.sustain_speed_factor, sqrt(t.grip * confidence * radius))
+	for i in 24:
+		var turn := lerpf(t.turn_low, t.turn_high, clampf(v / t.top_speed, 0.0, 1.0))
+		if v * k <= turn * confidence or v < 10.0:
+			break
+		v *= 0.95
+	return v
+
+
 
 func reset_plan() -> void:
 	selected.clear()
@@ -41,7 +58,7 @@ func _envelope(path: Dictionary, m: RacerMech) -> PackedFloat32Array:
 	var t := m.tuning
 	var pts: PackedVector3Array = path.points
 	var speeds := PackedFloat32Array()
-	var top := t.top_speed * (t.sustain_speed_factor if m.boost_mode=="sustained" else 1.0)
+	var top := t.top_speed * t.sustain_speed_factor
 	for i in pts.size():
 		var cap := top
 		if i > 0 and i < pts.size()-1:
@@ -102,8 +119,8 @@ func _controls(path: Dictionary, m: RacerMech, p: Vector3, v: Vector3, h: Vector
 	if drifting:
 		brake = 0.0 # release drift before applying a normal brake
 		throttle = 0.0
-	var boost: bool = m.boost_mode=="sustained" and brake<0.05 and absf(angle)<0.15 and speed<goal-5.0 and fuel>m.tuning.fuel_max*settings.reserve and path.complete and not drifting
-	return {"throttle":throttle,"steer":steer,"brake":brake,"jump":false,"boost":boost,"qb":false,"side":0.0,"goal":goal}
+	var boost: bool = brake<0.05 and absf(angle)<0.15 and speed<goal-5.0 and fuel>m.tuning.fuel_max*settings.reserve and path.complete and not drifting
+	return {"throttle":throttle,"steer":steer,"brake":brake,"jump":false,"boost":boost,"side":0.0,"goal":goal}
 
 ## Lightweight simulation of the grounded control law. Real collision/ground contact
 ## remain solely in RacerMech. Prediction is intentionally pessimistic about grip.
@@ -143,13 +160,12 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 		var turn := lerpf(t.turn_low,t.turn_high,clampf(absf(f)/t.top_speed,0,1))
 		var grip := t.grip*settings.confidence
 		if side_left>0.0: grip *= t.side_grip_factor
-		if m.qb_t>float(i)*SIM_DT: grip *= 0.15
 		var wanted := -float(cmd.steer)*turn
-		if Game.handling_mode=="momentum" and speed>1.0:
+		if speed>1.0:
 			var error := h.signed_angle_to(v.normalized(),n)
 			if wanted*error<=0.0 or absf(error)<0.01:
 				wanted -= signf(wanted)*maxf(0.0,absf(wanted)-grip/speed)*t.steer_saturation
-		yaw = move_toward(yaw,wanted,t.yaw_accel*SIM_DT) if Game.handling_mode=="momentum" and t.yaw_accel>0.0 else wanted
+		yaw = move_toward(yaw,wanted,t.yaw_accel*SIM_DT) if t.yaw_accel>0.0 else wanted
 		h = h.rotated(n,yaw*SIM_DT).normalized()
 		if float(cmd.throttle)>0.01 and f<t.top_speed:
 			v += h*t.accel*maxf(0.0,1.0-pow(maxf(f,0.0)/t.top_speed,t.accel_falloff))*float(cmd.throttle)*SIM_DT
@@ -241,7 +257,7 @@ func _replan(m: RacerMech) -> void:
 			if float(sim.score)>float(best.score): best=sim
 			if not str(sim.risk).is_empty() and float(sim.score)>float(bad.score): bad=sim
 			if str(sim.risk).is_empty(): break
-		if Game.handling_mode=="momentum" and m.grounded and m.side_cd<=0.0 and m.side_remaining<=0.0 and m.fuel>=m.tuning.side_cost+m.tuning.fuel_max*settings.reserve and speed>25.0:
+		if m.grounded and m.side_cd<=0.0 and m.side_remaining<=0.0 and m.fuel>=m.tuning.side_cost+m.tuning.fuel_max*settings.reserve and speed>25.0:
 			var target := corridor.path_at(path,s+maxf(18.0,speed*0.5))
 			var shift := (target-corridor.point(s+maxf(18.0,speed*0.5),lat)).dot(course.lateral_dir(s))
 			if absf(shift)>3.5:

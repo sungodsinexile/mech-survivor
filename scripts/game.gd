@@ -18,23 +18,24 @@ var style := 5
 const STYLE_NAMES := ["PROTOTYPE", "COMIC", "REALISTIC", "PS2 HAZE", "NEON NIGHT", "HAZE INK"]
 var palette := 1
 var ink_mode := 1
+var show_race_help := true
 const INK_NAMES := ["FULL INK", "SELECTIVE", "NO INK"]
 ## Which frame you're driving ("light" / "medium" / "heavy"); survives restarts.
 var frame_id := "light"
 var course_id := "original"
-## Session-local experiment selector. Changing mode restarts the trial or race.
-var resource_mode := "shared"
-# Independent HUD A/B; session-local, survives scene restart.
-var charge_hud := "center"
-# A/B: baseline, exaggerated body contact, then same contact plus contextual melee.
-var contact_mode := "physical"
-var boost_mode := "sustained"
-# Legacy preserves the original vehicle presets, steering and saved tuning files.
-var handling_mode := "momentum"
+## Selected rules (constant labels retained for telemetry).
+const resource_mode := "separate"
+# Center energy and armor display.
+const charge_hud := "center"
+# Remaining comparison: enhanced contact vs enhanced contact + contextual attacks.
+var contact_mode := "enhanced"
+const boost_mode := "sustained"
+# Momentum handling is the standard.
+const handling_mode := "momentum"
 var lab_scenario := 0
 var race_mode := "trial"
 var section_test := false
-var ai_skill := "expert"
+const ai_skill := "predictive"
 var ai_debug := false
 var pilot_settings := preload("res://scripts/race/pilot_settings.gd").new()
 var camera_settings := preload("res://scripts/racer/camera_settings.gd").new()
@@ -44,17 +45,67 @@ var _flash_mesh: SphereMesh
 
 func _ready() -> void:
 	rng.randomize()
-	if "--legacy-handling" in OS.get_cmdline_user_args() or "--high-drift" in OS.get_cmdline_user_args():
-		handling_mode = "legacy"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
 	if not TuningStore.testing() or TuningStore.shared_test():
 		camera_settings.load_saved(TuningStore.shared_test())
+		load_visual_defaults(TuningStore.development_build(), TuningStore.shared_test())
 	_flash_mesh = SphereMesh.new()
 	_flash_mesh.radius = 0.5
 	_flash_mesh.height = 1.0
 	_flash_mesh.radial_segments = 10
 	_flash_mesh.rings = 5
+
+
+# Visual preferences are explicit snapshots, independent of physics and camera tuning.
+func visual_defaults_path() -> String:
+	return TuningStore.shared_file("visuals.cfg") if TuningStore.development_build() else TuningStore.local_file("visuals.cfg")
+
+
+func save_visual_defaults() -> Error:
+	var cfg := ConfigFile.new()
+	cfg.set_value("visuals", "style", STYLE_NAMES[style])
+	cfg.set_value("visuals", "palette", StyleDirector.PALETTES[palette]["name"])
+	cfg.set_value("visuals", "ink", INK_NAMES[ink_mode])
+	cfg.set_value("visuals", "show_race_help", show_race_help)
+	return TuningStore.write_config(cfg, visual_defaults_path())
+
+
+func load_visual_defaults(dev: bool, shared_only := false) -> void:
+	style = 5
+	palette = 1
+	ink_mode = 1
+	show_race_help = true
+	var shared := TuningStore.shared_file("visuals.cfg")
+	if _apply_visual_defaults(shared) and (dev or shared_only):
+		return
+	if not shared_only:
+		_apply_visual_defaults(TuningStore.local_file("visuals.cfg"))
+
+
+func _apply_visual_defaults(path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var cfg := ConfigFile.new()
+	if cfg.load(path) != OK or not cfg.has_section("visuals"):
+		push_warning("Unable to read visual defaults: " + path)
+		return false
+	# Persist names, not menu indices, so retiring or reordering styles is safe.
+	var stored: Variant = cfg.get_value("visuals", "style", "")
+	if stored is String and stored in STYLE_NAMES:
+		style = STYLE_NAMES.find(stored)
+	stored = cfg.get_value("visuals", "palette", "")
+	for i in StyleDirector.PALETTES.size():
+		if stored is String and stored == StyleDirector.PALETTES[i]["name"]:
+			palette = i
+			break
+	stored = cfg.get_value("visuals", "ink", "")
+	if stored is String and stored in INK_NAMES:
+		ink_mode = INK_NAMES.find(stored)
+	stored = cfg.get_value("visuals", "show_race_help", show_race_help)
+	if stored is bool:
+		show_race_help = stored
+	return true
 
 
 func say(text: String, color := Color(0.85, 0.92, 1.0)) -> void:
@@ -235,14 +286,12 @@ func glow_mat(color: Color, energy := 3.0) -> StandardMaterial3D:
 # --------------------------------------------------------------------------
 ## Controller-first (PlayStation layout):
 ##   L-stick steer, R2 throttle, L2 brake (tap/hold) / drift (hold + steer)
-##   ✕ jump (tap) / jump jets (hold, uses booster fuel), □ quick boost (with the stick)
+##   ✕ jump (tap) / jump jets (hold, uses booster fuel), □ hold forward boost
 ##   △ hold: back to the track, R-stick look around
 ##   D-pad ◀ ▶ switch frame, Start restart, Select/Esc menu
 func _setup_input() -> void:
 	_add("steer_left", [_key(KEY_A), _key(KEY_LEFT), _axis(JOY_AXIS_LEFT_X, -1.0)], 0.08)
 	_add("steer_right", [_key(KEY_D), _key(KEY_RIGHT), _axis(JOY_AXIS_LEFT_X, 1.0)], 0.08)
-	_add("stick_up", [_axis(JOY_AXIS_LEFT_Y, -1.0)], 0.2)
-	_add("stick_down", [_axis(JOY_AXIS_LEFT_Y, 1.0)], 0.2)
 	_add("throttle", [_key(KEY_W), _key(KEY_UP), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)], 0.05)
 	_add("brake", [_key(KEY_S), _key(KEY_DOWN), _key(KEY_SHIFT), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)], 0.1)
 	_add("jump", [_key(KEY_SPACE), _btn(JOY_BUTTON_A)])

@@ -1,5 +1,7 @@
 # Phase 1 — first playtest follow-up
 
+**Historical experiment record:** the owner has selected Momentum with orientation drift, separate energy/armor with both recharges delayed by impact, held boost, centered HUD, and Predictive AI only. Enhanced contact is standard; blade + shove remains an active comparison. Old selector/setup commands below describe the historical build, not current behavior. Refer to the README for current controls.
+
 User feedback: build runs without runtime errors; drifting mixed, recovery and
 aerial alignment positive, camera and chassis differentiation mixed. Menu
 could float offscreen, camera blocked by the tall mech, and the proving ground

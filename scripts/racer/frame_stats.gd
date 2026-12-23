@@ -43,21 +43,16 @@ extends Resource
 @export_group("Drift")
 ## Hold L2 and steer: the body swings faster than you travel.
 @export_range(0.2, 6, 0.05) var drift_turn := 2.1
-@export_range(1, 100, 0.5) var drift_grip := 11.0
 @export_range(0, 80, 1) var drift_min_speed := 28.0
 
-## Momentum-only A/B comparator: turn off to use the original absolute drift grip and scrub.
-@export var orientation_drift := true
-## Orientation drift uses normal grip times this factor, NOT legacy drift_grip.
+## Orientation drift uses normal grip times this factor.
 @export_range(0.1, 1, 0.05) var power_slide_grip := 0.8
-## Relative slide scrub in momentum mode; 1 = same loss as normal skating.
+## Relative slide scrub; 1 = same loss as normal skating.
 @export_range(0.25, 2, 0.05) var power_slide_scrub := 1.0
 
-@export_group("Booster (jets + quick boost)")
+@export_group("Booster (jets)")
 ## Seconds of jet thrust in a full tank.
 @export_range(0.1, 6, 0.05) var fuel_max := 2.4
-## Tank refill per second while on the ground.
-@export_range(0, 4, 0.05) var fuel_refill := 1.0
 ## ✕ tap: hop speed (m/s up).
 @export_range(0, 30, 0.5) var jump_speed := 10.0
 ## Hold ✕ in the air: upward thrust (gravity is below).
@@ -67,11 +62,6 @@ extends Resource
 ## Steering in the air, as a fraction of on the ground.
 @export_range(0, 1.5, 0.05) var air_turn := 0.45
 @export_range(5, 80, 0.5) var gravity := 30.0
-## □: sidestep (or forward) dash speed.
-@export_range(0, 80, 1) var qb_speed := 32.0
-## What a quick boost costs from the tank (seconds of jet).
-@export_range(0, 2, 0.05) var qb_cost := 0.5
-@export_range(0.1, 3, 0.05) var qb_cooldown := 0.8
 
 @export_group("Sustained boost")
 ## Extra forward acceleration applied while the boost button is held (m/s²).
@@ -86,16 +76,16 @@ extends Resource
 @export_range(0, 45, 0.5) var side_delta_v := 18.0
 ## Duration over which the impulse is delivered.
 @export_range(0.06, 0.5, 0.01) var side_duration := 0.18
-## Capacitor units paid on activation; no refund if interrupted.
+## Energy units paid on activation; no refund if interrupted.
 @export_range(0.05, 2, 0.05) var side_cost := 0.35
 @export_range(0.1, 3, 0.05) var side_cooldown := 0.8
 ## Grip during the shunt relative to ordinary grip; returns immediately after thrust.
 @export_range(0.1, 1, 0.05) var side_grip_factor := 0.35
 
-@export_group("Resource experiment")
-## Fraction of capacity regenerated per second (separate and shared modes).
+@export_group("Resources")
+## Fraction of capacity regenerated per second.
 @export_range(0, 0.3, 0.005) var resource_recharge := 0.06
-## Seconds of clean driving before the experiment can regenerate after an impact.
+## Seconds of clean driving before either pool can regenerate after an impact.
 @export_range(0, 4, 0.05) var resource_recharge_delay := 0.75
 ## Fraction of capacity spent on a wall impact at crash_speed.
 @export_range(0, 1, 0.01) var impact_cost := 0.22
@@ -130,7 +120,7 @@ extends Resource
 ## Lowest grip fraction inflicted at full severity; steering remains available.
 @export_range(0.15, 1, 0.05) var contact_grip_floor := 0.35
 @export_range(0, 2, 0.05) var contact_recovery := 0.65
-## Contextual shove: prepaid capacitor charge; a miss does not refund it.
+## Contextual shove: prepaid energy; a miss does not refund it.
 @export_range(0.05, 2, 0.05) var melee_cost := 0.35
 ## Initial search distance; the actual limb must reach the target at strike time.
 @export_range(2.6, 6, 0.1) var melee_range := 4.2
@@ -150,8 +140,6 @@ static func preset(id: String) -> FrameStats:
 	var f := FrameStats.new()
 	f.frame_id = id
 	if id == "heavy":
-		f.top_speed = 92.0
-		f.accel = 17.0
 		f.accel_falloff = 2.3
 		f.coast_drag = 4.0
 		f.brake = 42.0
@@ -160,17 +148,11 @@ static func preset(id: String) -> FrameStats:
 		f.grip = 50.0
 		f.slide_scrub = 0.3
 		f.drift_turn = 1.6
-		f.drift_grip = 18.0
-		f.fuel_max = 1.15
-		f.fuel_refill = 0.7
 		f.jump_speed = 7.0
 		f.jet_lift = 42.0
 		f.jet_push = 4.0
 		f.air_turn = 0.3
 		f.gravity = 34.0
-		f.qb_speed = 24.0
-		f.qb_cost = 0.4
-		f.qb_cooldown = 1.0
 		f.crash_speed = 34.0
 		f.scrape_loss = 0.06
 		f.scrape_grind = 9.0
@@ -179,12 +161,11 @@ static func preset(id: String) -> FrameStats:
 		f.hard_land = 32.0
 		f.land_loss = 0.05
 		f.mass = 2.2
-		if Game.handling_mode == "momentum":
-			f.top_speed = 100.0
-			f.accel = 19.0
-			f.fuel_max = 2.0
-			f.overspeed_drag = 7.0
-			f.side_delta_v = 14.0
+		f.top_speed = 100.0
+		f.accel = 19.0
+		f.fuel_max = 2.0
+		f.overspeed_drag = 7.0
+		f.side_delta_v = 14.0
 	return f
 
 
