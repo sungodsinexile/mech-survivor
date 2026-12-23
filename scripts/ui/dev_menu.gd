@@ -136,6 +136,10 @@ func _ready() -> void:
 		_restart())
 	_help(experiments, "Vectoring: right stick up = sustained boost; other seven sectors = directional impulses (hold to repeat after cooldown). Left stick up or R2 = throttle. No camera look or Square/L1/R1 thrust in this mode. Uses existing Frame physics → Lateral thrust values.")
 	_help(experiments, "Hybrid: flick for a prepaid decaying kick; hold for sustained thrust in any sector. No new kick until you return to neutral and the shared ignition cooldown expires. Tune under Frame physics → Hybrid vectoring.")
+	_select(experiments, "road", "Road contact", ["Road hold (crests can throw you)", "Floor snap (old: stuck to the road)"], func(i):
+		Game.road_mode = Game.ROAD_MODES[i]
+		_restart())
+	_help(experiments, "Applies to you and every rival. Tune each frame under Frame physics → Road contact.")
 	_select(experiments, "contact", "Combat experiment", ["Enhanced contact", "Contextual melee (blade + shove)"], func(i):
 		Game.contact_mode = CONTACTS[i]
 		_restart())
@@ -318,6 +322,7 @@ func _sync() -> void:
 		_grid_notice.text += " Requested %d; using %d." % [Game.racer_count,capacity]
 	_selectors["boost_input"].select(Game.BOOST_INPUT_MODES.find(Game.boost_input_mode))
 	_selectors["contact"].select(CONTACTS.find(Game.contact_mode))
+	_selectors["road"].select(Game.ROAD_MODES.find(Game.road_mode))
 	_selectors["style"].select(Game.style)
 	_selectors["palette"].select(Game.palette)
 	_selectors["ink"].select(Game.ink_mode)

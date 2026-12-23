@@ -66,6 +66,10 @@ const BOOST_INPUT_MODES := ["buttons", "vector", "hybrid"]
 var boost_input_mode := "buttons"
 # Momentum handling is the standard.
 const handling_mode := "momentum"
+# Road contact: "hold" = each frame's road hold decides when a crest throws you;
+# "snap" = the old rule, stuck to any shape of road. Applies to every racer.
+const ROAD_MODES := ["hold", "snap"]
+var road_mode := "hold"
 var lab_scenario := 0
 var lab_entry := 0   # jump wing entry speed: 0 as designed, 1 slow, 2 frame top speed
 var race_mode := "trial"
@@ -103,6 +107,8 @@ func _ready() -> void:
 			var value := arg.trim_prefix("--racers=")
 			if value.is_valid_int():
 				racer_count = clampi(value.to_int(),MIN_RACERS,MAX_RACERS)
+		elif arg.begins_with("--road=") and arg.trim_prefix("--road=") in ROAD_MODES:
+			road_mode = arg.trim_prefix("--road=")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
 	if not TuningStore.testing() or TuningStore.shared_test():

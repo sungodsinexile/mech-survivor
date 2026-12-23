@@ -1,7 +1,7 @@
 extends Node
 ## Read-only physics samples taken after RacerMech's physics tick.
 const LIMIT := 36000
-const HEADER := "time_s,speed_kmh,vx,vy,vz,heading_x,heading_y,heading_z,yaw_error_deg,divergence_deg,fuel_s,grounded,throttle,steer,brake,jump,drifting,jetting,spin_s,crashes,scrapes,hard_landings,x,y,z,armor_charge_s,boost_spent_s,impact_spent_s,fuel_regained_s,armor_regained_s,boost_held,boosting,yaw_requested_rad_s,yaw_applied_rad_s,grip_yaw_limit_rad_s,lateral_accel_m_s2,slide_speed_lost_m_s,side_input,side_active,side_cooldown_s,side_count,side_spent_s,contacts,shunt_contacts,last_contact_closing_m_s,last_contact_dv_x,last_contact_dv_y,last_contact_dv_z,peer_x,peer_y,peer_z,peer_vx,peer_vy,peer_vz,peer_energy,peer_armor,impact_recovery_s,melee_attempts,melee_hits,melee_spent,peer_impact_recovery_s,melee_presses,blade_attempts,blade_hits,blade_opportunities,blade_ready,melee_event,attack_ready_move,attack_ready_windows,attack_ready_seconds,vector_x,vector_y,hybrid_kick_remaining,hybrid_sustain_spent"
+const HEADER := "time_s,speed_kmh,vx,vy,vz,heading_x,heading_y,heading_z,yaw_error_deg,divergence_deg,fuel_s,grounded,throttle,steer,brake,jump,drifting,jetting,spin_s,crashes,scrapes,hard_landings,x,y,z,armor_charge_s,boost_spent_s,impact_spent_s,fuel_regained_s,armor_regained_s,boost_held,boosting,yaw_requested_rad_s,yaw_applied_rad_s,grip_yaw_limit_rad_s,lateral_accel_m_s2,slide_speed_lost_m_s,side_input,side_active,side_cooldown_s,side_count,side_spent_s,contacts,shunt_contacts,last_contact_closing_m_s,last_contact_dv_x,last_contact_dv_y,last_contact_dv_z,peer_x,peer_y,peer_z,peer_vx,peer_vy,peer_vz,peer_energy,peer_armor,impact_recovery_s,melee_attempts,melee_hits,melee_spent,peer_impact_recovery_s,melee_presses,blade_attempts,blade_hits,blade_opportunities,blade_ready,melee_event,attack_ready_move,attack_ready_windows,attack_ready_seconds,vector_x,vector_y,hybrid_kick_remaining,hybrid_sustain_spent,road_load,road_gap_m"
 var player: RacerMech
 var peer: RacerMech
 var rows: Array[PackedStringArray] = []
@@ -28,7 +28,7 @@ func _settings() -> Dictionary:
 	if is_instance_valid(peer):
 		for prop in TuningStore.props(peer.tuning):
 			peer_values[prop] = peer.tuning.get(prop)
-	return {"boost_input_mode": Game.boost_input_mode, "contact_mode": Game.contact_mode, "peer_tuning": peer_values, "frame": player.tuning.frame_id, "handling_mode": Game.handling_mode, "tuning": values, "active_recovery": player.active_recovery, "resource_mode": player.resource_mode, "boost_mode": player.boost_mode,
+	return {"road_mode": Game.road_mode, "boost_input_mode": Game.boost_input_mode, "contact_mode": Game.contact_mode, "peer_tuning": peer_values, "frame": player.tuning.frame_id, "handling_mode": Game.handling_mode, "tuning": values, "active_recovery": player.active_recovery, "resource_mode": player.resource_mode, "boost_mode": player.boost_mode,
 		"air_alignment_rate": player.air_alignment_rate, "camera_mode": player.rig.framing_mode, "camera_settings": Game.camera_settings.snapshot(),
 		"physics_hz": Engine.physics_ticks_per_second, "charge_hud": Game.charge_hud, "contact_peer": peer.tuning.frame_id if is_instance_valid(peer) else ""}
 
@@ -82,7 +82,7 @@ func _physics_process(dt: float) -> void:
 			row.append("")
 	for value in [player.disruption_remaining, player.melee_attempts, player.melee_hits, player.melee_spent, peer.disruption_remaining if is_instance_valid(peer) else "", player.melee_presses, player.blade_attempts, player.blade_hits, player.blade_opportunities, int(player.blade_ready), player.melee_event, player.attack_preview_move if player.ready_attack_target() != null else "", player.attack_ready_windows, player.attack_ready_seconds]:
 		row.append(str(value))
-	for value in [player.vector_in.x, player.vector_in.y, player.hybrid_kick_remaining, player.hybrid_sustain_spent]:
+	for value in [player.vector_in.x, player.vector_in.y, player.hybrid_kick_remaining, player.hybrid_sustain_spent, player.road_load, player.road_gap]:
 		row.append(str(value))
 	rows.append(row)
 

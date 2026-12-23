@@ -21,6 +21,7 @@ var _first: Button
 const GROUPS := {
 	"Speed": ["top_speed", "accel", "accel_falloff", "coast_drag", "brake", "overspeed_drag"],
 	"Steering": ["turn_low", "turn_high", "grip", "slide_scrub", "steer_saturation", "yaw_accel"],
+	"Road contact": ["road_hold", "suspension_travel", "load_grip"],
 	"Drift": ["drift_turn", "drift_min_speed", "power_slide_grip", "power_slide_scrub"],
 	"Jump & jets": ["jump_speed", "jet_lift", "jet_push", "air_turn", "gravity", "hard_land", "land_loss"],
 	"Forward boost": ["sustain_accel", "sustain_burn", "sustain_speed_factor"],
@@ -56,6 +57,9 @@ const DISPLAY_NAMES := {
 	"slide_scrub": "Slip speed loss",
 	"steer_saturation": "Steering saturation",
 	"yaw_accel": "Yaw acceleration (rad/s²)",
+	"road_hold": "Road hold (m/s²)",
+	"suspension_travel": "Suspension travel (m)",
+	"load_grip": "Grip from road load",
 	"drift_turn": "Drift turn rate (rad/s)",
 	"drift_min_speed": "Drift entry speed (m/s)",
 	"power_slide_grip": "Orientation drift grip fraction",
@@ -121,6 +125,9 @@ const DESCRIPTIONS := {
 	"slide_scrub": "Speed lost per m/s of slide, per second.",
 	"steer_saturation": "Suppresses yaw exceeding available grip; corrective steering stays unrestricted.",
 	"yaw_accel": "Rate of yaw response. Zero = instantaneous.",
+	"road_hold": "Pull onto the road on top of gravity. Lower = thrown by gentler crests. Gravity also counts, on the road and in the air.",
+	"suspension_travel": "How far the road can drop away before you are airborne. Higher soaks up bigger bumps.",
+	"load_grip": "Dips press you down for more grip, crests go light. 0 = grip ignores the shape of the road.",
 	"drift_turn": "Body turn rate while drifting.",
 	"power_slide_grip": "Fraction of ordinary ground grip retained while orientation drifting.",
 	"power_slide_scrub": "Multiplier on ordinary slip loss while orientation drifting.",
@@ -322,6 +329,8 @@ func _inactive_reason(pname: String) -> String:
 		return "Used by the baseline and impulse-vector modes; hybrid has its own thrust settings."
 	if (pname.begins_with("melee_") or pname.begins_with("blade_")) and Game.contact_mode != "blade":
 		return "Select Contextual melee (blade + shove) in Experiments."
+	if pname in ["road_hold", "suspension_travel", "load_grip"] and Game.road_mode != "hold":
+		return "Select Road hold in Experiments."
 	if pname == "spin_time" and player.active_recovery:
 		return "Only used when active crash recovery is off (lab experiment)."
 	return ""

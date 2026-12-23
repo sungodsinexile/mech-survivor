@@ -26,7 +26,7 @@ func _run() -> void:
 	var panel := get_tree().get_first_node_in_group("tuning_panel") as TuningPanel
 	DevMenu._open_panel(panel)
 	check("frame panel opens without releasing gameplay", panel.visible and not DevMenu.visible and Game.ui_open)
-	check("all frame properties represented exactly once", panel._rows.size() == TuningStore.props(player.tuning).size() and panel._category.item_count == 10)
+	check("all frame properties represented exactly once", panel._rows.size() == TuningStore.props(player.tuning).size() and panel._category.item_count == TuningPanel.GROUPS.size())
 	for i in panel._category.item_count:
 		panel._show_group(i)
 		var shown := 0

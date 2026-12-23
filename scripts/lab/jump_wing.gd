@@ -21,22 +21,22 @@ extends Node3D
 ##             wide    its width
 ##   wide    width of the run-up
 ##   land    [first, last] metres past the lip: the green target
-##   flies   false = a comparison lane where the mech should stay on the ground
+##   flies   false = no lip: whether you leave the ground depends on the frame's road hold
+##   holds   true = the old floor snap (Experiments > Road contact) never throws you here
 
 const JUMPS: Array[Dictionary] = [
 	# Kickers: a ramp that stops, and a flat landing.
 	{"name": "Kicker / small", "speed": 35.0, "path": [[25], [8, 100], [18]], "land": [28, 58]},
 	{"name": "Kicker / medium", "speed": 60.0, "path": [[45], [10, 120], [18]], "land": [70, 110]},
 	{"name": "Kicker / large", "speed": 80.0, "path": [[90], [15, 130], [24]], "land": [135, 190]},
-	# Tabletops: the deck fills the gap, so coming up short is safe. The lip stands
-	# proud of the deck, because the floor snap holds a mech to a deck level with it.
+	# Tabletops: the deck fills the gap, so coming up short is safe.
 	{"name": "Tabletop / small", "speed": 35.0, "path": [[25], [8, 100], [18]], "land": [26, 58],
 		"next": [{"gap": 0, "path": [[26], [-5, 60], [8], [0, 20]], "floor": true}]},
 	{"name": "Tabletop / medium", "speed": 60.0, "path": [[45], [10, 120], [18]], "land": [55, 104],
 		"next": [{"gap": 0, "path": [[68], [-7, 80], [12], [0, 80]], "floor": true}]},
 	{"name": "Tabletop / large", "speed": 80.0, "path": [[90], [15, 130], [24]], "land": [120, 180],
 		"next": [{"gap": 0, "path": [[120], [-12, 100], [17], [0, 120]], "floor": true}]},
-	{"name": "Tabletop / level lip (compare)", "speed": 60.0, "path": [[45], [10, 120], [18]], "flies": false,
+	{"name": "Tabletop / level lip", "speed": 60.0, "path": [[45], [10, 120], [18]], "land": [55, 104], "holds": true,
 		"next": [{"gap": 0, "up": 0.0, "path": [[60], [-7, 80], [30], [0, 80]], "floor": true}]},
 	# Gaps: nothing to catch you. Come up short and you hit the far face.
 	{"name": "Gap / small", "speed": 35.0, "path": [[25], [8, 100], [18]], "land": [22, 54],
@@ -65,11 +65,14 @@ const JUMPS: Array[Dictionary] = [
 		"next": [{"gap": 42, "yaw": 25.0, "wide": 34, "path": [[26], [-8, 60], [8], [0, 80]], "floor": true}]},
 	{"name": "Offset / landing 14 m right", "speed": 65.0, "path": [[60], [12, 120], [18]], "land": [55, 125], "wide": 16.0,
 		"next": [{"gap": 50, "side": 14.0, "wide": 16.0, "path": [[54], [-8, 60], [14], [0, 80]], "floor": true}]},
-	# Ground-contact comparisons: these should not throw you.
-	{"name": "Crest / gentle (compare)", "speed": 80.0, "path": [[90], [8, 200], [-8, 300], [0, 200], [60]], "flies": false},
-	{"name": "Crest / sharp (compare)", "speed": 80.0, "path": [[90], [12, 150], [10], [-12, 40], [10], [0, 150], [60]], "flies": false},
-	{"name": "Rollers / small (compare)", "speed": 60.0, "path": [[60], [6, 40], [-6, 40], [6, 40], [-6, 40], [6, 40], [-6, 40], [6, 40], [-6, 40], [0, 40], [60]], "flies": false},
-	{"name": "Rollers / large (compare)", "speed": 60.0, "path": [[60], [10, 60], [-10, 60], [10, 60], [-10, 60], [10, 60], [-10, 60], [0, 60], [60]], "flies": false},
+	# Road shape with no lip. Road hold decides who gets thrown, and by how much.
+	{"name": "Bump / 15 cm", "speed": 70.0, "path": [[90], [4, 30], [-4, 30], [0, 30], [200]], "flies": false},
+	{"name": "Bump / 45 cm", "speed": 70.0, "path": [[90], [7, 30], [-7, 30], [0, 30], [200]], "flies": false},
+	{"name": "Hill / smooth", "speed": 80.0, "path": [[90], [6, 200], [-6, 200], [0, 200], [60]], "flies": false},
+	{"name": "Crest / gentle", "speed": 80.0, "path": [[90], [8, 200], [-8, 300], [0, 200], [60]], "flies": false},
+	{"name": "Crest / sharp", "speed": 80.0, "path": [[90], [12, 150], [10], [-12, 40], [10], [0, 150], [60]], "flies": false},
+	{"name": "Rollers / small", "speed": 60.0, "path": [[60], [6, 40], [-6, 40], [6, 40], [-6, 40], [6, 40], [-6, 40], [6, 40], [-6, 40], [0, 40], [60]], "flies": false},
+	{"name": "Rollers / large", "speed": 60.0, "path": [[60], [10, 60], [-10, 60], [10, 60], [-10, 60], [10, 60], [-10, 60], [0, 60], [60]], "flies": false},
 ]
 
 const FIRST_X := 560.0          # the first lane, clear of the handling lanes
@@ -384,5 +387,8 @@ func summary() -> String:
 	if flights.is_empty():
 		return "Flight: none yet"
 	var f: Dictionary = flights[-1]
-	return "Flight %d: %s\nTakeoff %.0f m/s at %+.0f deg%s | %.2f s | %.0f m | peak +%.1f m\nTouchdown %.1f m/s into the road | speed %+.0f m/s" % [
-		flights.size(), f.result, f.takeoff_speed, f.takeoff_angle, " (hop)" if f.hopped else "", f.air_time, f.distance, f.peak, f.impact, f.speed_change]
+	var total := 0.0
+	for flight in flights:
+		total += flight.air_time
+	return "Flight %d: %s | %.2f s in the air so far\nTakeoff %.0f m/s at %+.0f deg%s | %.2f s | %.0f m | peak +%.1f m\nTouchdown %.1f m/s into the road | speed %+.0f m/s" % [
+		flights.size(), f.result if f.result != "" else "landed", total, f.takeoff_speed, f.takeoff_angle, " (hop)" if f.hopped else "", f.air_time, f.distance, f.peak, f.impact, f.speed_change]

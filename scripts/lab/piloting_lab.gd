@@ -217,6 +217,13 @@ func entry_speed() -> float:
 	return SPEEDS[scenario]
 
 
+func road_summary() -> String:
+	if Game.road_mode != "hold":
+		return "Road: floor snap (old rule)"
+	var weight := "airborne" if not player.grounded else ("light" if player.road_load < 0.6 else ("pressed" if player.road_load > 1.4 else "level"))
+	return "Road hold %.0f | load %.1f (%s) | grip %.0f" % [player.tuning.road_hold, player.road_load if player.grounded else 0.0, weight, player._effective_grip()]
+
+
 func toggle_recovery() -> void:
 	player.active_recovery = not player.active_recovery
 	reset_trial()
@@ -299,6 +306,7 @@ func _physics_process(dt: float) -> void:
 		player.air_alignment_rate, CAMERAS[player.rig.framing_mode], player.crashes, player.scrapes, player.hard_landings, player.velocity.y, status]
 	readout.text += "\nYaw requested / applied / grip: %+.2f / %+.2f / %.2f rad/s   |   shunts %d (%.2f charge)" % [player.yaw_requested, player.yaw_applied, player.grip_yaw_limit, player.side_count, player.side_spent]
 	if in_jump_wing():
+		readout.text += "\n" + road_summary()
 		readout.text += "\nEntry: %s | %s" % [ENTRY_NAMES[Game.lab_entry], jumps.summary()]
 	if scenario in [5, 6]:
 		readout.text += "\nGates %d / %d | misses %d | %s" % [gate_index, 4 if scenario == 5 else SLALOM_GATES, missed_gates, "last %.2fs" % telemetry.sector_times[-1] if not telemetry.sector_times.is_empty() else ""]

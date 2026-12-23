@@ -40,6 +40,17 @@ extends Resource
 ## Rate at which yaw velocity changes (rad/s²); zero retains instant response.
 @export_range(0, 30, 0.5) var yaw_accel := 0.0
 
+@export_group("Road contact")
+## How hard the frame is pulled onto the road, on top of gravity (m/s²). A crest that
+## falls away faster than gravity + hold can follow throws you. Mass alone would not do
+## this: real gravity treats every weight alike, so it is a number per frame.
+@export_range(0, 200, 1) var road_hold := 30.0
+## How far the road may drop out from under you before you count as airborne (m).
+## Soaks up small bumps.
+@export_range(0, 1.5, 0.05) var suspension_travel := 0.35
+## How much road load changes grip: 0 = never, 1 = fully (dips grip, crests slip).
+@export_range(0, 1, 0.05) var load_grip := 0.5
+
 @export_group("Drift")
 ## Hold L2 and steer: the body swings faster than you travel.
 @export_range(0.2, 6, 0.05) var drift_turn := 2.1
@@ -150,6 +161,8 @@ extends Resource
 static func preset(id: String) -> FrameStats:
 	var f := FrameStats.new()
 	f.frame_id = id
+	if id == "light":
+		f.road_hold = 10.0
 	if id == "heavy":
 		f.accel_falloff = 2.3
 		f.coast_drag = 4.0
@@ -164,6 +177,7 @@ static func preset(id: String) -> FrameStats:
 		f.jet_push = 4.0
 		f.air_turn = 0.3
 		f.gravity = 34.0
+		f.road_hold = 60.0
 		f.crash_speed = 34.0
 		f.scrape_loss = 0.06
 		f.scrape_grind = 9.0

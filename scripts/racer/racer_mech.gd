@@ -102,6 +102,11 @@ var heading := Vector3.FORWARD
 var grounded := false
 var floor_n := Vector3.UP
 var ride_rise := 0.0       # climb rate (m/s) of the slope being ridden; a takeoff keeps it
+var ride_n := Vector3.UP   # that slope's normal
+# Road hold (Game.road_mode "hold"): the body's own vertical motion against the road's.
+var body_rise := 0.0       # the body's climb rate (m/s)
+var road_gap := 0.0        # how far the road has dropped away beneath it (m)
+var road_load := 1.0       # push on the road: 1 = level road, 0 = floating
 var fuel := 0.0
 # All resource quantities use the existing seconds-of-jet capacity.
 # Armor and energy have separate reserves.
@@ -150,7 +155,7 @@ func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
 	up_direction = Vector3.UP
 	floor_max_angle = deg_to_rad(48.0)
-	floor_snap_length = 1.6
+	floor_snap_length = FLOOR_SNAP
 	floor_constant_speed = true
 	floor_block_on_wall = false   # slide along walls (scrape), never stop dead in the corner
 	max_slides = 4
@@ -252,6 +257,8 @@ func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
 	heading = Vector3(heading.x, heading.y, heading.z).normalized()
 	velocity = heading * spd
 	ride_rise = 0.0
+	ride_n = Vector3.UP
+	_settle_on_road()
 	spin_t = 0.0
 	drifting = false
 	jetting = false
@@ -346,6 +353,9 @@ static func quantize_vector(stick: Vector2) -> Vector2:
 	return Vector2(snappedf(direction.x, 0.01), snappedf(direction.y, 0.01)).normalized()
 
 
+const FLOOR_SNAP := 1.6
+
+
 # --- the loop --------------------------------------------------------------------
 func _physics_process(dt: float) -> void:
 	var profiling := Game.ai_profile
@@ -389,6 +399,8 @@ func _physics_process(dt: float) -> void:
 		spin_t -= dt
 		if spin_t <= 0.0 and course != null:
 			heading = course.forward(progress_s)   # pointed back down the course
+	# Snapping would drag a mech that has just taken off back to the road.
+	floor_snap_length = FLOOR_SNAP if grounded or not _holding() else 0.0
 	if grounded:
 		_ground(dt)
 	else:
@@ -512,7 +524,11 @@ func _ground(dt: float) -> void:
 	velocity += Vector3.DOWN * t.gravity * dt
 	# Jump.
 	if jump_pressed:
-		velocity.y = maxf(velocity.y, ride_rise)   # keep a ramp's rise
+		if _holding():
+			velocity.y = body_rise   # hop off the road you are on, up or down a slope
+			floor_snap_length = 0.0
+		else:
+			velocity.y = maxf(velocity.y, ride_rise)   # keep a ramp's rise
 		velocity += n * t.jump_speed
 		grounded = false
 		air_t = 0.0
@@ -583,6 +599,8 @@ func _effective_grip() -> float:
 		g = tuning.grip * tuning.power_slide_grip
 	if side_remaining > 0.0 or (hybrid_kick_remaining > 0.0 and absf(hybrid_kick_direction.dot(heading.cross(floor_n))) > 0.1) or (Game.boost_input_mode == "hybrid" and absf(vector_in.x) > 0.1 and fuel > 0.0 and tuning.hybrid_sustain_accel > 0.0):
 		g *= tuning.side_grip_factor
+	if grounded and _holding():
+		g *= lerpf(1.0, clampf(road_load, 0.0, 1.8), tuning.load_grip)
 	if disruption_remaining > 0.0:
 		g *= lerpf(1.0, disruption_floor, disruption_remaining / maxf(disruption_duration, 0.001))
 	return g
@@ -763,9 +781,47 @@ func _past_lip() -> bool:
 			continue
 		var n: Vector3 = hit.normal
 		if n.y > 0.6:   # a road, not the side of something
-			ride_rise = flat.slide(n).normalized().y * flat.length()
+			ride_rise = _rise_on(n)
+			ride_n = n
 		return false
 	return ride_rise > 1.0
+
+
+## Climb rate when travelling at the current level speed along a slope.
+func _rise_on(n: Vector3) -> float:
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	return flat.slide(n).normalized().y * flat.length()
+
+
+func _holding() -> bool:
+	return Game.road_mode == "hold"
+
+
+func _settle_on_road() -> void:
+	body_rise = ride_rise
+	road_gap = 0.0
+	road_load = 1.0
+
+
+## Follow the road like a body with weight, not a sticker. Each tick the body carries
+## on along the slope it was riding while gravity + road hold pull it down. If the road
+## drops away faster than that, a gap opens; past the suspension travel you are flying.
+## Returns true at that moment. Call after _past_lip(), which reads the new slope.
+func _thrown(was_n: Vector3, dt: float) -> bool:
+	var pull := (tuning.gravity + tuning.road_hold) * dt
+	if road_gap <= 0.0:
+		# Measured on the old slope at the new speed: braking, crashing or turning on a
+		# hill changes your climb rate too, but that is not the road falling away.
+		body_rise = _rise_on(was_n)
+	body_rise -= pull
+	road_gap += (body_rise - ride_rise) * dt
+	var push := 0.0
+	if road_gap <= 0.0:
+		push = (ride_rise - body_rise) / pull
+		body_rise = ride_rise
+		road_gap = 0.0
+	road_load = lerpf(road_load, push, 1.0 - exp(-dt / 0.06))
+	return road_gap > tuning.suspension_travel
 
 
 func _after_move(pre_v: Vector3, dt: float) -> void:
@@ -776,10 +832,18 @@ func _after_move(pre_v: Vector3, dt: float) -> void:
 		floor_n = get_floor_normal()
 		if not was:
 			_landed(pre_v)
+		var was_n := ride_n
 		if _past_lip():
 			grounded = false
+		elif _holding():
+			if not was:
+				_settle_on_road()
+			elif _thrown(was_n, dt):
+				grounded = false
 	if not grounded:
-		if was and ride_rise > velocity.y:
+		if was and not hopped and _holding():
+			velocity.y = body_rise    # carry on exactly as the body was moving
+		elif was and ride_rise > velocity.y:
 			velocity.y = ride_rise    # off a lip: you leave at the slope's climb rate
 		ride_rise = 0.0
 		if was and not hopped:

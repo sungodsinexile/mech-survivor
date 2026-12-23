@@ -1,6 +1,6 @@
 # Jump lab
 
-A second wing of the piloting laboratory, for testing airborne situations one at a time. It does not change how a mech drives.
+A second wing of the piloting laboratory, for testing airborne situations one at a time. It does not change how a mech drives. Crests, bumps and rollers depend on [road hold](ROAD_HOLD.md).
 
 ## Use it
 
@@ -26,7 +26,8 @@ Esc, Session, Environment: Piloting laboratory. Then set **Lab wing** to Jumps a
 | Big air | 30 m tower | The spectacle jump |
 | Hip | 25 degree turn | Turning in the air to match the landing |
 | Offset | 14 m to the right | Shunting sideways in the air |
-| Comparisons | level tabletop, 2 crests, 2 roller sets | These should *not* throw you |
+| Level tabletop | medium | A deck flush with the lip. Road hold decides how far you carry |
+| Road shape | 2 bumps, a smooth hill, 2 crests, 2 roller sets | No lip. Road hold decides who gets thrown |
 
 ## Change or add a jump
 
@@ -35,11 +36,10 @@ Edit `JUMPS` at the top of `scripts/lab/jump_wing.gd`. A lane is drawn from the 
 ## Findings
 
 - **Takeoff bug, fixed.** The collision capsule is round. For one physics tick it could hang on a ramp's lip and read the edge as flat ground, which removed some or all of the lift. It hit 4 of 100 identical runs. A takeoff now uses the slope under the mech's centre.
-- **A tabletop level with its lip never throws you.** The 1.6 m floor snap holds the mech to the deck, even off a 10 degree ramp at 80 m/s. Leave the lip about 2 m proud of the deck. This applies to kit pieces too, so a ramp butted against a deck of the same height is not a jump.
-- **Smooth crests and rollers do not throw you** either, for the same reason.
+- **The old floor snap hid the road.** With it, a deck level with its lip, a smooth crest and every roller left the mech glued down. Road hold replaced it. You can still switch back under Experiments, Road contact, to compare.
 
 ## Check
 
 `godot --headless --fixed-fps 60 --path . res://scenes/piloting_lab.tscn -- --jump-test --shared-tuning`
 
-It drives every lane with all three frames and prints a table. Add `--quick` for the designed speed only. The driver holds full throttle and does not steer, so Hip and Offset need a person.
+It drives every lane with all three frames and prints a table. Add `--quick` for the designed speed only. The driver holds full throttle and does not steer, so Hip and Offset need a person. Add `--road=snap` to test the old rule.
