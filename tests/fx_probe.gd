@@ -63,6 +63,36 @@ func _run() -> void:
 	await _put(Vector3(0, 1, 170), Vector3.FORWARD, 60.0, {"throttle": 1.0, "boost": true})
 	check("boost lengthens the flame", player.boosting and float(player.model._main_flames[0].get_instance_shader_parameter("reach")) > 3.0)
 
+	# The Visuals menu: switches, amounts, and effects that hold still to be adjusted.
+	var set := Game.fx_settings
+	var road := {"throttle": 1.0}
+	set.set_number("dust_amount", 1.0)
+	await _put(Vector3(0, 1, 170), Vector3.FORWARD, 70.0, road)
+	var full := await _during(30)
+	set.set_number("dust_amount", 0.25)
+	await _put(Vector3(0, 1, 170), Vector3.FORWARD, 70.0, road)
+	var low := await _during(30)
+	check("dust amount scales how much is raised", low["puff"] > 0 and low["puff"] < full["puff"] * 0.45, "%d down to %d" % [full["puff"], low["puff"]])
+	set.set_on("dust", false)
+	set.set_on("marks", false)
+	await _put(Vector3(0, 1, 170), Vector3.FORWARD, 70.0, road)
+	n = await _during(30)
+	check("switched off means none", n["puff"] == 0 and n["track"] == 0, str(n))
+	set.reset_defaults()
+	var solid: Shader = fx._mat["puff"].shader
+	set.set_number("dust_opacity", 0.5)
+	check("see-through dust uses its own shader", fx._mat["puff"].shader != solid)
+	set.reset_defaults()
+	check("reset brings the solid look back", fx._mat["puff"].shader == solid)
+	Game.ui_open = true
+	await _frames(2)
+	var clock := fx.now
+	await _frames(30)
+	check("effects hold still while a menu is open", fx.now == clock)
+	Game.ui_open = false
+	await _frames(5)
+	check("and carry on afterwards", fx.now > clock)
+
 	# A real pack race: fixed pools, so no nodes come or go.
 	for r in race.pack.rivals:
 		r.set_physics_process(true)
@@ -76,6 +106,6 @@ func _run() -> void:
 	var ms := (Time.get_ticks_usec() - t0) / 600000.0
 	check("effects never create nodes", fx.get_child_count() == nodes and nodes == 4, "%d" % nodes)
 	check("pools are big enough for a pack", n["puff"] / 10.0 * 0.8 < MachineFx.POOL["puff"] and n["spark"] / 10.0 * 0.6 < MachineFx.POOL["spark"], "%s in 10 s" % n)
-	print("  whole game, five racers: %.2f ms per tick on this machine" % ms)
+	print("  whole game, %d racers: %.2f ms per tick on this machine" % [race.pack.rivals.size() + 1, ms])
 	print("=== DONE: %d failures ===" % fails)
 	get_tree().quit()

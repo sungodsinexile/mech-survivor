@@ -4,6 +4,9 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 #include "res://shaders/fx/fx_common.gdshaderinc"
 
+uniform float length_scale = 1.0;
+uniform float width_scale = 1.0;
+uniform float glow = 1.0;
 instance uniform vec4 tint : source_color = vec4(0.4, 1.0, 0.95, 1.0);
 instance uniform float reach = 1.0;      // length in metres
 instance uniform float fat = 0.3;        // radius at the nozzle
@@ -27,7 +30,7 @@ void vertex() {
 	r *= 1.0 - drive * 0.24 * (0.5 - 0.5 * cos(along * 6.28318 * 4.0)) * (1.0 - along);
 	r *= 1.0 + 0.2 * (vnoise(vec2(around * 6.0 + seed * 9.0, along * 5.0 - now * 22.0)) - 0.5) * (0.4 + along);
 	float flick = 0.9 + 0.2 * vnoise(vec2(now * 26.0, seed * 31.0));
-	VERTEX = vec3(dir * r * fat * UV2.x, along * reach * flick);      // UV2.x is 0 at the middle of the hot disc
+	VERTEX = vec3(dir * r * fat * width_scale * UV2.x, along * reach * length_scale * flick);      // UV2.x is 0 at the middle of the hot disc
 	VERTEX.xy += bend * along * along;
 }
 
@@ -44,5 +47,5 @@ void fragment() {
 	float heat = 0.86 - along * mix(1.5, 1.15, drive) + (n - 0.5) * 0.4 - drive * 0.16 + ring * 0.62;
 	vec3 deep = tint.rgb * tint.rgb * 0.75;
 	vec3 c = heat > 0.62 ? mix(tint.rgb, vec3(1.0), 0.82) * 1.9 : (heat > 0.2 ? tint.rgb * 1.25 : deep);
-	ALBEDO = c;
+	ALBEDO = c * glow;
 }

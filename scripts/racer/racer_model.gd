@@ -582,7 +582,7 @@ func _ground_effects(st: Dictionary, dt: float, color: Color) -> void:
 	var soot: float = cfg["soot"]
 	if soot > 0.0 and _thrust > 0.4 and Engine.get_physics_frames() % 6 == 0:
 		var f: MeshInstance3D = _main_flames.pick_random()
-		fx.puff(f.global_position + f.global_basis.z.normalized() * 4.0, v * 0.35 + up * 4.0, 0.75 * soot, 0.45, Color(0.42, 0.39, 0.4))
+		fx.some_puff(f.global_position + f.global_basis.z.normalized() * 4.0, v * 0.35 + up * 4.0, 0.75 * soot, 0.45, Color(0.42, 0.39, 0.4), MachineFx.SOOT)
 
 	# Jets blow the ground about when there is some just below.
 	if st["jet"] and Engine.get_physics_frames() % 2 == 0:
@@ -590,7 +590,7 @@ func _ground_effects(st: Dictionary, dt: float, color: Color) -> void:
 		if not hit.is_empty() and fx.surface(hit["collider"]) != "steel":
 			var close := 1.0 - clampf(global_position.distance_to(hit["position"]) / 9.0, 0.0, 1.0)
 			var out := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
-			fx.puff((hit["position"] as Vector3) + out + up * 0.4, out * 14.0 + v * 0.5, 0.8 + close, 0.5, fx.dust_for(fx.surface(hit["collider"])))
+			fx.some_puff((hit["position"] as Vector3) + out + up * 0.4, out * 14.0 + v * 0.5, 0.8 + close, 0.5, fx.dust_for(fx.surface(hit["collider"])), MachineFx.BURST)
 
 	if not st["grounded"]:
 		_foot_at.clear()
@@ -600,7 +600,10 @@ func _ground_effects(st: Dictionary, dt: float, color: Color) -> void:
 	if st["name"] == "drift":
 		sliding = maxf(sliding, 0.6)
 	var braking := 1.0 if st["name"] == "brake" and speed > 12.0 else 0.0
-	var work := clampf(fast * 0.45 + sliding * 0.7 + braking * 0.6 + _thrust * 0.25, 0.0, 1.5) * float(cfg["dust"]) * MachineFx.DUST
+	var extra := Game.fx_settings.number("dust_slide")
+	var rival := bool(mech.get("is_rival"))
+	var share := fx.amount(MachineFx.DUST) * (Game.fx_settings.number("dust_rivals") if rival else 1.0)
+	var work := clampf(fast * 0.45 + (sliding * 0.7 + braking * 0.6) * extra + _thrust * 0.25, 0.0, 1.5) * float(cfg["dust"])
 	var side := up.cross(-global_basis.z.normalized()).normalized()        # left
 	for s in SIDES:
 		if targets.planted[s] < 0.7:
@@ -630,8 +633,8 @@ func _ground_effects(st: Dictionary, dt: float, color: Color) -> void:
 		if speed > 8.0:
 			fx.track(a, b, up, 0.34 + sliding * 0.5 + braking * 0.2, 0.35 + sliding * 0.6 + braking * 0.5)
 		# Dust by distance travelled, so the trail is even at any speed.
-		_dust_due[s] += step * (0.25 + work) / 1.15 * fast
-		var n := mini(int(_dust_due[s]), 4)
+		_dust_due[s] += step * (0.25 + work) / 1.15 * fast * share
+		var n := mini(int(_dust_due[s]), 8)
 		_dust_due[s] -= n
 		_dust_due[s] = minf(_dust_due[s], 1.0)
 		for i in n:
@@ -639,4 +642,4 @@ func _ground_effects(st: Dictionary, dt: float, color: Color) -> void:
 			var throw := v * lerpf(0.42, 0.7, braking) + out * randf_range(1.5, 5.0) * (1.0 + sliding) + up * randf_range(1.0, 3.0)
 			if sliding > 0.2:
 				throw += side * signf(side.dot(v)) * 7.0 * sliding           # fans to the outside of the slide
-			fx.puff(p + up * 0.3, throw, lerpf(0.6, 1.6, clampf(work, 0.0, 1.0)), lerpf(0.38, 0.75, clampf(work, 0.0, 1.0)), fx.dust_for(kind))
+			fx.puff(p + up * 0.3, throw, lerpf(0.6, 1.6, clampf(work, 0.0, 1.0)), lerpf(0.38, 0.75, clampf(work, 0.0, 1.0)), fx.dust_for(kind), MachineFx.DUST, rival)

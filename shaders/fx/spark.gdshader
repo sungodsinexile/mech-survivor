@@ -8,6 +8,11 @@ uniform vec3 hot_color : source_color = vec3(1.0, 0.97, 0.8);
 uniform vec3 mid_color : source_color = vec3(1.0, 0.62, 0.16);
 uniform vec3 cool_color : source_color = vec3(0.72, 0.16, 0.12);
 
+uniform float amount = 1.0;
+uniform float debris = 1.0;
+uniform float thick = 1.0;
+uniform float life = 1.0;
+
 varying float age;
 varying float kind;
 varying vec3 tint;
@@ -24,21 +29,21 @@ void vertex() {
 	vec3 vel = MODEL_MATRIX[0].xyz;
 	vec3 t = MODEL_MATRIX[1].xyz;
 	vec3 k = MODEL_MATRIX[2].xyz;
-	age = (now - t.x) / max(t.y, 0.001);
 	kind = k.y;
+	float a = now - t.x;
+	age = a / max(t.y * (kind < 0.5 ? life : 1.0), 0.001);
 	tint = COLOR.rgb;
-	float a = age * t.y;
 	vec3 o = MODEL_MATRIX[3].xyz;
 	vec3 head = path(o, vel, a, k.z);
 	vec3 v0 = (VIEW_MATRIX * vec4(head, 1.0)).xyz;
 	vec2 q = VERTEX.xy;
-	float alive = (age < 0.0 || age > 1.0 || t.y <= 0.0) ? 0.0 : 1.0;
+	float alive = (age < 0.0 || age > 1.0 || t.y <= 0.0 || COLOR.a >= (kind < 0.5 ? amount : debris)) ? 0.0 : 1.0;
 	if (kind < 0.5) {
 		vec3 v1 = (VIEW_MATRIX * vec4(path(o, vel, max(a - 0.03, 0.0), k.z), 1.0)).xyz;
 		vec3 along = v0 - v1;
 		vec3 wide = normalize(cross(along + vec3(0.0001, 0.0, 0.0), v0));
 		// never thinner than about a pixel and a half, so they don't twinkle out far away
-		float w = max(t.z * (1.0 - age * 0.7), -v0.z * 0.0016) * alive;
+		float w = max(t.z * thick * (1.0 - age * 0.7), -v0.z * 0.0016) * alive;
 		VERTEX = mix(v1, v0, q.y + 0.5) + wide * q.x * w * (0.25 + 0.75 * (q.y + 0.5)) * 2.0;
 	} else {
 		float r = k.x * 6.283 + a * (12.0 + 20.0 * k.x);

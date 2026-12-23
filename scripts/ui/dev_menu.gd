@@ -28,6 +28,8 @@ var _hud_opacity: HSlider
 var _hud_opacity_label: Label
 var _blade_stats: Label
 var _visual_status: Label
+var _fx_rows := {}      # setting key -> [slider, value label]
+var _fx_groups := {}    # group key -> [switch, box of sliders]
 var _visual_saved: Array
 var _clear_ghost: Button
 var _ghost_dialog: ConfirmationDialog
@@ -154,6 +156,8 @@ func _ready() -> void:
 	_help(tuning, "Bus and individual sound levels, preview, mute and audio file sync.")
 
 	var visuals := _tab("Visuals")
+	_button(visuals, "Save settings as default", _save_visual_defaults)
+	_visual_status = _help(visuals, "Save to reload these visual preferences on next launch.")
 	_visual_controls = VBoxContainer.new()
 	visuals.add_child(_visual_controls)
 	_select(_visual_controls, "style", "Visual style", Game.STYLE_NAMES, func(i):
@@ -183,11 +187,10 @@ func _ready() -> void:
 		_sync_visual_status())
 	_visual_controls.add_child(_hud_opacity)
 	_help(_visual_controls, "Armor and boost gauges while nothing is happening. They always turn solid when spent, hit or low.")
-	_button(_visual_controls, "Save settings as default", _save_visual_defaults)
-	_visual_status = _help(_visual_controls, "Save to reload these visual preferences on next launch.")
-	_visual_saved = _visual_snapshot()
 	var lab_notice := _help(visuals, "Visual style and race HUD are available on race courses. Camera comfort settings are under Tuning.")
 	lab_notice.name = "LabNotice"
+	_build_effects(visuals)
+	_visual_saved = _visual_snapshot()
 	visible = false
 
 
@@ -295,10 +298,84 @@ func _sync() -> void:
 		_alignment.set_pressed_no_signal(lab.player.air_alignment_rate > 0.0)
 	_hud_opacity.set_value_no_signal(Game.hud_opacity)
 	_sync_hud_opacity()
+	_sync_effects()
 	_blade_stats.visible = race != null and Game.contact_mode == "blade"
 	if _blade_stats.visible:
 		_blade_stats.text = "This run: attack hits %d of %d   •   ready windows %d (%.1fs total)   •   presses %d" % [race.player.melee_hits, race.player.melee_attempts, race.player.attack_ready_windows, race.player.attack_ready_seconds, race.player.melee_presses]
 	_sync_visual_status()
+
+
+## One switch per effect with its sliders under it, built from FxSettings.
+func _build_effects(parent: Control) -> void:
+	var fx := Game.fx_settings
+	_help(parent, "MACHINE EFFECTS").modulate = Color(1.0, 0.85, 0.5)
+	_help(parent, "Open this menu mid-drift: effects freeze on screen and change as you adjust them. Raised amounts and sliding extra show once you drive on.")
+	var actions := HBoxContainer.new()
+	parent.add_child(actions)
+	_button(actions, "Undo unsaved effects", func():
+		fx.restore(_visual_saved.back())
+		_effects_edited())
+	_button(actions, "Reset effects", func():
+		fx.reset_defaults()
+		_effects_edited())
+	for group in fx.GROUPS:
+		var key: String = group[0]
+		var box := VBoxContainer.new()
+		var switch := _check(parent, group[1], func(on: bool):
+			fx.set_on(key, on)
+			_effects_edited())
+		parent.add_child(box)
+		_fx_groups[key] = [switch, box]
+		for row in fx.FIELDS:
+			if row[1] == key:
+				_effect_slider(box, row)
+
+
+func _effect_slider(parent: Control, row: Array) -> void:
+	var line := HBoxContainer.new()
+	line.tooltip_text = row[8]
+	parent.add_child(line)
+	var label := Label.new()
+	label.text = "    " + row[2]
+	label.custom_minimum_size.x = 215
+	line.add_child(label)
+	var slider := HSlider.new()
+	slider.min_value = row[4]
+	slider.max_value = row[5]
+	slider.step = row[6]
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.tooltip_text = row[8]
+	line.add_child(slider)
+	var value := Label.new()
+	value.custom_minimum_size.x = 58
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	line.add_child(value)
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 8
+	line.add_child(gap)
+	slider.focus_entered.connect(func(): line.modulate = Color(1.0, 0.85, 0.5))      # shows where a controller is
+	slider.focus_exited.connect(func(): line.modulate = Color.WHITE)
+	_fx_rows[row[0]] = [slider, value]
+	slider.value_changed.connect(func(v: float):
+		Game.fx_settings.set_number(row[0], v)
+		_effects_edited())
+
+
+func _effects_edited() -> void:
+	_sync_effects()
+	_sync_visual_status()
+
+
+func _sync_effects() -> void:
+	var fx := Game.fx_settings
+	for key: String in _fx_groups:
+		_fx_groups[key][0].set_pressed_no_signal(fx.on(key))
+		_fx_groups[key][1].visible = fx.on(key)
+	for row in fx.FIELDS:
+		var v := fx.number(row[0])
+		_fx_rows[row[0]][0].set_value_no_signal(v)
+		_fx_rows[row[0]][1].text = "%d%%" % roundi(v * 100.0) if row[7] == "%" else "%s %s" % [String.num(v, 2).trim_suffix(".0"), row[7]]
 
 
 func _sync_hud_opacity() -> void:
@@ -306,7 +383,7 @@ func _sync_hud_opacity() -> void:
 
 
 func _visual_snapshot() -> Array:
-	return [Game.style, Game.palette, Game.ink_mode, Game.hud_opacity]
+	return [Game.style, Game.palette, Game.ink_mode, Game.hud_opacity, Game.fx_settings.snapshot()]
 
 
 func _sync_visual_status() -> void:

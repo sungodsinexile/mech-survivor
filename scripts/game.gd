@@ -44,6 +44,7 @@ var section_test := false
 const ai_skill := "predictive"
 var ai_debug := false
 var pilot_settings := preload("res://scripts/race/pilot_settings.gd").new()
+var fx_settings := preload("res://scripts/fx/fx_settings.gd").new()
 var camera_settings := preload("res://scripts/racer/camera_settings.gd").new()
 
 var _flash_mesh: SphereMesh
@@ -81,6 +82,7 @@ func save_visual_defaults() -> Error:
 	cfg.set_value("visuals", "palette", StyleDirector.PALETTES[palette]["name"])
 	cfg.set_value("visuals", "ink", INK_NAMES[ink_mode])
 	cfg.set_value("visuals", "hud_opacity", hud_opacity)
+	fx_settings.write(cfg)
 	return TuningStore.write_config(cfg, visual_defaults_path())
 
 
@@ -89,6 +91,7 @@ func load_visual_defaults(dev: bool, shared_only := false) -> void:
 	palette = 1
 	ink_mode = 1
 	hud_opacity = HUD_OPACITY
+	fx_settings.reset_defaults()
 	var shared := TuningStore.shared_file("visuals.cfg")
 	if _apply_visual_defaults(shared) and (dev or shared_only):
 		return
@@ -118,6 +121,7 @@ func _apply_visual_defaults(path: String) -> bool:
 	stored = cfg.get_value("visuals", "hud_opacity", hud_opacity)
 	if (stored is float or stored is int) and is_finite(float(stored)):
 		hud_opacity = clampf(float(stored), 0.2, 1.0)
+	fx_settings.read(cfg)
 	return true
 
 

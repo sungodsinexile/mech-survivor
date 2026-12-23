@@ -1,6 +1,6 @@
 # Machine effects
 
-Exhaust, dust, sparks, hits and skate marks, drawn to match HAZE INK. Flat tones and hard edges, no see-through glow. They change nothing about driving.
+Exhaust, dust, sparks, hits and skate marks, drawn to match HAZE INK. Flat tones and hard edges, no see-through glow. Dust can be made see-through in the menu, but solid is the default. They change nothing about driving.
 
 ## What you see and why
 
@@ -8,7 +8,7 @@ Exhaust, dust, sparks, hits and skate marks, drawn to match HAZE INK. Flat tones
 |---|---|
 | Throttle | A flame from every nozzle, in the racer's own glow colour |
 | Boost | The flame lights with a cough of gas, stretches and shows shock rings |
-| Skating on ground | Dust by distance travelled, and scuffed marks that wear away in 3.5 s |
+| Skating on ground | Dust by distance travelled, and scuffed marks that wear away |
 | Drifting | More dust, fanned to the outside of the slide, and wider marks |
 | Braking | Dust thrown ahead |
 | Skating on kit steel | Sparks instead of dust, no marks |
@@ -22,12 +22,22 @@ Dust takes its colour from the road in the current palette, or from the concrete
 
 **Each machine burns differently.** C has one long needle. A has a matched pair. B has short square flames and leaves soot.
 
-## Where to change things
+## Adjusting them in the game
+
+**Esc → Visuals → Machine effects** has a switch for each effect and sliders under it, in races and in the lab. Effects freeze while a menu is open, so pause at a messy moment and adjust what is on screen. Two things only show once you drive on: raising an amount above what it was when the dust was thrown, and **Extra when sliding**.
+
+100% is the original strength. The defaults for dust are lower. **Save settings as default** at the top of the tab writes everything to `tuning/visuals.cfg`, ready to commit. **Undo unsaved effects** goes back to the last save and **Reset effects** to the values in the code.
+
+Most dust on screen is raised by rivals ahead of you, so **From rivals** and **Clear distance** matter more than they sound.
+
+To add a setting, add a row to `FIELDS` in `scripts/fx/fx_settings.gd` and read it in `MachineFx.apply_settings()`. The menu and saving follow by themselves.
+
+## Where to change things in code
 
 | To change | Edit |
 |---|---|
 | One machine's flame size, shape, soot or dust | `flame`, `flame_boost`, `flame_square`, `soot`, `dust` in `scripts/racer/rig/rig_frames.gd` |
-| All dust, sparks or tracks, up or down | `DUST`, `SPARKS`, `TRACKS` at the top of `scripts/fx/machine_fx.gd` |
+| Defaults and ranges of the sliders | `scripts/fx/fx_settings.gd` |
 | How big or busy one event is | its function in `machine_fx.gd`: `scrape`, `crash`, `hit`, `land`, `blast` |
 | How something is drawn | `shaders/fx/`: `exhaust`, `puff`, `spark`, `star`, `track` |
 
@@ -35,7 +45,7 @@ Set off an effect from anywhere with `MachineFx.of(self).hit(...)` and the like.
 
 ## Rules
 
-- Dust shrinks away within 19 m of the camera and is gone at 7 m. It must never hide the road.
+- Dust shrinks away near the camera (from 19 m by default). It must never hide the road.
 - Impacts last under a fifth of a second. Trails stay low.
 - Colour identifies the racer. Dust identifies the ground. Orange means metal on metal.
 

@@ -116,6 +116,8 @@ func _run() -> void:
 	Game.palette = 3
 	Game.ink_mode = 2
 	Game.hud_opacity = 0.5
+	Game.fx_settings.set_number("dust_amount", 0.3)
+	Game.fx_settings.set_on("sparks", false)
 	DevMenu._save_visual_defaults()
 	var visuals_shared := TuningStore.shared_file("visuals.cfg")
 	var visuals_local := TuningStore.local_file("visuals.cfg")
@@ -124,8 +126,10 @@ func _run() -> void:
 	var visual_bytes := FileAccess.get_file_as_string(visuals_shared)
 	Game.palette = 4
 	Game.hud_opacity = 0.9
+	Game.fx_settings.reset_defaults()
 	Game.load_visual_defaults(true)
 	check("visual defaults restore all saved choices", Game.style == 5 and Game.palette == 3 and Game.ink_mode == 2 and Game.charge_hud == "center" and is_equal_approx(Game.hud_opacity, 0.5))
+	check("effect sliders and switches are saved and restored", is_equal_approx(Game.fx_settings.number("dust_amount"), 0.3) and not Game.fx_settings.on("sparks"))
 	check("visual saves are deterministic", Game.save_visual_defaults() == OK and FileAccess.get_file_as_string(visuals_shared) == visual_bytes)
 	var visual_override := ConfigFile.new()
 	visual_override.set_value("visuals", "palette", "SALT PAN")
@@ -133,15 +137,21 @@ func _run() -> void:
 	visual_override.set_value("visuals", "ink", 999)
 	visual_override.set_value("visuals", "charge_hud", "corner")
 	visual_override.set_value("visuals", "hud_opacity", 0.8)
+	visual_override.set_value("effects", "dust_amount", 99.0)
+	visual_override.set_value("effects", "dust_size", "broken")
 	check("local visual fixture writes", TuningStore.write_config(visual_override, visuals_local) == OK)
 	created.append(visuals_local)
 	Game.load_visual_defaults(true)
 	check("editor prefers shared visuals", Game.palette == 3 and is_equal_approx(Game.hud_opacity, 0.5))
 	Game.load_visual_defaults(false)
 	check("export overlays valid local visual fields; ignores invalid ones", Game.palette == 4 and Game.style == 5 and Game.ink_mode == 2 and Game.charge_hud == "center" and is_equal_approx(Game.hud_opacity, 0.8))
+	check("effect values are clamped and damaged ones ignored", is_equal_approx(Game.fx_settings.number("dust_amount"), 2.0) and is_equal_approx(Game.fx_settings.number("dust_size"), 0.75))
 	Game.load_visual_defaults(false, true)
 	check("shared-only runs ignore local visual overrides", Game.palette == 3 and is_equal_approx(Game.hud_opacity, 0.5))
 	DevMenu.open()
+	check("menu reflects saved effects", is_equal_approx(DevMenu._fx_rows["dust_amount"][0].value, 0.3) and not DevMenu._fx_groups["sparks"][0].button_pressed and not DevMenu._fx_groups["sparks"][1].visible)
+	DevMenu._fx_rows["dust_amount"][0].value = 1.2
+	check("moving an effect slider is live and marked unsaved", is_equal_approx(Game.fx_settings.number("dust_amount"), 1.2) and DevMenu._visual_status.text.begins_with("Unsaved"))
 	check("menu reflects saved visual selections", DevMenu._selectors["palette"].selected == 3 and is_equal_approx(DevMenu._hud_opacity.value, 0.5))
 	DevMenu.close()
 

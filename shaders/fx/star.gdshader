@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, skip_vertex_transform;
 #include "res://shaders/fx/fx_common.gdshaderinc"
 uniform vec3 ink : source_color = vec3(0.1, 0.1, 0.2);
+uniform float flash = 1.0;
 varying float age;
 varying float seed;
 varying vec3 tint;
@@ -13,7 +14,7 @@ void vertex() {
 	seed = MODEL_MATRIX[2].x;
 	tint = COLOR.rgb;
 	vec3 v = (VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz;
-	float s = (age < 0.0 || age > 1.0 || t.y <= 0.0) ? 0.0 : t.z * (0.7 + 0.5 * sqrt(max(age, 0.0)));
+	float s = (age < 0.0 || age > 1.0 || t.y <= 0.0) ? 0.0 : t.z * flash * (0.7 + 0.5 * sqrt(max(age, 0.0)));
 	v *= 1.0 - min(1.6 / max(length(v), 2.0), 0.5);       // a little nearer than what was hit
 	VERTEX = v + vec3(VERTEX.xy * 2.0 * s, 0.0);
 	NORMAL = vec3(0.0, 0.0, 1.0);
