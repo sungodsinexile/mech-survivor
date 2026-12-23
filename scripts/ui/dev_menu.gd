@@ -22,6 +22,9 @@ var _selectors := {}
 var _lab_controls: VBoxContainer
 var _race_controls: VBoxContainer
 var _visual_controls: VBoxContainer
+var _ink_controls: VBoxContainer
+var _ink_notice: Label
+var _ink_rows := {}
 var _recovery: CheckBox
 var _alignment: CheckBox
 var _hud_opacity: HSlider
@@ -174,7 +177,17 @@ func _ready() -> void:
 	_select(_visual_controls, "ink", "Haze Ink outlines", Game.INK_NAMES, func(i):
 		Game.ink_mode = i
 		_apply_style()
+		_sync_ink()
 		_sync_visual_status())
+	_ink_notice = _help(_visual_controls, "")
+	_ink_controls = VBoxContainer.new()
+	_visual_controls.add_child(_ink_controls)
+	_help(_ink_controls, "Depth-only outlines — tune at track speed.")
+	for row in Game.INK_FIELDS:
+		_ink_slider(row)
+	_button(_ink_controls, "Reset hand-drawn ink", func():
+		Game.reset_ink_settings()
+		_ink_edited())
 	_hud_opacity_label = Label.new()
 	_visual_controls.add_child(_hud_opacity_label)
 	_hud_opacity = HSlider.new()
@@ -289,8 +302,9 @@ func _sync() -> void:
 	_selectors["style"].select(Game.style)
 	_selectors["palette"].select(Game.palette)
 	_selectors["ink"].select(Game.ink_mode)
-	_selectors["palette"].disabled = Game.style != 5
-	_selectors["ink"].disabled = Game.style != 5
+	_selectors["palette"].disabled = Game.style != Game.STYLE_HAZE_INK
+	_selectors["ink"].disabled = Game.style != Game.STYLE_HAZE_INK
+	_sync_ink()
 	_clear_ghost.disabled = Game.race_mode != "trial" or Game.section_test
 	if in_lab:
 		_selectors["scenario"].select(lab.scenario)
@@ -302,6 +316,52 @@ func _sync() -> void:
 	_blade_stats.visible = race != null and Game.contact_mode == "blade"
 	if _blade_stats.visible:
 		_blade_stats.text = "This run: attack hits %d of %d   •   ready windows %d (%.1fs total)   •   presses %d" % [race.player.melee_hits, race.player.melee_attempts, race.player.attack_ready_windows, race.player.attack_ready_seconds, race.player.melee_presses]
+	_sync_visual_status()
+
+
+func _ink_slider(row: Array) -> void:
+	var line := HBoxContainer.new()
+	_ink_controls.add_child(line)
+	var label := Label.new()
+	label.text = row[1]
+	label.custom_minimum_size.x = 215
+	line.add_child(label)
+	var slider := HSlider.new()
+	slider.min_value = row[3]
+	slider.max_value = row[4]
+	slider.step = row[5]
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.tooltip_text = row[6]
+	label.tooltip_text = row[6]
+	line.add_child(slider)
+	var value := Label.new()
+	value.custom_minimum_size.x = 65
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	line.add_child(value)
+	_ink_rows[row[0]] = [slider, value]
+	slider.value_changed.connect(func(v: float):
+		Game.ink_settings[row[0]] = v
+		_ink_edited())
+
+
+func _sync_ink() -> void:
+	var supported := Game.full_ink_supported()
+	_selectors["ink"].set_item_disabled(Game.INK_FULL, not supported)
+	_ink_notice.visible = Game.style == Game.STYLE_HAZE_INK and not supported
+	_ink_notice.text = "Full Ink requires Forward+. Using Hand Drawn instead." if Game.ink_mode == Game.INK_FULL else "Full Ink requires Forward+."
+	_ink_controls.visible = Game.style == Game.STYLE_HAZE_INK and Game.effective_ink_mode() == Game.INK_HAND_DRAWN
+	for row in Game.INK_FIELDS:
+		var v: float = Game.ink_settings[row[0]]
+		_ink_rows[row[0]][0].set_value_no_signal(v)
+		_ink_rows[row[0]][1].text = String.num(v, 3)
+
+
+func _ink_edited() -> void:
+	for child in get_tree().current_scene.get_children():
+		if child is StyleDirector:
+			child.apply_ink_settings()
+	_sync_ink()
 	_sync_visual_status()
 
 
@@ -383,7 +443,7 @@ func _sync_hud_opacity() -> void:
 
 
 func _visual_snapshot() -> Array:
-	return [Game.style, Game.palette, Game.ink_mode, Game.hud_opacity, Game.fx_settings.snapshot()]
+	return [Game.style, Game.palette, Game.ink_mode, Game.hud_opacity, Game.ink_settings.duplicate(), Game.fx_settings.snapshot()]
 
 
 func _sync_visual_status() -> void:
