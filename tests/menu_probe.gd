@@ -4,6 +4,25 @@ extends "res://tests/probe_base.gd"
 
 func _run() -> void:
 	await _frames(2)
+	if Game.has_meta("menu_launch_probe"):
+		var heavy_accel: float = Game.get_meta("menu_launch_probe")
+		check("one launch applies frame, course, mode and field", Game.frame_id == "heavy" and Game.course_id == "technical" and Game.race_mode == "pack" and Game.racer_count == 4 and race.pack.rivals.size() == 3)
+		check("unsaved heavy edit survives launch", player.tuning.accel == heavy_accel)
+		check("new same-frame rivals load draft", race.pack.rivals.any(func(m): return m.tuning.frame_id == "heavy" and m.tuning.accel == heavy_accel))
+		var panel := get_tree().get_first_node_in_group("tuning_panel") as TuningPanel
+		DevMenu._open_panel(panel)
+		check("selected frame and category persist through scene reload", panel._target.frame_id == "heavy" and panel._category.selected == 0)
+		check("dirty baseline persists through scene reload", not TuningStore.diff(panel._target, panel._saved).is_empty())
+		panel._revert()
+		check("undo clears only selected frame draft", not Game.frame_drafts.has("heavy") and player.tuning.accel == FrameStats.preset("heavy").accel)
+		var heavy_peer: RacerMech = race.pack.rivals[1]
+		var light_peer: RacerMech = race.pack.rivals[0]
+		var peer_accel := light_peer.tuning.accel
+		panel._rows["accel"].value = heavy_accel
+		check("live edit updates matching racer only", heavy_peer.tuning.accel == heavy_accel and light_peer.tuning.accel == peer_accel and player.tuning.accel == heavy_accel)
+		panel._revert()
+		get_tree().quit(1 if fails else 0)
+		return
 	DevMenu.open()
 	check("menu opens and blocks gameplay", DevMenu.visible and Game.ui_open)
 	check("five main tabs including AI", DevMenu._tabs.get_tab_count() == 5)
@@ -59,6 +78,37 @@ func _run() -> void:
 	Game.contact_mode = "enhanced"
 	panel._defaults()
 	check("baseline reset covers all properties", TuningStore.diff(player.tuning).is_empty())
+	panel._show_group(0)
+	var light_accel := player.tuning.accel
+	panel._frame_select.item_selected.emit(2)
+	var heavy_accel := FrameStats.preset("heavy").accel + 2.0
+	panel._rows["accel"].value = heavy_accel
+	check("other frame edited without switching driver or scene", panel._target.frame_id == "heavy" and panel._target.accel == heavy_accel and player.tuning.accel == light_accel and Game.frame_id == "light")
+	check("comparison shows other frame values", panel._compare["accel"].text.contains("Light:") and panel._compare["accel"].text.contains("Medium:"))
+	panel._frame_select.item_selected.emit(0)
+	check("switching editor frame keeps category and own values", panel._category.selected == 0 and panel._rows["accel"].value == light_accel)
+	panel._frame_select.item_selected.emit(2)
+	check("unsaved heavy values retained on frame switch", panel._rows["accel"].value == heavy_accel and Game.frame_drafts.has("heavy"))
+	get_tree().root.size = Vector2i(800, 600)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check("frame panel fits small viewport", get_viewport().get_visible_rect().encloses(panel._panel.get_global_rect()))
+	panel._rows["overspeed_drag"].grab_focus()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var scroll_before := panel._scroll.scroll_vertical
+	check("focused late parameter scrolls into view", scroll_before > 0)
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	DevMenu._input(escape)
+	check("escape resumes from tuning panel", not panel.visible and not Game.ui_open)
+	DevMenu._input(escape)
+	check("escape reopens exact frame tuning screen", panel.visible and panel._target.frame_id == "heavy" and panel._category.selected == 0 and Game.ui_open)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check("scroll and focused parameter restored", panel._scroll.scroll_vertical == scroll_before and panel._rows["overspeed_drag"].has_focus())
+
 	panel._first.pressed.emit()
 	check("back returns to remembered Tuning tab", DevMenu.visible and DevMenu._tabs.current_tab == 2 and Game.ui_open and not panel.visible)
 	DevMenu._open_camera_panel()
@@ -107,4 +157,25 @@ func _run() -> void:
 	check("mixer back works", DevMenu.visible and not mixer.visible)
 	DevMenu.close()
 	check("resume releases gameplay", not DevMenu.visible and not Game.ui_open)
-	get_tree().quit(1 if fails else 0)
+	if fails:
+		get_tree().quit(1)
+		return
+	DevMenu.open()
+	DevMenu._tabs.current_tab = 0
+	DevMenu._selectors["course"].item_selected.emit(3)
+	DevMenu._selectors["race"].item_selected.emit(1)
+	DevMenu._selectors["racer_count"].item_selected.emit(4 - Game.MIN_RACERS)
+	DevMenu._selectors["frame"].item_selected.emit(2)
+	check("all race selections stage without restart", DevMenu.visible and Game.ui_open and Game.course_id == "original" and Game.race_mode == "trial" and Game.frame_id == "light")
+	DevMenu.close()
+	DevMenu.open()
+	check("resume cancels pending setup", DevMenu._selectors["frame"].selected == 0 and DevMenu._selectors["race"].selected == 0)
+	DevMenu._selectors["course"].item_selected.emit(3)
+	DevMenu._selectors["race"].item_selected.emit(1)
+	DevMenu._selectors["racer_count"].item_selected.emit(4 - Game.MIN_RACERS)
+	DevMenu._selectors["frame"].item_selected.emit(2)
+	if fails:
+		get_tree().quit(1)
+		return
+	Game.set_meta("menu_launch_probe", heavy_accel)
+	DevMenu._launch.pressed.emit()

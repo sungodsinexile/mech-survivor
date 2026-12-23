@@ -25,7 +25,9 @@ func _run() -> void:
 	DevMenu.open()
 	check("menu exposes lab context and all scenarios", DevMenu._lab_controls.visible and not DevMenu._race_controls.visible and DevMenu._selectors["scenario"].item_count == lab.NAMES.size())
 	DevMenu._selectors["scenario"].item_selected.emit(6)
-	check("scenario selector restarts chosen trial", lab.scenario == 6 and lab.telemetry.rows.is_empty() and not Game.ui_open)
+	check("scenario selector stages without resetting lab", lab.scenario != 6 and Game.ui_open)
+	DevMenu._launch.pressed.emit()
+	check("launch restarts chosen trial", lab.scenario == 6 and lab.telemetry.rows.is_empty() and not Game.ui_open)
 	DevMenu.open()
 	DevMenu._recovery.button_pressed = false
 	check("recovery control changes trial", not lab.player.active_recovery and not DevMenu.visible)
@@ -151,7 +153,9 @@ func _run() -> void:
 	DevMenu.open()
 	var previous: int = lab.scenario
 	DevMenu._selectors["scenario"].item_selected.emit((previous + 1) % lab.NAMES.size())
-	check("menu scenario action routes and closes menu", lab.scenario == (previous + 1) % lab.NAMES.size() and not Game.ui_open)
+	check("lab selection does not close menu", Game.ui_open and lab.scenario == previous)
+	DevMenu._launch.pressed.emit()
+	check("menu launch routes and closes menu", lab.scenario == (previous + 1) % lab.NAMES.size() and not Game.ui_open)
 	DevMenu.open()
 	await get_tree().process_frame
 	await get_tree().process_frame

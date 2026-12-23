@@ -79,6 +79,22 @@ func _run() -> void:
 	check("factory reset distinct from saved", TuningStore.diff(player.tuning).is_empty())
 	panel._revert()
 	check("Undo after factory reset restores saved values", player.tuning.side_delta_v == 23.0)
+	# Independent editor targets and batch save use separate paths and snapshots.
+	panel._select_edit_frame(1)
+	var medium_value := FrameStats.preset("medium").accel + 2.0
+	panel._rows["accel"].value = medium_value
+	panel._select_edit_frame(2)
+	var heavy_value := FrameStats.preset("heavy").accel + 3.0
+	panel._rows["accel"].value = heavy_value
+	check("two off-frame drafts do not alter driven frame", player.tuning.side_delta_v == 23.0 and Game.frame_drafts.has("medium") and Game.frame_drafts.has("heavy"))
+	panel._save_all()
+	for id in ["medium", "heavy"]:
+		var frame := FrameStats.preset(id)
+		var path := TuningStore.shared_path_for(frame)
+		created.append(path)
+		TuningStore.load_for(frame, true)
+		check("batch save separate "+id+" snapshot", frame.accel == (medium_value if id == "medium" else heavy_value) and not Game.frame_drafts.has(id))
+	panel._select_edit_frame(0)
 	# Resource migration preserves old absolute costs and equalizes starting regeneration.
 	var legacy_resource := ConfigFile.new()
 	legacy_resource.set_value("tuning", "fuel_max", 3.0)

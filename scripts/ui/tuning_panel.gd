@@ -1,6 +1,6 @@
 class_name TuningPanel
 extends CanvasLayer
-## Esc menu → Tuning → Frame physics: live sliders for every FrameStats value of the frame you drive.
+## Esc menu → Tuning → Frame physics: live sliders for every FrameStats value, independent of the driven frame.
 ## Save writes a Git-trackable snapshot in development or a local override in exports.
 ## Import Local restores your old tune without writing until you press Save.
 
@@ -18,6 +18,15 @@ var _scroll: ScrollContainer
 var _groups := {}
 var _details := {}
 var _first: Button
+var _frame_select: OptionButton
+var _title: Label
+var _import_button: Button
+var _target: Resource
+var _working := {}
+var _snapshots := {}
+var _focus: Control
+var _compare := {}
+var _save_all_button: Button
 const GROUPS := {
 	"Speed": ["top_speed", "accel", "accel_falloff", "coast_drag", "brake", "overspeed_drag"],
 	"Steering": ["turn_low", "turn_high", "grip", "slide_scrub", "steer_saturation", "yaw_accel"],
@@ -189,12 +198,11 @@ func _ready() -> void:
 	_panel.add_theme_stylebox_override("panel", sb)
 	var vb := VBoxContainer.new()
 	_panel.add_child(vb)
-	var title := Label.new()
-	title.text = "%s / %s — FRAME PHYSICS" % [str(player.tuning.frame_id).to_upper(), Game.handling_mode.to_upper()]
-	vb.add_child(title)
+	_title = Label.new()
+	vb.add_child(_title)
 	var hb := HBoxContainer.new()
 	vb.add_child(hb)
-	for b in [["Back", func(): close(); DevMenu.open()], ["Save", _save], ["Copy changes", _copy], ["Open save folder", _open_folder]]:
+	for b in [["Back", func(): close(); DevMenu.open()], ["Save frame", _save], ["Copy changes", _copy], ["Open save folder", _open_folder]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.pressed.connect(b[1])
@@ -208,8 +216,18 @@ func _ready() -> void:
 		btn.text = b[0]
 		btn.pressed.connect(b[1])
 		if b[0] == "Import local":
-			btn.disabled = not TuningStore.development_build() or not FileAccess.file_exists(TuningStore.local_path_for(player.tuning))
+			_import_button = btn
 		hb2.add_child(btn)
+	var frame_bar := HBoxContainer.new()
+	vb.add_child(frame_bar)
+	_frame_select = OptionButton.new()
+	_frame_select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame_bar.add_child(_frame_select)
+	_frame_select.item_selected.connect(_select_edit_frame)
+	_save_all_button = Button.new()
+	_save_all_button.text = "Save all edited frames"
+	_save_all_button.pressed.connect(_save_all)
+	frame_bar.add_child(_save_all_button)
 	_category = OptionButton.new()
 	for group in GROUPS:
 		_category.add_item(group)
@@ -232,12 +250,14 @@ func _ready() -> void:
 		section.add_theme_constant_override("separation", 12)
 		list.add_child(section)
 		_groups[group] = section
-	_base = TuningStore.baseline(player.tuning)
-	_saved = player.tuning.duplicate()
-	_status.text = _source_message()
+	for id in RigFrames.ORDER:
+		var t: Resource = player.tuning if id == player.tuning.frame_id else TuningStore.runtime_preset(id)
+		_working[id] = t
+		_snapshots[id] = Game.frame_drafts[id]["saved"].duplicate() if Game.frame_drafts.has(id) else t.duplicate()
+	_target = player.tuning
 	_build_rows(list)
-	_show_group(0)
-	_refresh()
+	_select_edit_frame(RigFrames.ORDER.find(DevMenu.edit_frame) if DevMenu.edit_frame in RigFrames.ORDER else RigFrames.ORDER.find(player.tuning.frame_id))
+	_show_group(clampi(DevMenu.frame_category, 0, _category.item_count - 1), false)
 	visible = false
 
 
@@ -250,11 +270,29 @@ func _help(message: String) -> Label:
 	return label
 
 
-func _show_group(index: int) -> void:
+func _show_group(index: int, reset_scroll := true) -> void:
 	_category.select(index)
 	for group in _groups:
 		_groups[group].visible = group == _category.get_item_text(index)
-	_scroll.scroll_vertical = 0
+	DevMenu.frame_category = index
+	if reset_scroll:
+		_scroll.scroll_vertical = 0
+		DevMenu.frame_scroll = 0
+
+
+func _select_edit_frame(index: int) -> void:
+	var id: String = RigFrames.ORDER[index]
+	DevMenu.edit_frame = id
+	_target = _working[id]
+	_saved = _snapshots[id]
+	_base = TuningStore.baseline(_target)
+	_title.text = "FRAME PHYSICS — driving %s" % str(player.tuning.frame_id).capitalize()
+	_import_button.disabled = not TuningStore.development_build() or not FileAccess.file_exists(TuningStore.local_path_for(_target))
+	_status.text = _source_message()
+	if Game.frame_drafts.has(id):
+		_status.text = "Unsaved session draft. Save to " + TuningStore.path_for(_target)
+	_sync()
+	_refresh()
 
 
 func _build_rows(list: VBoxContainer) -> void:
@@ -281,6 +319,7 @@ func _build_rows(list: VBoxContainer) -> void:
 func _build_row(section: VBoxContainer, prop: Dictionary, t: Resource) -> void:
 	var pname: String = prop["name"]
 	var row := VBoxContainer.new()
+	DevMenu.stripe(row, section.get_child_count())
 	section.add_child(row)
 	var header := HBoxContainer.new()
 	row.add_child(header)
@@ -294,7 +333,7 @@ func _build_row(section: VBoxContainer, prop: Dictionary, t: Resource) -> void:
 	if prop["type"] == TYPE_BOOL:
 		var cb := CheckBox.new()
 		cb.button_pressed = t.get(pname)
-		cb.toggled.connect(func(on: bool): t.set(pname, on); player._recalc(); _refresh())
+		cb.toggled.connect(func(on: bool): _target.set(pname, on); _apply_edit())
 		header.add_child(cb)
 		_rows[pname] = cb
 	else:
@@ -314,14 +353,16 @@ func _build_row(section: VBoxContainer, prop: Dictionary, t: Resource) -> void:
 		sl.value = t.get(pname)
 		val.text = _fmt(sl.value)
 		sl.value_changed.connect(func(v: float):
-			t.set(pname, int(v) if prop["type"] == TYPE_INT else v)
+			_target.set(pname, int(v) if prop["type"] == TYPE_INT else v)
 			val.text = _fmt(v)
-			player._recalc()
-			_refresh())
+			_apply_edit())
 		row.add_child(sl)
 		_rows[pname] = sl
 	var detail := _help(DESCRIPTIONS.get(pname, ""))
 	row.add_child(detail)
+	var comparison := _help("")
+	row.add_child(comparison)
+	_compare[pname] = comparison
 	_details[pname] = [row, detail, val]
 	_labels[pname] = lab
 
@@ -348,12 +389,28 @@ func _sync() -> void:
 	for pname in _rows:
 		var ctl: Control = _rows[pname]
 		if ctl is HSlider:
-			(ctl as HSlider).set_value_no_signal(player.tuning.get(pname))
+			(ctl as HSlider).set_value_no_signal(_target.get(pname))
 			var val: Label = _details[pname][2]
-			val.text = _fmt(player.tuning.get(pname))
+			val.text = _fmt(_target.get(pname))
 		elif ctl is CheckBox:
-			(ctl as CheckBox).set_pressed_no_signal(player.tuning.get(pname))
-	player._recalc()
+			(ctl as CheckBox).set_pressed_no_signal(_target.get(pname))
+
+
+## Apply only to matching frames; keep independent live resources for each machine.
+func _apply_edit() -> void:
+	var id: String = _target.frame_id
+	for mech in get_tree().get_nodes_in_group("race_mech"):
+		if mech.tuning.frame_id != id:
+			continue
+		if mech.tuning != _target:
+			for pname in _rows:
+				mech.tuning.set(pname, _target.get(pname))
+		mech._recalc()
+	if TuningStore.diff(_target, _saved).is_empty():
+		Game.frame_drafts.erase(id)
+	else:
+		Game.frame_drafts[id] = {"working": _target.duplicate(), "saved": _saved.duplicate()}
+	_refresh()
 
 
 ## Marks changes from the last loaded/saved snapshot, including inactive parameters.
@@ -369,17 +426,35 @@ func _refresh() -> void:
 		ctl.focus_mode = Control.FOCUS_ALL if reason.is_empty() else Control.FOCUS_NONE
 		_details[pname][0].modulate = Color.WHITE if reason.is_empty() else Color(0.65, 0.65, 0.65)
 		_details[pname][1].text = DESCRIPTIONS.get(pname, "") if reason.is_empty() else reason
-		var changed: bool = TuningStore._differs(_saved.get(pname), player.tuning.get(pname))
+		var changed: bool = TuningStore._differs(_saved.get(pname), _target.get(pname))
 		(_labels[pname] as Label).modulate = Color(1.0, 0.8, 0.35) if changed else Color.WHITE
 		(_labels[pname] as Label).text = ("* " if changed else "") + str(_names.get(pname, pname))
 		if changed:
 			n += 1
-	_changes.text = "%d unsaved change%s (marked *) · %d from factory" % [n, "" if n == 1 else "s", TuningStore.diff(player.tuning, _base).size()]
+		var values := PackedStringArray()
+		for id in RigFrames.ORDER:
+			if id != _target.frame_id:
+				values.append("%s: %s" % [id.capitalize(), TuningStore._fmt(_working[id].get(pname))])
+		_compare[pname].text = "   •   ".join(values)
+	var dirty_frames := 0
+	for id in RigFrames.ORDER:
+		var dirty := not TuningStore.diff(_working[id], _snapshots[id]).is_empty()
+		if dirty:
+			dirty_frames += 1
+		var text := "Edit %s%s%s" % [id.capitalize(), " (driving)" if id == player.tuning.frame_id else "", " *" if dirty else ""]
+		var index := RigFrames.ORDER.find(id)
+		if index >= _frame_select.item_count:
+			_frame_select.add_item(text)
+		else:
+			_frame_select.set_item_text(index, text)
+	_frame_select.select(RigFrames.ORDER.find(_target.frame_id))
+	_save_all_button.disabled = dirty_frames == 0
+	_changes.text = "%d unsaved change%s (marked *) · %d from factory" % [n, "" if n == 1 else "s", TuningStore.diff(_target, _base).size()]
 
 
 func _source_message() -> String:
-	var source := TuningStore.source_for(player.tuning)
-	var destination := TuningStore.path_for(player.tuning)
+	var source := TuningStore.source_for(_target)
+	var destination := TuningStore.path_for(_target)
 	if source.is_empty():
 		return "Factory values loaded. Save to " + destination
 	if source != destination and TuningStore.development_build():
@@ -388,9 +463,11 @@ func _source_message() -> String:
 
 
 func _save() -> void:
-	var res := TuningStore.save(player.tuning)
+	var res := TuningStore.save(_target)
 	if res["ok"]:
-		_saved = player.tuning.duplicate()
+		_saved = _target.duplicate()
+		_snapshots[_target.frame_id] = _saved
+		Game.frame_drafts.erase(_target.frame_id)
 		_refresh()
 		_status.text = "Saved %d values to %s. %s" % [res["count"], res["path"], "Ready to commit." if TuningStore.development_build() else "Local player settings."]
 		Game.say("TUNING SAVED", Color(0.6, 1.0, 0.7))
@@ -399,11 +476,31 @@ func _save() -> void:
 	print("[tuning] ", _status.text)
 
 
-func _copy_from(src: Resource) -> void:
-	for pname in TuningStore.props(player.tuning):
-		player.tuning.set(pname, src.get(pname))
-	_sync()
+func _save_all() -> void:
+	var saved_ids := PackedStringArray()
+	var failed_ids := PackedStringArray()
+	for id in RigFrames.ORDER:
+		if TuningStore.diff(_working[id], _snapshots[id]).is_empty():
+			continue
+		var result := TuningStore.save(_working[id])
+		if result["ok"]:
+			_snapshots[id] = _working[id].duplicate()
+			Game.frame_drafts.erase(id)
+			saved_ids.append(id.capitalize())
+		else:
+			failed_ids.append(id.capitalize())
+	_saved = _snapshots[_target.frame_id]
 	_refresh()
+	_status.text = "Saved: " + ", ".join(saved_ids) if not saved_ids.is_empty() else "No frames saved."
+	if not failed_ids.is_empty():
+		_status.text += " Failed (still unsaved): " + ", ".join(failed_ids)
+
+
+func _copy_from(src: Resource) -> void:
+	for pname in TuningStore.props(_target):
+		_target.set(pname, src.get(pname))
+	_sync()
+	_apply_edit()
 
 
 func _revert() -> void:
@@ -417,7 +514,7 @@ func _defaults() -> void:
 
 
 func _import_local() -> void:
-	var imported := TuningStore.import_local(player.tuning)
+	var imported := TuningStore.import_local(_target)
 	if imported == null:
 		_status.text = "No readable local tune found."
 		return
@@ -426,14 +523,14 @@ func _import_local() -> void:
 
 
 func _copy() -> void:
-	var txt := TuningStore.report(player.tuning)
+	var txt := TuningStore.report(_target)
 	DisplayServer.clipboard_set(txt)
 	_status.text = "Copied change report to clipboard."
 	print(txt)
 
 
 func _open_folder() -> void:
-	OS.shell_open(ProjectSettings.globalize_path(TuningStore.path_for(player.tuning)).get_base_dir())
+	OS.shell_open(ProjectSettings.globalize_path(TuningStore.path_for(_target)).get_base_dir())
 
 
 func open() -> void:
@@ -442,9 +539,15 @@ func open() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_sync()
 	_refresh()
-	_first.grab_focus()
+	if is_instance_valid(_focus) and _focus.is_visible_in_tree() and _focus.focus_mode != Control.FOCUS_NONE:
+		_focus.grab_focus()
+	else:
+		_first.grab_focus()
+	_scroll.set_deferred("scroll_vertical", DevMenu.frame_scroll)
 
 
 func close() -> void:
+	DevMenu.frame_scroll = _scroll.scroll_vertical
+	_focus = get_viewport().gui_get_focus_owner()
 	visible = false
 	DevMenu.panel_closed()

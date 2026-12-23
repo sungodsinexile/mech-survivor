@@ -16,6 +16,7 @@ var _category: OptionButton
 var _scroll: ScrollContainer
 var _sections: Array[VBoxContainer] = []
 var _first: Button
+var _last_scroll := 0
 
 
 func _ready() -> void:
@@ -146,6 +147,7 @@ func _show_group(index: int) -> void:
 
 func _row(label: String, tip: String, db: float, on_change: Callable, on_play: Callable, on_mute: Callable, muted: bool, missing: bool) -> void:
 	var row := VBoxContainer.new()
+	DevMenu.stripe(row, _sections.back().get_child_count())
 	_sections.back().add_child(row)
 	var hb := HBoxContainer.new()
 	row.add_child(hb)
@@ -227,9 +229,11 @@ func open() -> void:
 	_rebuild()
 	_status.text = "Unsaved changes." if _dirty else "Faders are in dB: -6 is about half as loud, +6 about twice. Hover a name for what it is."
 	_first.grab_focus()
+	_scroll.set_deferred("scroll_vertical", _last_scroll)
 
 
 func close() -> void:
+	_last_scroll = _scroll.scroll_vertical
 	visible = false
 	DevMenu.panel_closed()
 

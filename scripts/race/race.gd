@@ -50,23 +50,25 @@ func _ready() -> void:
 	if "--profile-ai" in OS.get_cmdline_user_args():
 		Game.set_ai_profile(true)
 	_environment()
-	if "--technical" in OS.get_cmdline_user_args():
-		Game.course_id = "technical"
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--course="):
-			Game.course_id = a.trim_prefix("--course=")
-			# Godot decodes command-line percent escapes before scripts see them.
-			# Restore the catalog's canonical ID for filenames containing spaces.
-			if Game.course_id.begins_with(TrackCatalog.PREFIX):
-				var raw := Game.course_id.trim_prefix(TrackCatalog.PREFIX).uri_decode()
-				var canonical := TrackCatalog.id_for(TrackCatalog.ROOT+raw+".tscn")
-				if not canonical.is_empty(): Game.course_id=canonical
-	if "--heavy" in OS.get_cmdline_user_args():
-		Game.frame_id = "heavy"
-	if "--section" in OS.get_cmdline_user_args():
-		Game.section_test = true
-	if "--pack" in OS.get_cmdline_user_args():
-		Game.race_mode = "pack"
+	if not Game.race_startup_applied:
+		Game.race_startup_applied = true
+		if "--technical" in OS.get_cmdline_user_args():
+			Game.course_id = "technical"
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--course="):
+				Game.course_id = a.trim_prefix("--course=")
+				# Godot decodes command-line percent escapes before scripts see them.
+				# Restore the catalog's canonical ID for filenames containing spaces.
+				if Game.course_id.begins_with(TrackCatalog.PREFIX):
+					var raw := Game.course_id.trim_prefix(TrackCatalog.PREFIX).uri_decode()
+					var canonical := TrackCatalog.id_for(TrackCatalog.ROOT+raw+".tscn")
+					if not canonical.is_empty(): Game.course_id=canonical
+		if "--heavy" in OS.get_cmdline_user_args():
+			Game.frame_id = "heavy"
+		if "--section" in OS.get_cmdline_user_args():
+			Game.section_test = true
+		if "--pack" in OS.get_cmdline_user_args():
+			Game.race_mode = "pack"
 	match Game.course_id:
 		"technical": course = TechnicalCourse.new()
 		"speedway": course = SpeedwayCourse.new()

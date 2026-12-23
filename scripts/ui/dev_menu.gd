@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Esc / Select opens the playtest menu. Scene changes restart the current run;
+## Esc / Select returns to the last menu or tuning panel. Session changes launch together;
 ## tuning panels edit the live configuration without changing scene.
 
 const LAB = preload("res://scripts/lab/piloting_lab.gd")
@@ -22,6 +22,7 @@ var _selectors := {}
 var _lab_controls: VBoxContainer
 var _race_controls: VBoxContainer
 var _profile_check: CheckBox
+var _ai_debug_check: CheckBox
 var _rig_lod_check: CheckBox
 var _visual_controls: VBoxContainer
 var _ink_controls: VBoxContainer
@@ -41,6 +42,19 @@ var _ghost_dialog: ConfirmationDialog
 var _course_ids: Array = []
 var _section_button: Button
 var _grid_notice: Label
+var _export_trial: Button
+var _launch: Button
+var _pending_section := false
+var _setup_course := ""
+var _setup_data: TrackGeometry
+var _last_panel := ""
+var frame_category := 0
+var frame_scroll := 0
+var edit_frame := ""
+var camera_category := 0
+var camera_scroll := 0
+var camera_saved: Dictionary = {}
+var _menu_focus: Control
 
 
 func _ready() -> void:
@@ -83,18 +97,15 @@ func _ready() -> void:
 	_help(layout, "L1/R1: switch tabs   •   Esc / Select: close")
 
 	var session := _tab("Session")
-	_help(session, "Choose a test environment and frame. Changing a selection restarts the run; save frame edits first.")
+	_help(session, "Set up your next run, then launch once. Resume / Esc discards unlaunched session choices.")
 	_select(session, "environment", "Environment", ["Race", "Piloting laboratory"], _select_environment)
-	_select(session, "frame", "Frame", ["Light", "Medium", "Heavy"], func(i): _select_frame(RigFrames.ORDER[i]))
+	_select(session, "frame", "Frame", ["Light", "Medium", "Heavy"], func(_i): _refresh_session())
 	_lab_controls = VBoxContainer.new()
 	session.add_child(_lab_controls)
 	_select(_lab_controls, "wing", "Lab wing", LAB.WINGS, _select_wing)
 	_select(_lab_controls, "scenario", "Lab scenario", LAB.NAMES, _select_scenario)
-	_select(_lab_controls, "entry", "Jump entry speed", LAB.ENTRY_NAMES, func(i):
-		Game.lab_entry = i
-		_lab().reset_trial()
-		close())
-	_button(_lab_controls, "Export trial telemetry", func():
+	_select(_lab_controls, "entry", "Jump entry speed", LAB.ENTRY_NAMES, func(_i): _refresh_session())
+	_export_trial = _button(_lab_controls, "Export trial telemetry", func():
 		_lab().export_trial()
 		close())
 	_race_controls = VBoxContainer.new()
@@ -107,9 +118,8 @@ func _ready() -> void:
 		counts.append("%d racers (%d AI)" % [count,count-1])
 	_select(_race_controls, "racer_count", "Starting grid size", counts, func(i): _select_racer_count(Game.MIN_RACERS+i))
 	_grid_notice = _help(_race_controls, "")
-	_check(_race_controls, "Predictive AI trajectory overlay", func(on): Game.ai_debug = on)
+	_ai_debug_check = _check(_race_controls, "Predictive AI trajectory overlay", func(on): Game.ai_debug = on)
 	_clear_ghost = _button(_race_controls, "Clear solo best + ghost for current setup", _confirm_clear_ghost)
-	_button(session, "Restart run   (Start)", _restart)
 	_button(session, "Quit game", func(): get_tree().quit())
 
 	var controls := GridContainer.new()
@@ -186,7 +196,7 @@ func _ready() -> void:
 	_select(_visual_controls, "style", "Visual style", Game.STYLE_NAMES, func(i):
 		Game.style = i
 		_apply_style()
-		_sync())
+		_sync(false))
 	var palettes: Array[String] = []
 	for p in StyleDirector.PALETTES:
 		palettes.append(p["name"])
@@ -224,6 +234,10 @@ func _ready() -> void:
 	lab_notice.name = "LabNotice"
 	_build_effects(visuals)
 	_visual_saved = _visual_snapshot()
+	# Keep the single launch action visible even when session options scroll.
+	_launch = _button(layout, "OK — Launch / restart run", _launch_session)
+	layout.move_child(_launch, layout.get_child_count() - 2)
+	_tabs.tab_changed.connect(func(index): _launch.visible = index == 0)
 	visible = false
 
 
@@ -250,14 +264,19 @@ func _help(parent: Control, message: String) -> Label:
 
 
 func _select(parent: Control, key: String, title: String, choices: Array, cb: Callable) -> void:
+	var row := VBoxContainer.new()
+	stripe(row, parent.get_child_count())
+	parent.add_child(row)
 	var label := Label.new()
 	label.text = title
-	parent.add_child(label)
+	row.add_child(label)
 	var option := OptionButton.new()
 	for choice in choices:
 		option.add_item(str(choice))
-	option.item_selected.connect(cb)
-	parent.add_child(option)
+	option.item_selected.connect(func(index: int):
+		option.select(index)
+		cb.call(index))
+	row.add_child(option)
 	_selectors[key] = option
 
 
@@ -282,44 +301,18 @@ func _lab() -> Node:
 	return get_tree().get_first_node_in_group("piloting_lab")
 
 
-func _sync() -> void:
+func _sync(sync_session := true) -> void:
+	_ai_debug_check.set_pressed_no_signal(Game.ai_debug)
 	_profile_check.set_pressed_no_signal(Game.ai_profile)
 	_rig_lod_check.set_pressed_no_signal(Game.rig_ray_lod)
 	var lab := _lab()
 	var in_lab := lab != null
-	_lab_controls.visible = in_lab
-	_race_controls.visible = not in_lab
+	var race := get_tree().current_scene as Race
+	if sync_session:
+		_sync_session()
 	_recovery.get_parent().visible = in_lab
 	_visual_controls.visible = not in_lab
 	_visual_controls.get_parent().get_node("LabNotice").visible = in_lab
-	_selectors["environment"].select(1 if in_lab else 0)
-	_selectors["frame"].select(maxi(RigFrames.ORDER.find(Game.frame_id), 0))
-	_course_ids = COURSES.duplicate()
-	_course_ids.append_array(TrackCatalog.ids())
-	var option: OptionButton = _selectors["course"]
-	option.clear()
-	for id in _course_ids:
-		option.add_item(TrackCatalog.menu_title(id) if id.begins_with(TrackCatalog.PREFIX) else Race.course_name(id))
-	option.select(_course_ids.find(Game.course_id))
-	var race := get_tree().current_scene as Race
-	_section_button.visible = race != null and race.course is AuthoredCourse and (race.course as AuthoredCourse).data.section_start >= 0.0
-	_section_button.text = "Return to full race" if Game.section_test else "Test section (solo)"
-	var open_section := race!=null and race.course is AuthoredCourse and not (race.course as AuthoredCourse).data.closed
-	_section_button.disabled=open_section
-	if open_section: _section_button.text="Open section (solo)"
-	_selectors["race"].disabled=open_section
-
-	_selectors["race"].select(RACE_MODES.find(Game.race_mode))
-	var grid: OptionButton = _selectors["racer_count"]
-	var capacity := race.pack_grid.size() if race != null else 0
-	grid.disabled = Game.race_mode != "pack" or capacity<Game.MIN_RACERS
-	for i in grid.item_count:
-		grid.set_item_disabled(i, i+Game.MIN_RACERS>capacity)
-	grid.select(clampi(mini(Game.racer_count,capacity) if Game.race_mode=="pack" else Game.racer_count,Game.MIN_RACERS,Game.MAX_RACERS)-Game.MIN_RACERS)
-	_grid_notice.visible = Game.race_mode == "pack"
-	_grid_notice.text = "Safe grid capacity: %d. Changing count restarts the race." % capacity
-	if Game.racer_count>capacity:
-		_grid_notice.text += " Requested %d; using %d." % [Game.racer_count,capacity]
 	_selectors["boost_input"].select(Game.BOOST_INPUT_MODES.find(Game.boost_input_mode))
 	_selectors["contact"].select(CONTACTS.find(Game.contact_mode))
 	_selectors["road"].select(Game.ROAD_MODES.find(Game.road_mode))
@@ -329,12 +322,7 @@ func _sync() -> void:
 	_selectors["palette"].disabled = Game.style != Game.STYLE_HAZE_INK
 	_selectors["ink"].disabled = Game.style != Game.STYLE_HAZE_INK
 	_sync_ink()
-	_clear_ghost.disabled = Game.race_mode != "trial" or Game.section_test
 	if in_lab:
-		_selectors["scenario"].select(lab.scenario)
-		_selectors["wing"].select(1 if lab.in_jump_wing() else 0)
-		_selectors["entry"].select(Game.lab_entry)
-		_selectors["entry"].disabled = not lab.in_jump_wing()
 		_recovery.set_pressed_no_signal(lab.player.active_recovery)
 		_alignment.set_pressed_no_signal(lab.player.air_alignment_rate > 0.0)
 	_hud_opacity.set_value_no_signal(Game.hud_opacity)
@@ -348,6 +336,7 @@ func _sync() -> void:
 
 func _ink_slider(row: Array) -> void:
 	var line := HBoxContainer.new()
+	stripe(line, _ink_controls.get_child_count())
 	_ink_controls.add_child(line)
 	var label := Label.new()
 	label.text = row[1]
@@ -421,6 +410,7 @@ func _build_effects(parent: Control) -> void:
 func _effect_slider(parent: Control, row: Array) -> void:
 	var line := HBoxContainer.new()
 	line.tooltip_text = row[8]
+	stripe(line, parent.get_child_count())
 	parent.add_child(line)
 	var label := Label.new()
 	label.text = "    " + row[2]
@@ -506,66 +496,136 @@ func _restart() -> void:
 		get_tree().reload_current_scene()
 
 
+func _sync_session() -> void:
+	var lab := _lab()
+	_selectors["environment"].select(1 if lab != null else 0)
+	_selectors["frame"].select(maxi(RigFrames.ORDER.find(Game.frame_id), 0))
+	_course_ids = COURSES.duplicate()
+	_course_ids.append_array(TrackCatalog.ids())
+	var option: OptionButton = _selectors["course"]
+	option.clear()
+	for id in _course_ids:
+		option.add_item(TrackCatalog.menu_title(id) if id.begins_with(TrackCatalog.PREFIX) else Race.course_name(id))
+	option.select(maxi(0, _course_ids.find(Game.course_id)))
+	_selectors["race"].select(maxi(0, RACE_MODES.find(Game.race_mode)))
+	_selectors["racer_count"].select(Game.racer_count - Game.MIN_RACERS)
+	var scenario: int = lab.scenario if lab != null else Game.lab_scenario
+	_selectors["scenario"].select(scenario)
+	_selectors["wing"].select(1 if scenario >= LAB.FIRST_JUMP else 0)
+	_selectors["entry"].select(Game.lab_entry)
+	_pending_section = Game.section_test
+	_setup_course = ""
+	_refresh_session()
+
+
+func _refresh_session() -> void:
+	var in_lab: bool = _selectors["environment"].selected == 1
+	_lab_controls.visible = in_lab
+	_race_controls.visible = not in_lab
+	_selectors["entry"].disabled = _selectors["scenario"].selected < LAB.FIRST_JUMP
+	var lab := _lab()
+	_export_trial.disabled = lab == null
+	var id: String = _course_ids[_selectors["course"].selected]
+	var race := get_tree().current_scene as Race
+	if _setup_course != id:
+		_setup_course = id
+		_setup_data = null
+		if race != null and id == Game.course_id and race.course is AuthoredCourse:
+			_setup_data = race.course.data
+		elif id.begins_with(TrackCatalog.PREFIX):
+			_setup_data = TrackCatalog.compile(id)
+	var has_section := _setup_data != null and _setup_data.section_start >= 0.0
+	var open_section := _setup_data != null and not _setup_data.closed
+	if not has_section:
+		_pending_section = false
+	elif open_section:
+		_pending_section = true
+	_section_button.visible = has_section
+	_section_button.disabled = open_section
+	_section_button.text = "Open section (solo)" if open_section else ("Return to full race" if _pending_section else "Test section (solo)")
+	if _pending_section:
+		_selectors["race"].select(0)
+	_selectors["race"].disabled = _pending_section
+	var pack: bool = _selectors["race"].selected == 1
+	var grid: OptionButton = _selectors["racer_count"]
+	# Only use measured capacity for the loaded full course. A different course
+	# or the return from a section has its grid validated on launch by Race.
+	var known := race != null and id == Game.course_id and not race.section_test
+	var capacity := race.pack_grid.size() if known else Game.MAX_RACERS
+	grid.disabled = not pack or capacity < Game.MIN_RACERS
+	for i in grid.item_count:
+		grid.set_item_disabled(i, i + Game.MIN_RACERS > capacity)
+	if pack and known and capacity >= Game.MIN_RACERS and grid.selected + Game.MIN_RACERS > capacity:
+		grid.select(capacity - Game.MIN_RACERS)
+	_grid_notice.visible = pack
+	_grid_notice.text = ("Safe grid capacity: %d." % capacity) if known else "Safe grid capacity is checked on launch. Smaller grids may reduce the field."
+	if known and capacity < Game.MIN_RACERS and pack:
+		_grid_notice.text += " Pack unavailable; launch will use solo."
+	var same_setup: bool = not in_lab and race != null and id == Game.course_id and RigFrames.ORDER[_selectors["frame"].selected] == Game.frame_id and not pack and not _pending_section
+	_clear_ghost.disabled = not same_setup or Game.race_mode != "trial" or Game.section_test
+
+
 func _select_environment(i: int) -> void:
-	if (i == 1) == (_lab() != null):
-		return
-	close()
-	get_tree().change_scene_to_file("res://scenes/piloting_lab.tscn" if i == 1 else "res://scenes/race.tscn")
+	_selectors["environment"].select(i)
+	_refresh_session()
 
 
 func _select_scenario(i: int) -> void:
-	var lab := _lab()
-	if lab != null and i != lab.scenario:
-		lab.scenario = i
-		_restart()
+	_selectors["scenario"].select(i)
+	_selectors["wing"].select(1 if i >= LAB.FIRST_JUMP else 0)
+	_refresh_session()
 
 
 func _select_wing(i: int) -> void:
-	var lab := _lab()
-	if lab != null and i != (1 if lab.in_jump_wing() else 0):
-		lab.select_wing(i)
-		close()
-
-
-func _select_frame(id: String) -> void:
-	if Game.frame_id != id:
-		Game.frame_id = id
-		close()
-		get_tree().reload_current_scene()
+	_select_scenario(LAB.FIRST_JUMP if i == 1 else 0)
 
 
 func _select_race_mode(mode: String) -> void:
-	if Game.section_test:
-		Game.section_test = false
-		Game.race_mode = mode
-		_restart()
-		return
-	if Game.race_mode != mode:
-		Game.race_mode = mode
-		_restart()
+	_selectors["race"].select(RACE_MODES.find(mode))
+	_refresh_session()
 
 
 func _select_racer_count(count: int) -> void:
-	var race := get_tree().current_scene as Race
-	if race == null or Game.race_mode != "pack" or count < Game.MIN_RACERS or count>race.pack_grid.size():
-		return
-	if Game.racer_count != count:
-		Game.racer_count = count
-		_restart()
+	_selectors["racer_count"].select(clampi(count, Game.MIN_RACERS, Game.MAX_RACERS) - Game.MIN_RACERS)
+	_refresh_session()
 
 
 func _select_course(id: String) -> void:
-	if Game.course_id != id:
-		close()
-		Game.section_test = false
-		Game.course_id = id
-		get_tree().change_scene_to_file("res://scenes/race.tscn")
+	if id != _setup_course:
+		_pending_section = false
+	_refresh_session()
 
 
 func _toggle_section() -> void:
-	Game.section_test = not Game.section_test
-	if Game.section_test: Game.race_mode = "trial"
-	_restart()
+	_pending_section = not _pending_section
+	_refresh_session()
+
+
+func _launch_session() -> void:
+	var in_lab: bool = _selectors["environment"].selected == 1
+	var lab := _lab()
+	var target_frame: String = RigFrames.ORDER[_selectors["frame"].selected]
+	var frame_changed := target_frame != Game.frame_id
+	Game.frame_id = target_frame
+	if in_lab:
+		Game.lab_scenario = _selectors["scenario"].selected
+		Game.lab_entry = _selectors["entry"].selected
+	else:
+		# An explicit menu launch wins over any command-line startup preset,
+		# including when the game was opened directly in the lab.
+		Game.race_startup_applied = true
+		Game.course_id = _course_ids[_selectors["course"].selected]
+		Game.race_mode = RACE_MODES[_selectors["race"].selected]
+		Game.racer_count = _selectors["racer_count"].selected + Game.MIN_RACERS
+		Game.section_test = _pending_section
+	close()
+	if in_lab and lab != null and not frame_changed:
+		lab.scenario = Game.lab_scenario
+		lab.reset_trial()
+	elif in_lab != (lab != null):
+		get_tree().change_scene_to_file("res://scenes/piloting_lab.tscn" if in_lab else "res://scenes/race.tscn")
+	else:
+		get_tree().reload_current_scene()
 
 
 func _confirm_clear_ghost() -> void:
@@ -596,14 +656,20 @@ func _open_camera_panel() -> void:
 
 
 func open() -> void:
+	_last_panel = ""
 	_sync()
 	visible = true
 	Game.ui_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_first.grab_focus()
+	if is_instance_valid(_menu_focus) and _menu_focus.is_visible_in_tree():
+		_menu_focus.grab_focus()
+	else:
+		_first.grab_focus()
 
 
 func close() -> void:
+	if visible:
+		_menu_focus = get_viewport().gui_get_focus_owner()
 	visible = false
 	Game.ui_open = _any_panel_open()
 	if not Game.ui_open:
@@ -612,8 +678,35 @@ func close() -> void:
 
 func _open_panel(p: Node) -> void:
 	if p != null and p.has_method("open"):
+		if visible:
+			_menu_focus = get_viewport().gui_get_focus_owner()
 		visible = false
+		_last_panel = "frame" if p.is_in_group("tuning_panel") else ("camera" if p.is_in_group("camera_panel") else "mixer")
 		p.open()
+
+
+func _resume_last_menu() -> void:
+	match _last_panel:
+		"frame":
+			var panel := get_tree().get_first_node_in_group("tuning_panel")
+			if panel != null:
+				_open_panel(panel)
+				return
+		"camera":
+			_open_camera_panel()
+			return
+		"mixer":
+			if Sfx.mixer != null:
+				_open_panel(Sfx.mixer)
+				return
+	open()
+
+
+## Draw a subtle alternating background without introducing extra controls
+## or changing the focus hierarchy.
+func stripe(row: Control, index: int) -> void:
+	var color := Color(0.13, 0.17, 0.22, 0.55) if index % 2 == 0 else Color(0.08, 0.10, 0.13, 0.55)
+	row.draw.connect(func(): row.draw_rect(Rect2(Vector2.ZERO, row.size), color))
 
 
 func panel_closed() -> void:
@@ -655,7 +748,7 @@ func _input(event: InputEvent) -> void:
 		elif visible:
 			close()
 		else:
-			open()
+			_resume_last_menu()
 
 
 func _pilot_slider(parent: Control,title: String,key: String,lo: float,hi: float,step: float) -> void:
@@ -666,8 +759,11 @@ func _pilot_slider(parent: Control,title: String,key: String,lo: float,hi: float
 	slider.step=step
 	slider.value=float(Game.pilot_settings.get(key))
 	label.text="%s: %.2f" % [title,slider.value]
-	parent.add_child(label)
-	parent.add_child(slider)
+	var row := VBoxContainer.new()
+	stripe(row, parent.get_child_count())
+	parent.add_child(row)
+	row.add_child(label)
+	row.add_child(slider)
 	slider.value_changed.connect(func(value: float):
 		Game.pilot_settings.set(key,value)
 		label.text="%s: %.2f" % [title,value])

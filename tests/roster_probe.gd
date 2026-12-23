@@ -38,10 +38,14 @@ func _run() -> void:
 		if Game.racer_count==5:
 			DevMenu.open()
 			option.item_selected.emit(12-Game.MIN_RACERS)
+			check("grid change staged without reload", Game.racer_count == 5 and DevMenu.visible)
+			DevMenu._launch.pressed.emit()
 			return
 		elif Game.racer_count==12:
 			DevMenu.open()
 			option.item_selected.emit(2-Game.MIN_RACERS)
+			check("grid change staged without reload", Game.racer_count == 12 and DevMenu.visible)
+			DevMenu._launch.pressed.emit()
 			return
 	check("selected count retained across scene reloads",Game.racer_count==2 or "--grid-only" in OS.get_cmdline_user_args())
 	# Validate independent bot action, not just initial construction.

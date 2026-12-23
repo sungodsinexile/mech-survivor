@@ -197,6 +197,8 @@ static func load_for(t: Resource, dev: bool, shared_only := false) -> int:
 
 
 static func runtime_preset(id: String) -> FrameStats:
+	if Game.frame_drafts.has(id):
+		return Game.frame_drafts[id]["working"].duplicate()
 	var t := FrameStats.preset(id)
 	if not testing() or shared_test():
 		load_for(t, development_build(), shared_test())

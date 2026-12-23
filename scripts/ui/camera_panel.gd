@@ -11,6 +11,7 @@ var _summary: Label
 var _first: Button
 var _saved := {}
 var _changes: Label
+var _focus: Control
 
 
 func _ready() -> void:
@@ -50,7 +51,8 @@ func _ready() -> void:
 		if item[0] == "Import local":
 			b.disabled = not TuningStore.development_build() or not FileAccess.file_exists(Game.camera_settings.local_path())
 		actions.add_child(b)
-	_saved = Game.camera_settings.snapshot()
+	_saved = Game.camera_settings.snapshot() if DevMenu.camera_saved.is_empty() else DevMenu.camera_saved.duplicate(true)
+	DevMenu.camera_saved = _saved.duplicate(true)
 	_changes = _help("")
 	layout.add_child(_changes)
 	_category = OptionButton.new()
@@ -91,6 +93,7 @@ func _ready() -> void:
 	for spec in Game.camera_settings.FIELDS:
 		var key: String = spec[0]
 		var row := VBoxContainer.new()
+		DevMenu.stripe(row, _groups[spec[6]].get_child_count())
 		_groups[spec[6]].add_child(row)
 		var header := HBoxContainer.new()
 		row.add_child(header)
@@ -114,7 +117,7 @@ func _ready() -> void:
 		_controls[key] = [slider, number]
 		_rows[key] = [row, description, spec[7], label]
 	_sync()
-	_show_group(0)
+	_show_group(clampi(DevMenu.camera_category, 0, _category.item_count - 1), false)
 	visible = false
 
 
@@ -127,11 +130,14 @@ func _help(message: String) -> Label:
 	return label
 
 
-func _show_group(index: int) -> void:
+func _show_group(index: int, reset_scroll := true) -> void:
 	_category.select(index)
 	for group in _groups:
 		_groups[group].visible = group == Game.camera_settings.GROUPS[index]
-	_scroll.scroll_vertical = 0
+	DevMenu.camera_category = index
+	if reset_scroll:
+		_scroll.scroll_vertical = 0
+		DevMenu.camera_scroll = 0
 	_refresh_dependencies()
 
 
@@ -183,6 +189,7 @@ func _save() -> void:
 	var err: Error = Game.camera_settings.save()
 	if err == OK:
 		_saved = Game.camera_settings.snapshot()
+		DevMenu.camera_saved = _saved.duplicate(true)
 		_refresh_dependencies()
 		_status.text = "Saved to %s. %s" % [Game.camera_settings.save_path(), "Ready to commit." if TuningStore.development_build() else "Local player settings."]
 	else:
@@ -220,13 +227,18 @@ func _copy() -> void:
 
 func open() -> void:
 	_sync()
-	_show_group(_category.selected)
 	visible = true
 	Game.ui_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_first.grab_focus()
+	if is_instance_valid(_focus) and _focus.is_visible_in_tree() and _focus.focus_mode != Control.FOCUS_NONE:
+		_focus.grab_focus()
+	else:
+		_first.grab_focus()
+	_scroll.set_deferred("scroll_vertical", DevMenu.camera_scroll)
 
 
 func close() -> void:
+	DevMenu.camera_scroll = _scroll.scroll_vertical
+	_focus = get_viewport().gui_get_focus_owner()
 	visible = false
 	DevMenu.panel_closed()

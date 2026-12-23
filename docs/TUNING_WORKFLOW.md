@@ -7,8 +7,8 @@ The in-game editor is part of the FRAMECROSS development engine. Tune by experie
 ## In Godot (development)
 
 1. Open **Tuning → Frame physics** or **Tuning → Camera & vibration**.
-2. Adjust values and playtest. The panel reports unsaved changes and the current source / save destination.
-3. Press **Save** when the tune is worth keeping. Frame physics writes the complete exported numeric/boolean values to `res://tuning/{handling}_{frame}.cfg`; the camera writes `res://tuning/camera.cfg` (including framing mode). No timestamp is written; unchanged saves leave identical Git contents. Changes are saved immediately; no need to save a Godot scene.
+2. In Frame physics, select the frame to **edit** independently of the frame you are driving. Every parameter shows the other two frames’ values. Matching racers already in the session receive live changes; other frames use the draft when spawned. Esc / Select resumes driving and reopens the same panel and category on the next press; Back returns to the main menu. Unsaved edits are marked with an asterisk on both the parameter and frame selector.
+3. Press **Save frame** or **Save all edited frames** when the tune is worth keeping. Frame physics writes the complete exported numeric/boolean values to `res://tuning/{handling}_{frame}.cfg`; the camera writes `res://tuning/camera.cfg` (including framing mode). No timestamp is written; unchanged saves leave identical Git contents. Changes are saved immediately; no need to save a Godot scene.
 4. Use Git's normal staging area, commit, and push. Example:
    ```sh
    git status
@@ -16,7 +16,7 @@ The in-game editor is part of the FRAMECROSS development engine. Tune by experie
    git commit -m "Tune lateral thrust after playtest"
    git push origin feature/piloting-lab
    ```
-5. On another checkout, pull and launch the project. Player, lab and same-frame rivals all initialize from the same shared frame snapshot. Camera tuning is shared for development. Save a frame before switching frame, course or handling mode; switching reloads the scene and discards unsaved frame edits.
+5. On another checkout, pull and launch the project. Player, lab and same-frame rivals all initialize from the same shared frame snapshot. Camera tuning is shared for development. Unsaved frame drafts survive scene reloads and frame/course switches in the current game process; quitting discards them. Save explicitly to write Git-trackable files. Session choices are staged together: choose environment, driven frame, track, format and grid (or lab scenario), then press **OK — Launch / restart run** once. Resume / Esc cancels pending setup without restarting. Grid capacity is measured on the currently loaded full course; a new course validates its capacity on launch.
 
 ## Existing tuning / migration
 
@@ -27,7 +27,7 @@ The previous Save wrote to Godot's local application data, outside Git. Those fi
 
 No initial shared snapshots are installed over these settings. In development, if a shared file does not exist for the selected frame/mode (or camera), the old local file is automatically loaded. Press Save to promote it to a full shared snapshot. Repeat for other frames/modes and camera if desired. Once a shared file exists, it takes precedence regardless of whether an old local file still exists. **Import local** explicitly loads the old settings into the current live panel without changing either file; review and Save to publish. Historical sparse frame files are interpreted against factory values, not against the shared snapshot; camera's older `fov_high` migration remains supported.
 
-**Undo unsaved** restores the snapshot last loaded or saved in the panel. **Factory defaults** restores code-defined values in memory and does not write until Save. Copy still produces a handy report or camera JSON. Folder opens the actual save destination. Unknown keys are ignored; missing keys retain factory defaults. Full snapshots intentionally pin known values when a future build changes factory defaults; use Factory defaults and re-tune if you want to adopt them.
+**Undo unsaved** restores the snapshot last loaded or saved for the selected frame, even after a scene reload. **Factory defaults** restores code-defined values in memory and does not write until Save. Copy still produces a handy report or camera JSON. Folder opens the actual save destination. Unknown keys are ignored; missing keys retain factory defaults. Full snapshots intentionally pin known values when a future build changes factory defaults; use Factory defaults and re-tune if you want to adopt them.
 
 ## Exports and personal data
 

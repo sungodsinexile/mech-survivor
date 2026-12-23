@@ -13,6 +13,10 @@ signal style_event(label: String, gain: float)
 var rng := RandomNumberGenerator.new()
 ## True while a menu or panel is open (gameplay input is ignored).
 var ui_open := false
+# Unsaved frame drafts survive scene reloads, but never write to disk implicitly.
+# Each entry carries independent working and last-saved snapshots.
+var frame_drafts := {}
+var race_startup_applied := false
 const STYLE_PROTOTYPE := 0
 const STYLE_HAZE_INK := 1
 const STYLE_NAMES := ["PROTOTYPE", "HAZE INK"]
