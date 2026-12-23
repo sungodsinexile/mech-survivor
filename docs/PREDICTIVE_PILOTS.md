@@ -134,23 +134,41 @@ godot --headless --fixed-fps 60 --path . -- --course=technical --shared-tuning -
 godot --headless --fixed-fps 60 --path . -- --course=custom_hill%20test --pack --racers=8 --shared-tuning --test=res://tests/ai_stress_probe.gd
 ```
 
-### Next priorities and course topology
+### Point-to-point packs and next priorities
 
-The game must support both closed circuits (memorization, refinement) and
-point-to-point races (sight-reading, reaction). The summit-to-sea descent
-already distinguishes its finish via `finish_s`. Its solo mode remains
-unchanged. Future AI navigation must wrap stations only for closed courses,
-clamp and handle terminal progress on open courses, and avoid connecting
-the final racing-line sample to the first. Pack start slots, checkpoints,
-ranking, resets, finish order and run times must support A-to-B without laps.
-Reuse the same piloting policy and physics on both topologies. Test open
-course endpoints and route completion before enabling descent packs; the
-descent's gaps and drops also require a dedicated airborne planner.
-Do not give a point-to-point pilot hidden stat bonuses. Course familiarity,
+The owner repeated the steering-only experiment on Speedway: every frame
+placed seventh/eighth of eight, active drift and boost were required to win,
+and a pack persisted longer after launch. This supports the acceleration-first
+direction without requiring additional AI speed bonuses.
+
+The summit-to-sea descent now supports packs. The shared racing line and
+corridor wrap stations only on circuits; open routes include both endpoints
+and clamp at the terminal station. Grid positions, checkpoint order, ranking,
+recovery, finish order and times recognize the single A-to-B run. Descent
+progress uses horizontal distance, including during flight. Solo records and
+ghosts are unaffected; as with circuit packs, the session ends when the
+player finishes. General authored open-course packs are not enabled yet.
+
+The initial headless five-machine run exposed false crest braking before
+authored gaps, repeatedly stranding Heavy rivals. The planner now excludes
+the artificial vertical discontinuity at these gaps from its crest speed cap,
+while retaining normal corner and crest constraints. Actual flight uses the
+existing physics and airborne heading policy, not a dedicated ballistic or
+landing planner. No thrust, resource, or stat bonuses are granted.
+
+Validation with shared tuning and a delayed automated player: all entrants
+in five- and eight-machine fields crossed all 44 checkpoints and finished;
+there were no falls or resets. In the eight-machine run the rivals finished
+in 127.55–138.12 seconds. A sixteen-machine launch and synthetic first-place,
+checkpoint-skip and reset checks passed; a five-machine Technical circuit
+first-lap regression also completed. These fixed-step headless runs do not
+establish real-time laptop performance, nor human competitiveness downhill.
+See [The descent](DESCENT.md) for commands.
+
+Next: human descent and laptop performance tests, sector comparisons, hybrid
+propulsion, landing prediction and full tactical racecraft. Course familiarity,
 risk, recklessness, aggression and resource discipline are future personality
-traits, separate from skill and frame tuning. Eight-machine laptop tests,
-human sector comparisons and a repeat of the owner's throttle-only
-experiment are the immediate acceptance checks.
+traits, separate from skill and frame tuning.
 
 ## Competitive piloting — Phase 2 (historical benchmark)
 

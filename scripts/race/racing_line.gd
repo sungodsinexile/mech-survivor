@@ -19,6 +19,7 @@ func claim_plan(urgent: bool) -> bool:
 	_plan_claims+=1
 	return true
 
+var closed := true
 var count: int
 var step: float
 var centers := PackedVector3Array()
@@ -31,13 +32,14 @@ var ds := PackedFloat32Array()
 
 func _init(c: Course) -> void:
 	course = c
-	count = maxi(32, int(ceil(c.length / 12.0)))
-	step = c.length / count
+	closed = c.finish_s < 0.0 and (not c is AuthoredCourse or c.data.closed)
+	count = maxi(32, int(ceil(c.length / 12.0))) + (0 if closed else 1)
+	step = c.length / (count if closed else count-1)
 	for i in count:
-		var k := float(i) * c.n / count
+		var k := float(i) * (c.n if closed else c.n-1) / (count if closed else count-1)
 		var j := int(k)
 		var f := k - j
-		var next := (j + 1) % c.n
+		var next := (j + 1) % c.n if closed else mini(j+1,c.n-1)
 		centers.append(c.pos[j].lerp(c.pos[next], f))
 		sides.append(c.right[j].lerp(c.right[next], f).normalized())
 		limits.append(maxf(0.0, lerpf(c.width[j], c.width[next], f) * 0.5 - 4.0))
@@ -48,22 +50,22 @@ func _init(c: Course) -> void:
 	# a narrow filter picks out its apex. Then refine the seed locally.
 	var raw := PackedFloat32Array()
 	for i in count:
-		var a := _flat(centers[i] - centers[posmod(i - 1, count)])
-		var b := _flat(centers[(i + 1) % count] - centers[i])
+		var a := _flat(centers[i] - centers[_index(i-1)])
+		var b := _flat(centers[_index(i+1)] - centers[i])
 		raw.append(a.signed_angle_to(b, Vector3.UP) / step)
 	var seed := PackedFloat32Array()
 	for i in count:
 		var near := 0.0
 		var broad := 0.0
 		for j in range(-2, 3):
-			near += raw[posmod(i + j, count)] / 5.0
+			near += raw[_index(i+j)] / 5.0
 		for j in range(-9, 10):
-			broad += raw[posmod(i + j, count)] / 19.0
+			broad += raw[_index(i+j)] / 19.0
 		seed.append(clampf(-(near - broad) * 1500.0, -limits[i] * 0.85, limits[i] * 0.85))
 	for iteration in 4:
 		var smoothed := seed.duplicate()
 		for i in count:
-			smoothed[i] = (seed[posmod(i - 1, count)] + 2.0 * seed[i] + seed[(i + 1) % count]) * 0.25
+			smoothed[i] = (seed[_index(i-1)] + 2.0 * seed[i] + seed[_index(i+1)]) * 0.25
 		seed = smoothed
 	for i in count:
 		_set_offset(i, _safe(i,seed[i]))
@@ -84,12 +86,13 @@ func _init(c: Course) -> void:
 					best = candidate
 			_set_offset(i, best)
 	for i in count:
-		var a := _flat(points[i] - points[posmod(i - 1, count)])
-		var b := _flat(points[(i + 1) % count] - points[i])
+		var a := _flat(points[i] - points[_index(i-1)])
+		var b := _flat(points[_index(i+1)] - points[i])
 		curvature.append(a.signed_angle_to(b, Vector3.UP) / maxf(1.0, (a.length() + b.length()) * 0.5))
-		ds.append(maxf(1.0, points[i].distance_to(points[(i + 1) % count])))
+		ds.append(maxf(1.0, points[i].distance_to(points[_index(i+1)])))
 
 func _safe(i: int,x: float) -> float:
+	if not closed and (i==0 or i==count-1): return 0.0
 	if course is AuthoredCourse:
 		return (course as AuthoredCourse).data.safe_offset(i*step,x)
 	return x
@@ -104,27 +107,33 @@ func _set_offset(i: int, x: float) -> void:
 func _local_cost(i: int) -> float:
 	var cost := 0.0
 	for k in range(i - 1, i + 2):
-		var a := _flat(points[posmod(k, count)] - points[posmod(k - 1, count)])
-		var b := _flat(points[posmod(k + 1, count)] - points[posmod(k, count)])
+		var a := _flat(points[_index(k)] - points[_index(k-1)])
+		var b := _flat(points[_index(k+1)] - points[_index(k)])
 		var ang := a.angle_to(b)
 		cost += ang * ang / maxf(1.0, (a.length() + b.length()) * 0.5)
 	# Tiny length and center preferences break ties on very straight sections.
-	return cost + 0.000015 * (points[i].distance_to(points[posmod(i - 1, count)]) + points[i].distance_to(points[(i + 1) % count])) + 0.0000001 * offsets[i] * offsets[i]
+	return cost + 0.000015 * (points[i].distance_to(points[_index(i-1)]) + points[i].distance_to(points[_index(i+1)])) + 0.0000001 * offsets[i] * offsets[i]
+
+func _index(i: int) -> int:
+	return posmod(i,count) if closed else clampi(i,0,count-1)
+
+func _fraction(s: float) -> float:
+	return fposmod(s,course.length)/step if closed else clampf(s/step,0.0,count-1.0)
 
 func sample_index(s: float) -> int:
-	return posmod(int(floor(fposmod(s, course.length) / step)), count)
+	return _index(int(floor(_fraction(s))))
 
 func offset_at(s: float) -> float:
-	var j := fposmod(s, course.length) / step
-	var i := int(j)
-	return lerpf(offsets[i], offsets[(i + 1) % count], j - i)
+	var j := _fraction(s)
+	var i := _index(int(j))
+	return lerpf(offsets[i], offsets[_index(i+1)], j-i)
 
 func point_at(s: float) -> Vector3:
-	var j := fposmod(s, course.length) / step
-	var i := int(j)
-	return points[i].lerp(points[(i + 1) % count], j - i)
+	var j := _fraction(s)
+	var i := _index(int(j))
+	return points[i].lerp(points[_index(i+1)], j-i)
 
 func curvature_at(s: float) -> float:
-	var j := fposmod(s, course.length) / step
-	var i := int(j)
-	return lerpf(curvature[i], curvature[(i + 1) % count], j - i)
+	var j := _fraction(s)
+	var i := _index(int(j))
+	return lerpf(curvature[i], curvature[_index(i+1)], j-i)

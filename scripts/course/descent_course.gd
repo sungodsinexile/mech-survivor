@@ -194,6 +194,15 @@ func _gap_at(s: float) -> Dictionary:
 	return {}
 
 
+## A gap is a surveyed discontinuity, not convex road curvature. The
+## ground-route predictor uses this to avoid braking at the artificial
+## vertical drop between the last lip and first gap sample.
+func crosses_gap(from: float, to: float) -> bool:
+	for g in gaps:
+		if from<float(g.s1) and to>=float(g.s0): return true
+	return false
+
+
 func _build_frames() -> void:
 	tan.resize(n)
 	right.resize(n)

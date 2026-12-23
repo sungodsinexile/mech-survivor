@@ -179,7 +179,10 @@ func _draw_standing(size: Vector2, unit: float) -> void:
 		var place := str(race.pack.position())
 		var w := _text(Vector2(margin, line), place, 60 * unit)
 		_text(Vector2(margin + w + 5 * unit, line), "/%d" % (race.pack.rivals.size() + 1), 26 * unit)
-		_text(Vector2(size.x - margin, line), "LAP %d/%d" % [mini(race.lap, RacePack.LAPS), RacePack.LAPS], 26 * unit, 1.0)
+		if race.course.finish_s>=0.0:
+			_text(Vector2(size.x-margin,line),"%.1f km" % (maxf(0.0,race.course.finish_s-player.progress_s)/1000.0),26*unit,1.0)
+		else:
+			_text(Vector2(size.x - margin, line), "LAP %d/%d" % [mini(race.lap, RacePack.LAPS), RacePack.LAPS], 26 * unit, 1.0)
 		return
 	_text(Vector2(margin, line), Race.fmt_time(race.lap_t), 44 * unit)
 	if race.course.finish_s >= 0.0:
@@ -212,7 +215,11 @@ func _draw_result(size: Vector2, unit: float) -> void:
 		_text(at, "SECTION COMPLETE", 64 * unit, 0.5)
 		_text(at + Vector2(0, 76 * unit), "EXIT %.0f km/h   CHARGE %.0f%%   SHUNTS %d   CRASHES %d" % [race.section_exit_speed, 100.0 * energy.value, player.side_count, player.crashes], 24 * unit, 0.5)
 		again = "START / ENTER to repeat"
-	_text(at + Vector2(0, 40 * unit), again, 26 * unit, 0.5)
+	if race.pack!=null and race.course.finish_s>=0.0:
+		_text(at+Vector2(0,40*unit),Race.fmt_time(race.last_lap),34*unit,0.5)
+		_text(at+Vector2(0,76*unit),again,26*unit,0.5)
+	else:
+		_text(at + Vector2(0, 40 * unit), again, 26 * unit, 0.5)
 
 
 ## Baseline text with an ink edge. `align` is 0 left, 0.5 centre, 1 right.
