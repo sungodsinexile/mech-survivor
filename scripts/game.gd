@@ -61,6 +61,9 @@ const charge_hud := "center"
 # Remaining comparison: enhanced contact vs enhanced contact + contextual attacks.
 var contact_mode := "enhanced"
 const boost_mode := "sustained"
+# Session-local A/B comparator; does not change the bot input contract.
+const BOOST_INPUT_MODES := ["buttons", "vector", "hybrid"]
+var boost_input_mode := "buttons"
 # Momentum handling is the standard.
 const handling_mode := "momentum"
 var lab_scenario := 0
@@ -365,6 +368,12 @@ func _setup_input() -> void:
 	_add("side_boost_left", [_key(KEY_Z), _btn(JOY_BUTTON_LEFT_SHOULDER)])
 	_add("side_boost_right", [_key(KEY_C), _btn(JOY_BUTTON_RIGHT_SHOULDER)])
 	_add("reset", [_key(KEY_R), _btn(JOY_BUTTON_Y)])
+	# Separate actions keep the original pad bindings intact for A/B testing.
+	_add("vector_left", [_key(KEY_Z), _axis(JOY_AXIS_RIGHT_X, -1.0)])
+	_add("vector_right", [_key(KEY_C), _axis(JOY_AXIS_RIGHT_X, 1.0)])
+	_add("vector_forward", [_key(KEY_Q), _key(KEY_E), _axis(JOY_AXIS_RIGHT_Y, -1.0)])
+	_add("vector_back", [_key(KEY_X), _axis(JOY_AXIS_RIGHT_Y, 1.0)])
+	_add("vector_throttle", [_axis(JOY_AXIS_LEFT_Y, -1.0)], 0.15)
 	_add("look_left", [_axis(JOY_AXIS_RIGHT_X, -1.0)])
 	_add("look_right", [_axis(JOY_AXIS_RIGHT_X, 1.0)])
 	_add("look_up", [_axis(JOY_AXIS_RIGHT_Y, -1.0)])

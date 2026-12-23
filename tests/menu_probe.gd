@@ -26,7 +26,7 @@ func _run() -> void:
 	var panel := get_tree().get_first_node_in_group("tuning_panel") as TuningPanel
 	DevMenu._open_panel(panel)
 	check("frame panel opens without releasing gameplay", panel.visible and not DevMenu.visible and Game.ui_open)
-	check("all frame properties represented exactly once", panel._rows.size() == TuningStore.props(player.tuning).size() and panel._category.item_count == 9)
+	check("all frame properties represented exactly once", panel._rows.size() == TuningStore.props(player.tuning).size() and panel._category.item_count == 10)
 	for i in panel._category.item_count:
 		panel._show_group(i)
 		var shown := 0
@@ -40,6 +40,12 @@ func _run() -> void:
 	for retired in ["qb_speed", "qb_cost", "qb_cooldown", "fuel_refill", "drift_grip", "orientation_drift"]:
 		check("retired frame field removed: " + retired, not panel._rows.has(retired))
 	check("chosen rule controls usable", panel._rows["sustain_accel"].editable and panel._rows["power_slide_grip"].editable)
+	check("hybrid sliders disabled in baseline", not panel._rows["hybrid_kick_accel"].editable)
+	Game.boost_input_mode = "hybrid"
+	panel._refresh()
+	check("hybrid sliders editable, old thrust sliders inactive", panel._rows["hybrid_kick_accel"].editable and not panel._rows["side_delta_v"].editable and not panel._rows["sustain_accel"].editable and panel._rows["side_grip_factor"].editable and panel._rows["sustain_speed_factor"].editable)
+	Game.boost_input_mode = "buttons"
+	panel._refresh()
 	check("contact mode remains a live comparator", panel._rows["contact_impulse_scale"].editable and not panel._rows["blade_cost"].editable)
 	Game.contact_mode = "blade"
 	panel._refresh()

@@ -82,6 +82,17 @@ extends Resource
 ## Grip during the shunt relative to ordinary grip; returns immediately after thrust.
 @export_range(0.1, 1, 0.05) var side_grip_factor := 0.35
 
+@export_group("Hybrid vectoring")
+## Extra initial acceleration, on top of held thrust, linearly decaying to zero.
+@export_range(0, 240, 1) var hybrid_kick_accel := 120.0
+@export_range(0.03, 0.6, 0.01) var hybrid_falloff := 0.18
+@export_range(0, 120, 0.5) var hybrid_sustain_accel := 40.0
+@export_range(0.05, 2, 0.05) var hybrid_ignition_cost := 0.30
+@export_range(0.1, 3, 0.05) var hybrid_sustain_burn := 1.0
+@export_range(0.2, 3, 0.05) var hybrid_ignition_cooldown := 0.8
+## How long the stick must remain neutral before a fresh ignition is eligible.
+@export_range(0.05, 0.5, 0.01) var hybrid_rearm_time := 0.12
+
 @export_group("Resources")
 ## Fraction of capacity regenerated per second.
 @export_range(0, 0.3, 0.005) var resource_recharge := 0.06
@@ -166,6 +177,8 @@ static func preset(id: String) -> FrameStats:
 		f.fuel_max = 2.0
 		f.overspeed_drag = 7.0
 		f.side_delta_v = 14.0
+		f.hybrid_kick_accel = 100.0
+		f.hybrid_sustain_accel = 35.0
 	return f
 
 

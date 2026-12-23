@@ -40,6 +40,17 @@ var boost_held := false
 const boost_mode := "sustained"
 var boosting := false
 var side_in := 0.0
+# Quantized racer-relative direction (stick Y down = reverse).
+var vector_in := Vector2.ZERO
+const VECTOR_DEADZONE := 0.35
+var hybrid_kick_remaining := 0.0
+var hybrid_kick_duration := 0.0
+var hybrid_kick_peak := 0.0
+var hybrid_kick_direction := Vector3.ZERO
+var hybrid_sustain_direction := Vector3.ZERO
+var hybrid_sustain_spent := 0.0
+var _hybrid_held := false
+var _hybrid_neutral_time := INF
 var side_cd := 0.0
 var side_remaining := 0.0
 var side_direction := Vector3.ZERO
@@ -248,6 +259,9 @@ func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
 	if refill:
 		_refill_resources()
 	_cancel_side()
+	_cancel_hybrid()
+	_hybrid_held = false
+	_hybrid_neutral_time = INF
 	_cancel_melee()
 	melee_cd = 0.0
 	disruption_remaining = 0.0
@@ -272,6 +286,7 @@ func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
 func _read_input() -> void:
 	var prev_jump := jump_held
 	side_in = 0.0
+	vector_in = Vector2.ZERO
 	melee_pressed = false
 	if bot != null:
 		var d: Dictionary = bot.call("drive", self)
@@ -297,8 +312,14 @@ func _read_input() -> void:
 		jump_held = Input.is_action_pressed("jump")
 		jump_pressed = Input.is_action_just_pressed("jump")
 		melee_pressed = Input.is_action_just_pressed("melee")
-		boost_held = Input.is_action_pressed("quick_boost")
-		side_in = float(Input.is_action_just_pressed("side_boost_right")) - float(Input.is_action_just_pressed("side_boost_left"))
+		if Game.boost_input_mode != "buttons":
+			# R2 still works; pushing the left stick up also requests throttle.
+			throttle_in = maxf(throttle_in, Input.get_action_strength("vector_throttle"))
+			vector_in = quantize_vector(Input.get_vector("vector_left", "vector_right", "vector_forward", "vector_back", VECTOR_DEADZONE))
+			boost_held = vector_in != Vector2.ZERO if Game.boost_input_mode == "hybrid" else vector_in == Vector2.UP
+		else:
+			boost_held = Input.is_action_pressed("quick_boost")
+			side_in = float(Input.is_action_just_pressed("side_boost_right")) - float(Input.is_action_just_pressed("side_boost_left"))
 		if Input.is_action_pressed("reset"):
 			reset_held_t += get_physics_process_delta_time()
 		else:
@@ -308,10 +329,21 @@ func _read_input() -> void:
 	if locked:
 		melee_pressed = false
 		side_in = 0.0
+		vector_in = Vector2.ZERO
 		throttle_in = 0.0
 		boost_held = false
 		jump_pressed = false
 		jump_held = false
+
+
+## Input.get_vector has already applied the radial deadzone. Snap the remaining
+## direction to a 45-degree sector; magnitude does not multiply the thrust.
+static func quantize_vector(stick: Vector2) -> Vector2:
+	if stick.is_zero_approx():
+		return Vector2.ZERO
+	var octant := roundi(stick.angle() / (PI / 4.0))
+	var direction := Vector2.RIGHT.rotated(octant * PI / 4.0)
+	return Vector2(snappedf(direction.x, 0.01), snappedf(direction.y, 0.01)).normalized()
 
 
 # --- the loop --------------------------------------------------------------------
@@ -335,10 +367,17 @@ func _physics_process(dt: float) -> void:
 		melee_presses += 1
 		_try_melee()
 	side_cd = maxf(0.0, side_cd - dt)
+	var hybrid := Game.boost_input_mode == "hybrid" and bot == null and not is_rival
 	if spin_t > 0.0 or locked:
 		_cancel_side()
+		_cancel_hybrid()
+	elif hybrid:
+		_hybrid_input(dt)
 	elif absf(side_in) > 0.5:
 		_start_side(signf(side_in))
+	elif vector_in != Vector2.ZERO and vector_in != Vector2.UP:
+		# Holding a sector repeats only when the existing cooldown and energy allow.
+		_start_vector(vector_in)
 	_scrape_msg_t = maxf(0.0, _scrape_msg_t - dt)
 	resource_event_t = maxf(0.0, resource_event_t - dt)
 	if resource_event_t <= 0.0:
@@ -356,10 +395,13 @@ func _physics_process(dt: float) -> void:
 		_air(dt)
 	var was_boosting := boosting
 	boosting = false
-	if spin_t <= 0.0 and not locked and boost_held:
-		_sustain_boost(dt, was_boosting)
-	_shunt_contact_direction = side_direction if side_remaining > 0.0 else Vector3.ZERO
+	_shunt_contact_direction = hybrid_kick_direction if hybrid_kick_remaining > 0.0 else (side_direction if side_remaining > 0.0 else Vector3.ZERO)
 	_shunt_contact_tick = Engine.get_physics_frames()
+	if spin_t <= 0.0 and not locked:
+		if hybrid:
+			_apply_hybrid(dt)
+		elif boost_held and (vector_in == Vector2.ZERO or side_remaining <= 0.0):
+			_sustain_boost(dt, was_boosting)
 	_apply_side(dt)
 	var pre_v := velocity
 	if profiling:
@@ -539,7 +581,7 @@ func _effective_grip() -> float:
 	var g := tuning.grip
 	if drifting:
 		g = tuning.grip * tuning.power_slide_grip
-	if side_remaining > 0.0:
+	if side_remaining > 0.0 or (hybrid_kick_remaining > 0.0 and absf(hybrid_kick_direction.dot(heading.cross(floor_n))) > 0.1) or (Game.boost_input_mode == "hybrid" and absf(vector_in.x) > 0.1 and fuel > 0.0 and tuning.hybrid_sustain_accel > 0.0):
 		g *= tuning.side_grip_factor
 	if disruption_remaining > 0.0:
 		g *= lerpf(1.0, disruption_floor, disruption_remaining / maxf(disruption_duration, 0.001))
@@ -549,24 +591,143 @@ func _effective_grip() -> float:
 ## Dedicated lateral thrust: prepaid, fixed world-space direction, finite impulse.
 ## A press never reorients the chassis or teleports it. Both players and bots use this.
 func _start_side(side: float) -> bool:
+	if absf(side) < 0.5:
+		return false
+	return _start_vector(Vector2(signf(side), 0.0))
+
+
+## The same prepaid impulse for all non-forward stick sectors. Resolve against
+## the chassis, not the camera or the current travel vector; lock direction on fire.
+func _start_vector(direction: Vector2) -> bool:
 	if locked or spin_t > 0.0 or side_cd > 0.0 or side_remaining > 0.0:
 		return false
-	if tuning.side_delta_v <= 0.0 or fuel < tuning.side_cost or absf(side) < 0.5:
+	if tuning.side_delta_v <= 0.0 or tuning.side_duration <= 0.0 or fuel < tuning.side_cost or direction.is_zero_approx():
 		return false
-	var n := floor_n if grounded else Vector3.UP
-	side_direction = heading.cross(n).normalized() * signf(side)
-	if side_direction.length_squared() < 0.5:
+	var impulse := _world_vector(direction)
+	if impulse.length_squared() < 0.5:
 		return false
-	side_spent += _pay_boost(tuning.side_cost, "LATERAL THRUST")
+	side_direction = impulse
+	side_spent += _pay_boost(tuning.side_cost, "LATERAL THRUST" if is_zero_approx(direction.y) else "VECTOR THRUST")
 	side_remaining = tuning.side_duration
 	side_accel = tuning.side_delta_v / tuning.side_duration
 	side_cd = maxf(tuning.side_cooldown, tuning.side_duration)
 	side_count += 1
 	if not is_rival:
 		Sfx.play("quick_boost")
-		Game.style_event.emit("SHUNT LEFT" if side < 0.0 else "SHUNT RIGHT", 0.0)
+		var label := "SHUNT LEFT" if direction.x < 0.0 else "SHUNT RIGHT"
+		if not is_zero_approx(direction.y):
+			label = "VECTOR " + ("FORWARD" if direction.y < 0.0 else "BACK")
+			if not is_zero_approx(direction.x):
+				label += " LEFT" if direction.x < 0.0 else " RIGHT"
+		Game.style_event.emit(label, 0.0)
 	MachineFx.of(self).blast(global_position + Vector3.UP * 2.4 - side_direction * 1.4, -side_direction, model.mat_glow.albedo_color, 1.25, velocity * 0.85)
 	return true
+
+
+## Chassis-relative vector on the road plane (horizontal while airborne).
+func _world_vector(direction: Vector2) -> Vector3:
+	var n := floor_n if grounded else Vector3.UP
+	var forward := heading.slide(n).normalized()
+	var right := forward.cross(n).normalized()
+	return (right * direction.x - forward * direction.y).normalized()
+
+
+## Hybrid ignition is a fresh neutral-to-active gesture, not a sector transition.
+## A denied ignition is never queued: holding during cooldown gives sustain only.
+func _hybrid_input(dt: float) -> void:
+	if vector_in == Vector2.ZERO:
+		_hybrid_held = false
+		_hybrid_neutral_time += dt
+		return
+	if not _hybrid_held and _hybrid_neutral_time >= tuning.hybrid_rearm_time:
+		_try_hybrid_ignition(vector_in)
+	_hybrid_held = true
+	_hybrid_neutral_time = 0.0
+
+
+func _try_hybrid_ignition(direction: Vector2) -> bool:
+	var t := tuning
+	if locked or spin_t > 0.0 or side_cd > 0.0 or hybrid_kick_remaining > 0.0:
+		return false
+	if t.hybrid_kick_accel <= 0.0 or t.hybrid_falloff <= 0.0 or fuel < t.hybrid_ignition_cost:
+		return false
+	var dir := _world_vector(direction)
+	if dir.is_zero_approx() or _hybrid_speed_room(dir) <= 0.0001:
+		return false
+	hybrid_kick_direction = dir
+	hybrid_kick_duration = t.hybrid_falloff
+	hybrid_kick_remaining = hybrid_kick_duration
+	hybrid_kick_peak = t.hybrid_kick_accel
+	side_cd = maxf(t.hybrid_ignition_cooldown, hybrid_kick_duration)
+	side_count += 1
+	side_spent += _pay_boost(t.hybrid_ignition_cost, "VECTOR IGNITION")
+	if not is_rival:
+		Sfx.play("quick_boost")
+		Game.style_event.emit("VECTOR IGNITION", 0.0)
+	MachineFx.of(self).blast(global_position + Vector3.UP * 2.4 - dir * 1.4, -dir, model.mat_glow.albedo_color, 1.25, velocity * 0.85)
+	return true
+
+
+## Max added speed without raising planar speed above the boosted limit.
+## Already-overspeed frames may still turn or brake; thrust cannot add speed.
+func _hybrid_speed_room(dir: Vector3) -> float:
+	var n := floor_n if grounded else Vector3.UP
+	var v := velocity.slide(n)
+	var d := dir.slide(n).normalized()
+	if d.is_zero_approx():
+		return 0.0
+	var cap := maxf(tuning.top_speed * tuning.sustain_speed_factor, v.length())
+	var along := v.dot(d)
+	var room := maxf(0.0, -along + sqrt(maxf(0.0, along * along + cap * cap - v.length_squared())))
+	# Avoid a phantom burn caused by float32 vector rounding at the ceiling.
+	return room if room > 0.0001 else 0.0
+
+
+func _apply_hybrid(dt: float) -> void:
+	hybrid_sustain_direction = Vector3.ZERO
+	if dt <= 0.0:
+		return
+	var t := tuning
+	var n := floor_n if grounded else Vector3.UP
+	# The prepaid kick finishes even after a flick. Its direction cannot be redirected
+	# by sector changes; only the sustained thrust follows the current stick.
+	if hybrid_kick_remaining > 0.0:
+		var burn := minf(dt, hybrid_kick_remaining)
+		var end := hybrid_kick_remaining - burn
+		var dv := hybrid_kick_peak * burn * (hybrid_kick_remaining + end) / (2.0 * hybrid_kick_duration)
+		var dir := hybrid_kick_direction.slide(n).normalized()
+		dv = minf(dv, _hybrid_speed_room(dir))
+		velocity += dir * dv
+		boosting = dv > 0.0
+		hybrid_kick_remaining = end
+		if end <= 0.000001:
+			hybrid_kick_remaining = 0.0
+			hybrid_kick_direction = Vector3.ZERO
+	if vector_in == Vector2.ZERO or t.hybrid_sustain_accel <= 0.0 or t.hybrid_sustain_burn <= 0.0:
+		return
+	var direction := _world_vector(vector_in)
+	var burn_time := minf(dt, _hybrid_speed_room(direction) / t.hybrid_sustain_accel)
+	var paid := _pay_boost(burn_time * t.hybrid_sustain_burn, "VECTOR SUSTAIN")
+	if paid <= 0.0:
+		return
+	velocity += direction * t.hybrid_sustain_accel * paid / t.hybrid_sustain_burn
+	hybrid_sustain_spent += paid
+	hybrid_sustain_direction = direction
+	boosting = true
+
+
+func _cancel_hybrid() -> void:
+	hybrid_kick_remaining = 0.0
+	hybrid_kick_direction = Vector3.ZERO
+	hybrid_sustain_direction = Vector3.ZERO
+
+
+func hybrid_ignition_ready() -> bool:
+	return side_cd <= 0.0 and hybrid_kick_remaining <= 0.0 and not _hybrid_held and _hybrid_neutral_time >= tuning.hybrid_rearm_time
+
+
+func hybrid_visual_direction() -> Vector3:
+	return hybrid_sustain_direction if not hybrid_sustain_direction.is_zero_approx() else hybrid_kick_direction
 
 
 func _apply_side(dt: float) -> void:
@@ -697,7 +858,7 @@ func _racer_contact(other: RacerMech, normal: Vector3, pre_v: Vector3) -> void:
 	_contact_ticks[other.get_instance_id()] = tick
 	other._contact_ticks[get_instance_id()] = tick
 	var self_shunt := _shunt_contact_direction.dot(-n) > 0.5
-	var other_shunt := other.side_direction.dot(n) > 0.5 or (other._shunt_contact_tick == tick and other._shunt_contact_direction.dot(n) > 0.5)
+	var other_shunt := other.side_direction.dot(n) > 0.5 or other.hybrid_kick_direction.dot(n) > 0.5 or (other._shunt_contact_tick == tick and other._shunt_contact_direction.dot(n) > 0.5)
 	var inv_a := 1.0 / tuning.mass
 	var inv_b := 1.0 / other.tuning.mass
 	var scale := (tuning.contact_impulse_scale + other.tuning.contact_impulse_scale) * 0.5
@@ -971,6 +1132,7 @@ func _crash(at: Vector3, wn: Vector3, pre_v: Vector3, wall := false) -> void:
 		var keep := lerpf(t.crash_keep, 1.0, t.armor_cushion * covered)
 		velocity = along * keep + wn * 6.0
 	_cancel_side()
+	_cancel_hybrid()
 	_cancel_melee()
 	yaw_applied = 0.0
 	spin_t = 0.0 if active_recovery else t.spin_time
@@ -1066,8 +1228,10 @@ func reset_lab_state(xf: Transform3D, spd: float, on_ground: bool) -> void:
 	last_contact_delta_v = Vector3.ZERO
 	side_count = 0
 	side_spent = 0.0
+	hybrid_sustain_spent = 0.0
 	slide_speed_lost = 0.0
 	side_in = 0.0
+	vector_in = Vector2.ZERO
 	impact_spent = 0.0
 	fuel_regained = 0.0
 	armor_regained = 0.0

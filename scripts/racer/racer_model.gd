@@ -277,6 +277,12 @@ func _read_mech() -> Dictionary:
 	elif boost: n = "boost"
 	elif throttle > 0.2: n = "skate"
 	var side_push: Vector3 = m.get("side_direction")
+	if m is RacerMech:
+		var hybrid_direction := (m as RacerMech).hybrid_visual_direction()
+		if not hybrid_direction.is_zero_approx():
+			side_push = hybrid_direction
+			# The main rear flames should not fire for pure lateral/reverse thrust.
+			boost = boost and hybrid_direction.dot((m as RacerMech).heading) > 0.5
 	return {"name": n, "grounded": on_floor, "speed": v.length(), "throttle": throttle, "steer": float(m.get("steer_in")),
 		"slip": float(m.get("slip")), "shunt": global_basis.x.normalized().dot(side_push), "v": v, "boost": boost, "jet": jet}
 

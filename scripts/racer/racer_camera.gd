@@ -117,7 +117,7 @@ func _process(dt: float) -> void:
 	if want.length_squared() > 0.001:
 		_dir = _dir.rotated(Vector3.UP, _dir.signed_angle_to(want, Vector3.UP) * (1.0 - exp(-lerpf(settings.number("yaw_low"), settings.number("yaw_high"), minf(k, 1.0)) * dt))).normalized()
 	# Look around (right stick), springing back.
-	var look := Input.get_vector("look_left", "look_right", "look_up", "look_down") if not Game.ui_open else Vector2.ZERO
+	var look := Input.get_vector("look_left", "look_right", "look_up", "look_down") if not Game.ui_open and Game.boost_input_mode == "buttons" else Vector2.ZERO
 	look_yaw = lerpf(look_yaw, -look.x * deg_to_rad(settings.number("look_yaw_range")), 1.0 - exp(-settings.number("look_response") * dt))
 	look_pitch = lerpf(look_pitch, -look.y, 1.0 - exp(-settings.number("look_response") * dt))
 	var d := _dir.rotated(Vector3.UP, look_yaw)

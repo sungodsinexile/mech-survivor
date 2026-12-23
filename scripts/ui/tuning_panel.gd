@@ -25,6 +25,7 @@ const GROUPS := {
 	"Jump & jets": ["jump_speed", "jet_lift", "jet_push", "air_turn", "gravity", "hard_land", "land_loss"],
 	"Forward boost": ["sustain_accel", "sustain_burn", "sustain_speed_factor"],
 	"Lateral thrust": ["side_delta_v", "side_duration", "side_cost", "side_cooldown", "side_grip_factor"],
+	"Hybrid vectoring": ["hybrid_kick_accel", "hybrid_falloff", "hybrid_sustain_accel", "hybrid_ignition_cost", "hybrid_sustain_burn", "hybrid_ignition_cooldown", "hybrid_rearm_time"],
 	"Resources": ["fuel_max", "resource_recharge", "resource_recharge_delay", "impact_cost", "armor_cushion", "grind_cost"],
 	"Collision & mass": ["crash_speed", "scrape_loss", "scrape_grind", "crash_keep", "spin_time", "mass"],
 	"Combat": ["contact_impulse_scale", "contact_scrub", "contact_grip_floor", "contact_recovery", "melee_cost", "melee_range", "melee_impulse", "melee_cooldown", "blade_reach", "blade_width", "blade_cost", "blade_impulse", "blade_recoil"],
@@ -74,6 +75,13 @@ const DISPLAY_NAMES := {
 	"side_cost": "Shunt charge cost",
 	"side_cooldown": "Shunt cooldown (s)",
 	"side_grip_factor": "Shunt grip fraction",
+	"hybrid_kick_accel": "Initial extra acceleration (m/s²)",
+	"hybrid_falloff": "Kick falloff time (s)",
+	"hybrid_sustain_accel": "Held acceleration (m/s²)",
+	"hybrid_ignition_cost": "Ignition charge cost",
+	"hybrid_sustain_burn": "Held charge burn / s",
+	"hybrid_ignition_cooldown": "Shared ignition cooldown (s)",
+	"hybrid_rearm_time": "Neutral rearm time (s)",
 	"fuel_max": "Energy / armor capacity (each)",
 	"resource_recharge": "Recharge fraction / s",
 	"resource_recharge_delay": "Impact recharge delay (s)",
@@ -116,6 +124,13 @@ const DESCRIPTIONS := {
 	"drift_turn": "Body turn rate while drifting.",
 	"power_slide_grip": "Fraction of ordinary ground grip retained while orientation drifting.",
 	"power_slide_scrub": "Multiplier on ordinary slip loss while orientation drifting.",
+	"hybrid_kick_accel": "Extra initial acceleration in the selected direction. Falls to zero; the held acceleration is additional.",
+	"hybrid_falloff": "Time for the prepaid kick to decay linearly. An uninterrupted flick adds peak × time / 2 m/s before grip and speed limits.",
+	"hybrid_sustain_accel": "Continuous acceleration in any of the eight sectors; retain control during the ignition cooldown.",
+	"hybrid_ignition_cost": "Prepaid once for a valid kick. Release or interruption does not refund it.",
+	"hybrid_sustain_burn": "Charge consumed per second of applied held thrust. Only pays for delivered acceleration.",
+	"hybrid_ignition_cooldown": "Minimum seconds between kicks, shared across all directions. No automatic ignition while holding.",
+	"hybrid_rearm_time": "Minimum neutral-stick time before another kick can start. Pressing early still sustains thrust, but cannot queue a kick.",
 	"fuel_max": "Capacity of each independent reserve (energy and armor).",
 	"jump_speed": "✕ tap: hop speed (m/s up).",
 	"jet_lift": "Hold ✕ in the air: upward thrust (gravity is below).",
@@ -301,6 +316,10 @@ func _build_row(section: VBoxContainer, prop: Dictionary, t: Resource) -> void:
 
 
 func _inactive_reason(pname: String) -> String:
+	if pname.begins_with("hybrid_") and Game.boost_input_mode != "hybrid":
+		return "Select Right stick (hybrid kick + sustain) in Experiments."
+	if Game.boost_input_mode == "hybrid" and pname in ["sustain_accel", "sustain_burn", "side_delta_v", "side_duration", "side_cost", "side_cooldown"]:
+		return "Used by the baseline and impulse-vector modes; hybrid has its own thrust settings."
 	if (pname.begins_with("melee_") or pname.begins_with("blade_")) and Game.contact_mode != "blade":
 		return "Select Contextual melee (blade + shove) in Experiments."
 	if pname == "spin_time" and player.active_recovery:

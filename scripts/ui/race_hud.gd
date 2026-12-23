@@ -91,7 +91,7 @@ func _process(dt: float) -> void:
 	if player == null or race == null:
 		return
 	var cap := maxf(player.tuning.fuel_max, 0.01)
-	energy.update(player.fuel / cap, player.tuning.side_cost / cap, dt)
+	energy.update(player.fuel / cap, _ignition_price() / cap, dt)
 	armor.update(player.protection_charge() / cap, player.tuning.impact_cost, dt)
 	if race.lap != _lap_seen:
 		_lap_seen = race.lap
@@ -121,6 +121,10 @@ func _on_draw() -> void:
 		_text(Vector2(size.x * 0.5, size.y - 40 * unit), _message, 22 * unit, 0.5, _message_color)
 
 
+func _ignition_price() -> float:
+	return player.tuning.hybrid_ignition_cost if Game.boost_input_mode == "hybrid" else player.tuning.side_cost
+
+
 func _draw_gauges(size: Vector2, unit: float) -> void:
 	var bar := Vector2(9.0 * unit, GAUGE_HEIGHT * size.y)
 	var top := GAUGE_TOP * size.y
@@ -128,9 +132,10 @@ func _draw_gauges(size: Vector2, unit: float) -> void:
 	_gauge(Rect2(Vector2(size.x * 0.5 - reach - bar.x, top), bar), armor, PAPER, unit)
 	var right := Rect2(Vector2(size.x * 0.5 + reach, top), bar)
 	_gauge(right, energy, ENERGY, unit)
-	# The mark is the price of one dodge. It is gone while the dodge cools down.
-	if player.side_cd <= 0.0:
-		var price := clampf(player.tuning.side_cost / maxf(player.tuning.fuel_max, 0.01), 0.0, 1.0)
+	# The mark is the price of a ready dodge/ignition. Hybrid also requires neutral rearm.
+	var ready := player.hybrid_ignition_ready() if Game.boost_input_mode == "hybrid" else player.side_cd <= 0.0
+	if ready:
+		var price := clampf(_ignition_price() / maxf(player.tuning.fuel_max, 0.01), 0.0, 1.0)
 		var mark := PAPER if energy.low else INK
 		mark.a = lerpf(Game.hud_opacity, 1.0, energy.alert)
 		draw.draw_rect(Rect2(right.position.x, right.end.y - bar.y * price - unit, bar.x, 2.0 * unit), mark)

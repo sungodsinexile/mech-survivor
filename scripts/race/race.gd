@@ -203,7 +203,8 @@ static func ghost_path_for(course_id: String, frame_id: String, revision := "") 
 			var data := TrackCatalog.compile(course_id)
 			if data != null: revision = data.fingerprint
 		if not revision.is_empty(): course_id += "_" + revision
-	return "user://best_momentum_%s_%s_separate_sustained.dat" % [course_id, frame_id]
+	var suffix := "_" + Game.boost_input_mode if Game.boost_input_mode != "buttons" else ""
+	return "user://best_momentum_%s_%s_separate_sustained%s.dat" % [course_id, frame_id, suffix]
 
 
 func _load_best() -> void:

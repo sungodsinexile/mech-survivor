@@ -7,11 +7,11 @@ const COURSES := ["original", "speedway", "ridgeline", "technical"]
 const CONTACTS := ["enhanced", "blade"]
 const RACE_MODES := ["trial", "pack"]
 const CONTROLS := [
-	["Throttle", "R2", "W"], ["Brake", "L2", "S / Shift"], ["Steer", "Left stick", "A / D"],
-	["Drift", "steer hard, then L2", "steer hard, then S"], ["Boost (hold)", "Square", "Q / E"],
-	["Dodge left / right", "L1 / R1", "Z / C"], ["Hop (tap), jump jets (hold in the air)", "Cross", "Space"],
+	["Throttle", "R2 / L-stick up (vector)", "W"], ["Brake", "L2", "S / Shift"], ["Steer", "Left stick", "A / D"],
+	["Drift", "steer hard, then L2", "steer hard, then S"], ["Boost (hold)", "Square / R-stick up*", "Q / E"],
+	["Directional thrust", "L1 / R1 or R-stick*", "Z / C (+ X*)"], ["Hop (tap), jump jets (hold in the air)", "Cross", "Space"],
 	["Attack (contextual melee only)", "Circle", "F"], ["Back to the track (hold)", "Triangle", "R"],
-	["Look", "Right stick", "—"], ["Restart", "Start", "Enter"], ["Switch frame", "D-pad left / right", "1 / 2"],
+	["Look (buttons only)", "Right stick", "—"], ["Restart", "Start", "Enter"], ["Switch frame", "D-pad left / right", "1 / 2"],
 	["Menu", "Select", "Esc"],
 ]
 
@@ -126,10 +126,16 @@ func _ready() -> void:
 				cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				cell.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			controls.add_child(cell)
+	_help(session, "* Right-stick vector mode: see Experiments. X (keyboard) = reverse thrust; combine Q/E or X with Z/C for diagonals.")
 	session.add_child(controls)
 
 	var experiments := _tab("Experiments")
-	_help(experiments, "Only unfinished comparisons remain. Momentum handling, separate reserves and sustained boost are now standard.")
+	_help(experiments, "Only unfinished comparisons remain. Momentum handling and separate reserves are standard; choose the propulsion comparator below.")
+	_select(experiments, "boost_input", "Boost controls", ["Square + shoulders (baseline)", "Right stick (8-direction vectoring)", "Right stick (hybrid kick + sustain)"], func(i):
+		Game.boost_input_mode = Game.BOOST_INPUT_MODES[i]
+		_restart())
+	_help(experiments, "Vectoring: right stick up = sustained boost; other seven sectors = directional impulses (hold to repeat after cooldown). Left stick up or R2 = throttle. No camera look or Square/L1/R1 thrust in this mode. Uses existing Frame physics → Lateral thrust values.")
+	_help(experiments, "Hybrid: flick for a prepaid decaying kick; hold for sustained thrust in any sector. No new kick until you return to neutral and the shared ignition cooldown expires. Tune under Frame physics → Hybrid vectoring.")
 	_select(experiments, "contact", "Combat experiment", ["Enhanced contact", "Contextual melee (blade + shove)"], func(i):
 		Game.contact_mode = CONTACTS[i]
 		_restart())
@@ -310,6 +316,7 @@ func _sync() -> void:
 	_grid_notice.text = "Safe grid capacity: %d. Changing count restarts the race." % capacity
 	if Game.racer_count>capacity:
 		_grid_notice.text += " Requested %d; using %d." % [Game.racer_count,capacity]
+	_selectors["boost_input"].select(Game.BOOST_INPUT_MODES.find(Game.boost_input_mode))
 	_selectors["contact"].select(CONTACTS.find(Game.contact_mode))
 	_selectors["style"].select(Game.style)
 	_selectors["palette"].select(Game.palette)
