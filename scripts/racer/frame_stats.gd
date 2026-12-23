@@ -137,6 +137,13 @@ extends Resource
 ## Equal-mass shove velocity transfer (m/s), mass scales both participants.
 @export_range(1, 30, 0.5) var melee_impulse := 12.0
 @export_range(0.4, 3, 0.05) var melee_cooldown := 0.8
+## Forward blade envelope, measured from frame center at strike time.
+@export_range(3.5, 12, 0.25) var blade_reach := 7.5
+@export_range(1, 5, 0.25) var blade_width := 3.0
+@export_range(0.05, 2, 0.05) var blade_cost := 0.45
+## Equal-mass lateral transfer; blade actuator recoil is deliberately reduced.
+@export_range(1, 30, 0.5) var blade_impulse := 16.0
+@export_range(0, 1, 0.05) var blade_recoil := 0.25
 
 
 static func preset(id: String) -> FrameStats:

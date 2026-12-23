@@ -353,6 +353,49 @@ func _run() -> void:
 	check("single input selects left arm automatically", m.melee_attempts == 1 and m.model.moves.side == "L")
 	await frames(40)
 	check("left-hand strike connects", m.melee_hits == 1)
+	# A rolling closing-speed encounter, not a pre-positioned stationary hit.
+	Game.contact_mode = "blade"
+	for closing_scenario in [9, 10]:
+		lab.scenario = closing_scenario
+		lab.reset_trial()
+		m.bot = HoldThrottle.new()
+		peer = lab.contact_peer
+		await frames(92)
+		check("blade does not start from distant target", not m._try_melee())
+		for tick in 120:
+			if m.blade_ready:
+				break
+			await frames(1)
+		check("closing speed creates predicted intercept window", m.blade_ready and m.blade_opportunities > 0)
+		var gap := (peer.global_position - m.global_position).dot(m.heading)
+		check("prediction starts before actual blade reach", gap > m.tuning.blade_reach)
+		check("forward context selects blade", m._try_melee() and m.model.moves.current == "blade" and m.blade_attempts == 1)
+		for tick in 20:
+			if m.blade_hits > 0:
+				break
+			await frames(1)
+		check("blade hits once, displaces peer sideways with no spin", m.blade_hits == 1 and peer.velocity.x > 0.0 and peer.spin_t == 0.0 and peer.disruption_remaining > 0.0)
+		check("blade recoil is opposite and reduced", m.velocity.x < 0.0 and is_equal_approx(m.melee_spent, m.tuning.blade_cost))
+		check("blade mesh exists", is_instance_valid(m.model._blade))
+		lab.reset_trial()
+		m.bot = HoldThrottle.new()
+		peer = lab.contact_peer
+		await frames(92)
+		for tick in 120:
+			if m.blade_ready:
+				break
+			await frames(1)
+		check("second intercept starts", m._try_melee())
+		peer.global_position.x += 12.0
+		await frames(20)
+		check("blade evade misses without refund", m.blade_hits == 0 and m.melee_spent > 0.0 and peer.impact_spent == 0.0)
+	m.bot = null
+	lab.scenario = 7
+	lab.reset_trial()
+	await frames(92)
+	check("blade mode preserves lateral shove fallback", m._try_melee() and m.model.moves.current == "shove")
+	await frames(40)
+	check("fallback still lands", m.melee_hits == 1 and m.blade_hits == 0)
 	Game.contact_mode = "physical"
 	lab.scenario = 0
 	lab.reset_trial()

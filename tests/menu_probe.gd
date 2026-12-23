@@ -14,7 +14,7 @@ func _run() -> void:
 	check("corner HUD selectable", Game.charge_hud == "corner")
 	DevMenu._selectors["charge_hud"].item_selected.emit(1)
 	check("center HUD selectable independently of physics", Game.charge_hud == "center" and Game.resource_mode == "shared")
-	check("three combat comparators", DevMenu._selectors["contact"].item_count == 3)
+	check("four combat comparators", DevMenu._selectors["contact"].item_count == 4)
 	check("solo AI skill inactive", DevMenu._selectors["ai"].disabled == (Game.race_mode != "pack"))
 	var shoulder := InputEventJoypadButton.new()
 	shoulder.button_index = JOY_BUTTON_RIGHT_SHOULDER

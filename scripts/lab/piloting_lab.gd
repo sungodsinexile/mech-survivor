@@ -1,9 +1,9 @@
 extends Node3D
 ## A shared-physics test environment, not a second vehicle controller.
 const Telemetry = preload("res://scripts/lab/telemetry.gd")
-const NAMES := ["Standing start", "High-speed steering", "Wall approach", "Ramp approach", "Airborne steering", "Constant-radius turn (60 m)", "Slalom / lateral thrust", "Body check / Light peer", "Body check / Heavy peer"]
-const STARTS := [Vector3(0, 0.1, 350), Vector3(0, 0.1, 200), Vector3(120, 0.1, 0), Vector3(-120, 0.1, 100), Vector3(0, 25, 200), Vector3(-260, 0.1, -100), Vector3(320, 0.1, 200), Vector3(0, 0.1, 350), Vector3(0, 0.1, 350)]
-const SPEEDS := [0.0, 65.0, 45.0, 55.0, 55.0, 40.0, 45.0, 55.0, 55.0]
+const NAMES := ["Standing start", "High-speed steering", "Wall approach", "Ramp approach", "Airborne steering", "Constant-radius turn (60 m)", "Slalom / lateral thrust", "Body check / Light peer", "Body check / Heavy peer", "Closing intercept / Light peer", "Closing intercept / Heavy peer"]
+const STARTS := [Vector3(0, 0.1, 350), Vector3(0, 0.1, 200), Vector3(120, 0.1, 0), Vector3(-120, 0.1, 100), Vector3(0, 25, 200), Vector3(-260, 0.1, -100), Vector3(320, 0.1, 200), Vector3(0, 0.1, 350), Vector3(0, 0.1, 350), Vector3(0, 0.1, 350), Vector3(0, 0.1, 350)]
+const SPEEDS := [0.0, 65.0, 45.0, 55.0, 55.0, 40.0, 45.0, 55.0, 55.0, 80.0, 80.0]
 const CAMERAS := preload("res://scripts/racer/camera_settings.gd").MODES
 const COUNTDOWN := 1.5
 const CIRCLE_CENTER := Vector3(-320, 0, -100)
@@ -152,11 +152,11 @@ func reset_trial() -> void:
 		contact_peer = RacerMech.new()
 		contact_peer.is_rival = true
 		contact_peer.pack_contact = true
-		contact_peer.tuning = TuningStore.runtime_preset("light" if scenario == 7 else "heavy")
+		contact_peer.tuning = TuningStore.runtime_preset("light" if scenario in [7, 9] else "heavy")
 		contact_peer.bot = ContactPeerDriver.new()
 		add_child(contact_peer)
 		contact_peer.set_physics_process(false)
-		contact_peer.reset_lab_state(Transform3D(Basis.IDENTITY, STARTS[scenario] + Vector3(3.6, 0, 0)), SPEEDS[scenario], true)
+		contact_peer.reset_lab_state(Transform3D(Basis.IDENTITY, STARTS[scenario] + (Vector3(0, 0, -25.0) if scenario >= 9 else Vector3(3.6, 0, 0))), 55.0, true)
 		contact_peer.model.mat_trim.albedo_color = Color(1.0, 0.45, 0.2)
 		contact_peer.model.mat_glow.albedo_color = Color(1.0, 0.45, 0.2)
 	telemetry.peer = contact_peer
@@ -259,11 +259,14 @@ func _physics_process(dt: float) -> void:
 		readout.text += "\nGates %d / %d | misses %d | %s" % [gate_index, 4 if scenario == 5 else SLALOM_GATES, missed_gates, "last %.2fs" % telemetry.sector_times[-1] if not telemetry.sector_times.is_empty() else ""]
 
 	if is_instance_valid(contact_peer):
-		readout.text += "\nPeer on right — R1 / C to test contact; hold pace or change line.\nContacts %d | shunt contacts %d | closing %.1f m/s | impulse Δv %.1f m/s\nPeer %.0f km/h | energy %.0f%% | armor %.0f%% | lateral gap %+.1f m" % [
+		readout.text += "\n" + ("Closing peer — Circle / F to intercept; hold throttle, then pass." if scenario >= 9 else "Peer on right — R1 / C to test contact; hold pace or change line.") + "\nContacts %d | shunt contacts %d | closing %.1f m/s | impulse Δv %.1f m/s\nPeer %.0f km/h | energy %.0f%% | armor %.0f%% | lateral gap %+.1f m" % [
 			player.contact_hits, player.shunt_contacts, player.last_contact_closing, player.last_contact_delta_v.length(),
 			contact_peer.kmh(), 100.0 * contact_peer.fuel / contact_peer.tuning.fuel_max, 100.0 * contact_peer.protection_charge() / contact_peer.tuning.fuel_max,
 			contact_peer.global_position.x - player.global_position.x]
-		readout.text += "\n%s | melee %d/%d hit | %s | peer recovery %.2fs" % [Game.contact_mode.to_upper(), player.melee_hits, player.melee_attempts, player.melee_event if player.melee_event_t > 0.0 else "Circle / F: shove" if Game.contact_mode == "melee" else "", contact_peer.disruption_remaining]
+		readout.text += "\n%s | melee %d/%d hit | %s | peer recovery %.2fs" % [Game.contact_mode.to_upper(), player.melee_hits, player.melee_attempts, player.melee_event if player.melee_event_t > 0.0 else "INTERCEPT READY" if player.blade_ready else "Circle / F: attack" if Game.contact_mode in ["melee", "blade"] else "", contact_peer.disruption_remaining]
+		if Game.contact_mode == "blade":
+			var gap := contact_peer.global_position - player.global_position
+			readout.text += "\nForward gap %.1fm | blade %d/%d | windows %d | presses %d" % [gap.dot(player.heading), player.blade_hits, player.blade_attempts, player.blade_opportunities, player.melee_presses]
 		if contact_finished or player.global_position.z < -400.0 or contact_peer.global_position.z < -400.0 or player.global_position.y < -20.0 or contact_peer.global_position.y < -20.0 or absf(player.global_position.x) > 450.0 or absf(contact_peer.global_position.x) > 450.0:
 			contact_finished = true
 			player.set_physics_process(false)

@@ -1,7 +1,7 @@
 extends Node
 ## Read-only physics samples taken after RacerMech's physics tick.
 const LIMIT := 36000
-const HEADER := "time_s,speed_kmh,vx,vy,vz,heading_x,heading_y,heading_z,yaw_error_deg,divergence_deg,fuel_s,grounded,throttle,steer,brake,jump,qb,drifting,jetting,spin_s,crashes,scrapes,hard_landings,x,y,z,armor_charge_s,boost_spent_s,impact_spent_s,fuel_regained_s,armor_regained_s,boost_held,boosting,yaw_requested_rad_s,yaw_applied_rad_s,grip_yaw_limit_rad_s,lateral_accel_m_s2,slide_speed_lost_m_s,side_input,side_active,side_cooldown_s,side_count,side_spent_s,contacts,shunt_contacts,last_contact_closing_m_s,last_contact_dv_x,last_contact_dv_y,last_contact_dv_z,peer_x,peer_y,peer_z,peer_vx,peer_vy,peer_vz,peer_energy,peer_armor,impact_recovery_s,melee_attempts,melee_hits,melee_spent,peer_impact_recovery_s"
+const HEADER := "time_s,speed_kmh,vx,vy,vz,heading_x,heading_y,heading_z,yaw_error_deg,divergence_deg,fuel_s,grounded,throttle,steer,brake,jump,qb,drifting,jetting,spin_s,crashes,scrapes,hard_landings,x,y,z,armor_charge_s,boost_spent_s,impact_spent_s,fuel_regained_s,armor_regained_s,boost_held,boosting,yaw_requested_rad_s,yaw_applied_rad_s,grip_yaw_limit_rad_s,lateral_accel_m_s2,slide_speed_lost_m_s,side_input,side_active,side_cooldown_s,side_count,side_spent_s,contacts,shunt_contacts,last_contact_closing_m_s,last_contact_dv_x,last_contact_dv_y,last_contact_dv_z,peer_x,peer_y,peer_z,peer_vx,peer_vy,peer_vz,peer_energy,peer_armor,impact_recovery_s,melee_attempts,melee_hits,melee_spent,peer_impact_recovery_s,melee_presses,blade_attempts,blade_hits,blade_opportunities,blade_ready,melee_event"
 var player: RacerMech
 var peer: RacerMech
 var rows: Array[PackedStringArray] = []
@@ -79,7 +79,7 @@ func _physics_process(dt: float) -> void:
 	else:
 		for i in 8:
 			row.append("")
-	for value in [player.disruption_remaining, player.melee_attempts, player.melee_hits, player.melee_spent, peer.disruption_remaining if is_instance_valid(peer) else ""]:
+	for value in [player.disruption_remaining, player.melee_attempts, player.melee_hits, player.melee_spent, peer.disruption_remaining if is_instance_valid(peer) else "", player.melee_presses, player.blade_attempts, player.blade_hits, player.blade_opportunities, int(player.blade_ready), player.melee_event]:
 		row.append(str(value))
 	rows.append(row)
 

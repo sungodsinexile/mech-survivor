@@ -27,7 +27,7 @@ const GROUPS := {
 	"Lateral thrust": ["side_delta_v", "side_duration", "side_cost", "side_cooldown", "side_grip_factor"],
 	"Resources": ["fuel_max", "fuel_refill", "resource_recharge", "resource_recharge_delay", "impact_cost", "armor_cushion", "grind_cost"],
 	"Collision & mass": ["crash_speed", "scrape_loss", "scrape_grind", "crash_keep", "spin_time", "mass"],
-	"Combat": ["contact_impulse_scale", "contact_scrub", "contact_grip_floor", "contact_recovery", "melee_cost", "melee_range", "melee_impulse", "melee_cooldown"],
+	"Combat": ["contact_impulse_scale", "contact_scrub", "contact_grip_floor", "contact_recovery", "melee_cost", "melee_range", "melee_impulse", "melee_cooldown", "blade_reach", "blade_width", "blade_cost", "blade_impulse", "blade_recoil"],
 }
 const DISPLAY_NAMES := {
 	"contact_impulse_scale": "Body contact impulse multiplier",
@@ -37,7 +37,12 @@ const DISPLAY_NAMES := {
 	"melee_cost": "Shove energy cost",
 	"melee_range": "Shove selection range (m)",
 	"melee_impulse": "Shove equal-mass delta-v (m/s)",
-	"melee_cooldown": "Shove cooldown (s)",
+	"melee_cooldown": "Attack cooldown (s)",
+	"blade_reach": "Blade forward reach (m)",
+	"blade_width": "Blade lateral half-width (m)",
+	"blade_cost": "Blade energy cost",
+	"blade_impulse": "Blade equal-mass delta-v (m/s)",
+	"blade_recoil": "Blade recoil fraction",
 	"top_speed": "Top speed (m/s)",
 	"accel": "Launch acceleration (m/s²)",
 	"accel_falloff": "Acceleration falloff",
@@ -96,7 +101,12 @@ const DESCRIPTIONS := {
 	"melee_cost": "Prepaid from propulsion energy, even if the target escapes.",
 	"melee_range": "Initial targeting only. The extended hand still has to reach the rival.",
 	"melee_impulse": "Equal-mass velocity transfer with mutual recoil; weight changes the result.",
-	"melee_cooldown": "Minimum time between attempted shoves, plus animation recovery.",
+	"melee_cooldown": "Minimum time between attempted attacks, plus animation recovery.",
+	"blade_reach": "Maximum forward center gap at strike time; selection predicts closing motion during windup.",
+	"blade_width": "Maximum lateral center gap at strike time. The blade displaces the rival toward its side.",
+	"blade_cost": "Charge prepaid when a forward intercept is selected; no refund for a miss.",
+	"blade_impulse": "Lateral velocity transfer for equal masses. Uses the existing outgoing grip and speed scrub.",
+	"blade_recoil": "Fraction of mutual impulse returned to the attacker; deliberate arcade concession.",
 	"top_speed": "Top speed on the road at full throttle.",
 	"accel": "Acceleration from a standstill (m/s²).",
 	"accel_falloff": "How long the pull lasts toward top speed: higher keeps pulling hard near the top.",
@@ -305,8 +315,10 @@ func _build_row(section: VBoxContainer, prop: Dictionary, t: Resource) -> void:
 func _inactive_reason(pname: String) -> String:
 	if pname.begins_with("contact_") and Game.contact_mode == "physical":
 		return "Select Enhanced contact or Contextual melee in Experiments."
-	if pname.begins_with("melee_") and Game.contact_mode != "melee":
-		return "Select Contextual melee in Experiments."
+	if pname.begins_with("melee_") and Game.contact_mode not in ["melee", "blade"]:
+		return "Select a Contextual melee mode in Experiments."
+	if pname.begins_with("blade_") and Game.contact_mode != "blade":
+		return "Select Contextual melee (blade + shove) in Experiments."
 	if Game.handling_mode == "legacy" and (pname.begins_with("side_") or pname in ["steer_saturation", "yaw_accel", "orientation_drift"]):
 		return "Only used by Momentum handling."
 	if pname == "drift_grip" and player.orientation_drift_enabled():

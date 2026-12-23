@@ -13,6 +13,7 @@ signal struck(move: String, side: String, world_point: Vector3)
 ## Seconds: wind-up, strike, hold, give the limb back.
 const MOVES := {
 	"shove": [0.08, 0.07, 0.07, 0.24],
+	"blade": [0.07, 0.09, 0.07, 0.24],
 	"kick": [0.12, 0.08, 0.06, 0.28],
 	"spin": [0.10, 0.34, 0.02, 0.24],
 }
@@ -25,6 +26,10 @@ var time_scale := 1.0        ## from RigFrames: heavier machines take longer
 var fade := 1.0
 var _cancelled := false
 var _hit_sent := false
+
+
+func strike_delay(move: String) -> float:
+	return (float(MOVES[move][0]) + float(MOVES[move][1])) * time_scale
 
 
 func start(move: String, to_side: String, target: Node3D = null) -> bool:
@@ -80,6 +85,12 @@ func apply(tg: RigTargets, rig: RacerModel, dt: float) -> void:
 			tg.foot[other].x -= sx * 0.22 * w              # brace
 			tg.hand[side] = tg.hand[side].lerp((shoulder + Vector3(sx * 0.35, -0.55, 0.15)).lerp(aim, s), w)
 			tg.hand[other] = tg.hand[other].lerp(tg.hand[other] + Vector3(0, 0.1, 0.35), s * w)
+		"blade":
+			# Deploy the forward weapon without twisting the whole frame off its line.
+			var shoulder := rig.shoulder_now(side)
+			var aim := _aim(rig, shoulder, Vector3(sx * 0.6, -0.25, -2.0), 2.2, rig.arm_reach)
+			tg.twist -= sx * lerpf(-0.22, 0.35, s) * w
+			tg.hand[side] = tg.hand[side].lerp((shoulder + Vector3(sx * 0.65, -0.3, 0.15)).lerp(aim, s), w)
 		"kick":
 			var hip := rig.hip_now(side)
 			var aim := _aim(rig, hip, Vector3(sx * 1.9, -0.75, -0.3), 1.9, rig.leg_reach)
@@ -110,7 +121,7 @@ func apply(tg: RigTargets, rig: RacerModel, dt: float) -> void:
 
 	if not _hit_sent and not _cancelled and t >= strike_end - 0.001:
 		_hit_sent = true
-		var local: Vector3 = tg.hand[side] if current == "shove" else tg.foot[side]
+		var local: Vector3 = tg.hand[side] if current in ["shove", "blade"] else tg.foot[side]
 		struck.emit(current, side, rig.global_transform * local)
 
 

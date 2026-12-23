@@ -49,6 +49,7 @@ var _phase := 0.0
 var _bob := 0.0
 var _spark_t := 0.0
 var _ankle_h := 0.4        # ankle above the road, as modelled
+var _blade: MeshInstance3D
 var _main_flames: Array[MeshInstance3D] = []
 var _heel_flames: Array[MeshInstance3D] = []
 
@@ -166,7 +167,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
 	if ghost or mech == null or bool(mech.get("is_rival")) or k == null or not k.pressed or k.echo or Game.ui_open:
 		return
-	if k.keycode in [KEY_J, KEY_K, KEY_L] and Game.contact_mode != "melee":
+	if k.keycode in [KEY_J, KEY_K, KEY_L] and Game.contact_mode not in ["melee", "blade"]:
 		var near: Node3D = null
 		for m: Node3D in get_tree().get_nodes_in_group("race_mech"):
 			var d := global_position.distance_to(m.global_position)
@@ -207,8 +208,45 @@ func _physics_process(dt: float) -> void:
 	moves.apply(tg, self, move_dt)
 	_ground(tg, dt)
 	_solve(tg, st)
+	_update_blade()
 	targets = tg
 	_effects(st)
+
+
+## Temporary powered blade, attached to the solved wrist. The visible reach
+## follows the experimental envelope rather than changing the arm proportions.
+func _update_blade() -> void:
+	if moves.current != "blade" or moves.t < float(RigMoves.MOVES["blade"][0]) or moves.t > 0.23:
+		if is_instance_valid(_blade):
+			_blade.hide()
+		return
+	if not is_instance_valid(_blade):
+		_blade = MeshInstance3D.new()
+		var shape := BoxMesh.new()
+		shape.size = Vector3(0.22, 0.10, 1.0)
+		_blade.mesh = shape
+		_blade.material_override = Game.glow_mat(Color(0.4, 0.85, 1.0), 4.0)
+		_blade.set_meta("no_style", true)
+		_blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_blade)
+	var hand := _now["claw_" + moves.side].origin as Vector3
+	var reach: float = mech.tuning.blade_reach if mech is RacerMech else 7.5
+	var width: float = mech.tuning.blade_width if mech is RacerMech else 3.0
+	var tip := Vector3(0.0, hand.y, -reach)
+	if is_instance_valid(moves.aim_at):
+		var aim := to_local(moves.aim_at.global_position + Vector3.UP * 2.2)
+		tip.x = clampf(aim.x, -width, width)
+		tip.y = aim.y
+		tip.z = -clampf(-aim.z, 2.6, reach)
+	# Extend at least forward, not backward toward the wrist if the rival escapes.
+	tip.z = minf(tip.z, hand.z - 0.3)
+	tip = stop_at_wall(hand, tip)
+	var segment := tip - hand
+	if segment.length() < 0.01:
+		_blade.hide()
+		return
+	_blade.show()
+	_blade.transform = Transform3D(Basis.looking_at(segment.normalized(), Vector3.UP).scaled_local(Vector3(1, 1, segment.length())), (hand + tip) * 0.5)
 
 
 func _read_mech() -> Dictionary:

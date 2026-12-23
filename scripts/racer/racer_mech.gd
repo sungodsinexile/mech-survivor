@@ -66,6 +66,11 @@ var melee_cd := 0.0
 var melee_pressed := false
 var melee_target: RacerMech
 var melee_attempts := 0
+var melee_presses := 0
+var blade_attempts := 0
+var blade_hits := 0
+var blade_opportunities := 0
+var blade_ready := false
 var melee_hits := 0
 var melee_spent := 0.0
 var melee_event := ""
@@ -325,8 +330,17 @@ func _physics_process(dt: float) -> void:
 	disruption_remaining = maxf(0.0, disruption_remaining - dt)
 	if model.moves.current == "" and is_instance_valid(melee_target):
 		melee_target = null
-		_melee_feedback("SHOVE CANCELLED")
+		_melee_feedback("ATTACK CANCELLED")
+	# Geometry-only opportunity count (not dependent on energy or cooldown).
+	if Game.contact_mode == "blade" and not is_rival:
+		var available := pack_contact and grounded and not locked and spin_t <= 0.0 and not Game.ui_open and _blade_target() != null
+		if available and not blade_ready:
+			blade_opportunities += 1
+		blade_ready = available
+	else:
+		blade_ready = false
 	if melee_pressed:
+		melee_presses += 1
 		_try_melee()
 	qb_cd = maxf(0.0, qb_cd - dt)
 	side_cd = maxf(0.0, side_cd - dt)
@@ -740,41 +754,80 @@ func _melee_feedback(label: String) -> void:
 		Game.style_event.emit(label, 0.0)
 
 
-## One button, no auto-lunge. Choose the nearest valid beside/alongside rival.
-## Animation chooses the arm. Strike must connect at the actual extension tick.
-func _try_melee() -> bool:
-	if Game.contact_mode != "melee" or not pack_contact or locked or spin_t > 0.0 or not grounded or Game.ui_open or melee_cd > 0.0 or model.moves.current != "":
-		return false
-	if fuel < tuning.melee_cost:
-		_melee_feedback("MELEE ENERGY LOW")
-		return false
+## One button, no auto-lunge. Forward intercept predicts where the rival
+## will be on extension; ordinary shove retains its original side geometry.
+func _blade_target() -> RacerMech:
 	var target: RacerMech
-	var best := tuning.melee_range
+	var best := INF
 	var right := heading.cross(floor_n).normalized()
+	var delay := model.moves.strike_delay("blade")
 	for node in get_tree().get_nodes_in_group("race_mech"):
 		var peer := node as RacerMech
-		if peer == null or peer == self or not peer.pack_contact or peer.locked or not peer.is_physics_processing():
+		if not _eligible_melee_peer(peer):
 			continue
 		var offset := peer.global_position - global_position
-		var distance := offset.length()
-		if distance > best or absf(offset.dot(right)) < 0.5 or absf(offset.dot(heading)) > 2.6 or absf(offset.y) > 1.2:
+		var predicted := offset + (peer.velocity - velocity) * delay
+		if offset.dot(heading) <= 2.6 or not _blade_envelope(predicted, right):
 			continue
 		if not _melee_clear(global_position + Vector3.UP * 2.2, peer.global_position + Vector3.UP * 2.2):
 			continue
-		if target == null or distance < best or (is_equal_approx(distance, best) and peer.get_instance_id() < target.get_instance_id()):
+		var score := predicted.length_squared()
+		if score < best or (is_equal_approx(score, best) and target != null and peer.get_instance_id() < target.get_instance_id()):
+			best = score
 			target = peer
-			best = distance
+	return target
+
+
+func _eligible_melee_peer(peer: RacerMech) -> bool:
+	return is_instance_valid(peer) and peer != self and peer.pack_contact and not peer.locked and peer.is_physics_processing()
+
+
+func _blade_envelope(offset: Vector3, right: Vector3) -> bool:
+	var forward := offset.dot(heading)
+	return forward >= 2.6 and forward <= tuning.blade_reach and absf(offset.dot(right)) <= tuning.blade_width and absf(offset.dot(floor_n)) <= 1.2
+
+
+func _try_melee() -> bool:
+	if Game.contact_mode not in ["melee", "blade"] or not pack_contact or locked or spin_t > 0.0 or not grounded or Game.ui_open or melee_cd > 0.0 or model.moves.current != "":
+		return false
+	var target: RacerMech = _blade_target() if Game.contact_mode == "blade" else null
+	var move := "blade" if target != null else "shove"
+	var cost := tuning.blade_cost if move == "blade" else tuning.melee_cost
+	var right := heading.cross(floor_n).normalized()
+	if target == null:
+		var best := tuning.melee_range
+		for node in get_tree().get_nodes_in_group("race_mech"):
+			var peer := node as RacerMech
+			if not _eligible_melee_peer(peer):
+				continue
+			var offset := peer.global_position - global_position
+			var distance := offset.length()
+			if distance > best or absf(offset.dot(right)) < 0.5 or absf(offset.dot(heading)) > 2.6 or absf(offset.y) > 1.2:
+				continue
+			if not _melee_clear(global_position + Vector3.UP * 2.2, peer.global_position + Vector3.UP * 2.2):
+				continue
+			if target == null or distance < best or (is_equal_approx(distance, best) and peer.get_instance_id() < target.get_instance_id()):
+				target = peer
+				best = distance
 	if target == null:
 		_melee_feedback("NO MELEE TARGET")
 		return false
-	var side := "R" if (target.global_position - global_position).dot(right) > 0.0 else "L"
-	if not model.do_move("shove", target, side):
+	if fuel < cost:
+		_melee_feedback("MELEE ENERGY LOW")
+		return false
+	var offset := target.global_position - global_position
+	if move == "blade":
+		offset += (target.velocity - velocity) * model.moves.strike_delay(move)
+	var side := "R" if offset.dot(right) >= 0.0 else "L"
+	if not model.do_move(move, target, side):
 		return false
 	melee_target = target
 	melee_attempts += 1
-	melee_spent += _pay_boost(tuning.melee_cost, "MELEE")
+	if move == "blade":
+		blade_attempts += 1
+	melee_spent += _pay_boost(cost, "MELEE")
 	melee_cd = tuning.melee_cooldown
-	_melee_feedback("SHOVE")
+	_melee_feedback("BLADE INTERCEPT" if move == "blade" else "SHOVE")
 	return true
 
 
@@ -786,33 +839,40 @@ func _melee_clear(from: Vector3, to: Vector3) -> bool:
 func _on_melee_struck(move: String, side: String, point: Vector3) -> void:
 	var target := melee_target
 	melee_target = null # one resolution even if a second signal arrives
-	if move != "shove" or not is_instance_valid(target) or Game.contact_mode != "melee" or locked or spin_t > 0.0 or Game.ui_open or not is_physics_processing():
+	if move not in ["shove", "blade"] or not is_instance_valid(target) or Game.contact_mode not in ["melee", "blade"] or (move == "blade" and Game.contact_mode != "blade") or locked or spin_t > 0.0 or Game.ui_open or not is_physics_processing() or not grounded:
 		return
 	var offset := target.global_position - global_position
 	var right := heading.cross(floor_n).normalized()
-	# Racer collider: radius 1.3, center 2.2, cylinder endpoints 1.4 / 3.0.
+	var sx := 1.0 if side == "R" else -1.0
 	var nearest := target.global_position + Vector3.UP * clampf(point.y - target.global_position.y, 1.4, 3.0)
-	if not target.pack_contact or target.locked or not target.is_physics_processing() or offset.dot(right) * (1.0 if side == "R" else -1.0) <= 0.0 or point.distance_to(nearest) > 1.55 or not _melee_clear(global_position + Vector3.UP * 2.2, nearest):
-		_melee_feedback("SHOVE MISSED")
+	var blade := move == "blade"
+	var in_reach := _blade_envelope(offset, right) if blade else (offset.dot(right) * sx > 0.0 and point.distance_to(nearest) <= 1.55)
+	if blade and offset.dot(right) * sx < -0.5:
+		in_reach = false # crossing to the other side can evade the committed strike
+	if not _eligible_melee_peer(target) or not in_reach or not _melee_clear(global_position + Vector3.UP * 2.2, nearest) or (blade and not _melee_clear(point, nearest)):
+		_melee_feedback("BLADE MISSED" if blade else "SHOVE MISSED")
 		return
-	var n := Vector3(offset.x, 0.0, offset.z).normalized()
+	# Forward attack opens a lane, rather than braking an obstacle directly in front.
+	var n := right * sx if blade else Vector3(offset.x, 0.0, offset.z).normalized()
 	var inv_a := 1.0 / tuning.mass
 	var inv_b := 1.0 / target.tuning.mass
-	var impulse := 2.0 * tuning.melee_impulse / (inv_a + inv_b)
-	# Same mass-based mutual recoil as body contact; no velocity snap.
-	velocity -= n * impulse * inv_a
+	var impulse := 2.0 * (tuning.blade_impulse if blade else tuning.melee_impulse) / (inv_a + inv_b)
+	var recoil := tuning.blade_recoil if blade else 1.0
+	velocity -= n * impulse * inv_a * recoil
 	target.velocity += n * impulse * inv_b
 	target._disrupt(impulse * inv_b, tuning)
 	target._pay_impact(target.tuning.fuel_max * target.tuning.impact_cost * minf(impulse * inv_b / 8.0, 2.0) * 0.5)
 	melee_hits += 1
-	_melee_feedback("SHOVE HIT")
-	target._melee_feedback("SHOVED")
+	if blade:
+		blade_hits += 1
+	_melee_feedback("BLADE HIT" if blade else "SHOVE HIT")
+	target._melee_feedback("INTERCEPTED" if blade else "SHOVED")
 	if rig != null:
-		rig.add_shake(0.35, -n * impulse * inv_a)
+		rig.add_shake(0.35, -n * impulse * inv_a * recoil)
 	if target.rig != null:
 		target.rig.add_shake(0.45, n * impulse * inv_b)
-	Game.flash(point, Color(1.0, 0.65, 0.35), 2.0, 0.16)
-	Sfx.play("hard_punch", point)
+	Game.flash(nearest if blade else point, Color(0.4, 0.85, 1.0) if blade else Color(1.0, 0.65, 0.35), 2.0, 0.16)
+	Sfx.play("hard_punch", nearest if blade else point)
 
 
 func _cancel_melee() -> void:
@@ -944,6 +1004,11 @@ func reset_lab_state(xf: Transform3D, spd: float, on_ground: bool) -> void:
 	_contact_ticks.clear()
 	contact_hits = 0
 	melee_attempts = 0
+	melee_presses = 0
+	blade_attempts = 0
+	blade_hits = 0
+	blade_opportunities = 0
+	blade_ready = false
 	melee_hits = 0
 	melee_spent = 0.0
 	melee_event = ""

@@ -6,7 +6,7 @@ const LAB = preload("res://scripts/lab/piloting_lab.gd")
 const COURSES := ["original", "speedway", "ridgeline", "technical"]
 const RESOURCES := ["legacy", "separate", "shared", "decoupled"]
 const HANDLING := ["momentum", "legacy"]
-const CONTACTS := ["physical", "enhanced", "melee"]
+const CONTACTS := ["physical", "enhanced", "melee", "blade"]
 const BOOSTS := ["sustained", "pulse"]
 const RACE_MODES := ["trial", "pack"]
 const AI_SKILLS := ["classic", "sport", "expert", "predictive"]
@@ -92,10 +92,10 @@ func _ready() -> void:
 	_select(experiments, "handling", "Handling model", ["Momentum experiment", "Legacy comparison"], func(i): _select_handling(HANDLING[i]))
 	_select(experiments, "resource", "Resource model", ["Legacy", "Separate (impact delays both)", "Shared", "Decoupled (independent recharge)"], func(i): _select_resource(RESOURCES[i]))
 	_help(experiments, "Decoupled: impacts spend armor and delay armor recharge only. Shared and Separate retain their original rules.")
-	_select(experiments, "contact", "Combat experiment", ["Physical (original)", "Enhanced contact", "Contextual melee"], func(i):
+	_select(experiments, "contact", "Combat experiment", ["Physical (original)", "Enhanced contact", "Contextual melee (shove)", "Contextual melee (blade + shove)"], func(i):
 		Game.contact_mode = CONTACTS[i]
 		_restart())
-	_help(experiments, "Melee adds Circle / F: contextual shove. Tune outgoing impact effects under Frame physics → Combat.")
+	_help(experiments, "Circle / F: contextual attack. Blade mode prioritizes a forward intercept, then shove. Tune outgoing impact effects under Frame physics → Combat.")
 	_select(experiments, "boost", "Forward boost", ["Sustained", "Pulse"], func(i): _select_boost(BOOSTS[i]))
 	var lab_experiments := VBoxContainer.new()
 	lab_experiments.name = "LabExperiments"

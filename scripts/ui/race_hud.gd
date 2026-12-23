@@ -162,9 +162,11 @@ func _on_draw() -> void:
 	if player.wrong_way and race.state == "run":
 		_text(Vector2(c.x, c.y - 120), "WRONG WAY", 34, Color(1, 0.4, 0.35, 0.6 + 0.4 * sin(t * 10.0)), HORIZONTAL_ALIGNMENT_CENTER)
 
-	if Game.contact_mode == "melee" and race.state == "run":
-		var melee_text := player.melee_event if player.melee_event_t > 0.0 else ("MELEE %.1fs" % player.melee_cd if player.melee_cd > 0.0 else ("MELEE ENERGY LOW" if player.fuel < tun.melee_cost else "MELEE CHARGED"))
+	if Game.contact_mode in ["melee", "blade"] and race.state == "run":
+		var melee_text := player.melee_event if player.melee_event_t > 0.0 and not (player.blade_ready and player.melee_event == "NO MELEE TARGET") else ("MELEE %.1fs" % player.melee_cd if player.melee_cd > 0.0 else ("MELEE ENERGY LOW" if player.fuel < (tun.blade_cost if player.blade_ready else tun.melee_cost) else ("INTERCEPT READY" if player.blade_ready else "MELEE CHARGED")))
 		_text(Vector2(c.x, 140), melee_text, 13, hud, HORIZONTAL_ALIGNMENT_CENTER)
+		if Game.contact_mode == "blade" and show_help:
+			_text(Vector2(c.x, 159), "Blade %d/%d | windows %d | presses %d" % [player.blade_hits, player.blade_attempts, player.blade_opportunities, player.melee_presses], 12, hud, HORIZONTAL_ALIGNMENT_CENTER)
 	# Speed + booster tank, bottom right.
 	var br := Vector2(sz.x - 40, sz.y - 92)
 	_text(br, "%d" % int(player.kmh()), 64, hud, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -221,7 +223,7 @@ func _on_draw() -> void:
 	# Controls, bottom left.
 	if show_help:
 		var x := 40.0
-		var yy := sz.y - (174.0 if Game.handling_mode == "momentum" else 150.0) - (21.0 if Game.contact_mode == "melee" else 0.0)
+		var yy := sz.y - (174.0 if Game.handling_mode == "momentum" else 150.0) - (21.0 if Game.contact_mode in ["melee", "blade"] else 0.0)
 		var rows := [
 			["R2", "throttle"], ["L2", "brake   ·   steer hard, THEN press: DRIFT (release: normal grip)"],
 			["cross", "tap: hop   ·   hold in the air: JUMP JETS (booster)"], ["square", "HOLD: FORWARD BOOST" if player.boost_mode == "sustained" else "QUICK BOOST (with the stick: sidestep)"],
@@ -229,8 +231,8 @@ func _on_draw() -> void:
 		]
 		if Game.handling_mode == "momentum":
 			rows.insert(4, ["L1/R1", "lateral thrust left / right (Z / C on keyboard)"])
-		if Game.contact_mode == "melee":
-			rows.insert(4, ["circle", "contextual shove (F)"])
+		if Game.contact_mode in ["melee", "blade"]:
+			rows.insert(4, ["circle", "contextual attack (F)"])
 		for row in rows:
 			var key: String = row[0]
 			if key in GLYPH_COLORS:
@@ -249,7 +251,7 @@ func _draw_center_charge(sz: Vector2, hud: Color) -> void:
 	var cap := maxf(tun.fuel_max, 0.01)
 	var frac := player.fuel / cap
 	var width := clampf(sz.x * 0.26, 180.0, 340.0)
-	var center := Vector2(sz.x * 0.5, minf(sz.y * 0.66, sz.y - ((263.0 if Game.contact_mode == "melee" else 242.0) if show_help else 120.0)))
+	var center := Vector2(sz.x * 0.5, minf(sz.y * 0.66, sz.y - ((263.0 if Game.contact_mode in ["melee", "blade"] else 242.0) if show_help else 120.0)))
 	var bar := Rect2(center.x - width * 0.5, center.y, width, 12)
 	var col := Color(0.4, 1.0, 0.9) if frac > 0.3 else Color(1.0, 0.58, 0.3)
 	if player.boosting or player.jetting or player.side_remaining > 0.0:
