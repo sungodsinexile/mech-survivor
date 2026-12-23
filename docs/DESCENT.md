@@ -4,9 +4,11 @@ A race from a summit to the sea. One run, no laps, so it tests reading the road 
 
 ## Drive it
 
-Esc, Session, Course: **Mountain descent (A to B)**. The clock stops at the arch by the shore. Your best run and its ghost are saved per frame. The top right corner shows the distance left.
+Esc, Session, Course: **Mountain descent (A to B)**. Choose **Pack race / A to B** as the race format, set the starting grid (2–16 total machines), then start the session. Begin with five to eight machines; larger fields have not been performance-tested on the owner's laptop.
 
-It is solo for now. Rivals only know how to lap a circuit.
+The clock stops at the arch by the shore, after all checkpoints. The HUD shows the distance left and your position in the pack; the result shows your finishing position and time. As on circuits, the session stops when the player finishes. Rivals can recover from falls at their last valid checkpoint. The same physics and piloting policy apply; there is no catch-up or extra thrust.
+
+Solo mode remains available. Your best solo run and its ghost are saved per frame; pack runs do not overwrite them.
 
 ## What is on it
 
@@ -37,6 +39,12 @@ After a change, run this. It drives the course with all three frames and restart
 
 Add `--quick` to skip the restarts, or `--boost` to check the longest jumps.
 
+For a full pack (the automated player waits so every rival can finish):
+
+`godot --headless --fixed-fps 60 --path . -- --course=descent --pack --racers=8 --shared-tuning --test=res://tests/descent_pack_probe.gd`
+
+Add `--finish-only` to check terminal progress, ranking, checkpoint skipping and recovery without driving the whole descent. Five- and eight-machine full runs completed all 44 checkpoints for every entrant, with no falls or resets. A sixteen-machine launch passed; a full sixteen-machine descent and actual laptop frame rates remain untested.
+
 ## Added to the game for this
 
 - A course can have a `finish_s`, which makes it point to point.
@@ -45,5 +53,6 @@ Add `--quick` to skip the restarts, or `--boost` to check the longest jumps.
 
 ## Not settled
 
+- The planner recognizes authored gaps, rather than braking for their artificial vertical step. It uses existing airborne heading control; it does not yet predict a complete flight and landing trajectory. General authored open courses are not yet enabled for packs.
 - Slopes do not add speed. Only the throttle, boost and drag do, so downhill is as fast as level road.
 - A landing keeps your forward speed and throws away the fall, however well you match the slope.

@@ -548,6 +548,7 @@ func _refresh_session() -> void:
 	var lab := _lab()
 	_export_trial.disabled = lab == null
 	var id: String = _course_ids[_selectors["course"].selected]
+	_selectors["race"].set_item_text(1,"Pack race / A to B" if id=="descent" else "Pack race / 3 laps")
 	var race := get_tree().current_scene as Race
 	if _setup_course != id:
 		_setup_course = id

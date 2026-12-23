@@ -17,6 +17,7 @@ var closed := true
 
 func _init(c: Course, reference: RefCounted) -> void:
 	course = c
+	closed = c.finish_s < 0.0
 	line = reference
 	if c is AuthoredCourse:
 		closed = c.data.closed
@@ -39,8 +40,8 @@ func point(s: float, offset: float = 0.0) -> Vector3:
 func station(p: Vector3, hint: float) -> float:
 	var s := course.nearest_s(p, hint)
 	if not (course is AuthoredCourse and course.data.version == 2):
-		s += (p - course.center(s)).dot(course.forward(s))
-	return s
+		s += _station_correction(s,p-course.center(s))
+	return s if closed else clampf(s,0.0,course.length)
 
 ## Predictor steps are short and remain near the current road segment.
 ## Avoid a full Course.nearest_s search for every hypothetical physics step.
@@ -48,7 +49,7 @@ func project_step(p: Vector3, hint: float) -> float:
 	var s := hint
 	for i in 3:
 		var tangent := course.forward(s)
-		s += clampf((p-point(s)).dot(tangent),-25.0,25.0)
+		s += clampf(_station_correction(s,p-point(s)), -25.0,25.0) if not closed else clampf((p-point(s)).dot(tangent),-25.0,25.0)
 		if not closed: s=clampf(s,0.0,course.length)
 	return s
 
@@ -58,11 +59,27 @@ func project_step(p: Vector3, hint: float) -> float:
 func racer_station(m: RacerMech) -> float:
 	var s := m.progress_s
 	if not (course is AuthoredCourse and course.data.version == 2):
-		s += (m.global_position-course.center(s)).dot(course.forward(s))
-	return s
+		s += _station_correction(s,m.global_position-course.center(s))
+	return s if closed else clampf(s,0.0,course.length)
+
+# Descent stations are horizontal metres, including while hundreds of metres
+# above the road. Never turn vertical separation into fictitious progress.
+func _station_correction(s: float, displacement: Vector3) -> float:
+	var tangent := course.forward(s)
+	if course is DescentCourse:
+		tangent.y=0.0
+		tangent=tangent.normalized()
+		displacement.y=0.0
+	return displacement.dot(tangent)
 
 func lateral(s: float, p: Vector3) -> float:
-	return (p - point(s)).dot(course.lateral_dir(s))
+	var offset := p-point(s)
+	var axis := course.lateral_dir(s)
+	if course is DescentCourse:
+		offset.y=0.0
+		axis.y=0.0
+		axis=axis.normalized()
+	return offset.dot(axis)
 
 func limit(s: float) -> float:
 	return course.road_width(s) * 0.5 - BODY_RADIUS - margin
@@ -133,14 +150,14 @@ func link_clear(s: float, a: float, b: float, step: float) -> bool:
 func direct_plan(start: float, initial: float, slope: float, distance: float, bias: float, hold_lane := false, require_gentle := false) -> Dictionary:
 	var steps := ceili(distance / STEP)
 	if not closed:
-		steps = mini(steps, floori((course.length-start)/STEP))
+		steps = mini(steps, maxi(0,ceili((course.length-start)/STEP)))
 	var offsets := PackedFloat32Array([initial])
 	var points := PackedVector3Array([point(start,initial)])
 	for i in range(1,steps+1):
 		var s := start+i*STEP
 		var cap := limit(s)
 		if cap<0.0: return {}
-		var preferred := clampf(line.offset_at(s) if line != null and closed else 0.0,-cap,cap)
+		var preferred := clampf(line.offset_at(s) if line != null else 0.0,-cap,cap)
 		preferred = lerpf(preferred,bias*cap,absf(bias)*0.55)
 		var blend := smoothstep(0.0,96.0,float(i)*STEP)
 		var residual := slope * minf(float(i)*STEP,24.0) * (1.0-blend)
@@ -181,13 +198,13 @@ func plan(start: float, initial: float, slope: float, distance: float, bias: flo
 	var layers: Array = [[{"x": initial, "slope": slope, "cost": 0.0, "parent": -1}]]
 	var steps := ceili(distance / STEP)
 	if not closed:
-		steps = mini(steps, floori((course.length-start)/STEP))
+		steps = mini(steps, maxi(0,ceili((course.length-start)/STEP)))
 	for i in range(1, steps+1):
 		var s := start + i*STEP
 		var cap := limit(s)
 		if cap < 0.0:
 			break
-		var preferred := clampf(line.offset_at(s) if line != null and closed else 0.0, -cap, cap)
+		var preferred := clampf(line.offset_at(s) if line != null else 0.0, -cap, cap)
 		preferred = lerpf(preferred, bias*cap, absf(bias)*0.55)
 		var candidates: Array[float] = [preferred]
 		var initial_lane := clampf(initial,-cap,cap)

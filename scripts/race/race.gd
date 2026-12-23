@@ -117,7 +117,7 @@ func _ready() -> void:
 		pack_grid = RacePack.available_grid(course)
 	if Game.race_mode == "pack" and pack_grid.size() < Game.MIN_RACERS:
 		Game.race_mode = "trial"
-		_course_error = "Rivals cannot race point to point yet — using solo" if course.finish_s >= 0.0 else "Pack unavailable: no safe starting grid — using solo"
+		_course_error = "Pack unavailable: no safe starting grid — using solo"
 	elif Game.race_mode == "pack" and pack_grid.size() < Game.racer_count:
 		_course_error = "Grid fits %d of %d requested racers — using %d" % [pack_grid.size(),Game.racer_count,pack_grid.size()]
 	player = RacerMech.new()
@@ -376,6 +376,13 @@ func _checkpoints() -> void:
 func _finish_lap() -> void:
 	last_lap = lap_t
 	laps_done += 1
+	if course.finish_s>=0.0 and pack!=null:
+		print("[finish] %s  crashes %d falls %d" % [fmt_time(lap_t),player.crashes,player.falls])
+		pack.finish_player()
+		state = "finished"
+		player.locked = true
+		player.set_physics_process(false)
+		return
 	arrival_first = best_lap <= 0.0
 	arrival_delta = lap_t - best_lap
 	var best := best_lap <= 0.0 or lap_t < best_lap

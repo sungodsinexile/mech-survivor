@@ -1,6 +1,6 @@
 class_name RacePack
 extends Node
-## Three-lap race session, with checkpoint-validated progress for each rival.
+## Circuit or point-to-point race session, with checkpoint-validated progress for each rival.
 ## The time-trial ghost remains a separate mode: no mixed best-lap records.
 const LAPS := 3
 const Predictive := preload("res://scripts/race/predictive_driver.gd")
@@ -16,6 +16,13 @@ var rivals: Array[RacerMech] = []
 var records := {}
 var finish_order: Array[RacerMech] = []
 var player_place := 0
+var shared_line: Line
+
+static func _station(c: Course, s: float) -> float:
+	return clampf(s,0.0,c.length) if c.finish_s>=0.0 else fposmod(s,c.length)
+
+static func _relative_station(c: Course, s: float) -> float:
+	return s-c.start_s if c.finish_s>=0.0 else fposmod(s-c.start_s,c.length)
 
 ## A deterministic maximum grid used by both menu and spawning. No slot
 ## beyond checkpoint one (or more than 70 m behind the timing line).
@@ -23,13 +30,11 @@ var player_place := 0
 ## their own clearance checks rather than assuming the original grid fits.
 static func available_grid(c: Course) -> Array[Vector2]:
 	var slots: Array[Vector2] = []
-	if c.finish_s >= 0.0:
-		return slots   # rivals only know how to lap a circuit
 	if c is AuthoredCourse and (not c.data.closed or not c.data.pack_errors.is_empty()):
 		return slots
 	if c.checkpoints.is_empty():
 		return slots
-	var first_cp := fposmod(c.checkpoints[0]-c.start_s,c.length)
+	var first_cp := _relative_station(c,c.checkpoints[0])
 	var candidates: Array[Vector2] = []
 	candidates.assign(BASE_GRID)
 	# Expand around the original start, front then rear, in staggered rows.
@@ -44,9 +49,9 @@ static func available_grid(c: Course) -> Array[Vector2]:
 	for slot in candidates:
 		if slots.size() >= Game.MAX_RACERS:
 			break
-		if slot.x > first_cp-8.0 or slot.x < -70.0 or absf(slot.x)>c.length*0.4:
+		if slot.x > first_cp-8.0 or slot.x < -70.0 or absf(slot.x)>c.length*0.4 or (c.finish_s>=0.0 and c.start_s+slot.x<0.0):
 			continue
-		var station := fposmod(c.start_s+slot.x,c.length)
+		var station := _station(c,c.start_s+slot.x)
 		if c.road_width(station)<24.0 or c.in_gap(station):
 			continue
 		if c is AuthoredCourse and not c.data.clear_spawn(station,10.0):
@@ -67,10 +72,10 @@ func setup(r: Race) -> void:
 	var c := race.course
 	var total := mini(Game.racer_count, race.pack_grid.size())
 	var player_slot: Vector2 = race.pack_grid[0]
-	var player_s := fposmod(c.start_s+player_slot.x,c.length)
+	var player_s := _station(c,c.start_s+player_slot.x)
 	race.player.place_at(_grid_transform(player_s, player_slot.y))
 	race.last_cp_s = player_s
-	var shared_line: Line = Line.new(c) if c.gap1 <= c.gap0 else null
+	shared_line = Line.new(c) if c.gap1 <= c.gap0 else null
 	# Each slot owns its frame ID; later a session roster can supply explicit
 	# choices instead of the original alternating defaults.
 	for i in range(total-1):
@@ -93,13 +98,13 @@ func setup(r: Race) -> void:
 		m.bot = driver
 		m.locked = true
 		add_child(m)
-		var station := fposmod(c.start_s+slot.x,c.length)
+		var station := _station(c,c.start_s+slot.x)
 		m.place_at(_grid_transform(station, driver.lane))
 		var color: Color = COLORS[i] if i<COLORS.size() else Color.from_hsv(fposmod(i*0.618,1.0),0.65,0.92)
 		m.model.mat_trim.albedo_color = color
 		m.model.mat_glow.albedo_color = color
 		rivals.append(m)
-		records[m] = {"laps": 0, "cp": 0, "last_s": station, "previous_s": m.progress_s, "finish": -1.0, "stuck": 0.0, "peak": 0.0, "lap_start": 0.0, "best_lap": 0.0, "resets": 0}
+		records[m] = {"laps": 0, "cp": 0, "last_s": station, "previous_s": m.progress_s, "finish": -1.0, "stuck": 0.0, "peak": 0.0, "lap_start": 0.0, "best_lap": 0.0, "resets": 0, "off_t": 0.0}
 		m.fell.connect(_respawn.bind(m))
 		m.destroyed.connect(_destroyed_rival.bind(m))
 	var peers: Array[RacerMech] = [race.player]
@@ -132,7 +137,7 @@ func _respawn(m: RacerMech, reason := "fall/reset", destroyed := false) -> void:
 	var reset_lane := float(m.bot.lane)
 	if race.course.gap1 <= race.course.gap0:
 		reset_lane = m.bot.safe_reset_lane(float(rec["last_s"]),m)
-	if destroyed:
+	if destroyed and race.course.finish_s<0.0:
 		reset_lane = 0.0
 	m.place_at(_grid_transform(float(rec["last_s"]), reset_lane), 0.0, destroyed)
 	if m.bot.has_method("reset_plan"):
@@ -140,6 +145,7 @@ func _respawn(m: RacerMech, reason := "fall/reset", destroyed := false) -> void:
 		print("[predictive reset] ",m.name," ",reason," checkpoint=",rec["last_s"]," lane=",reset_lane)
 	rec["resets"] = int(rec.get("resets",0))+1
 	rec["stuck"] = 0.0
+	rec["off_t"] = 0.0
 	rec["previous_s"] = m.progress_s
 	# Place_at clears speed and uses the same checkpoint/reset rules as P1.
 
@@ -155,6 +161,13 @@ func tick(dt: float) -> void:
 		rec["previous_s"] = s
 		# A rival that is genuinely stranded uses the same reset-to-checkpoint action
 		# as the player, losing time and keeping depleted experimental reserves.
+		# Mirror the player's off-road recovery on open mountain terrain.
+		if c.finish_s>=0.0:
+			rec["off_t"] = float(rec["off_t"])+dt if m.grounded and c.off_course(m.global_position,s) else 0.0
+			if float(rec["off_t"])>0.5:
+				m.falls+=1
+				_respawn(m,"off course")
+				continue
 		var no_progress := m.speed()<5.0
 		no_progress = no_progress or c.delta_s(previous,s)<=0.1
 		rec["stuck"] = float(rec["stuck"]) + dt if no_progress else 0.0
@@ -170,16 +183,18 @@ func tick(dt: float) -> void:
 				rec["last_s"] = c.checkpoints[cp]
 				rec["cp"] = cp + 1
 		else:
-			var d := c.delta_s(c.start_s, s)
-			if (c as AuthoredCourse).crossed_gate(previous,s,m.global_position,c.start_s) if c is AuthoredCourse else (d >= 0.0 and d < 80.0):
+			var finish_gate := c.finish_s if c.finish_s>=0.0 else c.start_s
+			var d := c.delta_s(finish_gate, s)
+			if (c as AuthoredCourse).crossed_gate(previous,s,m.global_position,finish_gate) if c is AuthoredCourse else (d >= 0.0 and d < 80.0):
 				rec["laps"] = int(rec["laps"]) + 1
 				var lap_time := race.run_t - float(rec["lap_start"])
 				rec["lap_start"] = race.run_t
 				rec["best_lap"] = lap_time if float(rec["best_lap"]) <= 0.0 else minf(float(rec["best_lap"]), lap_time)
-				print("[rival lap] %s  %s  %s" % [m.name, m.tuning.frame_id, Race.fmt_time(lap_time)])
-				rec["cp"] = 0
-				rec["last_s"] = c.start_s
-				if int(rec["laps"]) >= LAPS:
+				print(("[rival finish] " if c.finish_s>=0.0 else "[rival lap] ")+"%s  %s  %s" % [m.name,m.tuning.frame_id,Race.fmt_time(lap_time)])
+				if c.finish_s<0.0:
+					rec["cp"] = 0
+					rec["last_s"] = c.start_s
+				if c.finish_s>=0.0 or int(rec["laps"]) >= LAPS:
 					rec["finish"] = race.run_t
 					finish_order.append(m)
 					# Finished opponents clear the live road, not obstruct it.
@@ -191,7 +206,11 @@ func tick(dt: float) -> void:
 ## Checkpoint-constrained lap distance for live ranking, not a raw nearest-s sort.
 func _distance(m: RacerMech, laps: int, cp: int) -> float:
 	var c := race.course
-	var d := fposmod(m.progress_s - c.start_s, c.length)
+	var d := _relative_station(c,m.progress_s)
+	if c.finish_s>=0.0:
+		var limit := c.finish_s-c.start_s
+		if cp<c.checkpoints.size(): limit=minf(limit,c.checkpoints[cp]-c.start_s+80.0)
+		return minf(d,limit)
 	if cp == 0 and d > c.length - 80.0:
 		d -= c.length
 	elif cp == c.checkpoints.size() and d < 80.0:
