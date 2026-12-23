@@ -160,11 +160,11 @@ func _run() -> void:
 	DevMenu._tabs.current_tab = 0
 	var scroll := DevMenu._tabs.get_child(0) as ScrollContainer
 	var session_list := scroll.get_child(0)
-	var last_button: Button = session_list.get_child(session_list.get_child_count() - 1)
-	last_button.grab_focus()
+	var last_option: Control = session_list.get_child(session_list.get_child_count() - 1)
+	last_option.grab_focus()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	check("focused bottom option remains visible", scroll.get_global_rect().intersects(last_button.get_global_rect()))
+	check("focused bottom option remains visible", scroll.get_global_rect().intersects(last_option.get_global_rect()))
 	DevMenu._open_camera_panel()
 	await get_tree().process_frame
 	var cp := get_tree().get_first_node_in_group("camera_panel")
