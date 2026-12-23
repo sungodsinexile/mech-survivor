@@ -6,6 +6,8 @@ This guide records conclusions from the FC-01 / Team Backlot concept exploration
 
 ## 1. The fantasy
 
+Setting, places, people and colour are in the [world guide](WORLD.md).
+
 It is 219X. Millions of autonomous war machines were deployed by nations across the globe in a past war. Years later, underground racers salvage those machines and convert them into human-piloted racing armor capable of reaching 400 km/h. The machinery is both an expression of its owner and the only thing standing between that owner and the pavement.
 
 **A racing machine with military ancestry, not a combat mech with racing stripes.**

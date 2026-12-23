@@ -11,15 +11,16 @@ extends Node
 ##   2 REALISTIC   layered rock textures + normal maps, painted metal, AO, filmic
 ##   3 PS2 HAZE    vertex lighting, crunchy nearest-filtered textures, bleached haze,
 ##                 heavy bloom, 15-bit dithered colour at half resolution
-##   4 NEON NIGHT  black basalt traced with glowing survey lines, stars, a dark
-##                 ringed planet, chromatic fringe (kept for training / "inside the
+##   4 NEON NIGHT  black basalt traced with glowing survey lines, stars,
+##                 chromatic fringe (kept for training / "inside the
 ##                 machine" levels)
 ##   5 HAZE INK    the PS2 haze (vertex light, grain, fog, dither) with the comic's
 ##                 ink lines (finer, weighted by distance, palette-tinted), rock
 ##                 that shifts colour with height, saturated Moebius-style palettes
 ##                 (D-pad right / F6 cycles them), enemies outlined in their colour
 ##
-## Every style puts the gas giant our moon orbits in the sky.
+## The sky is Earth's. The last three HAZE INK palettes belong to the setting in
+## docs/WORLD.md, named for what causes the light; the first three predate it.
 
 const LEVEL_MATS := {
 	"res://materials/rock.tres": "rock", "res://materials/rock_dark.tres": "rock_dark",
@@ -34,20 +35,38 @@ const PALETTES := [
 		"fog": Color(1.0, 0.83, 0.8), "ambient": Color(0.78, 0.66, 0.92), "sun": Color(1.0, 0.96, 0.88),
 		"rock_low": Color(0.9, 0.38, 0.45), "rock_high": Color(1.0, 0.74, 0.62), "dark_low": Color(0.62, 0.22, 0.38), "dark_high": Color(0.85, 0.45, 0.5),
 		"strata": Color(0.45, 0.12, 0.25), "sand": Color(1.0, 0.92, 0.74), "arch": Color(0.4, 0.88, 0.62), "ink": Color(0.3, 0.07, 0.2),
-		"planet_a": Color(0.62, 0.92, 0.8), "planet_b": Color(0.92, 0.5, 0.72), "ring": Color(1.0, 0.95, 0.85),
 		"accent": Color(1.0, 0.38, 0.42), "glow": Color(1.0, 0.72, 0.62), "steel": Color(0.24, 0.34, 0.4), "paint": Color(0.98, 0.92, 0.42), "light": Color(0.55, 1.0, 0.82)},
 	{"name": "DUSK DESERT", "sky_top": Color(0.42, 0.26, 0.72), "horizon": Color(0.98, 0.62, 0.74), "bottom": Color(0.5, 0.3, 0.45),
 		"fog": Color(0.9, 0.58, 0.72), "ambient": Color(0.7, 0.52, 0.92), "sun": Color(1.0, 0.92, 0.8),
 		"rock_low": Color(0.82, 0.55, 0.12), "rock_high": Color(1.0, 0.86, 0.42), "dark_low": Color(0.5, 0.44, 0.12), "dark_high": Color(0.72, 0.62, 0.22),
 		"strata": Color(0.4, 0.18, 0.3), "sand": Color(1.0, 0.94, 0.68), "arch": Color(0.98, 0.25, 0.6), "ink": Color(0.2, 0.06, 0.28),
-		"planet_a": Color(0.78, 0.96, 0.42), "planet_b": Color(0.48, 0.28, 0.68), "ring": Color(1.0, 0.85, 0.95),
 		"accent": Color(0.98, 0.25, 0.6), "glow": Color(1.0, 0.62, 0.85), "steel": Color(0.3, 0.24, 0.42), "paint": Color(0.36, 0.95, 0.85), "light": Color(0.78, 1.0, 0.38)},
 	{"name": "ACID", "sky_top": Color(0.82, 0.92, 0.48), "horizon": Color(0.98, 0.98, 0.84), "bottom": Color(0.6, 0.62, 0.4),
 		"fog": Color(0.9, 0.95, 0.74), "ambient": Color(0.62, 0.8, 0.55), "sun": Color(1.0, 1.0, 0.85),
 		"rock_low": Color(0.5, 0.22, 0.42), "rock_high": Color(0.86, 0.52, 0.6), "dark_low": Color(0.32, 0.14, 0.32), "dark_high": Color(0.55, 0.28, 0.45),
 		"strata": Color(0.2, 0.06, 0.18), "sand": Color(0.78, 0.88, 0.5), "arch": Color(1.0, 0.92, 0.25), "ink": Color(0.12, 0.06, 0.12),
-		"planet_a": Color(0.98, 0.55, 0.62), "planet_b": Color(0.42, 0.2, 0.48), "ring": Color(0.95, 1.0, 0.8),
 		"accent": Color(0.62, 0.95, 0.2), "glow": Color(0.85, 1.0, 0.5), "steel": Color(0.28, 0.3, 0.22), "paint": Color(1.0, 0.5, 0.2), "light": Color(1.0, 0.42, 0.75)},
+	# After the bora has blown for a day: air scrubbed clean, bleached limestone, long views.
+	{"name": "BORA", "sky_top": Color(0.02, 0.24, 0.5), "horizon": Color(0.62, 0.93, 0.9), "bottom": Color(0.5, 0.6, 0.62),
+		"fog": Color(0.62, 0.86, 0.9), "ambient": Color(0.68, 0.64, 0.88), "sun": Color(1.0, 0.97, 0.9),
+		"rock_low": Color(0.8, 0.75, 0.7), "rock_high": Color(1.0, 0.95, 0.84), "dark_low": Color(0.3, 0.5, 0.4), "dark_high": Color(0.6, 0.72, 0.5),
+		"strata": Color(0.36, 0.32, 0.5), "sand": Color(0.94, 0.9, 0.8), "arch": Color(0.3, 0.62, 0.56), "ink": Color(0.12, 0.12, 0.3),
+		"accent": Color(0.9, 0.3, 0.42), "glow": Color(0.8, 1.0, 0.95), "steel": Color(0.24, 0.32, 0.38), "paint": Color(0.94, 0.95, 0.9), "light": Color(1.0, 0.85, 0.35),
+		"cloud": Color(0.98, 0.99, 0.97), "cloud_shade": Color(0.72, 0.84, 0.88), "clouds": 0.26, "cloud_stretch": 4.5, "fog_density": 0.0006, "saturation": 1.2},
+	# Low tide over the old salt works: rose brine, green microbial mat, still milky air.
+	{"name": "SALT PAN", "sky_top": Color(0.38, 0.74, 0.72), "horizon": Color(1.0, 0.9, 0.8), "bottom": Color(0.66, 0.6, 0.62),
+		"fog": Color(0.96, 0.84, 0.82), "ambient": Color(0.74, 0.72, 0.9), "sun": Color(1.0, 0.95, 0.88),
+		"rock_low": Color(0.3, 0.62, 0.48), "rock_high": Color(0.9, 0.82, 0.72), "dark_low": Color(0.2, 0.44, 0.42), "dark_high": Color(0.5, 0.64, 0.5),
+		"strata": Color(0.4, 0.14, 0.32), "sand": Color(1.0, 0.64, 0.7), "arch": Color(0.36, 0.6, 0.5), "ink": Color(0.24, 0.08, 0.24),
+		"accent": Color(0.86, 0.3, 0.46), "glow": Color(0.95, 1.0, 0.9), "steel": Color(0.32, 0.34, 0.38), "paint": Color(0.97, 0.95, 0.9), "light": Color(0.85, 1.0, 0.7),
+		"cloud": Color(1.0, 0.97, 0.94), "cloud_shade": Color(0.86, 0.82, 0.84), "clouds": 0.42, "cloud_stretch": 6.0, "cloud_soft": 0.1, "fog_density": 0.0012, "saturation": 1.25},
+	# The hills are burning somewhere upwind: brass sky, small red sun, everything else cools.
+	{"name": "FIRE SEASON", "sky_top": Color(0.64, 0.44, 0.36), "horizon": Color(1.0, 0.76, 0.36), "bottom": Color(0.4, 0.36, 0.36),
+		"fog": Color(0.95, 0.7, 0.42), "ambient": Color(0.62, 0.64, 0.9), "sun": Color(1.0, 0.76, 0.55),
+		"rock_low": Color(0.32, 0.5, 0.6), "rock_high": Color(0.68, 0.74, 0.68), "dark_low": Color(0.18, 0.32, 0.42), "dark_high": Color(0.4, 0.52, 0.52),
+		"strata": Color(0.12, 0.12, 0.26), "sand": Color(0.8, 0.78, 0.7), "arch": Color(0.4, 0.55, 0.55), "ink": Color(0.12, 0.05, 0.16),
+		"accent": Color(0.95, 0.35, 0.3), "glow": Color(1.0, 0.9, 0.75), "steel": Color(0.22, 0.24, 0.3), "paint": Color(0.9, 0.88, 0.82), "light": Color(0.7, 1.0, 0.95),
+		"cloud": Color(0.86, 0.6, 0.38), "cloud_shade": Color(0.62, 0.42, 0.34), "clouds": 0.5, "cloud_stretch": 3.0, "cloud_soft": 0.25, "fog_density": 0.0015, "saturation": 1.2},
 ]
 const PLAYER_ACCENT := Color(0.1, 0.55, 1.0)
 const PLAYER_GLOW := Color(0.4, 0.95, 1.0)
@@ -185,8 +204,7 @@ func _apply_env() -> void:
 	match Game.style:
 		1:   # COMIC
 			e.sky = _sky({"top_color": Color(0.12, 0.5, 0.95), "horizon_color": Color(1.0, 0.9, 0.7), "bottom_color": Color(0.55, 0.3, 0.2),
-				"horizon_sharpness": 0.7, "sun_size": 0.045, "sun_energy": 2.0, "planet_a": Color(1.0, 0.86, 0.6), "planet_b": Color(0.95, 0.45, 0.28),
-				"planet_steps": 3.0, "planet_dark": 0.3, "ring_color": Color(1.0, 0.95, 0.85), "ring_alpha": 0.75, "planet_bands": 14.0})
+				"horizon_sharpness": 0.7, "sun_size": 0.045, "sun_energy": 2.0, "cloud_amount": 0.3})
 			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			e.ambient_light_color = Color(0.55, 0.55, 0.85)
 			e.ambient_light_energy = 0.55
@@ -199,8 +217,7 @@ func _apply_env() -> void:
 			_set_sun(Color(1.0, 0.96, 0.88), 1.5, 0.0)
 		2:   # REALISTIC
 			e.sky = _sky({"top_color": Color(0.16, 0.32, 0.6), "horizon_color": Color(0.86, 0.76, 0.66), "bottom_color": Color(0.25, 0.2, 0.17),
-				"horizon_sharpness": 0.45, "sun_size": 0.025, "sun_energy": 6.0, "planet_a": Color(0.8, 0.7, 0.58), "planet_b": Color(0.55, 0.42, 0.33),
-				"planet_haze": 0.3, "planet_bands": 24.0, "ring_color": Color(0.85, 0.8, 0.72), "ring_alpha": 0.35})
+				"horizon_sharpness": 0.45, "sun_size": 0.025, "sun_energy": 6.0, "cloud_amount": 0.35, "cloud_soft": 0.18})
 			e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 			e.ambient_light_energy = 0.6
 			e.tonemap_mode = Environment.TONE_MAPPER_ACES
@@ -219,8 +236,7 @@ func _apply_env() -> void:
 			_set_sun(Color(1.0, 0.92, 0.8), 2.4, 1.5)
 		3:   # PS2 HAZE
 			e.sky = _sky({"top_color": Color(0.55, 0.68, 0.86), "horizon_color": Color(0.98, 0.95, 0.88), "bottom_color": Color(0.78, 0.72, 0.64),
-				"horizon_sharpness": 0.35, "sun_size": 0.05, "sun_energy": 3.0, "planet_a": Color(0.96, 0.92, 0.84), "planet_b": Color(0.82, 0.74, 0.64),
-				"planet_haze": 0.45, "ring_color": Color(1.0, 0.98, 0.92), "ring_alpha": 0.4})
+				"horizon_sharpness": 0.35, "sun_size": 0.05, "sun_energy": 3.0})
 			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			e.ambient_light_color = Color(0.78, 0.78, 0.84)
 			e.ambient_light_energy = 0.75
@@ -238,9 +254,7 @@ func _apply_env() -> void:
 			_set_sun(Color(1.0, 0.95, 0.85), 1.5, 0.0)
 		4:   # NEON NIGHT
 			e.sky = _sky({"top_color": Color(0.005, 0.008, 0.025), "horizon_color": Color(0.07, 0.035, 0.13), "bottom_color": Color(0.01, 0.01, 0.02),
-				"horizon_sharpness": 0.6, "stars": 1.4, "sun_color": Color(0.55, 0.65, 1.0), "sun_size": 0.015, "sun_energy": 2.0,
-				"planet_a": Color(0.4, 0.22, 0.65), "planet_b": Color(0.05, 0.32, 0.45), "planet_dark": 0.02, "planet_bands": 26.0,
-				"ring_color": Color(0.2, 0.9, 1.0), "ring_alpha": 0.85})
+				"horizon_sharpness": 0.6, "stars": 1.4, "sun_color": Color(0.55, 0.65, 1.0), "sun_size": 0.015, "sun_energy": 2.0})
 			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			e.ambient_light_color = Color(0.12, 0.12, 0.22)
 			e.ambient_light_energy = 1.0
@@ -257,8 +271,8 @@ func _apply_env() -> void:
 			var P: Dictionary = PALETTES[Game.palette]
 			e.sky = _sky({"top_color": P["sky_top"], "horizon_color": P["horizon"], "bottom_color": P["bottom"],
 				"horizon_sharpness": 0.45, "sun_color": P["sun"], "sun_size": 0.045, "sun_energy": 2.5,
-				"planet_a": P["planet_a"], "planet_b": P["planet_b"], "planet_steps": 3.0, "planet_dark": 0.35, "planet_haze": 0.2,
-				"planet_bands": 14.0, "ring_color": P["ring"], "ring_alpha": 0.6})
+				"cloud_color": P.get("cloud", P["horizon"]), "cloud_shade": P.get("cloud_shade", P["fog"]),
+				"cloud_amount": P.get("clouds", 0.0), "cloud_stretch": P.get("cloud_stretch", 2.5), "cloud_soft": P.get("cloud_soft", 0.02)})
 			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			e.ambient_light_color = P["ambient"]
 			e.ambient_light_energy = 0.75
@@ -268,10 +282,10 @@ func _apply_env() -> void:
 			e.glow_intensity = 0.7
 			e.glow_bloom = 0.12
 			e.glow_hdr_threshold = 0.85
-			e.fog_density = 0.0013
+			e.fog_density = P.get("fog_density", 0.0013)
 			e.fog_light_color = P["fog"]
 			e.fog_sky_affect = 0.35
-			e.adjustment_saturation = 1.2
+			e.adjustment_saturation = P.get("saturation", 1.2)
 			e.adjustment_contrast = 1.06
 			_set_sun(P["sun"], 1.45, 0.0)
 	_env.environment = e
