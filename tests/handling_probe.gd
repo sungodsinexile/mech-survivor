@@ -64,6 +64,7 @@ func _run() -> void:
 			check(id + " finite impulse, no orientation or forward change", is_equal_approx(m.velocity.x - old_v.x, side * t.side_delta_v) and is_equal_approx(m.velocity.z, old_v.z) and m.heading.is_equal_approx(old_h) and m.side_remaining == 0.0)
 		m.reset_lab_state(init, 65.0, true)
 		m.fuel = t.side_cost * 0.5
+		m.armor_charge = t.side_cost * 0.25
 		check(id + " insufficient charge denies shunt without debit", not m._start_side(1.0) and is_equal_approx(m.fuel, t.side_cost * 0.5))
 		m.reset_lab_state(init, 65.0, false)
 		check(id + " airborne shunt allowed", m._start_side(1.0))

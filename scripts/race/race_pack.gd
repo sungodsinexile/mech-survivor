@@ -99,6 +99,7 @@ func setup(r: Race) -> void:
 		rivals.append(m)
 		records[m] = {"laps": 0, "cp": 0, "last_s": station, "previous_s": m.progress_s, "finish": -1.0, "stuck": 0.0, "peak": 0.0, "lap_start": 0.0, "best_lap": 0.0, "resets": 0}
 		m.fell.connect(_respawn.bind(m))
+		m.destroyed.connect(_destroyed_rival.bind(m))
 	var peers: Array[RacerMech] = [race.player]
 	peers.append_array(rivals)
 	for m in rivals:
@@ -118,14 +119,20 @@ func set_running(running: bool, unlocked: bool) -> void:
 			m.bot.begin_launch()
 		m.locked = not unlocked or not active
 
-func _respawn(m: RacerMech, reason := "fall/reset") -> void:
+func _destroyed_rival(m: RacerMech) -> void:
+	_respawn(m, "armor depleted", true)
+
+
+func _respawn(m: RacerMech, reason := "fall/reset", destroyed := false) -> void:
 	var rec: Dictionary = records[m]
-	if float(rec["finish"]) >= 0.0:
+	if float(rec["finish"]) >= 0.0 or (not destroyed and not m.is_alive()):
 		return
 	var reset_lane := float(m.bot.lane)
 	if race.course.gap1 <= race.course.gap0:
 		reset_lane = m.bot.safe_reset_lane(float(rec["last_s"]),m)
-	m.place_at(_grid_transform(float(rec["last_s"]), reset_lane), 0.0, false)
+	if destroyed:
+		reset_lane = 0.0
+	m.place_at(_grid_transform(float(rec["last_s"]), reset_lane), 0.0, destroyed)
 	if m.bot.has_method("reset_plan"):
 		m.bot.reset_plan()
 		print("[predictive reset] ",m.name," ",reason," checkpoint=",rec["last_s"]," lane=",reset_lane)

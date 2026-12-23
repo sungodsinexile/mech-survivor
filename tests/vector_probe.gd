@@ -76,6 +76,7 @@ func _run() -> void:
 		check("sector %d world direction and normalized total impulse" % i, (m.velocity - before).distance_to(expected) < 0.01 and m.heading == Vector3.FORWARD and m.side_remaining == 0.0)
 	m.reset_lab_state(xf, 40.0, true)
 	m.fuel = m.tuning.side_cost * 0.5
+	m.armor_charge = m.tuning.side_cost * 0.25
 	check("insufficient fuel denies vector impulse", not m._start_vector(Vector2.DOWN))
 	m.reset_lab_state(xf, 40.0, false)
 	check("airborne reverse vector allowed", m._start_vector(Vector2.DOWN))

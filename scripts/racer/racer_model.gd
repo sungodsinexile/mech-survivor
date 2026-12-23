@@ -551,10 +551,15 @@ func _effects(st: Dictionary) -> void:
 	var push := clampf(float(st["throttle"]), 0.0, 1.0)
 	var color := mat_glow.albedo_color
 	mat_glow.emission_energy_multiplier = 3.0 + push * 3.0 + (3.0 if boost else 0.0) + (4.0 if jet else 0.0)
-	if boost and not _was_boost:
-		_ignite = 1.0
-	_ignite = maxf(0.0, _ignite - dt * 4.0)
-	_thrust = lerpf(_thrust, 1.0 if boost else 0.0, 1.0 - exp(-14.0 * dt))
+	if boost:
+		if not _was_boost:
+			_ignite = 1.0
+		_ignite = maxf(0.0, _ignite - dt * 4.0)
+		_thrust = lerpf(_thrust, 1.0, 1.0 - exp(-14.0 * dt))
+	else:
+		# A held input is not combustion. No paid thrust = no overboost flame.
+		_ignite = 0.0
+		_thrust = 0.0
 
 	# Flames. Each machine has its own: C a needle, A a matched pair, B square and sooty.
 	var length: float = (0.5 + push * 1.3) + float(cfg["flame_boost"]) * _thrust + (1.4 if jet else 0.0) + _ignite * 1.6

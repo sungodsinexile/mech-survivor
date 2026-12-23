@@ -105,8 +105,10 @@ extends Resource
 @export_range(0.05, 0.5, 0.01) var hybrid_rearm_time := 0.12
 
 @export_group("Resources")
-## Fraction of capacity regenerated per second.
+## Fraction of energy capacity regenerated per second.
 @export_range(0, 0.3, 0.005) var resource_recharge := 0.06
+## Armor regenerates independently and more slowly; never during armor overboost.
+@export_range(0, 0.3, 0.005) var armor_recharge := 0.025
 ## Seconds of clean driving before either pool can regenerate after an impact.
 @export_range(0, 4, 0.05) var resource_recharge_delay := 0.75
 ## Fraction of capacity spent on a wall impact at crash_speed.
