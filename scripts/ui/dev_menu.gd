@@ -21,6 +21,8 @@ var _first: Button
 var _selectors := {}
 var _lab_controls: VBoxContainer
 var _race_controls: VBoxContainer
+var _profile_check: CheckBox
+var _rig_lod_check: CheckBox
 var _visual_controls: VBoxContainer
 var _ink_controls: VBoxContainer
 var _ink_notice: Label
@@ -153,6 +155,9 @@ func _ready() -> void:
 	_help(tuning, "Shared across frames: comfort, framing, tracking, position spring and controller feedback.")
 	var pilot := _tab("AI & Racecraft")
 	_help(pilot, "Predictive AI — changes affect the next decision.")
+	_profile_check = _check(pilot,"Race CPU profiling overlay",Game.set_ai_profile)
+	_rig_lod_check = _check(pilot,"Distant rival foot IK optimization",func(on): Game.rig_ray_lod=on)
+	_help(pilot,"Measures cumulative AI, physics queries and rig CPU time; input includes AI time. Reset by toggling off/on.")
 	_pilot_slider(pilot,"Prediction horizon (seconds)","horizon",1.5,4.0,0.1)
 	_pilot_slider(pilot,"Replan interval (seconds)","replan",0.15,0.8,0.05)
 	_pilot_slider(pilot,"Extra clearance (metres)","margin",0.4,4.0,0.1)
@@ -268,6 +273,8 @@ func _lab() -> Node:
 
 
 func _sync() -> void:
+	_profile_check.set_pressed_no_signal(Game.ai_profile)
+	_rig_lod_check.set_pressed_no_signal(Game.rig_ray_lod)
 	var lab := _lab()
 	var in_lab := lab != null
 	_lab_controls.visible = in_lab

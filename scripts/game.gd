@@ -73,6 +73,16 @@ var racer_count := 5
 var section_test := false
 const ai_skill := "predictive"
 var ai_debug := false
+var ai_profile := false
+# Visual-only far racer foot IK sampling; never changes movement or attack timing.
+var rig_ray_lod := true
+var race_profile := preload("res://scripts/race/race_profiler.gd").new()
+
+func set_ai_profile(on: bool) -> void:
+	if ai_profile != on:
+		race_profile.reset()
+	ai_profile = on
+
 var pilot_settings := preload("res://scripts/race/pilot_settings.gd").new()
 var fx_settings := preload("res://scripts/fx/fx_settings.gd").new()
 var camera_settings := preload("res://scripts/racer/camera_settings.gd").new()

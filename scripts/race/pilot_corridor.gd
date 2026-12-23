@@ -3,6 +3,12 @@ extends RefCounted
 ## Station coordinates are relative to the plan origin, so the lap seam is harmless.
 const STEP := 12.0
 const BODY_RADIUS := 1.3
+const BlockerIndex := preload("res://scripts/race/pilot_blocker_index.gd")
+var _index: BlockerIndex
+var direct_plans := 0
+var lattice_plans := 0
+var blocker_queries := 0
+var blocker_tests := 0
 var course: Course
 var line: RefCounted
 var obstacles: Array[Dictionary] = []
@@ -15,6 +21,11 @@ func _init(c: Course, reference: RefCounted) -> void:
 	if c is AuthoredCourse:
 		closed = c.data.closed
 		obstacles = c.data.blockers
+	if line != null and line.blocker_index != null:
+		_index = line.blocker_index
+	else:
+		_index = BlockerIndex.new(obstacles)
+		if line != null: line.blocker_index = _index
 
 func point(s: float, offset: float = 0.0) -> Vector3:
 	if course is AuthoredCourse and course.data.version == 2:
@@ -41,6 +52,15 @@ func project_step(p: Vector3, hint: float) -> float:
 		if not closed: s=clampf(s,0.0,course.length)
 	return s
 
+# RacerMech updates progress_s after every movement, including resets. The
+# next input tick can reuse this exact V2 projection; stock tracks still need
+# the fractional correction from the nearest sample.
+func racer_station(m: RacerMech) -> float:
+	var s := m.progress_s
+	if not (course is AuthoredCourse and course.data.version == 2):
+		s += (m.global_position-course.center(s)).dot(course.forward(s))
+	return s
+
 func lateral(s: float, p: Vector3) -> float:
 	return (p - point(s)).dot(course.lateral_dir(s))
 
@@ -49,17 +69,34 @@ func limit(s: float) -> float:
 
 ## Slab intersection of a line segment and an inflated, yaw-aligned box.
 ## Circular columns use their real radius, boxes their real oriented extent.
+func blocker_candidates(a: Vector3,b: Vector3,pad: float) -> Array[Dictionary]:
+	if obstacles.is_empty(): return []
+	# Probes may replace the blocker array; live compiled courses are immutable.
+	if _index == null or not _index.matches(obstacles):
+		_index = BlockerIndex.new(obstacles)
+	blocker_queries += 1
+	return _index.query(a,b,pad*1.414214)
+
 func blocker_hit(a: Vector3, b: Vector3, pad: float) -> String:
-	for o in obstacles:
+	return _hit_candidates(a,b,pad,blocker_candidates(a,b,pad))
+
+func _hit_candidates(a: Vector3,b: Vector3,pad: float,candidates: Array[Dictionary]) -> String:
+	var broad_pad := pad*1.414214
+	var lo_x := minf(a.x,b.x)-broad_pad
+	var hi_x := maxf(a.x,b.x)+broad_pad
+	var lo_z := minf(a.z,b.z)-broad_pad
+	var hi_z := maxf(a.z,b.z)+broad_pad
+	for o in candidates:
+		blocker_tests += 1
 		var origin: Vector3 = o.position
 		var size: Vector3 = o.size
-		var reach := maxf(size.x,size.z)*0.75+pad
-		if origin.x < minf(a.x,b.x)-reach or origin.x > maxf(a.x,b.x)+reach or origin.z < minf(a.z,b.z)-reach or origin.z > maxf(a.z,b.z)+reach:
+		var reach: float = o.reach
+		if origin.x < lo_x-reach or origin.x > hi_x+reach or origin.z < lo_z-reach or origin.z > hi_z+reach:
 			continue
 		# Body is upright, its feet are the path reference.
 		if minf(a.y, b.y) > origin.y + size.y or maxf(a.y, b.y) + 4.2 < origin.y:
 			continue
-		var inverse: Basis = o.basis.inverse()
+		var inverse: Basis = o.inverse
 		var x := inverse * (a - origin)
 		var y := inverse * (b - origin)
 		var ax := Vector2(x.x, x.z)
@@ -91,10 +128,56 @@ func link_clear(s: float, a: float, b: float, step: float) -> bool:
 		return false
 	return obstacles.is_empty() or blocker_hit(point(s,a), point(s+step,b), BODY_RADIUS+margin).is_empty()
 
+## Cheap smooth candidate. Each segment is still checked against the very same
+## footprint and edge tests; a failed direct path falls back to the lattice.
+func direct_plan(start: float, initial: float, slope: float, distance: float, bias: float, hold_lane := false, require_gentle := false) -> Dictionary:
+	var steps := ceili(distance / STEP)
+	if not closed:
+		steps = mini(steps, floori((course.length-start)/STEP))
+	var offsets := PackedFloat32Array([initial])
+	var points := PackedVector3Array([point(start,initial)])
+	for i in range(1,steps+1):
+		var s := start+i*STEP
+		var cap := limit(s)
+		if cap<0.0: return {}
+		var preferred := clampf(line.offset_at(s) if line != null and closed else 0.0,-cap,cap)
+		preferred = lerpf(preferred,bias*cap,absf(bias)*0.55)
+		var blend := smoothstep(0.0,96.0,float(i)*STEP)
+		var residual := slope * minf(float(i)*STEP,24.0) * (1.0-blend)
+		var x := clampf(initial if hold_lane else lerpf(initial,preferred,blend)+residual,-cap,cap)
+		var prev := offsets[-1]
+		if absf(x-prev)>STEP:
+			return {}
+		offsets.append(x)
+		points.append(point(s,x))
+	if require_gentle and not gentle_path(points): return {}
+	for i in range(1,offsets.size()):
+		var s := start+(i-1)*STEP
+		if not link_clear(s,offsets[i-1],offsets[i],STEP): return {}
+	return {"start":start,"offsets":offsets,"points":points,"complete":true,"bias":bias,"direct":true}
+
+## Preserve the lattice for tight geometry; the direct path is a routine
+## optimization, not a new technical-corner line optimizer.
+func gentle_path(points: PackedVector3Array) -> bool:
+	for i in range(1,points.size()-1):
+		var a := points[i]-points[i-1]
+		var b := points[i+1]-points[i]
+		a.y=0.0
+		b.y=0.0
+		if a.angle_to(b)/maxf(1.0,(a.length()+b.length())*0.5)>0.0022:
+			return false
+	return true
+
 ## Beam-like dynamic programming: one best predecessor per sampled offset.
 ## Slope and slope-change costs keep avoidance transitions gradual.
 ## An incomplete corridor reports its reachable end, never a fake clear lane.
-func plan(start: float, initial: float, slope: float, distance: float, bias: float) -> Dictionary:
+func plan(start: float, initial: float, slope: float, distance: float, bias: float, force_lattice := false) -> Dictionary:
+	if not force_lattice:
+		var direct := direct_plan(start,initial,slope,distance,bias,false,true)
+		if not direct.is_empty():
+			direct_plans += 1
+			return direct
+	lattice_plans += 1
 	var layers: Array = [[{"x": initial, "slope": slope, "cost": 0.0, "parent": -1}]]
 	var steps := ceili(distance / STEP)
 	if not closed:
@@ -114,7 +197,25 @@ func plan(start: float, initial: float, slope: float, distance: float, bias: flo
 			if absf(x-preferred)>0.3 and absf(x-initial_lane)>0.3: candidates.append(x)
 		var next: Array = []
 		var prev: Array = layers[-1]
-		for x in candidates:
+		var mid_cap := limit(s-STEP*0.5)
+		var from_points := PackedVector3Array()
+		for p in prev: from_points.append(point(s-STEP,float(p.x)))
+		# All links in this layer lie in the union of their endpoint bounds.
+		# Query the shared grid once per layer instead of once per edge.
+		var end_points := PackedVector3Array()
+		for x in candidates: end_points.append(point(s,x))
+		var lo := from_points[0]
+		var hi := lo
+		for p in from_points:
+			lo=lo.min(p)
+			hi=hi.max(p)
+		for p in end_points:
+			lo=lo.min(p)
+			hi=hi.max(p)
+		var blockers := blocker_candidates(lo,hi,BODY_RADIUS+margin)
+		for k in candidates.size():
+			var x := candidates[k]
+			var end := end_points[k]
 			var best := INF
 			var parent := -1
 			var best_slope := 0.0
@@ -124,7 +225,7 @@ func plan(start: float, initial: float, slope: float, distance: float, bias: flo
 				if absf(dx) > 1.0:
 					continue
 				var cost := float(p.cost) + 14.0*pow(dx-float(p.slope),2) + 2.5*dx*dx + 0.012*pow(x-preferred,2)
-				if cost < best and link_clear(s-STEP,float(p.x),x,STEP):
+				if cost < best and (absf((float(p.x)+x)*0.5)<=mid_cap or absf(x)<absf(float(p.x))) and (blockers.is_empty() or _hit_candidates(from_points[j],end,BODY_RADIUS+margin,blockers).is_empty()):
 					best = cost
 					parent = j
 					best_slope = dx

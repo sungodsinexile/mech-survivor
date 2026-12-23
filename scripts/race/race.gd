@@ -13,6 +13,8 @@ const GHOST_EVERY := 2          # record every 2nd physics frame (30 Hz)
 var course: Course
 var player: RacerMech
 var hud: RaceHud
+var _profile_label: Label
+var _profile_delay := 0.0
 var ghost_model: RacerModel
 var pack: RacePack
 var pack_grid: Array[Vector2] = []
@@ -44,6 +46,9 @@ var section_exit_speed := 0.0
 
 
 func _ready() -> void:
+	Game.race_profile.reset()
+	if "--profile-ai" in OS.get_cmdline_user_args():
+		Game.set_ai_profile(true)
 	_environment()
 	if "--technical" in OS.get_cmdline_user_args():
 		Game.course_id = "technical"
@@ -129,6 +134,19 @@ func _ready() -> void:
 	hud.race = self
 	hud.player = player
 	add_child(hud)
+	_profile_label = Label.new()
+	hud.add_child(_profile_label)
+	_profile_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_profile_label.offset_left = -340.0
+	_profile_label.offset_right = -16.0
+	_profile_label.offset_top = 110.0
+	_profile_label.add_theme_font_size_override("font_size",14)
+	_profile_label.add_theme_color_override("font_color",Color.WHITE)
+	_profile_label.add_theme_color_override("font_shadow_color",Color.BLACK)
+	_profile_label.add_theme_constant_override("shadow_offset_x",2)
+	_profile_label.add_theme_constant_override("shadow_offset_y",2)
+	_profile_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_profile_label.hide()
 	var tp := TuningPanel.new()
 	tp.player = player
 	add_child(tp)
@@ -229,6 +247,35 @@ func switch_frame(id := "") -> void:
 	Game.frame_id = id if id != "" else RigFrames.next(Game.frame_id)
 	get_tree().reload_current_scene()
 
+
+
+func _process(dt: float) -> void:
+	if not is_instance_valid(_profile_label): return
+	_profile_label.visible=Game.ai_profile
+	if not Game.ai_profile: return
+	_profile_delay-=dt
+	if _profile_delay>0.0: return
+	_profile_delay=0.3
+	var info := Game.race_profile.summary()
+	if pack!=null:
+		var plans := 0
+		var rolls := 0
+		var routine := 0
+		var closest: RacerMech
+		var distance := INF
+		for m in pack.rivals:
+			plans+=m.bot.plans
+			rolls+=m.bot.simulations
+			routine+=m.bot.routine_plans
+			var d := m.global_position.distance_squared_to(player.global_position)
+			if d<distance:
+				distance=d
+				closest=m
+		info += "\nPlans %d | Routine %d | Rollouts %d" % [plans,routine,rolls]
+		if closest!=null and closest.bot.corridor!=null:
+			info += "\n%s: %d → %d km/h" % [closest.name,roundi(closest.kmh()),roundi(closest.bot.target_speed*3.6)]
+			info += "\n%s" % (closest.bot.brake_reason if closest.bot.brake_reason!="" else str(closest.bot.selected.get("mode","launch")))
+	_profile_label.text=info
 
 
 func _physics_process(dt: float) -> void:

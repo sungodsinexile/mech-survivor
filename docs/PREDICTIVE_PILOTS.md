@@ -36,7 +36,118 @@ A 12-machine Technical pack completed one validated lap for every racer,
 without crashes or falls (one rival scrape); no full three-lap or real-time
 performance guarantee.
 
-## Competitive piloting — Phase 1 (current)
+## Competitive piloting — Phase 2 (current)
+
+Owner stress test: Speedway remains smooth with roughly eleven active racers,
+while six on Scrapyard can tank frame rate even without the outline or dust
+effects. Hill Test racers brake on a wide uphill sweeper, launch inconsistently
+and are too slow on open tracks. Technical packs already provide some challenge.
+The desired difficulty is tough but learnable; same physics and opportunities
+are the ideal, visual approximations are permitted only if they preserve it.
+There is no catch-up, invisible speed grant, resource bonus or player-relative
+pace adjustment.
+
+### Architecture and behavior
+
+- **Launch:** a brief collision-checked grid-lane acceleration phase starts at GO.
+  It responds to actual closing speed, not the assumption of a stationary pack.
+  Its duration is staggered by slot to distribute the first full plans; it
+  returns control to Predictive and falls back earlier when a lane is obstructed.
+- **Elevation:** removed the absolute grade speed cap. Actual convex crest
+  curvature and horizontal corner limits still feed the backward braking
+  envelope. This is not yet a full airborne/landing planner.
+- **Shared course data:** the racing line owns an immutable world-XZ blocker
+  broad phase with cached inverse transforms. Each lattice layer shares its
+  conservative candidate set across all edges; precise slab/cylinder sweeps
+  remain authoritative. Decoration outside the local corridor no longer enters
+  every hypothetical step. Existing exact V2 station projection from the real
+  body is reused on the next input tick.
+- **Routine versus tactical:** a checked smooth direct path is tried only in
+  sufficiently gentle geometry. Tight corners and blocked direct paths retain
+  the lattice. Full-speed safe routine plans skip advanced rollouts and replan
+  less often, waking early when traffic enters the local vicinity. Alternate
+  lanes are evaluated for pass opportunities or when the primary path slows,
+  stops or predicts collision. Urgent cases retain the braking escape and
+  dynamic lattice fallback. Predictive inputs still execute every physics tick.
+- **Scheduling:** the course-shared line accepts one ordinary expensive replan
+  per physics tick; a pilot retains its previous validated plan while waiting.
+  Missing, nearly exhausted or hazardous plans and a wait exceeding 100 ms
+  can bypass the limit. This is a best-effort CPU budget, not a hard real-time
+  guarantee. No decisions depend on where the player is ranked or looking.
+- **Boost and racecraft:** straight-line speed envelopes permit spending most
+  charge, with a smaller reserve and tighter boost-to-speed gap; near technical
+  limits, avoid spending just to brake again. Predicted low-relative-speed
+  co-directional side contact is a utility penalty rather than an automatic
+  rejection. Fast closing and world collisions remain hard hazards. The real
+  chassis collision rules, energy consumption and contact consequences do not
+  change. This is an initial passing/contact policy, not deliberate ramming,
+  blocking or pilot personality.
+- **Visual LOD only:** a rival farther than 140 m from the camera samples its
+  visual skate-ground rays at staggered 20 Hz, holding the previous pose
+  correction between samples. Nearby racers, active attacks and P1 stay full
+  rate; rig solve, attack clock, road physics, collisions and AI stay unchanged.
+  Toggle it in AI & Racecraft for comparison.
+
+### Live profiling and playtest
+
+Esc/Select → AI & Racecraft → **Race CPU profiling overlay**. It shows cumulative
+mean and peak CPU milliseconds per physics tick (sum across machines):
+inputs (includes AI planning), the AI planning subtotal, move-and-slide,
+track projection, procedural rig/visual FX, and other body logic. Do not add
+planning to inputs again. Counts of plans/routine plans/rollouts and the nearest
+rival's actual/target speed and brake reason are also shown. The envelope
+distinguishes a corner, crest, speed ceiling or blocked corridor; heading
+recovery, reduced pace and emergency/traffic are separate clues. Use the
+trajectory overlay for geometric inspection, but disable it for stress tests.
+Toggle the CPU profiler off/on to reset the sample. It is not a GPU profiler
+and includes timing overhead. Use Godot's profiler for rendering and engine
+costs outside these scopes.
+
+Reproduce the fixed-tick performance sample (12 race seconds following a
+2-second warm-up, bot P1, same frame tuning, not actual rendered FPS):
+
+```
+godot --headless --fixed-fps 60 --path . -- --course=custom_scrapyard_test --pack --racers=10 --shared-tuning --test=res://tests/ai_stress_probe.gd
+godot --headless --fixed-fps 60 --path . -- --course=speedway --pack --racers=10 --shared-tuning --profile-ai --test=res://tests/phase2_probe.gd
+```
+
+### Headless validation (Phase 2)
+
+Current committed frame tunes; original driver at `2e19b5e` compared against
+Phase 2 with identical 12-second Scrapyard stress procedure. Benchmarks were
+made before integrating the separately landed jump-lab changes; the merge
+preserves that update to real takeoff physics and is checked independently. These are local CPU
+wall-clock timings, not laptop FPS; scheduler contention makes peaks variable.
+
+| Field | Old AI ms/tick | Phase 2 AI ms/tick | Old P95 planning/tick | Phase 2 P95 |
+|---|---:|---:|---:|---:|
+| 6 machines | 10.81 | 3.32 | 59.25 | 21.12 |
+| 10 machines | 18.29 | 8.66 | 98.95 | 34.97 |
+
+The ten-machine final sample overlapped the 16-machine regression probe; an
+earlier Phase 2 sample measured 6.07 ms/tick. Both show substantial improvement,
+not a hard frame-budget guarantee. All machines completed one validated lap in
+10-machine Technical, Speedway, Ridgeline, Hill Test and Scrapyard packs; one
+Scrapyard rival required a no-progress checkpoint reset. The 16-machine
+Technical launch/profile probe passed, as did both 70 m/s obstacle probes on
+Autocross Mix and Hill Test (Light and Heavy, no severe collisions, falls or
+scrapes), menu and rig regressions. Existing engine shutdown resource warnings
+remain.
+
+Race pace is mixed: fastest rival first laps on Speedway, Technical, Hill and
+Scrapyard were 39.75, 31.97, 36.87 and 22.63 seconds, respectively, versus
+39.93, 31.92, 37.57 and 23.02 for the previous driver with these same current
+tunes. The slowest Speedway racer took 51.17 seconds vs 47.90 before; improving
+consistent high-speed pack pace still needs tactical and energy work.
+These are pack race-clock results with different interactions, not identical
+solo lines or a guarantee of beating the owner.
+
+Acceptance still requires the owner's laptop at full art/FX and actual human
+sector comparisons. Track and frame tuning files are not changed by Phase 2.
+The original jump/mesa fallback remains; deliberate flight routing, strategic
+defense, named pilot styles and difficulty calibration remain future work.
+
+## Competitive piloting — Phase 1 (historical benchmark)
 
 Owner playtest: obstacle navigation is mostly adequate, but experienced humans
 escape the pack easily. The previous control law deliberately prevented drift

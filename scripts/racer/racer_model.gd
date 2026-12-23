@@ -203,6 +203,8 @@ func stop_at_wall(from: Vector3, to: Vector3) -> Vector3:
 
 # ------------------------------------------------------------------ each tick
 func _physics_process(dt: float) -> void:
+	var profiling := Game.ai_profile
+	var tick := Time.get_ticks_usec() if profiling else 0
 	_bob += dt
 	var st := _read_mech()
 	var tg := _stance(st, dt)
@@ -218,6 +220,7 @@ func _physics_process(dt: float) -> void:
 	_update_blade()
 	targets = tg
 	_effects(st)
+	if profiling: Game.race_profile.add("rig",Time.get_ticks_usec()-tick)
 
 
 ## Temporary powered blade, attached to the solved wrist. The visible reach
@@ -362,10 +365,21 @@ func _place_core(tg: RigTargets) -> void:
 ## 4. Look for road under each skate. This is what makes one leg bend on a bank or a kerb.
 func _ground(tg: RigTargets, dt: float) -> void:
 	var turn := Basis(Vector3.UP, tg.yaw)
+	# Distant rivals need their full pose and attack clock, but not 60 Hz
+	# per-foot world raycasts. Hold the previous visual correction between
+	# staggered 20 Hz samples. Near racers, active attacks and P1 stay full rate.
+	var sample_ground := true
+	if Game.rig_ray_lod and mech is RacerMech and mech.is_rival and moves.current=="":
+		var cam := get_viewport().get_camera_3d()
+		if cam!=null and cam.global_position.distance_squared_to(global_position)>140.0*140.0:
+			sample_ground = (Engine.get_physics_frames()+get_instance_id())%3==0
 	for s in SIDES:
 		var y := 0.0
 		var n := Vector3.UP
-		if tg.planted[s] > 0.01 and mech != null and not ghost:
+		if tg.planted[s] > 0.01 and mech != null and not ghost and not sample_ground:
+			y = _ground_y[s]
+			n = _ground_n[s]
+		elif tg.planted[s] > 0.01 and mech != null and not ghost:
 			var at := turn * (tg.foot[s] as Vector3)
 			var hit := _ray(Vector3(at.x, 1.7, at.z), Vector3(at.x, -1.3, at.z))
 			if not hit.is_empty():

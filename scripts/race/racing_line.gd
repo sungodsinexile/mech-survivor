@@ -3,6 +3,22 @@ extends RefCounted
 ## turn angle per metre within the road width, with a tiny length tie-breaker.
 ## Coordinates stay inside the road; this is a reference path, never a movement.
 var course: Course
+# Shared immutable broad phase, initialized by the first corridor.
+var blocker_index: RefCounted
+# One ordinary expensive replan per physics tick per race. Urgent recovery
+# and initial plans may bypass the budget; never hold a missing/expired plan.
+var _plan_frame := -1
+var _plan_claims := 0
+
+func claim_plan(urgent: bool) -> bool:
+	var frame := Engine.get_physics_frames()
+	if frame!=_plan_frame:
+		_plan_frame=frame
+		_plan_claims=0
+	if _plan_claims>0 and not urgent: return false
+	_plan_claims+=1
+	return true
+
 var count: int
 var step: float
 var centers := PackedVector3Array()

@@ -316,7 +316,12 @@ func _read_input() -> void:
 
 # --- the loop --------------------------------------------------------------------
 func _physics_process(dt: float) -> void:
+	var profiling := Game.ai_profile
+	var tick := Time.get_ticks_usec() if profiling else 0
 	_read_input()
+	if profiling:
+		Game.race_profile.add("inputs",Time.get_ticks_usec()-tick)
+		tick=Time.get_ticks_usec()
 	melee_cd = maxf(0.0, melee_cd - dt)
 	melee_event_t = maxf(0.0, melee_event_t - dt)
 	disruption_remaining = maxf(0.0, disruption_remaining - dt)
@@ -357,11 +362,24 @@ func _physics_process(dt: float) -> void:
 	_shunt_contact_tick = Engine.get_physics_frames()
 	_apply_side(dt)
 	var pre_v := velocity
+	if profiling:
+		Game.race_profile.add("body",Time.get_ticks_usec()-tick)
+		tick=Time.get_ticks_usec()
 	move_and_slide()
+	if profiling:
+		Game.race_profile.add("collision",Time.get_ticks_usec()-tick)
+		tick=Time.get_ticks_usec()
 	_after_move(pre_v, dt)
 	_recharge_resources(dt)
+	if profiling:
+		Game.race_profile.add("body",Time.get_ticks_usec()-tick)
+		tick=Time.get_ticks_usec()
 	_track(dt)
+	if profiling:
+		Game.race_profile.add("tracking",Time.get_ticks_usec()-tick)
+		tick=Time.get_ticks_usec()
 	_orient_model(dt)
+	if profiling: Game.race_profile.add("body",Time.get_ticks_usec()-tick)
 	if reset_held_t > 0.6:
 		reset_held_t = 0.0
 		fell.emit()

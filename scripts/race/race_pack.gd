@@ -114,6 +114,8 @@ func set_running(running: bool, unlocked: bool) -> void:
 	for m in rivals:
 		var active: bool = float(records[m]["finish"]) < 0.0
 		m.set_physics_process(running and active)
+		if m.locked and unlocked and active and race.course.gap1<=race.course.gap0:
+			m.bot.begin_launch()
 		m.locked = not unlocked or not active
 
 func _respawn(m: RacerMech, reason := "fall/reset") -> void:
