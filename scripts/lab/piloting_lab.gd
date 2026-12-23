@@ -63,6 +63,7 @@ func _ready() -> void:
 	player.tuning = TuningStore.runtime_preset(Game.frame_id)
 	add_child(player)
 	player.fell.connect(reset_trial, CONNECT_DEFERRED)
+	player.destroyed.connect(reset_trial, CONNECT_DEFERRED)
 	telemetry = Telemetry.new()
 	telemetry.player = player
 	add_child(telemetry)
@@ -171,6 +172,7 @@ func reset_trial() -> void:
 		contact_peer.pack_contact = true
 		contact_peer.tuning = TuningStore.runtime_preset("light" if scenario in [7, 9] else "heavy")
 		contact_peer.bot = ContactPeerDriver.new()
+		contact_peer.destroyed.connect(reset_trial, CONNECT_DEFERRED)
 		add_child(contact_peer)
 		contact_peer.set_physics_process(false)
 		contact_peer.reset_lab_state(Transform3D(Basis.IDENTITY, STARTS[scenario] + (Vector3(0, 0, -25.0) if scenario >= 9 else Vector3(3.6, 0, 0))), 55.0, true)

@@ -93,6 +93,8 @@ func _process(dt: float) -> void:
 	var cap := maxf(player.tuning.fuel_max, 0.01)
 	energy.update(player.fuel / cap, _ignition_price() / cap, dt)
 	armor.update(player.protection_charge() / cap, player.tuning.impact_cost, dt)
+	if player.armor_overboost:
+		armor.alert = 1.0
 	if race.lap != _lap_seen:
 		_lap_seen = race.lap
 		_lap_shown = LAP_SHOWN
@@ -121,6 +123,10 @@ func _on_draw() -> void:
 		_text(Vector2(size.x * 0.5, size.y - 40 * unit), _message, 22 * unit, 0.5, _message_color)
 
 
+func _armor_color() -> Color:
+	return LOST if player.armor_overboost else PAPER
+
+
 func _ignition_price() -> float:
 	return player.tuning.hybrid_ignition_cost if Game.boost_input_mode == "hybrid" else player.tuning.side_cost
 
@@ -129,7 +135,7 @@ func _draw_gauges(size: Vector2, unit: float) -> void:
 	var bar := Vector2(9.0 * unit, GAUGE_HEIGHT * size.y)
 	var top := GAUGE_TOP * size.y
 	var reach := GAUGE_OFFSET * size.y
-	_gauge(Rect2(Vector2(size.x * 0.5 - reach - bar.x, top), bar), armor, PAPER, unit)
+	_gauge(Rect2(Vector2(size.x * 0.5 - reach - bar.x, top), bar), armor, _armor_color(), unit)
 	var right := Rect2(Vector2(size.x * 0.5 + reach, top), bar)
 	_gauge(right, energy, ENERGY, unit)
 	# The mark is the price of a ready dodge/ignition. Hybrid also requires neutral rearm.

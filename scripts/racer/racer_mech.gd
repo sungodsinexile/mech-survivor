@@ -18,6 +18,7 @@ extends CharacterBody3D
 
 signal crashed
 signal fell
+signal destroyed
 
 var tuning: FrameStats
 var model: RacerModel
@@ -112,6 +113,12 @@ var fuel := 0.0
 # Armor and energy have separate reserves.
 const resource_mode := "separate"
 var armor_charge := 0.0
+var armor_overboost := false
+var armor_boost_spent := 0.0
+var deaths := 0
+var _destroyed := false
+var _propulsion_release_required := false
+var _side_held := false
 var boost_spent := 0.0
 var impact_spent := 0.0
 var fuel_regained := 0.0
@@ -187,6 +194,9 @@ func _ready() -> void:
 func _refill_resources() -> void:
 	fuel = tuning.fuel_max
 	armor_charge = tuning.fuel_max
+	armor_overboost = false
+	_destroyed = false
+	_propulsion_release_required = false
 	resource_event = ""
 	resource_event_t = 0.0
 	boost_event = ""
@@ -201,11 +211,11 @@ func protection_charge() -> float:
 ## Return the fraction of the requested impact cost actually absorbed.
 ## The protection cannot restore velocity normal to a wall.
 func _pay_impact(amount: float) -> float:
-	if amount <= 0.0:
+	if amount <= 0.0 or not is_alive():
 		return 0.0
 	impact_recharge_delay = tuning.resource_recharge_delay
 	var paid := minf(protection_charge(), amount)
-	armor_charge -= paid
+	armor_charge = maxf(0.0, armor_charge - paid)
 	impact_spent += paid
 	if paid > 0.0:
 		resource_event = "IMPACT / ARMOR"
@@ -213,7 +223,10 @@ func _pay_impact(amount: float) -> float:
 	return paid / amount
 
 
+## Standard energy-only debit for jump jets and melee.
 func _pay_boost(amount: float, label: String) -> float:
+	if amount <= 0.0 or not is_alive():
+		return 0.0
 	var paid := minf(fuel, amount)
 	fuel -= paid
 	boost_spent += paid
@@ -223,18 +236,74 @@ func _pay_boost(amount: float, label: String) -> float:
 	return paid
 
 
+## Directional propulsion consumes energy first, then armor at 1:1.
+## Prepaid impulses must be affordable in full; sustained burns may pay partially.
+func _propulsion_available() -> float:
+	return fuel + armor_charge if is_alive() else 0.0
+
+
+func _pay_propulsion(amount: float, label: String) -> float:
+	if amount <= 0.0 or not is_alive():
+		return 0.0
+	var energy_paid := _pay_boost(amount, label)
+	var armor_paid := minf(armor_charge, maxf(0.0, amount - energy_paid))
+	if armor_paid > 0.0:
+		fuel = 0.0
+		armor_charge = maxf(0.0, armor_charge - armor_paid)
+		armor_overboost = true
+		armor_boost_spent += armor_paid
+		boost_spent += armor_paid
+		boost_event = label
+		boost_event_t = 0.8
+	return energy_paid + armor_paid
+
+
+func _boost_requested() -> bool:
+	return boost_held or not vector_in.is_zero_approx() or absf(side_in) > 0.5 or _side_held
+
+
+## Dispatch death at a safe physics boundary, not inside a collision callback.
+## The same signal covers wall, racer, melee and boost depletion.
+func _finish_destruction() -> void:
+	if _destroyed or armor_charge > 0.0:
+		return
+	_destroyed = true
+	deaths += 1
+	# Reuse the existing impact burst; no custom explosion animation/audio yet.
+	MachineFx.of(self).crash(global_position + Vector3.UP * 2.0, Vector3.UP, velocity, false, model.mat_shell.albedo_color, global_position.y)
+	velocity = Vector3.ZERO
+	boosting = false
+	jetting = false
+	armor_overboost = false
+	_cancel_side()
+	_cancel_hybrid()
+	_cancel_melee()
+	destroyed.emit()
+	# After respawn, require a fresh propulsion input instead of immediately
+	# restarting a held boost with the replacement frame's full reserves.
+	_propulsion_release_required = true
+
+
 func _recharge_resources(dt: float) -> void:
-	# Cap the refill below jet consumption, including at extreme tuning values.
+	if not is_alive():
+		return
+	var wants_boost := _boost_requested()
+	if not wants_boost:
+		armor_overboost = false
 	impact_recharge_delay = maxf(0.0, impact_recharge_delay - dt)
 	if impact_recharge_delay > 0.0:
 		return
-	var amount := minf(tuning.fuel_max * tuning.resource_recharge, 0.9) * dt
-	var before := fuel
-	fuel = minf(tuning.fuel_max, fuel + amount)
-	fuel_regained += fuel - before
-	before = armor_charge
-	armor_charge = minf(tuning.fuel_max, armor_charge + amount)
-	armor_regained += armor_charge - before
+	# No trickle-fed thrust: once empty, hold at zero until propulsion is released.
+	# Armor-backed boosting spends armor only, even if thrust is temporarily capped.
+	if not armor_overboost and not (fuel <= 0.0 and (wants_boost or jump_held)):
+		var amount := minf(tuning.fuel_max * tuning.resource_recharge, 0.9) * dt
+		var before := fuel
+		fuel = minf(tuning.fuel_max, fuel + amount)
+		fuel_regained += fuel - before
+	if not armor_overboost:
+		var before := armor_charge
+		armor_charge = minf(tuning.fuel_max, armor_charge + tuning.fuel_max * tuning.armor_recharge * dt)
+		armor_regained += armor_charge - before
 
 
 ## Called by the tuning panel when a value changes.
@@ -293,6 +362,7 @@ func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
 func _read_input() -> void:
 	var prev_jump := jump_held
 	side_in = 0.0
+	_side_held = false
 	vector_in = Vector2.ZERO
 	melee_pressed = false
 	if bot != null:
@@ -327,14 +397,26 @@ func _read_input() -> void:
 		else:
 			boost_held = Input.is_action_pressed("quick_boost")
 			side_in = float(Input.is_action_just_pressed("side_boost_right")) - float(Input.is_action_just_pressed("side_boost_left"))
+			_side_held = Input.is_action_pressed("side_boost_left") or Input.is_action_pressed("side_boost_right")
 		if Input.is_action_pressed("reset"):
 			reset_held_t += get_physics_process_delta_time()
 		else:
 			reset_held_t = 0.0
+	if _propulsion_release_required:
+		if not _boost_requested() and not jump_held:
+			_propulsion_release_required = false
+		else:
+			boost_held = false
+			vector_in = Vector2.ZERO
+			side_in = 0.0
+			_side_held = false
+			jump_pressed = false
+			jump_held = false
 	brake_pressed = brake_in > 0.5 and _brake_prev <= 0.5
 	_brake_prev = brake_in
 	if locked:
 		melee_pressed = false
+		_side_held = false
 		side_in = 0.0
 		vector_in = Vector2.ZERO
 		throttle_in = 0.0
@@ -358,6 +440,9 @@ const FLOOR_SNAP := 1.6
 
 # --- the loop --------------------------------------------------------------------
 func _physics_process(dt: float) -> void:
+	if not is_alive():
+		_finish_destruction()
+		return
 	var profiling := Game.ai_profile
 	var tick := Time.get_ticks_usec() if profiling else 0
 	_read_input()
@@ -415,6 +500,9 @@ func _physics_process(dt: float) -> void:
 		elif boost_held and (vector_in == Vector2.ZERO or side_remaining <= 0.0):
 			_sustain_boost(dt, was_boosting)
 	_apply_side(dt)
+	if not is_alive():
+		_finish_destruction()
+		return
 	var pre_v := velocity
 	if profiling:
 		Game.race_profile.add("body",Time.get_ticks_usec()-tick)
@@ -424,6 +512,9 @@ func _physics_process(dt: float) -> void:
 		Game.race_profile.add("collision",Time.get_ticks_usec()-tick)
 		tick=Time.get_ticks_usec()
 	_after_move(pre_v, dt)
+	if not is_alive():
+		_finish_destruction()
+		return
 	_recharge_resources(dt)
 	if profiling:
 		Game.race_profile.add("body",Time.get_ticks_usec()-tick)
@@ -550,6 +641,7 @@ func _air(dt: float) -> void:
 	velocity += Vector3.DOWN * t.gravity * dt
 	if jetting:
 		var paid := _pay_boost(dt, "JETS")
+		jetting = paid > 0.0
 		var burn := paid
 		velocity += Vector3.UP * t.jet_lift * burn
 		velocity += Vector3(heading.x, 0, heading.z).normalized() * t.jet_push * throttle_in * burn
@@ -580,10 +672,12 @@ func _sustain_boost(dt: float, was_boosting := false) -> void:
 		return
 	var dir := heading if grounded else Vector3(heading.x, 0, heading.z).normalized()
 	var room := maxf(0.0, t.top_speed * t.sustain_speed_factor - velocity.dot(dir))
+	if room <= 0.0001: # avoid float32 phantom burn at the cap
+		return
 	var burn_time := minf(dt, room / t.sustain_accel)
 	if burn_time <= 0.0:
 		return
-	var paid := _pay_boost(burn_time * t.sustain_burn, "BOOST")
+	var paid := _pay_propulsion(burn_time * t.sustain_burn, "BOOST")
 	if paid <= 0.0:
 		return
 	velocity += dir * t.sustain_accel * paid / t.sustain_burn
@@ -597,7 +691,7 @@ func _effective_grip() -> float:
 	var g := tuning.grip
 	if drifting:
 		g = tuning.grip * tuning.power_slide_grip
-	if side_remaining > 0.0 or (hybrid_kick_remaining > 0.0 and absf(hybrid_kick_direction.dot(heading.cross(floor_n))) > 0.1) or (Game.boost_input_mode == "hybrid" and absf(vector_in.x) > 0.1 and fuel > 0.0 and tuning.hybrid_sustain_accel > 0.0):
+	if side_remaining > 0.0 or (hybrid_kick_remaining > 0.0 and absf(hybrid_kick_direction.dot(heading.cross(floor_n))) > 0.1) or (Game.boost_input_mode == "hybrid" and absf(vector_in.x) > 0.1 and _propulsion_available() > 0.0 and tuning.hybrid_sustain_accel > 0.0):
 		g *= tuning.side_grip_factor
 	if grounded and _holding():
 		g *= lerpf(1.0, clampf(road_load, 0.0, 1.8), tuning.load_grip)
@@ -619,13 +713,13 @@ func _start_side(side: float) -> bool:
 func _start_vector(direction: Vector2) -> bool:
 	if locked or spin_t > 0.0 or side_cd > 0.0 or side_remaining > 0.0:
 		return false
-	if tuning.side_delta_v <= 0.0 or tuning.side_duration <= 0.0 or fuel < tuning.side_cost or direction.is_zero_approx():
+	if tuning.side_delta_v <= 0.0 or tuning.side_duration <= 0.0 or _propulsion_available() < tuning.side_cost or direction.is_zero_approx():
 		return false
 	var impulse := _world_vector(direction)
 	if impulse.length_squared() < 0.5:
 		return false
 	side_direction = impulse
-	side_spent += _pay_boost(tuning.side_cost, "LATERAL THRUST" if is_zero_approx(direction.y) else "VECTOR THRUST")
+	side_spent += _pay_propulsion(tuning.side_cost, "LATERAL THRUST" if is_zero_approx(direction.y) else "VECTOR THRUST")
 	side_remaining = tuning.side_duration
 	side_accel = tuning.side_delta_v / tuning.side_duration
 	side_cd = maxf(tuning.side_cooldown, tuning.side_duration)
@@ -667,7 +761,7 @@ func _try_hybrid_ignition(direction: Vector2) -> bool:
 	var t := tuning
 	if locked or spin_t > 0.0 or side_cd > 0.0 or hybrid_kick_remaining > 0.0:
 		return false
-	if t.hybrid_kick_accel <= 0.0 or t.hybrid_falloff <= 0.0 or fuel < t.hybrid_ignition_cost:
+	if t.hybrid_kick_accel <= 0.0 or t.hybrid_falloff <= 0.0 or _propulsion_available() < t.hybrid_ignition_cost:
 		return false
 	var dir := _world_vector(direction)
 	if dir.is_zero_approx() or _hybrid_speed_room(dir) <= 0.0001:
@@ -678,7 +772,7 @@ func _try_hybrid_ignition(direction: Vector2) -> bool:
 	hybrid_kick_peak = t.hybrid_kick_accel
 	side_cd = maxf(t.hybrid_ignition_cooldown, hybrid_kick_duration)
 	side_count += 1
-	side_spent += _pay_boost(t.hybrid_ignition_cost, "VECTOR IGNITION")
+	side_spent += _pay_propulsion(t.hybrid_ignition_cost, "VECTOR IGNITION")
 	if not is_rival:
 		Sfx.play("quick_boost")
 		Game.style_event.emit("VECTOR IGNITION", 0.0)
@@ -725,7 +819,7 @@ func _apply_hybrid(dt: float) -> void:
 		return
 	var direction := _world_vector(vector_in)
 	var burn_time := minf(dt, _hybrid_speed_room(direction) / t.hybrid_sustain_accel)
-	var paid := _pay_boost(burn_time * t.hybrid_sustain_burn, "VECTOR SUSTAIN")
+	var paid := _pay_propulsion(burn_time * t.hybrid_sustain_burn, "VECTOR SUSTAIN")
 	if paid <= 0.0:
 		return
 	velocity += direction * t.hybrid_sustain_accel * paid / t.hybrid_sustain_burn
@@ -904,7 +998,7 @@ func _after_move(pre_v: Vector3, dt: float) -> void:
 			if heading.dot(wn) < 0.0 and along.length() > 0.1:
 				heading = heading.slerp(along, 0.5).normalized()
 	_on_wall = touching
-	if course != null and global_position.y < course.kill_y(progress_s):
+	if is_alive() and course != null and global_position.y < course.kill_y(progress_s):
 		falls += 1
 		fell.emit()
 
@@ -912,7 +1006,7 @@ func _after_move(pre_v: Vector3, dt: float) -> void:
 ## Modest symmetric normal impulse and relative-speed-based contact cost.
 ## No wall spinout, no directed attack, and no repeated charge every physics tick.
 func _racer_contact(other: RacerMech, normal: Vector3, pre_v: Vector3) -> void:
-	if not pack_contact or not other.pack_contact:
+	if not is_alive() or not other.is_alive() or not pack_contact or not other.pack_contact:
 		return
 	var n := Vector3(normal.x, 0.0, normal.z).normalized()
 	var closing := -(pre_v - other.velocity).dot(n)
@@ -993,7 +1087,7 @@ func _blade_target() -> RacerMech:
 
 
 func _eligible_melee_peer(peer: RacerMech) -> bool:
-	return is_instance_valid(peer) and peer != self and peer.pack_contact and not peer.locked and peer.is_physics_processing()
+	return is_instance_valid(peer) and peer.is_alive() and peer != self and peer.pack_contact and not peer.locked and peer.is_physics_processing()
 
 
 func _blade_envelope(offset: Vector3, right: Vector3) -> bool:
@@ -1002,7 +1096,7 @@ func _blade_envelope(offset: Vector3, right: Vector3) -> bool:
 
 
 func _can_seek_melee() -> bool:
-	return Game.contact_mode == "blade" and pack_contact and not locked and spin_t <= 0.0 and grounded and not Game.ui_open and is_physics_processing()
+	return is_alive() and Game.contact_mode == "blade" and pack_contact and not locked and spin_t <= 0.0 and grounded and not Game.ui_open and is_physics_processing()
 
 
 func _can_start_melee() -> bool:
@@ -1239,7 +1333,7 @@ func _orient_model(dt: float) -> void:
 
 
 func is_alive() -> bool:
-	return true
+	return not _destroyed and armor_charge > 0.0
 
 
 func aim_center() -> Vector3:
@@ -1273,6 +1367,8 @@ func reset_lab_state(xf: Transform3D, spd: float, on_ground: bool) -> void:
 	slip = 0.0
 	lean = 0.0
 	boost_spent = 0.0
+	armor_boost_spent = 0.0
+	deaths = 0
 	_contact_ticks.clear()
 	contact_hits = 0
 	melee_attempts = 0

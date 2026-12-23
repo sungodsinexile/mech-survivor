@@ -201,25 +201,28 @@ func _run() -> void:
 	m.impact_recharge_delay = 0.0
 	m._recharge_resources(0.1)
 	var recharge := minf(cap * m.tuning.resource_recharge, 0.9) * 0.1
-	check("both pools recharge after delay", is_equal_approx(m.fuel - before, recharge) and is_equal_approx(m.protection_charge() - armor_before, recharge))
+	check("both pools recharge after delay, armor slower", is_equal_approx(m.fuel - before, recharge) and is_equal_approx(m.protection_charge() - armor_before, cap * m.tuning.armor_recharge * 0.1))
 	armor_before = m.protection_charge()
 	m._sustain_boost(0.1)
 	check("boost does not spend armor", m.fuel < before + recharge and is_equal_approx(m.protection_charge(), armor_before))
 	m.fuel = 0.0
 	var v := m.velocity
+	var armor_start := m.armor_charge
 	m._sustain_boost(0.1)
-	check("empty energy denies boost without forced recovery", m.velocity.is_equal_approx(v) and m.spin_t == 0.0 and m.is_alive())
-	m.armor_charge = 0.0
+	check("empty energy spends armor for boost", not m.velocity.is_equal_approx(v) and m.armor_charge < armor_start and m.armor_overboost and m.is_alive())
+	m.armor_charge = 0.01
 	m._crash(m.global_position, Vector3.BACK, impact, true)
-	check("empty armor retains steering, no cushion", is_equal_approx(m.velocity.x, 20.0 * m.tuning.crash_keep) and m.spin_t == 0.0)
+	check("zero armor is lethal from impact", is_zero_approx(m.armor_charge) and not m.is_alive())
+	lab.reset_trial()
 	m.fuel = cap * 0.5
 	m.jump_held = true
 	m.hopped = false
 	m._air(0.1)
 	check("jets debit energy", is_equal_approx(m.fuel, cap * 0.5 - 0.1))
 	m.fuel = cap * 0.5
+	m.armor_charge = cap * 0.25
 	m.place_at(Transform3D.IDENTITY, 0.0, false)
-	check("checkpoint cannot refill either pool", is_equal_approx(m.fuel, cap * 0.5) and is_zero_approx(m.armor_charge))
+	check("checkpoint cannot refill either pool", is_equal_approx(m.fuel, cap * 0.5) and is_equal_approx(m.armor_charge, cap * 0.25))
 	m.fuel = 0.0
 	m.velocity = Vector3.ZERO
 	m.heading = Vector3.FORWARD
@@ -246,8 +249,9 @@ func _run() -> void:
 	check("sustained thrust scales with duration", is_equal_approx(m.velocity.dot(m.heading), m.tuning.sustain_accel * 0.5))
 	m.fuel = 0.01
 	var v0 := m.velocity.dot(m.heading)
+	var a0 := m.armor_charge
 	m._sustain_boost(1.0)
-	check("partial last charge pays only for actual thrust", is_equal_approx(m.velocity.dot(m.heading) - v0, m.tuning.sustain_accel * 0.01 / m.tuning.sustain_burn) and is_zero_approx(m.fuel))
+	check("partial energy charge spills exactly into armor", is_equal_approx(m.velocity.dot(m.heading) - v0, m.tuning.sustain_accel) and is_zero_approx(m.fuel) and is_equal_approx(a0 - m.armor_charge, m.tuning.sustain_burn - 0.01))
 	m.fuel = initial_fuel
 	m.velocity = m.heading * m.tuning.top_speed * m.tuning.sustain_speed_factor
 	m._sustain_boost(0.5)

@@ -88,14 +88,16 @@ func _run() -> void:
 
 	m.reset_lab_state(xf, 15.0, true)
 	m.fuel = cost * 0.5
+	m.armor_charge = cost * 0.25
 	_tick(m, Vector2.UP)
 	check("insufficient ignition energy still permits paid sustain", m.side_count == 0 and m.hybrid_sustain_spent > 0.0)
 	m.fuel = t.fuel_max
 	_tick(m, Vector2.UP)
 	check("energy recovery while held does not queue a kick", m.side_count == 0)
 	m.fuel = 0.0
+	m.armor_charge = t.fuel_max
 	_tick(m, Vector2.UP)
-	check("empty reserve gives no sustained acceleration", not m.boosting and m.hybrid_sustain_direction == Vector3.ZERO)
+	check("empty energy continues paid sustain from armor", m.boosting and m.armor_overboost and m.armor_boost_spent > 0.0)
 
 	m.reset_lab_state(xf, t.top_speed * t.sustain_speed_factor, true)
 	_tick(m, Vector2.UP)

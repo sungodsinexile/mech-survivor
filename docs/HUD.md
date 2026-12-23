@@ -6,7 +6,7 @@ Code: `scripts/ui/race_hud.gd`. Test: `tests/hud_probe.gd`.
 
 ## Always on screen
 
-- **Armor**, left of the machine, off-white.
+- **Armor**, left of the machine, off-white. Turns orange while feeding directional overboost and red when critically low. Zero armor destroys the frame.
 - **Boost energy**, right of the machine, cyan. The small mark is the price of one dodge. It disappears while the dodge cools down.
 - **Position** top left and **lap** top right. Alone on the track, the running lap time replaces position.
 
@@ -22,6 +22,7 @@ A gauge rests see-through (65%) and turns solid when something happens to it, th
 |---|---|
 | Boost, dodge, jets or attack | Boost turns solid |
 | Hit or scrape | Armor turns solid. The part just lost shows orange, then drains |
+| Held boost spending armor | Armor fill turns orange and stays solid; red at critical charge |
 | Boost below one dodge | Boost turns red and stays solid |
 | Armor below one full hit | Armor turns red and stays solid |
 

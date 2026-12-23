@@ -152,6 +152,7 @@ func _ready() -> void:
 	add_child(tp)
 	add_child(StyleDirector.new())
 	player.fell.connect(_on_fell)
+	player.destroyed.connect(_on_destroyed)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if not _course_error.is_empty(): Game.say(_course_error, Color.ORANGE)
 	var tests := []
@@ -418,8 +419,19 @@ func _apply_section_entry() -> void:
 	var d := (course as AuthoredCourse).data
 	player.place_at(course.respawn_xform(d.section_start),d.section_speed)
 	player.fuel=player.tuning.fuel_max*clampf(d.section_charge,0,1)
-	player.armor_charge=player.fuel
+	player.armor_charge=player.tuning.fuel_max # section charge controls energy; zero armor is lethal
 	_previous_s=player.progress_s
+
+func _on_destroyed() -> void:
+	_fade = 1.0
+	var s := last_cp_s
+	if section_test and course is AuthoredCourse:
+		s = (course as AuthoredCourse).data.section_start
+	player.place_at(course.respawn_xform(s), 0.0, true)
+	_previous_s = player.progress_s
+	Game.style_event.emit("BACK ON TRACK", 0.0)
+	Sfx.play("fall")
+
 
 func _on_fell() -> void:
 	_fade = 1.0
