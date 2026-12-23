@@ -147,16 +147,13 @@ func _match_palette() -> void:
 	var ink := Color(0.1, 0.08, 0.14)
 	ground_color = Color(0.8, 0.74, 0.64)
 	pave_color = Color(0.62, 0.62, 0.58)
-	if Game.style == 5:
+	if Game.style == Game.STYLE_HAZE_INK:
 		var p: Dictionary = StyleDirector.PALETTES[Game.palette]
 		# The road's own colour, brighter and a little richer than the lit road reads.
 		ground_color = (p["sand"] as Color).lerp(p["rock_low"], 0.12)
 		ground_color = Color.from_hsv(ground_color.h, minf(ground_color.s * 1.1, 1.0), minf(ground_color.v * 1.04, 1.0))
 		pave_color = (p["sand"] as Color).lerp(p["dark_low"], 0.25)
 		ink = p["ink"]
-	elif Game.style == 4:
-		ground_color = Color(0.1, 0.35, 0.42)
-		pave_color = ground_color
 	track_color = ground_color.lerp(ink, 0.4)
 	for key in ["puff", "star"]:
 		(_mat[key] as ShaderMaterial).set_shader_parameter("ink", ink)

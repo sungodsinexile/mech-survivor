@@ -102,3 +102,35 @@ Use image edits for paint, details or local refinements. When trying to rethink 
 - [ ] No new gameplay feature is assumed to exist simply because it appears in concept art.
 
 Revise this guide as model blockouts and racing playtests reveal new constraints. The goal is a machine that looks like someone built it, someone loves it, and someone can learn to drive it well.
+
+## Runtime art direction and outline comparison
+
+The Visuals tab now offers **Prototype** (original materials) and **Haze Ink**
+(the art direction). Haze Ink retains all palettes and has four outline
+treatments: **Full Ink** (legacy normal/depth screen effect, Forward+ only),
+**Selective** (existing racer shell outlines), **No Ink**, and **Hand Drawn**.
+Removed visual experiments are no longer built or selectable; old shader assets
+remain in the repository for reference. Existing named presets still load; an
+unknown retired style falls back to Haze Ink. The committed BORA/Selective
+defaults are unchanged.
+
+Hand Drawn revisits the creator's
+[original hand-drawn depth Sobel shader](https://godotshaders.com/shader/hand-drawn-depth-based-sobel-outline-for-compatibility-renderer-with-directional-shadow-support/).
+It uses a single camera-attached transparent quad, five nearest-filtered
+reverse-Z depth taps, and two optional small noise texture reads. A symmetric
+second difference rejects the affine raw-depth gradient of a projected planar
+road, even at a grazing angle. Depth is reconstructed once to control line
+weight and a distance fade. The ink overlays the already-lit scene before the
+transparent machine effects; it does not sample screen colour or normals or
+render a second camera. Full Ink falls back to Hand Drawn on non-Forward+
+renderers without overwriting the stored preference.
+
+All eight Hand Drawn controls apply immediately and save with Visuals defaults.
+Start with threshold, near/far width and fade distance to keep the horizon
+readable, then adjust jitter and opacity. The depth-only approach intentionally
+misses some coplanar material/normal-only edges and cannot distinguish surfaces
+missing from the opaque depth buffer. A fixed screen-space noise pattern
+(jitter motion zero) still moves relative to the world. Compare at race speed
+on hilly tracks, with a full pack and effects. Headless probes cover settings,
+mode switching and kernel arithmetic, not rendered pixels or GPU frame time;
+the laptop playtest is the visual/performance acceptance test.

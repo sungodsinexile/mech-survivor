@@ -112,10 +112,11 @@ func _run() -> void:
 	cp.close()
 	camera.restore_snapshot(original_camera)
 	# Visuals use the same storage policy but do not modify camera or frame settings.
-	Game.style = 5
+	Game.style = Game.STYLE_HAZE_INK
 	Game.palette = 3
-	Game.ink_mode = 2
+	Game.ink_mode = Game.INK_HAND_DRAWN
 	Game.hud_opacity = 0.5
+	Game.ink_settings["near_width"] = 2.1
 	Game.fx_settings.set_number("dust_amount", 0.3)
 	Game.fx_settings.set_on("sparks", false)
 	DevMenu._save_visual_defaults()
@@ -127,8 +128,10 @@ func _run() -> void:
 	Game.palette = 4
 	Game.hud_opacity = 0.9
 	Game.fx_settings.reset_defaults()
+	Game.reset_ink_settings()
 	Game.load_visual_defaults(true)
-	check("visual defaults restore all saved choices", Game.style == 5 and Game.palette == 3 and Game.ink_mode == 2 and Game.charge_hud == "center" and is_equal_approx(Game.hud_opacity, 0.5))
+	check("visual defaults restore all saved choices", Game.style == Game.STYLE_HAZE_INK and Game.palette == 3 and Game.ink_mode == Game.INK_HAND_DRAWN and Game.charge_hud == "center" and is_equal_approx(Game.hud_opacity, 0.5))
+	check("ink settings restore", is_equal_approx(Game.ink_settings["near_width"], 2.1))
 	check("effect sliders and switches are saved and restored", is_equal_approx(Game.fx_settings.number("dust_amount"), 0.3) and not Game.fx_settings.on("sparks"))
 	check("visual saves are deterministic", Game.save_visual_defaults() == OK and FileAccess.get_file_as_string(visuals_shared) == visual_bytes)
 	var visual_override := ConfigFile.new()
@@ -137,6 +140,8 @@ func _run() -> void:
 	visual_override.set_value("visuals", "ink", 999)
 	visual_override.set_value("visuals", "charge_hud", "corner")
 	visual_override.set_value("visuals", "hud_opacity", 0.8)
+	visual_override.set_value("hand_drawn_ink", "near_width", 999.0)
+	visual_override.set_value("hand_drawn_ink", "threshold", "broken")
 	visual_override.set_value("effects", "dust_amount", 99.0)
 	visual_override.set_value("effects", "dust_size", "broken")
 	check("local visual fixture writes", TuningStore.write_config(visual_override, visuals_local) == OK)
@@ -144,11 +149,15 @@ func _run() -> void:
 	Game.load_visual_defaults(true)
 	check("editor prefers shared visuals", Game.palette == 3 and is_equal_approx(Game.hud_opacity, 0.5))
 	Game.load_visual_defaults(false)
-	check("export overlays valid local visual fields; ignores invalid ones", Game.palette == 4 and Game.style == 5 and Game.ink_mode == 2 and Game.charge_hud == "center" and is_equal_approx(Game.hud_opacity, 0.8))
+	check("export overlays valid local visual fields; ignores invalid ones", Game.palette == 4 and Game.style == Game.STYLE_HAZE_INK and Game.ink_mode == Game.INK_HAND_DRAWN and Game.charge_hud == "center" and is_equal_approx(Game.hud_opacity, 0.8))
+	check("ink settings are clamped and damaged ones ignored", Game.ink_settings["near_width"] == 4.0 and is_equal_approx(Game.ink_settings["threshold"], 0.025))
 	check("effect values are clamped and damaged ones ignored", is_equal_approx(Game.fx_settings.number("dust_amount"), 2.0) and is_equal_approx(Game.fx_settings.number("dust_size"), 0.75))
 	Game.load_visual_defaults(false, true)
 	check("shared-only runs ignore local visual overrides", Game.palette == 3 and is_equal_approx(Game.hud_opacity, 0.5))
 	DevMenu.open()
+	check("menu reflects ink controls", DevMenu._ink_controls.visible and is_equal_approx(DevMenu._ink_rows["near_width"][0].value, 2.1))
+	DevMenu._ink_rows["near_width"][0].value = 2.5
+	check("ink slider changes live setting and dirty state", is_equal_approx(Game.ink_settings["near_width"], 2.5) and DevMenu._visual_status.text.begins_with("Unsaved"))
 	check("menu reflects saved effects", is_equal_approx(DevMenu._fx_rows["dust_amount"][0].value, 0.3) and not DevMenu._fx_groups["sparks"][0].button_pressed and not DevMenu._fx_groups["sparks"][1].visible)
 	DevMenu._fx_rows["dust_amount"][0].value = 1.2
 	check("moving an effect slider is live and marked unsaved", is_equal_approx(Game.fx_settings.number("dust_amount"), 1.2) and DevMenu._visual_status.text.begins_with("Unsaved"))

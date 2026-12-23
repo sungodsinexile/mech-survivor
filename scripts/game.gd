@@ -13,15 +13,44 @@ signal style_event(label: String, gain: float)
 var rng := RandomNumberGenerator.new()
 ## True while a menu or panel is open (gameplay input is ignored).
 var ui_open := false
-## Look: 5 = HAZE INK (Tempo's decided look), palette 1 = Dusk desert, ink 1 = selective.
-var style := 5
-const STYLE_NAMES := ["PROTOTYPE", "COMIC", "REALISTIC", "PS2 HAZE", "NEON NIGHT", "HAZE INK"]
+const STYLE_PROTOTYPE := 0
+const STYLE_HAZE_INK := 1
+const STYLE_NAMES := ["PROTOTYPE", "HAZE INK"]
+var style := STYLE_HAZE_INK
 var palette := 1
-var ink_mode := 1
+const INK_FULL := 0
+const INK_SELECTIVE := 1
+const INK_NONE := 2
+const INK_HAND_DRAWN := 3
+var ink_mode := INK_SELECTIVE
 ## How solid the HUD gauges are while nothing is happening to them.
 const HUD_OPACITY := 0.65
 var hud_opacity := HUD_OPACITY
-const INK_NAMES := ["FULL INK", "SELECTIVE", "NO INK"]
+const INK_NAMES := ["FULL INK", "SELECTIVE", "NO INK", "HAND DRAWN"]
+# key, label, default, minimum, maximum, step, tooltip
+const INK_FIELDS := [
+	["near_width", "Near width (px)", 1.5, 0.5, 4.0, 0.1, "Line weight close to the racer."],
+	["far_width", "Far width (px)", 0.7, 0.25, 3.0, 0.05, "Finer lines in the distance."],
+	["fade_distance", "Fade distance (m)", 350.0, 30.0, 1500.0, 10.0, "Fade starts halfway to this distance."],
+	["threshold", "Edge threshold", 0.025, 0.001, 0.15, 0.001, "Higher values ignore smaller depth changes."],
+	["softness", "Edge softness", 0.025, 0.001, 0.15, 0.001, "Width of the soft threshold transition."],
+	["ink_alpha", "Opacity", 0.85, 0.0, 1.0, 0.05, "Strength of palette-coloured ink."],
+	["jitter_pixels", "Jitter (px)", 1.0, 0.0, 3.0, 0.05, "Irregular, centred displacement of the depth taps."],
+	["jitter_speed", "Jitter motion", 0.15, 0.0, 2.0, 0.05, "Zero freezes the noise pattern in screen space."],
+]
+var ink_settings := {}
+
+func reset_ink_settings() -> void:
+	ink_settings.clear()
+	for row in INK_FIELDS:
+		ink_settings[row[0]] = row[2]
+
+func full_ink_supported() -> bool:
+	return RenderingServer.get_current_rendering_method() == "forward_plus"
+
+func effective_ink_mode() -> int:
+	return INK_HAND_DRAWN if ink_mode == INK_FULL and not full_ink_supported() else ink_mode
+
 ## Which frame you're driving ("light" / "medium" / "heavy"); survives restarts.
 var frame_id := "light"
 var course_id := "original"
@@ -52,6 +81,7 @@ var _flash_mesh: SphereMesh
 
 func _ready() -> void:
 	rng.randomize()
+	reset_ink_settings()
 	# Startup override for reproducible probes; subsequent menu changes survive
 	# scene restarts rather than being overwritten by the command-line value.
 	for arg in OS.get_cmdline_user_args():
@@ -82,15 +112,18 @@ func save_visual_defaults() -> Error:
 	cfg.set_value("visuals", "palette", StyleDirector.PALETTES[palette]["name"])
 	cfg.set_value("visuals", "ink", INK_NAMES[ink_mode])
 	cfg.set_value("visuals", "hud_opacity", hud_opacity)
+	for row in INK_FIELDS:
+		cfg.set_value("hand_drawn_ink", row[0], ink_settings[row[0]])
 	fx_settings.write(cfg)
 	return TuningStore.write_config(cfg, visual_defaults_path())
 
 
 func load_visual_defaults(dev: bool, shared_only := false) -> void:
-	style = 5
+	style = STYLE_HAZE_INK
 	palette = 1
-	ink_mode = 1
+	ink_mode = INK_SELECTIVE
 	hud_opacity = HUD_OPACITY
+	reset_ink_settings()
 	fx_settings.reset_defaults()
 	var shared := TuningStore.shared_file("visuals.cfg")
 	if _apply_visual_defaults(shared) and (dev or shared_only):
@@ -121,6 +154,10 @@ func _apply_visual_defaults(path: String) -> bool:
 	stored = cfg.get_value("visuals", "hud_opacity", hud_opacity)
 	if (stored is float or stored is int) and is_finite(float(stored)):
 		hud_opacity = clampf(float(stored), 0.2, 1.0)
+	for row in INK_FIELDS:
+		stored = cfg.get_value("hand_drawn_ink", row[0], ink_settings[row[0]])
+		if (stored is float or stored is int) and is_finite(float(stored)):
+			ink_settings[row[0]] = clampf(float(stored), row[3], row[4])
 	fx_settings.read(cfg)
 	return true
 
