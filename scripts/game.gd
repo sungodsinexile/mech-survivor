@@ -63,9 +63,10 @@ const resource_mode := "separate"
 # Center energy and armor display.
 const charge_hud := "center"
 # Remaining comparison: enhanced contact vs enhanced contact + contextual attacks.
+const CONTACT_MODES := ["enhanced", "blade"]
 var contact_mode := "enhanced"
 const boost_mode := "sustained"
-# Session-local A/B comparator; does not change the bot input contract.
+# A/B comparator; does not change the bot input contract.
 const BOOST_INPUT_MODES := ["buttons", "vector", "hybrid"]
 var boost_input_mode := "buttons"
 # Momentum handling is the standard.
@@ -74,6 +75,9 @@ const handling_mode := "momentum"
 # "snap" = the old rule, stuck to any shape of road. Applies to every racer.
 const ROAD_MODES := ["hold", "snap"]
 var road_mode := "hold"
+# These two experiments apply to the laboratory player only.
+var lab_active_recovery := true
+var lab_air_alignment := true
 var lab_scenario := 0
 var lab_entry := 0   # jump wing entry speed: 0 as designed, 1 slow, 2 frame top speed
 var race_mode := "trial"
@@ -104,6 +108,8 @@ var _flash_mesh: SphereMesh
 func _ready() -> void:
 	rng.randomize()
 	reset_ink_settings()
+	if not TuningStore.testing() or TuningStore.shared_test():
+		load_experiment_defaults(TuningStore.development_build(), TuningStore.shared_test())
 	# Startup override for reproducible probes; subsequent menu changes survive
 	# scene restarts rather than being overwritten by the command-line value.
 	for arg in OS.get_cmdline_user_args():
@@ -123,6 +129,61 @@ func _ready() -> void:
 	_flash_mesh.height = 1.0
 	_flash_mesh.radial_segments = 10
 	_flash_mesh.rings = 5
+
+
+# Experiment choices are explicit snapshots, independent of tuning and visuals.
+func experiment_snapshot() -> Dictionary:
+	return {
+		"boost_input_mode": boost_input_mode,
+		"road_mode": road_mode,
+		"contact_mode": contact_mode,
+		"lab_active_recovery": lab_active_recovery,
+		"lab_air_alignment": lab_air_alignment,
+	}
+
+
+func experiment_defaults_path() -> String:
+	return TuningStore.shared_file("experiments.cfg") if TuningStore.development_build() else TuningStore.local_file("experiments.cfg")
+
+
+func save_experiment_defaults() -> Error:
+	var cfg := ConfigFile.new()
+	var snapshot := experiment_snapshot()
+	for key in snapshot:
+		cfg.set_value("experiments", key, snapshot[key])
+	return TuningStore.write_config(cfg, experiment_defaults_path())
+
+
+func load_experiment_defaults(dev: bool, shared_only := false) -> void:
+	boost_input_mode = "buttons"
+	road_mode = "hold"
+	contact_mode = "enhanced"
+	lab_active_recovery = true
+	lab_air_alignment = true
+	if _apply_experiment_defaults(TuningStore.shared_file("experiments.cfg")) and (dev or shared_only):
+		return
+	if not shared_only:
+		_apply_experiment_defaults(TuningStore.local_file("experiments.cfg"))
+
+
+func _apply_experiment_defaults(path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var cfg := ConfigFile.new()
+	if cfg.load(path) != OK or not cfg.has_section("experiments"):
+		push_warning("Unable to read experiment defaults: " + path)
+		return false
+	# Names are stable even if menu options are reordered. Ignore invalid or retired modes.
+	var modes := {"boost_input_mode": BOOST_INPUT_MODES, "road_mode": ROAD_MODES, "contact_mode": CONTACT_MODES}
+	for key in modes:
+		var value: Variant = cfg.get_value("experiments", key, null)
+		if value is String and value in modes[key]:
+			set(key, value)
+	for key in ["lab_active_recovery", "lab_air_alignment"]:
+		var value: Variant = cfg.get_value("experiments", key, null)
+		if value is bool:
+			set(key, value)
+	return true
 
 
 # Visual preferences are explicit snapshots, independent of physics and camera tuning.

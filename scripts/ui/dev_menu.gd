@@ -4,7 +4,6 @@ extends CanvasLayer
 
 const LAB = preload("res://scripts/lab/piloting_lab.gd")
 const COURSES := ["original", "speedway", "ridgeline", "technical"]
-const CONTACTS := ["enhanced", "blade"]
 const RACE_MODES := ["trial", "pack"]
 const CONTROLS := [
 	["Throttle", "R2 / L-stick up (vector)", "W"], ["Brake", "L2", "S / Shift"], ["Steer", "Left stick", "A / D"],
@@ -34,6 +33,9 @@ var _hud_opacity: HSlider
 var _hud_opacity_label: Label
 var _blade_stats: Label
 var _visual_status: Label
+var _experiment_status: Label
+var _experiment_saved: Dictionary
+var _experiment_save: Button
 var _fx_rows := {}      # setting key -> [slider, value label]
 var _fx_groups := {}    # group key -> [switch, box of sliders]
 var _visual_saved: Array
@@ -140,6 +142,9 @@ func _ready() -> void:
 	session.add_child(controls)
 
 	var experiments := _tab("Experiments")
+	_experiment_save = _button(experiments, "Save settings as default", _save_experiment_defaults)
+	_experiment_status = _help(experiments, "Save to reload these experiment choices on next launch.")
+	_experiment_saved = Game.experiment_snapshot()
 	_help(experiments, "Only unfinished comparisons remain. Momentum handling and separate reserves are standard; choose the propulsion comparator below.")
 	_select(experiments, "boost_input", "Boost controls", ["Square + shoulders (baseline)", "Right stick (8-direction vectoring)", "Right stick (hybrid kick + sustain)"], func(i):
 		Game.boost_input_mode = Game.BOOST_INPUT_MODES[i]
@@ -151,7 +156,7 @@ func _ready() -> void:
 		_restart())
 	_help(experiments, "Applies to you and every rival. Tune each frame under Frame physics → Road contact.")
 	_select(experiments, "contact", "Combat experiment", ["Enhanced contact", "Contextual melee (blade + shove)"], func(i):
-		Game.contact_mode = CONTACTS[i]
+		Game.contact_mode = Game.CONTACT_MODES[i]
 		_restart())
 	_help(experiments, "Circle / F: contextual attack. Attack the marked rival when the gold BLADE or SHOVE cue appears. Tune outgoing impact effects under Frame physics → Combat.")
 	_blade_stats = _help(experiments, "")
@@ -159,12 +164,10 @@ func _ready() -> void:
 	lab_experiments.name = "LabExperiments"
 	experiments.add_child(lab_experiments)
 	_recovery = _check(lab_experiments, "Active crash recovery (lab)", func(on):
-		_lab().player.active_recovery = on
-		_lab().reset_trial()
+		_lab().set_active_recovery(on)
 		close())
 	_alignment = _check(lab_experiments, "Automatic air alignment (lab)", func(on):
-		_lab().player.air_alignment_rate = 0.35 if on else 0.0
-		_lab().reset_trial()
+		_lab().set_air_alignment(on)
 		close())
 
 	var tuning := _tab("Tuning")
@@ -314,7 +317,7 @@ func _sync(sync_session := true) -> void:
 	_visual_controls.visible = not in_lab
 	_visual_controls.get_parent().get_node("LabNotice").visible = in_lab
 	_selectors["boost_input"].select(Game.BOOST_INPUT_MODES.find(Game.boost_input_mode))
-	_selectors["contact"].select(CONTACTS.find(Game.contact_mode))
+	_selectors["contact"].select(Game.CONTACT_MODES.find(Game.contact_mode))
 	_selectors["road"].select(Game.ROAD_MODES.find(Game.road_mode))
 	_selectors["style"].select(Game.style)
 	_selectors["palette"].select(Game.palette)
@@ -332,6 +335,7 @@ func _sync(sync_session := true) -> void:
 	if _blade_stats.visible:
 		_blade_stats.text = "This run: attack hits %d of %d   •   ready windows %d (%.1fs total)   •   presses %d" % [race.player.melee_hits, race.player.melee_attempts, race.player.attack_ready_windows, race.player.attack_ready_seconds, race.player.melee_presses]
 	_sync_visual_status()
+	_sync_experiment_status()
 
 
 func _ink_slider(row: Array) -> void:
@@ -457,6 +461,24 @@ func _sync_effects() -> void:
 
 func _sync_hud_opacity() -> void:
 	_hud_opacity_label.text = "HUD gauge opacity at rest: %d%%" % roundi(Game.hud_opacity * 100.0)
+
+
+func _sync_experiment_status() -> void:
+	if Game.experiment_snapshot() != _experiment_saved:
+		_experiment_status.text = "Unsaved experiment changes — save to keep them on next launch."
+	elif _experiment_status.text.begins_with("Unsaved"):
+		_experiment_status.text = "Current experiment settings match defaults."
+
+
+func _save_experiment_defaults() -> void:
+	var err := Game.save_experiment_defaults()
+	if err == OK:
+		_experiment_saved = Game.experiment_snapshot()
+		_experiment_status.text = "Saved: " + Game.experiment_defaults_path()
+		if TuningStore.development_build():
+			_experiment_status.text += " — ready to commit."
+	else:
+		_experiment_status.text = "Save failed: " + error_string(err)
 
 
 func _visual_snapshot() -> Array:
