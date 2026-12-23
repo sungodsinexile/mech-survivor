@@ -18,7 +18,9 @@ var style := 5
 const STYLE_NAMES := ["PROTOTYPE", "COMIC", "REALISTIC", "PS2 HAZE", "NEON NIGHT", "HAZE INK"]
 var palette := 1
 var ink_mode := 1
-var show_race_help := true
+## How solid the HUD gauges are while nothing is happening to them.
+const HUD_OPACITY := 0.65
+var hud_opacity := HUD_OPACITY
 const INK_NAMES := ["FULL INK", "SELECTIVE", "NO INK"]
 ## Which frame you're driving ("light" / "medium" / "heavy"); survives restarts.
 var frame_id := "light"
@@ -67,7 +69,7 @@ func save_visual_defaults() -> Error:
 	cfg.set_value("visuals", "style", STYLE_NAMES[style])
 	cfg.set_value("visuals", "palette", StyleDirector.PALETTES[palette]["name"])
 	cfg.set_value("visuals", "ink", INK_NAMES[ink_mode])
-	cfg.set_value("visuals", "show_race_help", show_race_help)
+	cfg.set_value("visuals", "hud_opacity", hud_opacity)
 	return TuningStore.write_config(cfg, visual_defaults_path())
 
 
@@ -75,7 +77,7 @@ func load_visual_defaults(dev: bool, shared_only := false) -> void:
 	style = 5
 	palette = 1
 	ink_mode = 1
-	show_race_help = true
+	hud_opacity = HUD_OPACITY
 	var shared := TuningStore.shared_file("visuals.cfg")
 	if _apply_visual_defaults(shared) and (dev or shared_only):
 		return
@@ -102,9 +104,9 @@ func _apply_visual_defaults(path: String) -> bool:
 	stored = cfg.get_value("visuals", "ink", "")
 	if stored is String and stored in INK_NAMES:
 		ink_mode = INK_NAMES.find(stored)
-	stored = cfg.get_value("visuals", "show_race_help", show_race_help)
-	if stored is bool:
-		show_race_help = stored
+	stored = cfg.get_value("visuals", "hud_opacity", hud_opacity)
+	if (stored is float or stored is int) and is_finite(float(stored)):
+		hud_opacity = clampf(float(stored), 0.2, 1.0)
 	return true
 
 

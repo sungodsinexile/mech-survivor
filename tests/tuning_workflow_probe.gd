@@ -115,7 +115,7 @@ func _run() -> void:
 	Game.style = 5
 	Game.palette = 3
 	Game.ink_mode = 2
-	Game.show_race_help = false
+	Game.hud_opacity = 0.5
 	DevMenu._save_visual_defaults()
 	var visuals_shared := TuningStore.shared_file("visuals.cfg")
 	var visuals_local := TuningStore.local_file("visuals.cfg")
@@ -123,26 +123,26 @@ func _run() -> void:
 	check("Visuals menu saves shared defaults", FileAccess.file_exists(visuals_shared) and DevMenu._visual_status.text.contains("ready to commit"))
 	var visual_bytes := FileAccess.get_file_as_string(visuals_shared)
 	Game.palette = 4
-	Game.show_race_help = true
+	Game.hud_opacity = 0.9
 	Game.load_visual_defaults(true)
-	check("visual defaults restore all saved choices", Game.style == 5 and Game.palette == 3 and Game.ink_mode == 2 and Game.charge_hud == "center" and not Game.show_race_help)
+	check("visual defaults restore all saved choices", Game.style == 5 and Game.palette == 3 and Game.ink_mode == 2 and Game.charge_hud == "center" and is_equal_approx(Game.hud_opacity, 0.5))
 	check("visual saves are deterministic", Game.save_visual_defaults() == OK and FileAccess.get_file_as_string(visuals_shared) == visual_bytes)
 	var visual_override := ConfigFile.new()
 	visual_override.set_value("visuals", "palette", "SALT PAN")
 	visual_override.set_value("visuals", "style", "removed style")
 	visual_override.set_value("visuals", "ink", 999)
 	visual_override.set_value("visuals", "charge_hud", "corner")
-	visual_override.set_value("visuals", "show_race_help", true)
+	visual_override.set_value("visuals", "hud_opacity", 0.8)
 	check("local visual fixture writes", TuningStore.write_config(visual_override, visuals_local) == OK)
 	created.append(visuals_local)
 	Game.load_visual_defaults(true)
-	check("editor prefers shared visuals", Game.palette == 3 and not Game.show_race_help)
+	check("editor prefers shared visuals", Game.palette == 3 and is_equal_approx(Game.hud_opacity, 0.5))
 	Game.load_visual_defaults(false)
-	check("export overlays valid local visual fields; ignores invalid ones", Game.palette == 4 and Game.style == 5 and Game.ink_mode == 2 and Game.charge_hud == "center" and Game.show_race_help)
+	check("export overlays valid local visual fields; ignores invalid ones", Game.palette == 4 and Game.style == 5 and Game.ink_mode == 2 and Game.charge_hud == "center" and is_equal_approx(Game.hud_opacity, 0.8))
 	Game.load_visual_defaults(false, true)
-	check("shared-only runs ignore local visual overrides", Game.palette == 3 and not Game.show_race_help)
+	check("shared-only runs ignore local visual overrides", Game.palette == 3 and is_equal_approx(Game.hud_opacity, 0.5))
 	DevMenu.open()
-	check("menu reflects saved visual selections", DevMenu._selectors["palette"].selected == 3 and not DevMenu._hud_help.button_pressed)
+	check("menu reflects saved visual selections", DevMenu._selectors["palette"].selected == 3 and is_equal_approx(DevMenu._hud_opacity.value, 0.5))
 	DevMenu.close()
 
 	for file in created:

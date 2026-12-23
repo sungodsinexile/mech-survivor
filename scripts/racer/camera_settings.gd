@@ -12,7 +12,6 @@ const FIELDS := [
 	["fov_boost", "Speed FOV change (°)", 24.0, -70.0, 80.0, 1.0, "Comfort", "Extra FOV at full effect. Zero = fixed FOV; negative narrows it. Final FOV stays 40–120°."],
 	["speed_framing", "Speed-based pullback", 1.0, 0.0, 1.0, 0.05, "Comfort", "0 = fixed distance and height; 1 = full high-speed distance/height change."],
 	["motion_amount", "Camera inertia & effects", 1.0, 0.0, 1.0, 0.05, "Comfort", "0 = direct positional follow, no impact kick, shake or roll. Does not disable tracking or FOV."],
-	["speed_lines", "HUD speed lines", 1.0, 0.0, 1.0, 0.05, "Comfort", "Opacity of animated peripheral speed streaks. Zero disables them."],
 	["fov_start_kmh", "FOV ramp start (km/h)", 90.0, 0.0, 450.0, 5.0, "FOV timing", "Speed where FOV starts changing."],
 	["fov_ramp_kmh", "FOV ramp width (km/h)", 270.0, 10.0, 600.0, 5.0, "FOV timing", "Additional speed needed to reach full FOV change; always positive."],
 	["fov_response", "FOV response (1/s)", 4.0, 0.2, 16.0, 0.2, "FOV timing", "Higher = adapts faster to speed; lower = more gradual."],

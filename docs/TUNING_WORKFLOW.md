@@ -1,6 +1,6 @@
 # Development tuning workflow
 
-**Current workflow update:** only Momentum handling survives, so use the existing `momentum_<frame>.cfg` files. Legacy-only settings are ignored, and older private files are not deleted. The Visuals tab can explicitly save style, palette, outlines and HUD help to `visuals.cfg` using the same editor/shared and export/local policy as camera. Any references to the retired Legacy comparison below are historical. The selected-mode solo ghost namespace stays `best_momentum_<course>_<frame>_separate_sustained.dat`; previous private ghosts remain untouched. Visual saves exclude the now-fixed HUD layout.
+**Current workflow update:** only Momentum handling survives, so use the existing `momentum_<frame>.cfg` files. Legacy-only settings are ignored, and older private files are not deleted. The Visuals tab can explicitly save style, palette, outlines and resting HUD opacity to `visuals.cfg` using the same editor/shared and export/local policy as camera. Any references to the retired Legacy comparison below are historical. The selected-mode solo ghost namespace stays `best_momentum_<course>_<frame>_separate_sustained.dat`; previous private ghosts remain untouched. Visual saves exclude the now-fixed HUD layout.
 
 The in-game editor is part of the FRAMECROSS development engine. Tune by experience, save a reproducible configuration, commit it, and compare the next build against it. No manual transcription of slider values into GDScript.
 

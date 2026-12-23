@@ -16,6 +16,8 @@ func _run() -> void:
 	var shoulder := InputEventJoypadButton.new()
 	shoulder.button_index = JOY_BUTTON_RIGHT_SHOULDER
 	shoulder.pressed = true
+	var list := DevMenu._tabs.get_child(0).find_children("*", "GridContainer", true, false)
+	check("controls are listed and reachable with a controller", list.size() == 1 and (list[0] as Control).focus_mode == Control.FOCUS_ALL)
 	DevMenu._input(shoulder)
 	check("right shoulder moves to next menu tab", DevMenu._tabs.current_tab == 1)
 	DevMenu._input(shoulder)

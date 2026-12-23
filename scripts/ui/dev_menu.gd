@@ -6,6 +6,14 @@ const LAB = preload("res://scripts/lab/piloting_lab.gd")
 const COURSES := ["original", "speedway", "ridgeline", "technical"]
 const CONTACTS := ["enhanced", "blade"]
 const RACE_MODES := ["trial", "pack"]
+const CONTROLS := [
+	["Throttle", "R2", "W"], ["Brake", "L2", "S / Shift"], ["Steer", "Left stick", "A / D"],
+	["Drift", "steer hard, then L2", "steer hard, then S"], ["Boost (hold)", "Square", "Q / E"],
+	["Dodge left / right", "L1 / R1", "Z / C"], ["Hop (tap), jump jets (hold in the air)", "Cross", "Space"],
+	["Attack (contextual melee only)", "Circle", "F"], ["Back to the track (hold)", "Triangle", "R"],
+	["Look", "Right stick", "—"], ["Restart", "Start", "Enter"], ["Switch frame", "D-pad left / right", "1 / 2"],
+	["Menu", "Select", "Esc"],
+]
 
 var _panel: PanelContainer
 var _tabs: TabContainer
@@ -16,7 +24,9 @@ var _race_controls: VBoxContainer
 var _visual_controls: VBoxContainer
 var _recovery: CheckBox
 var _alignment: CheckBox
-var _hud_help: CheckBox
+var _hud_opacity: HSlider
+var _hud_opacity_label: Label
+var _blade_stats: Label
 var _visual_status: Label
 var _visual_saved: Array
 var _clear_ghost: Button
@@ -84,12 +94,29 @@ func _ready() -> void:
 	_button(session, "Restart run   (Start)", _restart)
 	_button(session, "Quit game", func(): get_tree().quit())
 
+	var controls := GridContainer.new()
+	controls.columns = 3
+	controls.focus_mode = Control.FOCUS_ALL   # so a controller can scroll down to it
+	controls.add_theme_constant_override("h_separation", 18)
+	_help(session, "Controls")
+	for row: Array in [["", "Controller", "Keyboard"]] + CONTROLS:
+		for i in 3:
+			var cell := Label.new()
+			cell.text = row[i]
+			cell.modulate = Color(0.77, 0.81, 0.87) if i == 0 else Color.WHITE
+			if i == 0:
+				cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				cell.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			controls.add_child(cell)
+	session.add_child(controls)
+
 	var experiments := _tab("Experiments")
 	_help(experiments, "Only unfinished comparisons remain. Momentum handling, separate reserves and sustained boost are now standard.")
 	_select(experiments, "contact", "Combat experiment", ["Enhanced contact", "Contextual melee (blade + shove)"], func(i):
 		Game.contact_mode = CONTACTS[i]
 		_restart())
 	_help(experiments, "Circle / F: contextual attack. Blade mode prioritizes a forward intercept, then shove. Tune outgoing impact effects under Frame physics → Combat.")
+	_blade_stats = _help(experiments, "")
 	var lab_experiments := VBoxContainer.new()
 	lab_experiments.name = "LabExperiments"
 	experiments.add_child(lab_experiments)
@@ -138,11 +165,20 @@ func _ready() -> void:
 		Game.ink_mode = i
 		_apply_style()
 		_sync_visual_status())
-	_hud_help = _check(_visual_controls, "Show race controls on HUD", func(on):
-		Game.show_race_help = on
+	_hud_opacity_label = Label.new()
+	_visual_controls.add_child(_hud_opacity_label)
+	_hud_opacity = HSlider.new()
+	_hud_opacity.min_value = 0.2
+	_hud_opacity.max_value = 1.0
+	_hud_opacity.step = 0.05
+	_hud_opacity.value_changed.connect(func(v: float):
+		Game.hud_opacity = v
+		_sync_hud_opacity()
 		_sync_visual_status())
+	_visual_controls.add_child(_hud_opacity)
+	_help(_visual_controls, "Armor and boost gauges while nothing is happening. They always turn solid when spent, hit or low.")
 	_button(_visual_controls, "Save settings as default", _save_visual_defaults)
-	_visual_status = _help(_visual_controls, "Save to reload these visual and HUD preferences on next launch.")
+	_visual_status = _help(_visual_controls, "Save to reload these visual preferences on next launch.")
 	_visual_saved = _visual_snapshot()
 	var lab_notice := _help(visuals, "Visual style and race HUD are available on race courses. Camera comfort settings are under Tuning.")
 	lab_notice.name = "LabNotice"
@@ -241,12 +277,20 @@ func _sync() -> void:
 		_selectors["scenario"].select(lab.scenario)
 		_recovery.set_pressed_no_signal(lab.player.active_recovery)
 		_alignment.set_pressed_no_signal(lab.player.air_alignment_rate > 0.0)
-	_hud_help.set_pressed_no_signal(Game.show_race_help)
+	_hud_opacity.set_value_no_signal(Game.hud_opacity)
+	_sync_hud_opacity()
+	_blade_stats.visible = race != null and Game.contact_mode == "blade"
+	if _blade_stats.visible:
+		_blade_stats.text = "This run: blade hits %d of %d   •   windows %d   •   presses %d" % [race.player.blade_hits, race.player.blade_attempts, race.player.blade_opportunities, race.player.melee_presses]
 	_sync_visual_status()
 
 
+func _sync_hud_opacity() -> void:
+	_hud_opacity_label.text = "HUD gauge opacity at rest: %d%%" % roundi(Game.hud_opacity * 100.0)
+
+
 func _visual_snapshot() -> Array:
-	return [Game.style, Game.palette, Game.ink_mode, Game.show_race_help]
+	return [Game.style, Game.palette, Game.ink_mode, Game.hud_opacity]
 
 
 func _sync_visual_status() -> void:

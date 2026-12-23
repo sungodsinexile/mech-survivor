@@ -1,0 +1,38 @@
+# HUD
+
+The HUD is what the pilot sees. If the pilot does not need it to drive the next few seconds, it is not on screen. No dashboards, frames, holograms, labels or percentages.
+
+Code: `scripts/ui/race_hud.gd`. Test: `tests/hud_probe.gd`.
+
+## Always on screen
+
+- **Armor**, left of the machine, off-white.
+- **Boost energy**, right of the machine, cyan. The small mark is the price of one dodge. It disappears while the dodge cools down.
+- **Position** top left and **lap** top right. Alone on the track, the running lap time replaces position.
+
+The gauges are as tall as the machine and stay at fixed screen positions so the eye learns where to look. The chase camera holds the machine almost still on screen, so they read as attached to it. They are placed beside it because the road ahead must stay clear and the space behind is full of dust and flame.
+
+You tell the two apart by side first and colour second.
+
+## Resting and alert
+
+A gauge rests see-through (65%) and turns solid when something happens to it, then fades back over half a second. Refilling does not wake it.
+
+| Event | What you see |
+|---|---|
+| Boost, dodge, jets or attack | Boost turns solid |
+| Hit or scrape | Armor turns solid. The part just lost shows orange, then drains |
+| Boost below one dodge | Boost turns red and stays solid |
+| Armor below one full hit | Armor turns red and stays solid |
+
+Resting opacity is in **Esc → Visuals**, and Save there keeps it. At 70% the line between full and empty was clear on all six palettes. At 50% boost was hard to read, and at 35% both washed out. Contrast matters most between the full and empty parts, so no part of a gauge overlaps another.
+
+## Only when it matters
+
+Countdown, wrong way, the gap to your best at a checkpoint, the time of the lap you just finished (green for a new best), and the finish result. Setup feedback such as "tuning saved" and course errors appear at the bottom of the screen.
+
+## Left out on purpose
+
+Speed number (the camera, flames and dust already show it and there are no gears), course title, race clock, checkpoint squares, frame and mode names, style feed, slip and melee text, speed lines and rival name tags. The controls list is at the bottom of **Esc → Session**. Blade test counters are in **Esc → Experiments** while contextual melee is on.
+
+Before adding something, ask what the pilot would do differently after reading it.

@@ -46,7 +46,7 @@ their values; new settings receive defaults.
 **Comfort:** base vertical FOV (40–110°), signed speed FOV change (0 = fixed),
 speed-based pullback (0 = fixed distance/height) and camera inertia & effects
 (0 = direct positional follow with no impact spring kick, visual shake or roll).
-HUD speed-line opacity can also be set to zero; the streaks are drawn outside the camera rig. For reduced motion, these four independently go to zero. Automatic direction
+For reduced motion, these can each go to zero independently. Automatic direction
 tracking, manual looking and slope tracking still work; vibration is independent.
 
 **Interactions and intentional limits:**

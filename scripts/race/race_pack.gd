@@ -42,15 +42,6 @@ func setup(r: Race) -> void:
 		m.place_at(_grid_transform(s, driver.lane))
 		m.model.mat_trim.albedo_color = COLORS[i]
 		m.model.mat_glow.albedo_color = COLORS[i]
-		var label := Label3D.new()
-		label.text = NAMES[i]
-		label.position = Vector3(0, 6.8, 0)
-		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label.font_size = 48
-		label.pixel_size = 0.025
-		label.outline_size = 8
-		label.modulate = COLORS[i]
-		m.model.add_child(label)
 		rivals.append(m)
 		records[m] = {"laps": 0, "cp": 0, "last_s": s, "previous_s": m.progress_s, "finish": -1.0, "stuck": 0.0, "peak": 0.0, "lap_start": 0.0, "best_lap": 0.0, "resets": 0}
 		m.fell.connect(_respawn.bind(m))

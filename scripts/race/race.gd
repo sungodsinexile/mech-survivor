@@ -127,7 +127,6 @@ func _ready() -> void:
 	add_child(StyleDirector.new())
 	player.fell.connect(_on_fell)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	Game.say("%s FRAME — R2 to go. D-pad ◀▶ switches frame." % Game.frame_id.to_upper(), Color(0.9, 0.95, 1.0))
 	if not _course_error.is_empty(): Game.say(_course_error, Color.ORANGE)
 	var tests := []
 	for arg in OS.get_cmdline_user_args():
