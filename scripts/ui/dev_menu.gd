@@ -115,7 +115,7 @@ func _ready() -> void:
 	_select(experiments, "contact", "Combat experiment", ["Enhanced contact", "Contextual melee (blade + shove)"], func(i):
 		Game.contact_mode = CONTACTS[i]
 		_restart())
-	_help(experiments, "Circle / F: contextual attack. Blade mode prioritizes a forward intercept, then shove. Tune outgoing impact effects under Frame physics → Combat.")
+	_help(experiments, "Circle / F: contextual attack. Attack the marked rival when the gold BLADE or SHOVE cue appears. Tune outgoing impact effects under Frame physics → Combat.")
 	_blade_stats = _help(experiments, "")
 	var lab_experiments := VBoxContainer.new()
 	lab_experiments.name = "LabExperiments"
@@ -281,7 +281,7 @@ func _sync() -> void:
 	_sync_hud_opacity()
 	_blade_stats.visible = race != null and Game.contact_mode == "blade"
 	if _blade_stats.visible:
-		_blade_stats.text = "This run: blade hits %d of %d   •   windows %d   •   presses %d" % [race.player.blade_hits, race.player.blade_attempts, race.player.blade_opportunities, race.player.melee_presses]
+		_blade_stats.text = "This run: attack hits %d of %d   •   ready windows %d (%.1fs total)   •   presses %d" % [race.player.melee_hits, race.player.melee_attempts, race.player.attack_ready_windows, race.player.attack_ready_seconds, race.player.melee_presses]
 	_sync_visual_status()
 
 

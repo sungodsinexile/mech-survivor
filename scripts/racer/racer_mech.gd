@@ -69,6 +69,12 @@ var blade_attempts := 0
 var blade_hits := 0
 var blade_opportunities := 0
 var blade_ready := false
+# Preview uses the same selection logic as the attack, without committing.
+var attack_preview_target: RacerMech
+var attack_preview_move := ""
+var attack_ready_windows := 0
+var attack_ready_seconds := 0.0
+var _attack_was_ready := false
 var melee_hits := 0
 var melee_spent := 0.0
 var melee_event := ""
@@ -155,6 +161,9 @@ func _ready() -> void:
 		rig = RacerCamera.new()
 		rig.player = self
 		add_child(rig)
+		var marker := preload("res://scripts/ui/attack_target_marker.gd").new()
+		marker.player = self
+		add_child(marker)
 	_refill_resources()
 
 
@@ -312,14 +321,9 @@ func _physics_process(dt: float) -> void:
 	if model.moves.current == "" and is_instance_valid(melee_target):
 		melee_target = null
 		_melee_feedback("ATTACK CANCELLED")
-	# Geometry-only opportunity count (not dependent on energy or cooldown).
-	if Game.contact_mode == "blade" and not is_rival:
-		var available := pack_contact and grounded and not locked and spin_t <= 0.0 and not Game.ui_open and _blade_target() != null
-		if available and not blade_ready:
-			blade_opportunities += 1
-		blade_ready = available
-	else:
-		blade_ready = false
+	# Run the same selection for the HUD and the input; preview is not a lock-on.
+	if not is_rival:
+		_refresh_attack_preview(dt)
 	if melee_pressed:
 		melee_presses += 1
 		_try_melee()
@@ -728,34 +732,89 @@ func _blade_envelope(offset: Vector3, right: Vector3) -> bool:
 	return forward >= 2.6 and forward <= tuning.blade_reach and absf(offset.dot(right)) <= tuning.blade_width and absf(offset.dot(floor_n)) <= 1.2
 
 
-func _try_melee() -> bool:
-	if Game.contact_mode != "blade" or not pack_contact or locked or spin_t > 0.0 or not grounded or Game.ui_open or melee_cd > 0.0 or model.moves.current != "":
-		return false
-	var target: RacerMech = _blade_target()
-	var move := "blade" if target != null else "shove"
-	var cost := tuning.blade_cost if move == "blade" else tuning.melee_cost
+func _can_seek_melee() -> bool:
+	return Game.contact_mode == "blade" and pack_contact and not locked and spin_t <= 0.0 and grounded and not Game.ui_open and is_physics_processing()
+
+
+func _can_start_melee() -> bool:
+	return _can_seek_melee() and melee_cd <= 0.0 and model.moves.current == ""
+
+
+func _melee_cost(move: String) -> float:
+	return tuning.blade_cost if move == "blade" else tuning.melee_cost
+
+
+func _shove_target() -> RacerMech:
+	var target: RacerMech
+	var best := tuning.melee_range
 	var right := heading.cross(floor_n).normalized()
-	if target == null:
-		var best := tuning.melee_range
-		for node in get_tree().get_nodes_in_group("race_mech"):
-			var peer := node as RacerMech
-			if not _eligible_melee_peer(peer):
-				continue
-			var offset := peer.global_position - global_position
-			var distance := offset.length()
-			if distance > best or absf(offset.dot(right)) < 0.5 or absf(offset.dot(heading)) > 2.6 or absf(offset.y) > 1.2:
-				continue
-			if not _melee_clear(global_position + Vector3.UP * 2.2, peer.global_position + Vector3.UP * 2.2):
-				continue
-			if target == null or distance < best or (is_equal_approx(distance, best) and peer.get_instance_id() < target.get_instance_id()):
-				target = peer
-				best = distance
+	for node in get_tree().get_nodes_in_group("race_mech"):
+		var peer := node as RacerMech
+		if not _eligible_melee_peer(peer):
+			continue
+		var offset := peer.global_position - global_position
+		var distance := offset.length()
+		if distance > best or absf(offset.dot(right)) < 0.5 or absf(offset.dot(heading)) > 2.6 or absf(offset.y) > 1.2:
+			continue
+		if not _melee_clear(global_position + Vector3.UP * 2.2, peer.global_position + Vector3.UP * 2.2):
+			continue
+		if target == null or distance < best or (is_equal_approx(distance, best) and peer.get_instance_id() < target.get_instance_id()):
+			target = peer
+			best = distance
+	return target
+
+
+## Blade takes precedence over shove, just as before. Geometry is evaluated
+## only on physics ticks. A marker is a read-only preview, not a reservation.
+func _select_melee_candidate() -> Dictionary:
+	var target := _blade_target()
+	if target != null:
+		return {"target": target, "move": "blade"}
+	target = _shove_target()
+	return {"target": target, "move": "shove" if target != null else ""}
+
+
+func _refresh_attack_preview(dt: float) -> void:
+	if _can_seek_melee():
+		var candidate := _select_melee_candidate()
+		attack_preview_target = candidate.target
+		attack_preview_move = candidate.move
+	else:
+		attack_preview_target = null
+		attack_preview_move = ""
+	var blade_available := attack_preview_move == "blade"
+	if blade_available and not blade_ready:
+		blade_opportunities += 1
+	blade_ready = blade_available
+	var ready := ready_attack_target() != null
+	if ready:
+		if not _attack_was_ready:
+			attack_ready_windows += 1
+		attack_ready_seconds += dt
+	_attack_was_ready = ready
+
+
+## UI can check gating without running a physics-space query during rendering.
+func ready_attack_target() -> RacerMech:
+	if not _can_start_melee() or not _eligible_melee_peer(attack_preview_target) or fuel < _melee_cost(attack_preview_move):
+		return null
+	return attack_preview_target
+
+
+func _try_melee() -> bool:
+	if not _can_start_melee():
+		return false
+	var candidate := _select_melee_candidate()
+	var target: RacerMech = candidate.target
+	var move: String = candidate.move
 	if target == null:
 		_melee_feedback("NO MELEE TARGET")
 		return false
+	var cost := _melee_cost(move)
 	if fuel < cost:
 		_melee_feedback("MELEE ENERGY LOW")
 		return false
+	var right := heading.cross(floor_n).normalized()
 	var offset := target.global_position - global_position
 	if move == "blade":
 		offset += (target.velocity - velocity) * model.moves.strike_delay(move)
@@ -818,6 +877,9 @@ func _on_melee_struck(move: String, side: String, point: Vector3) -> void:
 
 func _cancel_melee() -> void:
 	melee_target = null
+	attack_preview_target = null
+	attack_preview_move = ""
+	_attack_was_ready = false
 	if model != null:
 		model.moves.reset()
 
@@ -949,6 +1011,8 @@ func reset_lab_state(xf: Transform3D, spd: float, on_ground: bool) -> void:
 	blade_hits = 0
 	blade_opportunities = 0
 	blade_ready = false
+	attack_ready_windows = 0
+	attack_ready_seconds = 0.0
 	melee_hits = 0
 	melee_spent = 0.0
 	melee_event = ""

@@ -331,6 +331,8 @@ func _run() -> void:
 		peer = lab.contact_peer
 		await frames(92)
 		check("blade does not start from distant target", not m._try_melee())
+		var marker := m.get_node("AttackTargetMarker")
+		check("no marker on a distant rival", m.ready_attack_target() == null and marker.marker_position() == null)
 		for tick in 120:
 			if m.blade_ready:
 				break
@@ -338,7 +340,25 @@ func _run() -> void:
 		check("closing speed creates predicted intercept window", m.blade_ready and m.blade_opportunities > 0)
 		var gap := (peer.global_position - m.global_position).dot(m.heading)
 		check("prediction starts before actual blade reach", gap > m.tuning.blade_reach)
-		check("forward context selects blade", m._try_melee() and m.model.moves.current == "blade" and m.blade_attempts == 1)
+		check("ready marker selects same forward rival", m.ready_attack_target() == peer and m.attack_preview_move == "blade")
+		check("forward marker projects on screen", marker.marker_position() is Vector2 and marker.marker_layout().direction == Vector2.ZERO)
+		var cue_camera := get_viewport().get_camera_3d()
+		var cue_camera_xf := cue_camera.global_transform
+		cue_camera.rotate_y(PI)
+		var edge: Dictionary = marker.marker_layout()
+		check("offscreen actionable target gets directional cue", not edge.is_empty() and edge.direction != Vector2.ZERO and get_viewport().get_visible_rect().has_point(edge.position))
+		cue_camera.global_transform = cue_camera_xf
+		check("actionable time/window recorded", m.attack_ready_windows == 1 and m.attack_ready_seconds > 0.0)
+		var original_fuel := m.fuel
+		m.fuel = 0.0
+		check("low energy hides marker", marker.marker_position() == null and m.ready_attack_target() == null)
+		m.fuel = original_fuel
+		Game.ui_open = true
+		check("menu hides marker", marker.marker_position() == null)
+		Game.ui_open = false
+		var marker_target := m.ready_attack_target()
+		check("forward context selects blade", m._try_melee() and m.model.moves.current == "blade" and m.blade_attempts == 1 and m.melee_target == marker_target)
+		check("committed strike hides marker", marker.marker_position() == null)
 		for tick in 20:
 			if m.blade_hits > 0:
 				break
@@ -362,11 +382,13 @@ func _run() -> void:
 	lab.scenario = 7
 	lab.reset_trial()
 	await frames(92)
+	check("shove has readable target preview", m.ready_attack_target() == lab.contact_peer and m.attack_preview_move == "shove")
 	check("blade mode preserves lateral shove fallback", m._try_melee() and m.model.moves.current == "shove")
 	await frames(40)
 	check("fallback still lands", m.melee_hits == 1 and m.blade_hits == 0)
 	Game.contact_mode = "enhanced"
 	lab.scenario = 0
 	lab.reset_trial()
+	check("reset clears attack preview and availability metrics", m.ready_attack_target() == null and m.attack_ready_windows == 0 and m.attack_ready_seconds == 0.0)
 	print("[lab test] %d failures" % failures)
 	get_tree().quit(1 if failures else 0)

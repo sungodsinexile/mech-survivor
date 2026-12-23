@@ -29,10 +29,10 @@ Resting opacity is in **Esc → Visuals**, and Save there keeps it. At 70% the l
 
 ## Only when it matters
 
-Countdown, wrong way, the gap to your best at a checkpoint, the time of the lap you just finished (green for a new best), and the finish result. Setup feedback such as "tuning saved" and course errors appear at the bottom of the screen.
+When contextual melee is on, a gold bracket labelled BLADE or SHOVE marks the exact rival eligible to attack; a small edge arrow indicates an off-screen opportunity. It disappears when unavailable (including energy, cooldown or commitment), not a guarantee of hitting. No persistent target tags or melee stats on the race HUD. Countdown, wrong way, the gap to your best at a checkpoint, the time of the lap you just finished (green for a new best), and the finish result. Setup feedback such as "tuning saved" and course errors appear at the bottom of the screen.
 
 ## Left out on purpose
 
-Speed number (the camera, flames and dust already show it and there are no gears), course title, race clock, checkpoint squares, frame and mode names, style feed, slip and melee text, speed lines and rival name tags. The controls list is at the bottom of **Esc → Session**. Blade test counters are in **Esc → Experiments** while contextual melee is on.
+Speed number (the camera, flames and dust already show it and there are no gears), course title, race clock, checkpoint squares, frame and mode names, style feed, slip and melee text, speed lines and rival name tags. The controls list is at the bottom of **Esc → Session**. Attack hits, actionable windows, ready time and input presses are in **Esc → Experiments** while contextual melee is on.
 
 Before adding something, ask what the pilot would do differently after reading it.
