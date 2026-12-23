@@ -67,8 +67,12 @@ func snapshot() -> Dictionary:
 
 ## FOV uses a single source of truth (m/s input, km/h tuning UI).
 func fov_target(speed: float) -> float:
-	var ratio := clampf((speed * 3.6 - number("fov_start_kmh")) / maxf(number("fov_ramp_kmh"), 1.0), 0.0, 1.0)
-	return clampf(number("fov_low") + number("fov_boost") * ratio, FOV_MIN, FOV_MAX)
+	return clampf(number("fov_low") + number("fov_boost") * speed_ramp(speed), FOV_MIN, FOV_MAX)
+
+
+## 0 where the FOV starts to change, 1 where it is fully changed.
+func speed_ramp(speed: float) -> float:
+	return clampf((speed * 3.6 - number("fov_start_kmh")) / maxf(number("fov_ramp_kmh"), 1.0), 0.0, 1.0)
 
 
 func spring_enabled() -> bool:

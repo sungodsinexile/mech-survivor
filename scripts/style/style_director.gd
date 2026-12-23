@@ -72,6 +72,7 @@ var _sun: DirectionalLight3D
 var _orig_sun := {}
 var _edges: MeshInstance3D
 var _edge_mode := -1
+var _shake_seed := 0.0
 var _tex := {}
 
 
@@ -87,6 +88,19 @@ func _ready() -> void:
 	get_tree().node_added.connect(_on_node_added)
 	_make_textures()
 	apply.call_deferred()
+
+
+## Hand Drawn outlines shake under full boost, on the camera's own speed ramp.
+func _process(dt: float) -> void:
+	if not is_instance_valid(_edges) or not _edges.visible or _edge_mode != Game.INK_HAND_DRAWN:
+		return
+	var p := Game.player() as RacerMech
+	if p == null or p.rig == null:
+		return
+	var m := _edges.material_override as ShaderMaterial
+	_shake_seed = fposmod(_shake_seed + dt * float(Game.ink_settings["boost_shake_rate"]), 1000.0)
+	m.set_shader_parameter("shake_pixels", p.rig.strain * float(Game.ink_settings["boost_shake"]) * Game.camera_settings.number("motion_amount"))
+	m.set_shader_parameter("shake_seed", floorf(_shake_seed))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -267,7 +281,9 @@ func apply_ink_settings() -> void:
 	if not is_instance_valid(_edges) or _edge_mode != Game.INK_HAND_DRAWN:
 		return
 	var m := _edges.material_override as ShaderMaterial
-	for key in Game.ink_settings:
+	for key: String in Game.ink_settings:
+		if key.begins_with("boost_shake"):
+			continue   # see _process
 		m.set_shader_parameter(key, Game.ink_settings[key])
 
 
