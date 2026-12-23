@@ -14,3 +14,6 @@ export_presets.cfg
 
 # Blender backups
 *.blend1
+
+# Python
+__pycache__/
