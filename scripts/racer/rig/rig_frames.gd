@@ -1,0 +1,58 @@
+class_name RigFrames
+extends RefCounted
+## What makes each machine look and move like itself. THE NUMBERS TO PLAY WITH.
+## None of this affects handling: that lives in FrameStats and res://tuning/.
+##
+## pace       how quickly the body chases a pose. Lower = heavier.
+## damp       multiplies damping. Lower = more wobble after a landing or a turn.
+## sway       how far the body is thrown by braking, bumps and turns.
+## stride     size of the skating push.
+## move_time  stretches every shove, kick and spin. 1.2 = 20% slower.
+## fin_axis   hinge the airbrakes turn on (right side; mirrored for the left).
+##
+## stances: hips = offset from the modelled hip centre. fR/fL = ankles, y above the road.
+## hR/hL = offset from the modelled wrist, carried by the chest. -z is forward.
+## x means "outward" on both sides. engine = nozzle tilt down, fins 0..1 = airbrake.
+
+const FRAMES := {
+	# C, number 13. Tall and springy: big stride, deep crouch, arms swept back.
+	"light": {
+		"scene": "res://art/frame_c.glb",
+		"colors": {"shell": Color(0.86, 0.8, 0.68), "metal": Color(0.56, 0.52, 0.46), "trim": Color(0.42, 0.82, 0.68),
+			"suit": Color(0.1, 0.46, 0.58), "stripe": Color(0.93, 0.9, 0.8), "glow": Color(0.4, 1.0, 0.95)},
+		"pace": 1.0, "damp": 1.0, "sway": 1.0, "stride": 1.0, "move_time": 1.0,
+		"fin_axis": Vector3(0.34, 0.94, 0), "flame": 0.34, "heel_flame": 0.13,
+		"stances": {
+			"coast": {"hips": Vector3(0, -0.28, 0.0), "pitch": 0.3, "fR": Vector3(1.0, 0, -0.2), "fL": Vector3(1.0, 0, 0.2), "hR": Vector3(0, 0, 0.05), "hL": Vector3(0, 0, 0.05), "toe": 0.0, "fins": 0.05, "engine": 0.0},
+			"skate": {"hips": Vector3(0, -0.48, 0.0), "pitch": 0.62, "fR": Vector3(0.95, 0, -0.5), "fL": Vector3(1.0, 0, 0.55), "hR": Vector3(-0.02, -0.1, 0.45), "hL": Vector3(-0.02, -0.1, 0.45), "toe": 0.0, "fins": 0.0, "engine": 0.0},
+			"boost": {"hips": Vector3(0, -0.62, 0.0), "pitch": 0.9, "fR": Vector3(0.82, 0, -0.35), "fL": Vector3(0.82, 0, 0.6), "hR": Vector3(-0.08, -0.15, 0.75), "hL": Vector3(-0.08, -0.15, 0.75), "toe": 0.0, "fins": 0.0, "engine": 0.0},
+			"brake": {"hips": Vector3(0, -0.55, 0.3), "pitch": -0.08, "fR": Vector3(1.1, 0, -0.75), "fL": Vector3(1.0, 0, -0.35), "hR": Vector3(0.35, 0.35, -0.05), "hL": Vector3(0.35, 0.35, -0.05), "toe": 0.0, "fins": 1.0, "engine": 0.3},
+			"drift": {"hips": Vector3(0, -0.72, 0.1), "pitch": 0.45, "fR": Vector3(1.2, 0, -0.3), "fL": Vector3(1.2, 0, 0.3), "hR": Vector3(0.2, 0.1, 0.1), "hL": Vector3(0.2, 0.1, 0.1), "toe": 0.0, "fins": 0.35, "engine": 0.0},
+			"air": {"hips": Vector3(0, -0.15, 0.0), "pitch": 0.75, "fR": Vector3(0.62, 0.95, 0.75), "fL": Vector3(0.62, 0.8, 1.0), "hR": Vector3(-0.1, -0.1, 0.65), "hL": Vector3(-0.1, -0.1, 0.65), "toe": 0.75, "fins": 0.1, "engine": 0.0},
+			"jet": {"hips": Vector3(0, 0.0, 0.0), "pitch": 0.2, "fR": Vector3(0.75, 0.25, 0.1), "fL": Vector3(0.75, 0.1, 0.4), "hR": Vector3(0.25, 0.05, 0.25), "hL": Vector3(0.25, 0.05, 0.25), "toe": 0.45, "fins": 0.25, "engine": 0.7},
+			"spin": {"hips": Vector3(0, -0.6, 0.0), "pitch": 0.15, "fR": Vector3(1.2, 0, -0.3), "fL": Vector3(1.2, 0, 0.3), "hR": Vector3(0.4, 0.2, 0.0), "hL": Vector3(0.4, 0.2, 0.0), "toe": 0.0, "fins": 0.6, "engine": 0.0},
+		},
+	},
+	# B, number 44. Low and wide: small stride, shields held forward like a linebacker.
+	"heavy": {
+		"scene": "res://art/frame_b.glb",
+		"colors": {"shell": Color(0.95, 0.66, 0.16), "metal": Color(0.46, 0.43, 0.41), "trim": Color(0.93, 0.87, 0.8),
+			"suit": Color(0.27, 0.28, 0.33), "stripe": Color(0.93, 0.87, 0.8), "glow": Color(1.0, 0.6, 0.2)},
+		"pace": 0.72, "damp": 1.15, "sway": 0.8, "stride": 0.45, "move_time": 1.2,
+		"fin_axis": Vector3(0, 1, 0), "flame": 0.2, "heel_flame": 0.17,
+		"stances": {
+			"coast": {"hips": Vector3(0, -0.16, 0.0), "pitch": 0.2, "fR": Vector3(1.15, 0, -0.15), "fL": Vector3(1.15, 0, 0.15), "hR": Vector3(0, 0, 0), "hL": Vector3(0, 0, 0), "toe": 0.0, "fins": 0.0, "engine": 0.0},
+			"skate": {"hips": Vector3(0, -0.32, 0.0), "pitch": 0.5, "fR": Vector3(1.15, 0, -0.4), "fL": Vector3(1.2, 0, 0.4), "hR": Vector3(-0.05, 0.15, -0.1), "hL": Vector3(-0.05, 0.15, -0.1), "toe": 0.0, "fins": 0.0, "engine": 0.0},
+			"boost": {"hips": Vector3(0, -0.45, 0.0), "pitch": 0.78, "fR": Vector3(1.1, 0, -0.35), "fL": Vector3(1.1, 0, 0.5), "hR": Vector3(-0.2, 0.3, -0.1), "hL": Vector3(-0.2, 0.3, -0.1), "toe": 0.0, "fins": 0.0, "engine": 0.0},
+			"brake": {"hips": Vector3(0, -0.5, 0.3), "pitch": -0.05, "fR": Vector3(1.3, 0, -0.65), "fL": Vector3(1.3, 0, -0.5), "hR": Vector3(0.1, 0.45, -0.2), "hL": Vector3(0.1, 0.45, -0.2), "toe": 0.0, "fins": 1.0, "engine": -0.5},
+			"drift": {"hips": Vector3(0, -0.55, 0.05), "pitch": 0.35, "fR": Vector3(1.4, 0, -0.25), "fL": Vector3(1.4, 0, 0.25), "hR": Vector3(0.1, 0.15, 0.0), "hL": Vector3(0.1, 0.15, 0.0), "toe": 0.0, "fins": 0.3, "engine": 0.0},
+			"air": {"hips": Vector3(0, -0.05, 0.0), "pitch": 0.5, "fR": Vector3(0.9, 0.6, 0.45), "fL": Vector3(0.9, 0.5, 0.6), "hR": Vector3(-0.15, 0.1, 0.1), "hL": Vector3(-0.15, 0.1, 0.1), "toe": 0.55, "fins": 0.1, "engine": 0.15},
+			"jet": {"hips": Vector3(0, 0.05, 0.0), "pitch": 0.12, "fR": Vector3(1.0, 0.2, 0.1), "fL": Vector3(1.0, 0.1, 0.25), "hR": Vector3(0.15, 0.1, 0.1), "hL": Vector3(0.15, 0.1, 0.1), "toe": 0.3, "fins": 0.2, "engine": 1.1},
+			"spin": {"hips": Vector3(0, -0.45, 0.0), "pitch": 0.1, "fR": Vector3(1.35, 0, -0.25), "fL": Vector3(1.35, 0, 0.25), "hR": Vector3(0.3, 0.2, 0.0), "hL": Vector3(0.3, 0.2, 0.0), "toe": 0.0, "fins": 0.6, "engine": 0.0},
+		},
+	},
+}
+
+
+static func of(id: String) -> Dictionary:
+	return FRAMES.get(id, FRAMES["light"])

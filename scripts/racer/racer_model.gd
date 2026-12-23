@@ -1,107 +1,112 @@
 class_name RacerModel
 extends Node3D
-## The skating mech. A boxy humanoid (the grunt frame from Tempo's MobFrame, in the
-## spirit of the first prototype's mech) that skates on heel boosters, Armored Core
-## ground-boost style: crouched, leaning into the push, heels sparking.
-## LIGHT: slim, white and teal, tall antenna fins. HEAVY: broad, gunmetal and orange,
-## big shoulder blocks and thick legs.
-## Faces -Z. The RacerMech sets this node's global basis each frame (heading, floor
-## normal, lean); the model animates its own joints from the mech's state.
+## A racer's body: machine and pilot, posed entirely from code. Looks only; RacerMech owns
+## the driving and sets this node's transform each tick (heading, floor normal, lean).
+## Light wears art/frame_c.glb, Heavy wears art/frame_b.glb. Poses, colours and weight for
+## both are in RigFrames. How it fits together: docs/FRAME_RIG.md.
+##
+##   1. _stance()   what the racer is doing      -> targets
+##   2. _react()    inertia, bumps, landings     -> pushes targets around
+##   3. moves       shove / kick / spin          -> borrow a limb
+##   4. _ground()   ray under each skate         -> feet meet the road
+##   5. _solve()    LimbIK                       -> places every part
+##
+## The machine is solved first. The pilot is solved second, holding on to it.
+## Limb lengths are measured from the object origins in the .glb.
+
+const SIDES: Array[String] = ["L", "R"]
 
 var mech: Node3D
 var frame_id := "light"
 var ghost := false
+var cfg: Dictionary = RigFrames.of("light")
+var cur := "coast"         ## stance in use
+var moves := RigMoves.new()
+var targets := RigTargets.new()
+var arm_reach := 0.0
+var leg_reach := 0.0
+## Worst errors this tick, for tests and for checking a new model's proportions.
+var debug := {}
 
 var mat_shell: StandardMaterial3D
 var mat_dark: StandardMaterial3D
-var mat_trim: StandardMaterial3D
+var mat_trim: StandardMaterial3D      # race_pack recolours this and the glow per rival
 var mat_glow: StandardMaterial3D
 var mat_flame: StandardMaterial3D
-var bulk := 1.0
+var mat_metal: StandardMaterial3D
+var mat_suit: StandardMaterial3D
+var mat_stripe: StandardMaterial3D
 
-var hips: Node3D
-var torso: Node3D
-var head: Node3D
-var arm := {}
-var leg := {}
-var heel_glows: Array[MeshInstance3D] = []
-var back_flames: Array[MeshInstance3D] = []
-var heel_flames: Array[MeshInstance3D] = []
-var spin := 0.0
+var _part: Dictionary[String, Node3D] = {}          # name -> Node3D
+var _rest: Dictionary[String, Vector3] = {}         # name -> origin as modelled
+var _now: Dictionary[String, Transform3D] = {}      # name -> Transform3D this tick
+var _spr := {}             # name -> [value, velocity]
+var _ground_y := {"L": 0.0, "R": 0.0}
+var _ground_n := {"L": Vector3.UP, "R": Vector3.UP}
+var _grounded := true
+var _prev_v := Vector3.ZERO
+var _phase := 0.0
 var _bob := 0.0
 var _spark_t := 0.0
-
-## name -> {pitch, sR, eR, sL, eL, hR, kR, hL, kL}
-const POSES := {
-	# Crouched skate: lean in, arms back for balance, one leg pushing.
-	"skate": {"pitch": 0.55, "sR": Vector3(-0.5, 0, 0.35), "eR": 0.5, "sL": Vector3(-0.45, 0, -0.35), "eL": 0.55,
-		"hR": Vector3(0.9, 0, 0.08), "kR": -1.25, "hL": Vector3(0.35, 0, -0.08), "kL": -0.8},
-	"coast": {"pitch": 0.3, "sR": Vector3(-0.15, 0, 0.25), "eR": 0.6, "sL": Vector3(-0.15, 0, -0.25), "eL": 0.6,
-		"hR": Vector3(0.55, 0, 0.08), "kR": -0.9, "hL": Vector3(0.55, 0, -0.08), "kL": -0.9},
-	"brake": {"pitch": -0.1, "sR": Vector3(0.4, 0, 0.7), "eR": 0.9, "sL": Vector3(0.4, 0, -0.7), "eL": 0.9,
-		"hR": Vector3(-0.2, 0, 0.2), "kR": -0.5, "hL": Vector3(0.7, 0, -0.2), "kL": -1.3},
-	"air": {"pitch": 0.35, "sR": Vector3(-0.8, 0, 0.6), "eR": 0.3, "sL": Vector3(-0.8, 0, -0.6), "eL": 0.3,
-		"hR": Vector3(1.0, 0, 0.12), "kR": -1.7, "hL": Vector3(0.7, 0, -0.12), "kL": -1.4},
-	"jet": {"pitch": 0.1, "sR": Vector3(-0.3, 0, 0.9), "eR": 0.2, "sL": Vector3(-0.3, 0, -0.9), "eL": 0.2,
-		"hR": Vector3(0.2, 0, 0.1), "kR": -0.4, "hL": Vector3(0.1, 0, -0.1), "kL": -0.3},
-	"land": {"pitch": 0.9, "sR": Vector3(0.6, 0, 0.6), "eR": 1.0, "sL": Vector3(0.6, 0, -0.6), "eL": 1.0,
-		"hR": Vector3(1.3, 0, 0.15), "kR": -2.0, "hL": Vector3(1.2, 0, -0.15), "kL": -1.9},
-	"spin": {"pitch": 0.2, "sR": Vector3(-0.2, 0, 1.3), "eR": 0.1, "sL": Vector3(-0.2, 0, -1.3), "eL": 0.1,
-		"hR": Vector3(0.5, 0, 0.4), "kR": -0.6, "hL": Vector3(-0.3, 0, -0.4), "kL": -0.4},
-}
-var cur := "coast"
-var rate := 8.0
-var land_t := 0.0
+var _ankle_h := 0.4        # ankle above the road, as modelled
+var _main_flames: Array[MeshInstance3D] = []
+var _heel_flames: Array[MeshInstance3D] = []
 
 
+# ------------------------------------------------------------------ building
 func setup(id: String, as_ghost := false) -> void:
 	frame_id = id
 	ghost = as_ghost
-	var heavy := id == "heavy"
-	bulk = 1.4 if heavy else 0.9
-	var shell_c := Color(0.32, 0.33, 0.36) if heavy else Color(0.92, 0.93, 0.95)
-	var trim_c := Color(1.0, 0.5, 0.1) if heavy else Color(0.1, 0.8, 0.85)
-	var glow_c := Color(1.0, 0.6, 0.2) if heavy else Color(0.4, 1.0, 0.95)
-	mat_shell = Game.standard_mat(shell_c, 0.45, 0.45)
-	mat_dark = Game.standard_mat(Color(0.12, 0.12, 0.14), 0.5, 0.55)
-	mat_trim = Game.standard_mat(trim_c, 0.35, 0.45)
-	mat_glow = Game.glow_mat(glow_c, 3.0)
+	cfg = RigFrames.of(id)
+	var c: Dictionary = cfg["colors"]
+	mat_shell = Game.standard_mat(c["shell"], 0.2, 0.55)
+	mat_metal = Game.standard_mat(c["metal"], 0.3, 0.55)
+	mat_dark = Game.standard_mat(Color(0.12, 0.12, 0.14), 0.3, 0.6)
+	mat_trim = Game.standard_mat(c["trim"], 0.2, 0.5)
+	mat_suit = Game.standard_mat(c["suit"], 0.0, 0.75)
+	mat_stripe = Game.standard_mat(c["stripe"], 0.0, 0.7)
+	mat_glow = Game.glow_mat(c["glow"], 3.0)
 	mat_flame = StandardMaterial3D.new()
 	mat_flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat_flame.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat_flame.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat_flame.albedo_color = Color(glow_c.r, glow_c.g, glow_c.b, 0.85)
+	mat_flame.albedo_color = Color(c["glow"], 0.85)
 	if ghost:
-		for m in [mat_shell, mat_dark, mat_trim, mat_glow]:
+		for m: StandardMaterial3D in [mat_shell, mat_metal, mat_dark, mat_trim, mat_suit, mat_stripe, mat_glow]:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			m.albedo_color = Color(0.55, 0.8, 1.0, 0.28)
 			m.emission_enabled = false
 		set_meta("no_style", true)
-	_build(heavy)
-	if heavy:
-		scale = Vector3.ONE * 1.12
+	_build()
 
 
-func _node(parent: Node3D, p: Vector3) -> Node3D:
-	var n := Node3D.new()
-	n.position = p
-	parent.add_child(n)
-	return n
-
-
-func box(parent: Node3D, size: Vector3, p: Vector3, mat: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	mi.position = p
-	mi.material_override = mat
-	if ghost:
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.set_meta("no_style", true)
-	parent.add_child(mi)
-	return mi
+func _build() -> void:
+	var root: Node3D = (load(cfg["scene"]) as PackedScene).instantiate()
+	add_child(root)
+	for n in root.find_children("*", "Node3D", true, false):
+		_part[String(n.name)] = n
+		if n is MeshInstance3D:
+			_paint(n)
+	# Every joint's modelled position, in the racer's space.
+	for key: String in _part:
+		var p := Vector3.ZERO
+		var n: Node = _part[key]
+		while n != self and n is Node3D:
+			p = (n as Node3D).transform * p
+			n = n.get_parent()
+		_rest[key] = p
+	arm_reach = _len("upperarm_R", "forearm_R") + _len("forearm_R", "claw_R")
+	leg_reach = _len("thigh_R", "shin_R") + _len("shin_R", "skate_R")
+	_ankle_h = _rest["skate_R"].y
+	moves.time_scale = cfg["move_time"]
+	for n: String in ["nozzle", "nozzle_L", "nozzle_R"]:
+		if _part.has(n):
+			_main_flames.append(_flame(_part[n], Vector3.ZERO, cfg["flame"]))
+	for s in SIDES:
+		_heel_flames.append(_flame(_part["heel_" + s], Vector3.ZERO, cfg["heel_flame"]))
+	for f: MeshInstance3D in _main_flames + _heel_flames:
+		f.rotation.x = -PI * 0.5
 
 
 func _flame(parent: Node3D, p: Vector3, r: float) -> MeshInstance3D:
@@ -120,141 +125,369 @@ func _flame(parent: Node3D, p: Vector3, r: float) -> MeshInstance3D:
 	return fm
 
 
-func _build(heavy: bool) -> void:
-	var b := bulk
-	# Hip height ~2.4 m above the skates.
-	hips = _node(self, Vector3(0, 2.4, 0))
-	box(hips, Vector3(1.2 * b, 0.45, 0.85), Vector3.ZERO, mat_dark)
-	torso = _node(hips, Vector3(0, 0.25, 0))
-	box(torso, Vector3(1.6 * b, 1.1, 1.15), Vector3(0, 0.65, 0), mat_shell)
-	box(torso, Vector3(1.95 * b, 0.55, 1.1), Vector3(0, 1.32, 0.05), mat_shell)
-	box(torso, Vector3(1.0 * b, 0.6, 0.3), Vector3(0, 0.8, -0.62), mat_dark)
-	box(torso, Vector3(0.9 * b, 0.1, 0.05), Vector3(0, 1.05, -0.78), mat_trim)
-	head = _node(torso, Vector3(0, 1.75, -0.12))
-	box(head, Vector3(0.72, 0.48, 0.86), Vector3.ZERO, mat_dark)
-	var visor := box(head, Vector3(0.6, 0.1, 0.06), Vector3(0, 0.02, -0.44), mat_glow)
-	visor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if heavy:
-		box(head, Vector3(0.95, 0.24, 0.6), Vector3(0, 0.3, 0.05), mat_trim)
-	else:
-		for sx: float in [-1.0, 1.0]:
-			box(head, Vector3(0.06, 0.6, 0.5), Vector3(0.33 * sx, 0.45, 0.15), mat_trim)   # antenna fins
-	# Backpack: the main booster, firing back.
-	box(torso, Vector3(1.3 * b, 1.0, 0.6), Vector3(0, 0.9, 0.85), mat_dark)
-	for sx: float in [-1.0, 1.0]:
-		var nz := _node(torso, Vector3(0.42 * sx * b, 0.75, 1.2))
-		box(nz, Vector3(0.42, 0.42, 0.36), Vector3.ZERO, mat_shell)
-		var g := box(nz, Vector3(0.3, 0.3, 0.05), Vector3(0, 0, 0.2), mat_glow)
-		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var f := _flame(nz, Vector3(0, 0, 0.75), 0.17)
-		f.rotation.x = -PI * 0.5
-		back_flames.append(f)
-	for side in ["L", "R"]:
-		var sx := -1.0 if side == "L" else 1.0
-		var sh := _node(torso, Vector3(1.2 * sx * b, 1.28, 0))
-		box(sh, Vector3((1.05 if heavy else 0.8) * b, 0.62, 0.95), Vector3(0.14 * sx, 0.12, 0), mat_shell)
-		box(sh, Vector3((1.07 if heavy else 0.82) * b, 0.13, 0.97), Vector3(0.14 * sx, 0.4, 0), mat_trim)
-		box(sh, Vector3(0.42 * b, 0.95, 0.48 * b), Vector3(0, -0.52, 0), mat_dark)
-		var el := _node(sh, Vector3(0, -0.95, 0))
-		box(el, Vector3(0.52 * b, 0.95, 0.56 * b), Vector3(0, -0.43, 0), mat_shell)
-		box(el, Vector3(0.46 * b, 0.36, 0.46 * b), Vector3(0, -1.0, 0), mat_dark)
-		arm[side] = {"shoulder": sh, "elbow": el}
-		var hip := _node(hips, Vector3(0.52 * sx * b, -0.1, 0))
-		box(hip, Vector3(0.52 * b, 1.1, 0.68), Vector3(0, -0.52, 0), mat_shell)
-		box(hip, Vector3(0.56 * b, 0.32, 0.18), Vector3(0, -0.34, -0.4), mat_trim)
-		var kn := _node(hip, Vector3(0, -1.05, 0))
-		box(kn, Vector3(0.58 * b, 0.4, 0.58), Vector3(0, 0, -0.12), mat_dark)
-		box(kn, Vector3(0.5 * b, 1.1, 0.66), Vector3(0, -0.52, 0.05), mat_shell)
-		# The skate: a long foot with a heel booster.
-		var foot := _node(kn, Vector3(0, -1.12, 0))
-		box(foot, Vector3(0.66 * b, 0.26, 1.5), Vector3(0, -0.02, -0.25), mat_dark)
-		box(foot, Vector3(0.7 * b, 0.08, 1.2), Vector3(0, -0.16, -0.3), mat_trim)
-		var hg := box(foot, Vector3(0.36 * b, 0.22, 0.08), Vector3(0, 0.02, 0.52), mat_glow)
-		hg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		heel_glows.append(hg)
-		var hf := _flame(foot, Vector3(0, 0.02, 0.95), 0.14)
-		hf.rotation.x = -PI * 0.5
-		heel_flames.append(hf)
-		leg[side] = {"hip": hip, "knee": kn, "foot": foot}
+## The material name given in Blender picks the shared in-game material. It has to be an
+## override because that is what StyleDirector restyles and race_pack recolours.
+func _paint(mi: MeshInstance3D) -> void:
+	var src := mi.mesh.surface_get_material(0)
+	var mats := {"shell": mat_shell, "metal": mat_metal, "dark": mat_dark, "trim": mat_trim,
+		"suit": mat_suit, "stripe": mat_stripe, "glow": mat_glow}
+	mi.material_override = mats.get(src.resource_name if src != null else "", mat_shell)
+	if ghost:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("no_style", true)
 
 
-func pose(name: String, ease_rate := 8.0) -> void:
-	cur = name
-	rate = ease_rate
+func _len(a: String, b: String) -> float:
+	return _rest[a].distance_to(_rest[b])
 
 
+# ------------------------------------------------------------------ public
+## Start a move. side "" picks the side the target is on.
+func do_move(move: String, target: Node3D = null, side := "") -> bool:
+	if side == "":
+		side = "R"
+		if target != null:
+			side = "R" if (global_transform.affine_inverse() * target.global_position).x >= 0.0 else "L"
+	return moves.start(move, side, target)
+
+
+## A hard landing (RacerMech calls this).
 func impact_land() -> void:
-	land_t = 0.35
+	_kick("hips", Vector3(0, -3.0, 0))
+	moves.cancel()
 
 
-func _process(dt: float) -> void:
+## Test keys for the rig: J shove, K kick, L spin, at the nearest racer within 9 m.
+## Looks only: no velocity, damage or charge changes.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if ghost or mech == null or bool(mech.get("is_rival")) or k == null or not k.pressed or k.echo or Game.ui_open:
+		return
+	if k.keycode in [KEY_J, KEY_K, KEY_L]:
+		var near: Node3D = null
+		for m: Node3D in get_tree().get_nodes_in_group("race_mech"):
+			var d := global_position.distance_to(m.global_position)
+			if m != mech and d < 9.0 and (near == null or d < global_position.distance_to(near.global_position)):
+				near = m
+		do_move({KEY_J: "shove", KEY_K: "kick", KEY_L: "spin"}[k.keycode], near)
+
+
+func shoulder_now(s: String) -> Vector3:
+	return _now["chest"] * (_rest["upperarm_" + s] - _rest["chest"]) if _now.has("chest") else _rest["upperarm_" + s]
+
+
+func hip_now(s: String) -> Vector3:
+	return _now["pelvis"] * (_rest["thigh_" + s] - _rest["pelvis"]) if _now.has("pelvis") else _rest["thigh_" + s]
+
+
+func stop_at_wall(from: Vector3, to: Vector3) -> Vector3:
+	if ghost or not is_inside_tree():
+		return to
+	var hit := _ray(from, to + (to - from).normalized() * 0.35)
+	if hit.is_empty():
+		return to
+	var d := maxf(from.distance_to(global_transform.affine_inverse() * (hit["position"] as Vector3)) - 0.35, 0.4)
+	return from + (to - from).normalized() * minf(d, from.distance_to(to))
+
+
+# ------------------------------------------------------------------ each tick
+func _physics_process(dt: float) -> void:
 	_bob += dt
+	var st := _read_mech()
+	var tg := _stance(st, dt)
+	_react(tg, st, dt)
+	_place_body(tg)          # so moves know where the shoulders and hips are
+	if st["name"] == "spin":
+		moves.cancel()
+	moves.apply(tg, self, dt)
+	_ground(tg, dt)
+	_solve(tg, st)
+	targets = tg
+	_effects(st)
+
+
+func _read_mech() -> Dictionary:
 	var m := mech
-	var throttle := 0.0
-	var jet := false
-	var grounded := true
-	var spd := 0.0
-	if m != null and is_instance_valid(m):
-		throttle = float(m.get("throttle_in"))
-		jet = bool(m.get("jetting"))
-		grounded = bool(m.get("grounded"))
-		spd = (m.get("velocity") as Vector3).length()
-		var want := "coast"
-		if float(m.get("spin_t")) > 0.0:
-			want = "spin"
-		elif land_t > 0.0:
-			want = "land"
-		elif not grounded:
-			want = "jet" if jet else "air"
-		elif float(m.get("brake_in")) > 0.3 and not bool(m.get("drifting")):
-			want = "brake"
-		elif throttle > 0.2:
-			want = "skate"
-		pose(want, 14.0 if want in ["land", "spin"] else 8.0)
-	land_t = maxf(0.0, land_t - dt)
-	var p: Dictionary = POSES.get(cur, POSES["coast"])
-	var k := 1.0 - exp(-rate * dt)
-	torso.rotation.x = lerp_angle(torso.rotation.x, -float(p["pitch"]) * 0.6, k)
-	hips.rotation.x = lerp_angle(hips.rotation.x, -float(p["pitch"]) * 0.4, k)
-	# Skating stride: the push leg swings at a rate that rises with speed.
-	var stride := 0.0
-	if cur == "skate":
-		stride = sin(_bob * (4.0 + spd * 0.05)) * 0.35
-	hips.position.y = 2.4 + (sin(_bob * 2.0) * 0.06 if grounded else 0.0) - (0.5 if cur == "land" else 0.0)
-	for side in ["R", "L"]:
-		var a: Dictionary = arm[side]
-		var l: Dictionary = leg[side]
-		var sgn := 1.0 if side == "R" else -1.0
-		(a["shoulder"] as Node3D).rotation = (a["shoulder"] as Node3D).rotation.lerp(p["s" + side] + Vector3(-stride * sgn * 0.5, 0, 0), k)
-		(a["elbow"] as Node3D).rotation.x = lerp_angle((a["elbow"] as Node3D).rotation.x, float(p["e" + side]), k)
-		(l["hip"] as Node3D).rotation = (l["hip"] as Node3D).rotation.lerp(p["h" + side] + Vector3(stride * sgn, 0, 0), k)
-		(l["knee"] as Node3D).rotation.x = lerp_angle((l["knee"] as Node3D).rotation.x, float(p["k" + side]) - absf(stride) * 0.4, k)
-		# Keep the skates flat to the ground: undo the leg's pitch at the foot.
-		var hipx: float = (l["hip"] as Node3D).rotation.x
-		var knx: float = (l["knee"] as Node3D).rotation.x
-		(l["foot"] as Node3D).rotation.x = -(hipx + knx + hips.rotation.x) if grounded else -0.4
-	# Flames: the back booster with throttle, the heels skating, everything when jetting.
-	var push := clampf(throttle, 0.0, 1.0)
-	if m != null and bool(m.get("boosting")):
+	if m == null or not is_instance_valid(m):
+		return {"name": "coast", "grounded": true, "speed": 0.0, "throttle": 0.0, "steer": 0.0, "slip": 0.0, "shunt": 0.0, "v": Vector3.ZERO, "boost": false, "jet": false}
+	var v: Vector3 = m.get("velocity")
+	var on_floor := bool(m.get("grounded"))
+	var jet := bool(m.get("jetting"))
+	var boost := bool(m.get("boosting"))
+	var drifting := bool(m.get("drifting"))
+	var throttle := float(m.get("throttle_in"))
+	var n := "coast"
+	if float(m.get("spin_t")) > 0.0: n = "spin"
+	elif not on_floor: n = "jet" if jet else "air"
+	elif drifting: n = "drift"
+	elif float(m.get("brake_in")) > 0.3: n = "brake"
+	elif boost: n = "boost"
+	elif throttle > 0.2: n = "skate"
+	var side_push: Vector3 = m.get("side_direction")
+	return {"name": n, "grounded": on_floor, "speed": v.length(), "throttle": throttle, "steer": float(m.get("steer_in")),
+		"slip": float(m.get("slip")), "shunt": global_basis.x.normalized().dot(side_push), "v": v, "boost": boost, "jet": jet}
+
+
+## 1. The pose for what the racer is doing. Every number is chased by a spring, so changing
+## stance is always a movement and never a cut.
+func _stance(st: Dictionary, dt: float) -> RigTargets:
+	var p: Dictionary = cfg["stances"][st["name"]]
+	var tg := RigTargets.new()
+	cur = st["name"]
+	tg.hips = _rest["pelvis"] + _chase("hips", p["hips"], 3.6, 0.62, dt)
+	tg.pitch = _chase("pitch", p["pitch"], 3.0, 0.8, dt)
+	tg.fins = _chase("fins", p["fins"], 5.0, 0.7, dt)
+	tg.engine = _chase("engine", p["engine"], 4.0, 0.8, dt)
+	var up: float = _chase("planted", 1.0 if st["grounded"] else 0.0, 6.0, 1.0, dt)
+	var toe: float = _chase("toe", p["toe"], 4.0, 0.9, dt)
+	# Skating stride: a slow alternating push that flattens out as speed takes over.
+	var push := 0.0
+	if st["name"] == "skate":
+		push = 1.0 - 0.75 * clampf(float(st["speed"]) / 90.0, 0.0, 1.0)
+	push = _chase("push", push, 2.5, 1.0, dt)
+	push *= float(cfg["stride"])
+	_phase += dt * (4.5 * float(cfg["pace"]) + float(st["speed"]) * 0.02)
+	for s in SIDES:
+		var sx := 1.0 if s == "R" else -1.0
+		var f: Vector3 = p["f" + s]
+		var wave := sin(_phase) * sx * push
+		f = _chase("foot" + s, Vector3(f.x * sx, f.y, f.z), 4.0, 0.8, dt)
+		f += Vector3(sx * maxf(wave, 0.0) * 0.28, 0.0, wave * 0.5)
+		tg.foot[s] = f + Vector3(0, _ankle_h, 0)
+		tg.planted[s] = clampf(up, 0.0, 1.0)
+		tg.toe[s] = toe
+		var h: Vector3 = p["h" + s]
+		h = _chase("hand" + s, Vector3(h.x * sx, h.y, h.z), 3.4, 0.7, dt)
+		tg.hand[s] = h + Vector3(0, 0, -wave * 0.22)       # chest space until _place_body
+	return tg
+
+
+## 2. The body has weight. It lags behind acceleration, sinks into landings, leans to steer.
+func _react(tg: RigTargets, st: Dictionary, dt: float) -> void:
+	var v: Vector3 = st["v"]
+	var local := global_basis.orthonormalized().inverse()
+	var acc := local * ((v - _prev_v) / maxf(dt, 0.0001))
+	if acc.length() > 600.0:
+		acc = Vector3.ZERO                                 # respawn or teleport, not a real push
+	if st["grounded"] and not _grounded:
+		var down := maxf(0.0, -(local * _prev_v).y)
+		_kick("hips", Vector3(0, -minf(down * 0.32, 6.5), 0))
+	_grounded = st["grounded"]
+	_prev_v = v
+	var lag: Vector3 = _chase("lag", (-acc * 0.006 * float(cfg["sway"])).limit_length(0.28), 3.0, 0.7, dt)
+	tg.hips += Vector3(lag.x, lag.y * 0.5, lag.z)
+	tg.pitch += lag.z * -0.5
+	tg.roll += lag.x * 0.5
+	var steer: float = _chase("steer", st["steer"], 3.0, 0.8, dt)
+	tg.twist += steer * 0.22
+	tg.hips.x += steer * 0.12
+	tg.fins += absf(steer) * 0.12
+	# Paid side thrust: the outside leg pushes off, so a dodge reads before it happens.
+	var shunt: float = _chase("shunt", st["shunt"], 7.0, 0.7, dt)
+	if absf(shunt) > 0.02:
+		var leg_s := "L" if shunt > 0.0 else "R"
+		tg.foot[leg_s].x -= shunt * 0.45
+		tg.hips += Vector3(shunt * 0.22, -absf(shunt) * 0.12, 0)
+		tg.roll += shunt * 0.18
+	tg.hips.y = maxf(tg.hips.y, _ankle_h + leg_reach * 0.44)
+
+
+## Pelvis and chest, and hands from chest space into the racer's space.
+func _place_body(tg: RigTargets) -> void:
+	_place_core(tg)
+	var chest: Transform3D = _now["chest"]
+	for s in SIDES:
+		tg.hand[s] = chest * (_rest["claw_" + s] - _rest["chest"] + tg.hand[s])
+
+
+func _place_core(tg: RigTargets) -> void:
+	var pel := Basis.from_euler(Vector3(-tg.pitch * 0.35, -tg.twist * 0.5, -tg.roll * 0.4))
+	var che := Basis.from_euler(Vector3(-tg.pitch, -tg.twist, -tg.roll))
+	_now["pelvis"] = Transform3D(pel, tg.hips)
+	_now["chest"] = Transform3D(che, tg.hips + pel * (_rest["chest"] - _rest["pelvis"]))
+
+
+## 4. Look for road under each skate. This is what makes one leg bend on a bank or a kerb.
+func _ground(tg: RigTargets, dt: float) -> void:
+	var turn := Basis(Vector3.UP, tg.yaw)
+	for s in SIDES:
+		var y := 0.0
+		var n := Vector3.UP
+		if tg.planted[s] > 0.01 and mech != null and not ghost:
+			var at := turn * (tg.foot[s] as Vector3)
+			var hit := _ray(Vector3(at.x, 1.7, at.z), Vector3(at.x, -1.3, at.z))
+			if not hit.is_empty():
+				y = clampf((global_transform.affine_inverse() * (hit["position"] as Vector3)).y, -0.7, 0.9)
+				n = turn.inverse() * (global_basis.orthonormalized().inverse() * (hit["normal"] as Vector3))
+				if n.y < 0.5:
+					n = Vector3.UP
+		var k := 1.0 - exp(-45.0 * dt)
+		_ground_y[s] = lerpf(_ground_y[s], y, k)
+		_ground_n[s] = (_ground_n[s] as Vector3).lerp(n.normalized(), k).normalized()
+		tg.foot[s].y += _ground_y[s] * tg.planted[s]
+	# If a planted skate is out of reach, sit lower rather than lift it off the road.
+	for i in 3:
+		var drop := 0.0
+		for s in SIDES:
+			if tg.planted[s] > 0.5:
+				var over := hip_now(s).distance_to(tg.foot[s]) - leg_reach * 0.985
+				drop = maxf(drop, over * float(tg.planted[s]))
+		if drop <= 0.0:
+			break
+		tg.hips.y -= drop * 1.15
+		_place_core(tg)
+
+
+func _ray(a: Vector3, b: Vector3) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(global_transform * a, global_transform * b, Game.LAYER_WORLD)
+	return get_world_3d().direct_space_state.intersect_ray(q)
+
+
+# ------------------------------------------------------------------ 5. placing parts
+func _solve(tg: RigTargets, st: Dictionary) -> void:
+	_place_core(tg)
+	debug = {"foot_miss": 0.0, "pilot_foot_miss": 0.0, "pilot_hand_miss": 0.0, "shock_min": 9.0, "shock_max": 0.0, "strut_max": 0.0}
+	var pelvis: Transform3D = _now["pelvis"]
+	var chest: Transform3D = _now["chest"]
+	# Thrusters stay level while the body leans. Overhead engine on C, hip pods on B.
+	var thrust := Basis.from_euler(Vector3(-tg.pitch * 0.22 + tg.engine, -tg.twist * 0.6, -tg.roll * 0.7))
+	if _part.has("engine"):
+		_now["engine"] = Transform3D(thrust, chest * (_rest["engine"] - _rest["chest"]))
+	for s in SIDES:
+		if _part.has("pod_" + s):
+			_now["pod_" + s] = Transform3D(thrust, pelvis * (_rest["pod_" + s] - _rest["pelvis"]))
+	# The pilot keeps their eyes level and looks into the turn.
+	var look := Basis.from_euler(Vector3(-0.12 - tg.pitch * 0.15, -tg.twist - float(st["steer"]) * 0.35, 0))
+	_now["pilot_head"] = Transform3D(look, chest * (_rest["pilot_head"] - _rest["chest"]))
+	for s in SIDES:
+		var sx := 1.0 if s == "R" else -1.0
+		# Airbrakes ride on the engine if there is one, otherwise on the shoulders.
+		if _part.has("fin_" + s):
+			var on := "engine" if _part.has("engine") else "chest"
+			var ax: Vector3 = cfg["fin_axis"]
+			var fin := Basis(Vector3(ax.x * sx, ax.y, ax.z).normalized(), sx * tg.fins * 0.95)
+			_now["fin_" + s] = _now[on] * Transform3D(fin, _rest["fin_" + s] - _rest[on])
+
+		# Machine leg. Knee forward and a little out.
+		_limb(["thigh_" + s, "shin_" + s, "skate_" + s], hip_now(s), tg.foot[s], Vector3(sx * 0.3, 0.15, -1.0))
+		if tg.planted[s] > 0.5:
+			debug["foot_miss"] = maxf(debug["foot_miss"], _now["skate_" + s].origin.distance_to(tg.foot[s]))
+		var n: Vector3 = _ground_n[s]
+		var flat := Basis(Quaternion(Vector3.UP, n)).orthonormalized()
+		var loose := Basis.from_euler(Vector3(-float(tg.toe[s]), 0, sx * float(tg.sole[s])))
+		var skate_b := loose.slerp(flat, clampf(tg.planted[s], 0.0, 1.0)).orthonormalized()
+		_now["skate_" + s] = Transform3D(skate_b, _now["skate_" + s].origin)
+
+		# Machine arm. Elbow back and out.
+		_limb(["upperarm_" + s, "forearm_" + s, "claw_" + s], shoulder_now(s), tg.hand[s], chest.basis * Vector3(sx * 0.7, -0.1, 0.8))
+		_now["claw_" + s] = Transform3D(_now["forearm_" + s].basis, _now["claw_" + s].origin)
+
+		# Shock between thigh and skate: two halves that aim at each other, coil stretched.
+		var top := _on("thigh_" + s, "shock_top_" + s)
+		var bot := _on("skate_" + s, "shock_bottom_" + s)
+		var r: Vector3 = _rest["shock_bottom_" + s] - _rest["shock_top_" + s]
+		_now["shock_body_" + s] = Transform3D(LimbIK.stretch(r, bot - top, false), top)
+		_now["shock_rod_" + s] = Transform3D(LimbIK.stretch(r, bot - top, false), bot)
+		if _part.has("shock_coil_" + s):
+			_now["shock_coil_" + s] = Transform3D(LimbIK.stretch(r, bot - top, true), top)
+		var ratio := top.distance_to(bot) / r.length()
+		debug["shock_min"] = minf(debug["shock_min"], ratio)
+		debug["shock_max"] = maxf(debug["shock_max"], ratio)
+
+		# Pilot leg: foot stands in the stirrup. The stirrup rides on the shin, and slides
+		# toward the pilot on its strut when the machine's longer leg out-reaches theirs.
+		var mount := _on("shin_" + s, "strut_at_" + s)
+		var stir := _on("shin_" + s, "stirrup_at_" + s)
+		var sole := pelvis.basis.slerp(_now["skate_" + s].basis, 0.6 if tg.planted[s] > 0.5 else 0.3).orthonormalized()
+		var foot_up := sole * (_rest["pilot_foot_" + s] - _rest["stirrup_" + s])
+		var phip := pelvis * (_rest["pilot_thigh_" + s] - _rest["pelvis"])
+		var pleg := _len("pilot_thigh_" + s, "pilot_shin_" + s) + _len("pilot_shin_" + s, "pilot_foot_" + s)
+		var ankle := phip + (stir + foot_up - phip).limit_length(pleg * 0.985)
+		stir = ankle - foot_up
+		_now["stirrup_" + s] = Transform3D(sole, stir)
+		_now["strut_" + s] = Transform3D(LimbIK.stretch(_rest["stirrup_at_" + s] - _rest["strut_at_" + s], stir - mount, true), mount)
+		debug["strut_max"] = maxf(debug["strut_max"], stir.distance_to(mount))
+		_limb(["pilot_thigh_" + s, "pilot_shin_" + s, "pilot_foot_" + s], phip, ankle, pelvis.basis * Vector3(sx * 0.15, 0, -1))
+		debug["pilot_foot_miss"] = maxf(debug["pilot_foot_miss"], _now["pilot_foot_" + s].origin.distance_to(ankle))
+		_now["pilot_foot_" + s] = Transform3D(sole, _now["pilot_foot_" + s].origin)
+
+		# Pilot arm: the grip moves about half as far as the machine's arm, like a power
+		# assist, so the pilot can always hold on however far the machine reaches.
+		var lever := _on("forearm_" + s, "lever_at_" + s)
+		var rest_lever: Vector3 = _rest["lever_at_" + s]
+		var pull := chest.affine_inverse() * lever - (rest_lever - _rest["chest"])
+		var grip: Vector3 = _rest["pilot_hand_" + s] - _rest["chest"] + pull * 0.45
+		grip.x = sx * maxf(sx * grip.x, 0.34)
+		var psh := chest * (_rest["pilot_upperarm_" + s] - _rest["chest"])
+		grip = psh + (chest * grip - psh).limit_length((_len("pilot_upperarm_" + s, "pilot_forearm_" + s) + _len("pilot_forearm_" + s, "pilot_hand_" + s)) * 0.96)
+		_limb(["pilot_upperarm_" + s, "pilot_forearm_" + s, "pilot_hand_" + s], psh, grip, chest.basis * Vector3(sx * 0.5, -0.6, 0.7))
+		debug["pilot_hand_miss"] = maxf(debug["pilot_hand_miss"], _now["pilot_hand_" + s].origin.distance_to(grip))
+		_now["pilot_hand_" + s] = Transform3D(_now["pilot_forearm_" + s].basis, _now["pilot_hand_" + s].origin)
+		var hold := _now["pilot_hand_" + s].origin
+		_now["link_" + s] = Transform3D(LimbIK.stretch(rest_lever - _rest["pilot_hand_" + s], lever - hold, true), hold)
+
+	var turn := Transform3D(Basis(Vector3.UP, tg.yaw), Vector3.ZERO)
+	for key: String in _now:
+		_part[key].transform = turn * _now[key]
+
+
+## parts = [upper, lower, end]
+func _limb(parts: Array, root: Vector3, target: Vector3, pole: Vector3) -> void:
+	var r0: Vector3 = _rest[parts[0]]
+	var r1: Vector3 = _rest[parts[1]]
+	var r2: Vector3 = _rest[parts[2]]
+	var res := LimbIK.solve(root, target, pole, r0.distance_to(r1), r1.distance_to(r2))
+	var rest_axis := LimbIK.hinge(r0, r2, r1 - r0)
+	var axis := LimbIK.hinge(root, res[1], pole)
+	_now[parts[0]] = Transform3D(LimbIK.turn(r1 - r0, rest_axis, res[0] - root, axis), root)
+	_now[parts[1]] = Transform3D(LimbIK.turn(r2 - r1, rest_axis, res[1] - res[0], axis), res[0])
+	_now[parts[2]] = Transform3D(Basis.IDENTITY, res[1])
+
+
+## A socket's position now, given the part it is bolted to.
+func _on(part: String, socket: String) -> Vector3:
+	return _now[part] * (_rest[socket] - _rest[part])
+
+
+# ------------------------------------------------------------------ springs
+## Chase a value with a spring. hz = how quick, damp below 1 = overshoots a little.
+func _chase(key: String, goal: Variant, hz: float, damp: float, dt: float) -> Variant:
+	if not _spr.has(key):
+		_spr[key] = [goal, goal * 0.0]
+	var s: Array = _spr[key]
+	var w := TAU * hz * float(cfg["pace"])
+	damp *= float(cfg["damp"])
+	s[1] += ((goal - s[0]) * w * w - s[1] * 2.0 * damp * w) * dt
+	s[0] += s[1] * dt
+	return s[0]
+
+
+func _kick(key: String, velocity: Vector3) -> void:
+	if _spr.has(key):
+		_spr[key][1] += velocity
+
+
+# ------------------------------------------------------------------ flames and sparks
+func _effects(st: Dictionary) -> void:
+	var push := clampf(float(st["throttle"]), 0.0, 1.0)
+	if st["boost"]:
 		push = 1.6
-	for f in back_flames:
-		var len := (0.4 + push * 1.6 + (1.2 if jet else 0.0)) * (0.85 + 0.15 * sin(_bob * 40.0))
-		f.scale = Vector3(1.0, len, 1.0)
-		f.position.z = 0.2 + len * 0.5
+	var jet: bool = st["jet"]
+	var n := (0.5 + push * 2.0 + (1.2 if jet else 0.0)) * (0.88 + 0.12 * sin(_bob * 40.0))
+	for f in _main_flames:
+		f.scale = Vector3(1, n, 1)
+		f.position.z = n * 0.5 - 0.05
 		f.visible = push > 0.05 or jet
-	for i in heel_flames.size():
-		var f := heel_flames[i]
-		var len := (0.3 + push * 0.9) if grounded else (2.2 if jet else 0.0)
-		f.visible = len > 0.05
-		f.scale = Vector3(1.0, len, 1.0)
-		f.position.z = 0.55 + len * 0.5
-		f.rotation.x = -PI * 0.5 if grounded else -PI * 0.15   # in the air, jets fire down
+	for f in _heel_flames:
+		var l := (0.25 + push * 0.7) if st["grounded"] else (1.6 if jet else 0.0)
+		f.visible = l > 0.05
+		f.scale = Vector3(1, l, 1)
+		f.position.z = l * 0.5
 	mat_glow.emission_energy_multiplier = 3.0 + push * 3.0 + (4.0 if jet else 0.0)
-	# Heel sparks on the ground at speed.
-	if grounded and spd > 25.0 and not ghost and m != null and not bool(m.get("is_rival")):
-		_spark_t -= dt
+	if st["grounded"] and float(st["speed"]) > 25.0 and not ghost and mech != null and not bool(mech.get("is_rival")):
+		_spark_t -= get_physics_process_delta_time()
 		if _spark_t <= 0.0:
 			_spark_t = 0.05
-			for l in leg.values():
-				var foot: Node3D = l["foot"]
-				Game.flash(foot.global_position + foot.global_basis.z * 0.6, Color(1.0, 0.75, 0.4, 0.7), 0.5, 0.12)
+			for s in SIDES:
+				if targets.planted[s] > 0.6:
+					Game.flash(_part["heel_" + s].global_position, Color(1.0, 0.75, 0.4, 0.7), 0.5, 0.12)

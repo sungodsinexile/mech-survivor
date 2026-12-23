@@ -17,6 +17,8 @@ A hobby game about piloting a high-speed mecha at the edge of stability. It grew
 
 See [FRAMECROSS visual design guide](docs/VISUAL_DESIGN.md) for the machine fantasy, art-direction dos and don'ts, FC-01 concept lessons, and model/animation review criteria. Visual design remains provisional and must support the piloting and racing pillars above, not replace their validation.
 
+The box racers have been replaced by two greybox machines on a shared code-driven IK rig: Light is concept C (13), Heavy is concept B (44). Looks only, handling is unchanged. See [racer models and rig](docs/FRAME_RIG.md) for detailing rules and tuning.
+
 ## Current prototype and findings
 
 | System | Status |

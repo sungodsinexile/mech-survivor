@@ -11,3 +11,6 @@ export_presets.cfg
 /courses/_editor_probe_*.tscn
 
 /courses/_track_probe_*.tscn
+
+# Blender backups
+*.blend1
