@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://c73ypy4ukqjbl" path="res://scripts/track/track_point.gd" id="2_4obwk"]
 [ext_resource type="Script" uid="uid://4ycjc2xvl4j0" path="res://scripts/track/track_marker.gd" id="3_b7omb"]
 [ext_resource type="Script" uid="uid://btoqpkf4p6cc3" path="res://scripts/track/track_blocker.gd" id="4_4obwk"]
+[ext_resource type="PackedScene" uid="uid://cnhuy75wyttg" path="res://art/kits/scrapyard/wall.glb" id="5_b7omb"]
 
 [node name="AutocrossLab" type="Node3D" unique_id=160832888]
 script = ExtResource("1_hhdla")
@@ -129,10 +130,5 @@ script = ExtResource("4_4obwk")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 439.25723, 39.69544, -526.1355)
 script = ExtResource("4_4obwk")
 
-[node name="Blocker4" type="Marker3D" parent="." unique_id=823021352]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 435.41248, 19.62772, -468.47205)
-script = ExtResource("4_4obwk")
-
-[node name="Blocker5" type="Marker3D" parent="." unique_id=1879359327]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 433.34003, 34.253345, -500.4739)
-script = ExtResource("4_4obwk")
+[node name="Wall" parent="." unique_id=1940448486 instance=ExtResource("5_b7omb")]
+transform = Transform3D(8.237514, 0, 0, 0, 11.929202, 0, 0, 0, 1, 392.9615, 0.055419922, -59.52735)
