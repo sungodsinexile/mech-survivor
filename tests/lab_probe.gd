@@ -127,6 +127,7 @@ func _run() -> void:
 	check("resume records", lab.telemetry.rows.size() > n)
 	var msg: String = lab.telemetry.export_csv()
 	check("CSV exports", msg.begins_with("Saved: ") and FileAccess.file_exists(msg.trim_prefix("Saved: ")))
+	check("editor exports are repo-visible", not TuningStore.development_build() or msg.contains("/playtests/telemetry/lab_"))
 	if msg.begins_with("Saved: "):
 		var path := msg.trim_prefix("Saved: ")
 		var file := FileAccess.open(path, FileAccess.READ)
@@ -308,5 +309,52 @@ func _run() -> void:
 	lab.scenario = 0
 	lab.reset_trial()
 	check("solo trials remove peer collision and telemetry", lab.contact_peer == null and not m.pack_contact and lab.telemetry.peer == null)
+	# Compare enhanced and physical on the same collision. Then use the actual
+	# model strike signal in the contact scenario, not a direct damage call.
+	Game.contact_mode = "enhanced"
+	lab.scenario = 7
+	lab.reset_trial()
+	var peer: RacerMech = lab.contact_peer
+	m.velocity = Vector3(10.0, 0, -55.0)
+	peer.velocity = Vector3.FORWARD * 55.0
+	m._racer_contact(peer, Vector3.LEFT, m.velocity)
+	check("enhanced contact scrubs forward pace and compromises grip", peer.velocity.z > -55.0 and peer.disruption_remaining > 0.0 and peer._effective_grip() < peer.tuning.grip and peer.spin_t == 0.0)
+	Game.contact_mode = "melee"
+	lab.reset_trial()
+	await frames(92)
+	peer = lab.contact_peer
+	var attempts_before := m.melee_attempts
+	check("contextual shove starts with no directional input", m._try_melee() and m.melee_attempts == attempts_before + 1 and m.melee_spent > 0.0)
+	check("same windup cannot be charged twice", not m._try_melee() and m.melee_attempts == attempts_before + 1)
+	Game.ui_open = true
+	await frames(25)
+	check("paused gameplay cannot land melee", m.melee_hits == 0 and peer.impact_spent == 0.0)
+	Game.ui_open = false
+	await frames(40)
+	check("animation strike delivers one shove", m.melee_hits == 1 and peer.impact_spent > 0.0 and peer.spin_t == 0.0)
+	lab.reset_trial()
+	await frames(92)
+	peer = lab.contact_peer
+	check("second contextual shove starts", m._try_melee())
+	peer.global_position += Vector3.RIGHT * 10.0
+	await frames(40)
+	check("escaped target misses with no refund", m.melee_hits == 0 and m.melee_spent > 0.0 and peer.impact_spent == 0.0)
+	lab.reset_trial()
+	await frames(92)
+	m.fuel = 0.0
+	check("unaffordable melee has no attempt or charge", not m._try_melee() and m.melee_attempts == 0)
+	lab.reset_trial()
+	await frames(92)
+	peer = lab.contact_peer
+	peer.global_position.x = m.global_position.x - 3.6
+	Input.action_press("melee")
+	await frames(2)
+	Input.action_release("melee")
+	check("single input selects left arm automatically", m.melee_attempts == 1 and m.model.moves.side == "L")
+	await frames(40)
+	check("left-hand strike connects", m.melee_hits == 1)
+	Game.contact_mode = "physical"
+	lab.scenario = 0
+	lab.reset_trial()
 	print("[lab test] %d failures" % failures)
 	get_tree().quit(1 if failures else 0)

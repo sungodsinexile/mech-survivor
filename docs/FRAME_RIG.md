@@ -2,12 +2,12 @@
 
 Light wears concept C (13), Medium wears concept A (07), Heavy wears concept B (44). All are
 greyboxes ready for detailing. They share one rig, posed entirely by code: no armature, no weights,
-no keyframes. It changes how a racer looks and nothing about how it drives.
+no keyframes. The rig poses the machine; RacerMech owns movement. In Contextual melee mode a paid shove resolves at the rig’s strike event.
 
 ## Try it
 
 - **Bench:** open `scenes/rig_lab.tscn`, press F6. F steps through the machines. Other keys are on screen.
-- **In a race:** J shove, K kick, L spin, aimed at the nearest racer within 9 m. Looks only.
+- **In a race:** J shove, K kick, L spin are presentation-only previews in Physical/Enhanced modes. Contextual melee mode disables these debug keys; Circle/F selects a nearby rival and uses a real paid shove.
 
 ## Where to change things
 
@@ -51,10 +51,10 @@ Optional parts. The rig drives whichever a machine has:
 `tools/blender/build_frames.py` made the greyboxes. It refuses to overwrite an existing
 .blend unless given `--force`.
 
-## Hooking up gameplay later
+## Gameplay hook
 
 `RigMoves.struck(move, side, world_point)` fires on the tick a limb is fully extended.
-Nothing listens to it today.
+RacerMech listens in Contextual melee mode only for a paid, latched shove target. It validates the strike point against that target’s capsule and clear geometry, then applies reciprocal impulse and disruption. Other previews remain cosmetic.
 
 ## Medium's handling is a placeholder
 

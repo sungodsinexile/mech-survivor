@@ -45,6 +45,11 @@ func cancel() -> void:
 	_cancelled = true
 
 
+func reset() -> void:
+	current = ""
+	aim_at = null
+
+
 func apply(tg: RigTargets, rig: RacerModel, dt: float) -> void:
 	if current == "":
 		return
@@ -55,7 +60,7 @@ func apply(tg: RigTargets, rig: RacerModel, dt: float) -> void:
 	var strike_end: float = m[0] + m[1]
 	var total: float = strike_end + m[2] + m[3]
 	if t >= total or fade <= 0.0:
-		current = ""
+		reset()
 		return
 	# w: how much of the limb the move owns. s: 0 wound up, 1 fully extended.
 	var w := smoothstep(0.0, m[0], t) * (1.0 - smoothstep(strike_end + m[2], total, t)) * fade

@@ -1,7 +1,7 @@
 extends Node
 ## Read-only physics samples taken after RacerMech's physics tick.
 const LIMIT := 36000
-const HEADER := "time_s,speed_kmh,vx,vy,vz,heading_x,heading_y,heading_z,yaw_error_deg,divergence_deg,fuel_s,grounded,throttle,steer,brake,jump,qb,drifting,jetting,spin_s,crashes,scrapes,hard_landings,x,y,z,armor_charge_s,boost_spent_s,impact_spent_s,fuel_regained_s,armor_regained_s,boost_held,boosting,yaw_requested_rad_s,yaw_applied_rad_s,grip_yaw_limit_rad_s,lateral_accel_m_s2,slide_speed_lost_m_s,side_input,side_active,side_cooldown_s,side_count,side_spent_s,contacts,shunt_contacts,last_contact_closing_m_s,last_contact_dv_x,last_contact_dv_y,last_contact_dv_z,peer_x,peer_y,peer_z,peer_vx,peer_vy,peer_vz,peer_energy,peer_armor"
+const HEADER := "time_s,speed_kmh,vx,vy,vz,heading_x,heading_y,heading_z,yaw_error_deg,divergence_deg,fuel_s,grounded,throttle,steer,brake,jump,qb,drifting,jetting,spin_s,crashes,scrapes,hard_landings,x,y,z,armor_charge_s,boost_spent_s,impact_spent_s,fuel_regained_s,armor_regained_s,boost_held,boosting,yaw_requested_rad_s,yaw_applied_rad_s,grip_yaw_limit_rad_s,lateral_accel_m_s2,slide_speed_lost_m_s,side_input,side_active,side_cooldown_s,side_count,side_spent_s,contacts,shunt_contacts,last_contact_closing_m_s,last_contact_dv_x,last_contact_dv_y,last_contact_dv_z,peer_x,peer_y,peer_z,peer_vx,peer_vy,peer_vz,peer_energy,peer_armor,impact_recovery_s,melee_attempts,melee_hits,melee_spent,peer_impact_recovery_s"
 var player: RacerMech
 var peer: RacerMech
 var rows: Array[PackedStringArray] = []
@@ -23,7 +23,11 @@ func _settings() -> Dictionary:
 	var values := {}
 	for prop in TuningStore.props(player.tuning):
 		values[prop] = player.tuning.get(prop)
-	return {"frame": player.tuning.frame_id, "handling_mode": Game.handling_mode, "tuning": values, "active_recovery": player.active_recovery, "resource_mode": player.resource_mode, "boost_mode": player.boost_mode,
+	var peer_values := {}
+	if is_instance_valid(peer):
+		for prop in TuningStore.props(peer.tuning):
+			peer_values[prop] = peer.tuning.get(prop)
+	return {"contact_mode": Game.contact_mode, "peer_tuning": peer_values, "frame": player.tuning.frame_id, "handling_mode": Game.handling_mode, "tuning": values, "active_recovery": player.active_recovery, "resource_mode": player.resource_mode, "boost_mode": player.boost_mode,
 		"air_alignment_rate": player.air_alignment_rate, "camera_mode": player.rig.framing_mode, "camera_settings": Game.camera_settings.snapshot(),
 		"physics_hz": Engine.physics_ticks_per_second, "charge_hud": Game.charge_hud, "contact_peer": peer.tuning.frame_id if is_instance_valid(peer) else ""}
 
@@ -75,6 +79,8 @@ func _physics_process(dt: float) -> void:
 	else:
 		for i in 8:
 			row.append("")
+	for value in [player.disruption_remaining, player.melee_attempts, player.melee_hits, player.melee_spent, peer.disruption_remaining if is_instance_valid(peer) else ""]:
+		row.append(str(value))
 	rows.append(row)
 
 
@@ -92,7 +98,11 @@ func resource_summary() -> String:
 func export_csv() -> String:
 	if rows.is_empty():
 		return "No samples yet — drive a trial first."
-	var stem := "user://lab_%s_%s_%s" % [snapshot["frame"], str(int(Time.get_unix_time_from_system())), str(Time.get_ticks_msec())]
+	var root := "res://playtests/telemetry" if TuningStore.development_build() else "user://playtests/telemetry"
+	var err := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(root))
+	if err != OK:
+		return "Telemetry export failed: cannot create " + root
+	var stem := root.path_join("lab_%s_%s_%s") % [snapshot["frame"], str(int(Time.get_unix_time_from_system())), str(Time.get_ticks_msec())]
 	var file := FileAccess.open(stem + ".csv", FileAccess.WRITE)
 	if file == null:
 		return "Telemetry export failed"

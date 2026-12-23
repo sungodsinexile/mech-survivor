@@ -26,6 +26,8 @@ var course_id := "original"
 var resource_mode := "shared"
 # Independent HUD A/B; session-local, survives scene restart.
 var charge_hud := "center"
+# A/B: baseline, exaggerated body contact, then same contact plus contextual melee.
+var contact_mode := "physical"
 var boost_mode := "sustained"
 # Legacy preserves the original vehicle presets, steering and saved tuning files.
 var handling_mode := "momentum"
@@ -245,6 +247,7 @@ func _setup_input() -> void:
 	_add("brake", [_key(KEY_S), _key(KEY_DOWN), _key(KEY_SHIFT), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)], 0.1)
 	_add("jump", [_key(KEY_SPACE), _btn(JOY_BUTTON_A)])
 	_add("quick_boost", [_key(KEY_Q), _key(KEY_E), _btn(JOY_BUTTON_X)])
+	_add("melee", [_key(KEY_F), _btn(JOY_BUTTON_B)])
 	_add("side_boost_left", [_key(KEY_Z), _btn(JOY_BUTTON_LEFT_SHOULDER)])
 	_add("side_boost_right", [_key(KEY_C), _btn(JOY_BUTTON_RIGHT_SHOULDER)])
 	_add("reset", [_key(KEY_R), _btn(JOY_BUTTON_Y)])

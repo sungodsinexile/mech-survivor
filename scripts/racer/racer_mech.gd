@@ -59,6 +59,17 @@ var locked := false        # countdown: no throttle yet
 var is_rival := false
 var pack_contact := false
 var contact_hits := 0
+var disruption_remaining := 0.0
+var disruption_duration := 0.0
+var disruption_floor := 1.0
+var melee_cd := 0.0
+var melee_pressed := false
+var melee_target: RacerMech
+var melee_attempts := 0
+var melee_hits := 0
+var melee_spent := 0.0
+var melee_event := ""
+var melee_event_t := 0.0
 var shunt_contacts := 0
 var last_contact_closing := 0.0
 var last_contact_delta_v := Vector3.ZERO
@@ -138,6 +149,7 @@ func _ready() -> void:
 	model.setup(tuning.frame_id)
 	add_child(model)
 	model.top_level = true
+	model.moves.struck.connect(_on_melee_struck)
 	if not is_rival:
 		rig = RacerCamera.new()
 		rig.player = self
@@ -233,6 +245,11 @@ func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
 		_refill_resources()
 	qb_t = 0.0
 	_cancel_side()
+	_cancel_melee()
+	melee_cd = 0.0
+	disruption_remaining = 0.0
+	disruption_duration = 0.0
+	disruption_floor = 1.0
 	_shunt_contact_direction = Vector3.ZERO
 	_shunt_contact_tick = -1
 	side_cd = 0.0
@@ -252,6 +269,7 @@ func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
 func _read_input() -> void:
 	var prev_jump := jump_held
 	side_in = 0.0
+	melee_pressed = false
 	if bot != null:
 		var d: Dictionary = bot.call("drive", self)
 		throttle_in = float(d.get("throttle", 0.0))
@@ -261,6 +279,7 @@ func _read_input() -> void:
 		qb_pressed = bool(d.get("qb", false))
 		qb_held = bool(d.get("boost", d.get("qb", false)))
 		side_in = clampf(float(d.get("side", 0.0)), -1.0, 1.0)
+		melee_pressed = bool(d.get("melee", false))
 		stick_y = float(d.get("stick_y", 0.0))
 		jump_pressed = jump_held and not prev_jump
 	elif Game.ui_open:
@@ -277,6 +296,7 @@ func _read_input() -> void:
 		brake_in = Input.get_action_strength("brake")
 		jump_held = Input.is_action_pressed("jump")
 		jump_pressed = Input.is_action_just_pressed("jump")
+		melee_pressed = Input.is_action_just_pressed("melee")
 		qb_pressed = Input.is_action_just_pressed("quick_boost")
 		qb_held = Input.is_action_pressed("quick_boost")
 		side_in = float(Input.is_action_just_pressed("side_boost_right")) - float(Input.is_action_just_pressed("side_boost_left"))
@@ -288,6 +308,7 @@ func _read_input() -> void:
 	brake_pressed = brake_in > 0.5 and _brake_prev <= 0.5
 	_brake_prev = brake_in
 	if locked:
+		melee_pressed = false
 		side_in = 0.0
 		throttle_in = 0.0
 		qb_pressed = false
@@ -299,6 +320,14 @@ func _read_input() -> void:
 # --- the loop --------------------------------------------------------------------
 func _physics_process(dt: float) -> void:
 	_read_input()
+	melee_cd = maxf(0.0, melee_cd - dt)
+	melee_event_t = maxf(0.0, melee_event_t - dt)
+	disruption_remaining = maxf(0.0, disruption_remaining - dt)
+	if model.moves.current == "" and is_instance_valid(melee_target):
+		melee_target = null
+		_melee_feedback("SHOVE CANCELLED")
+	if melee_pressed:
+		_try_melee()
 	qb_cd = maxf(0.0, qb_cd - dt)
 	side_cd = maxf(0.0, side_cd - dt)
 	if spin_t > 0.0 or locked:
@@ -514,6 +543,8 @@ func _effective_grip() -> float:
 		g *= 0.15
 	if side_remaining > 0.0:
 		g *= tuning.side_grip_factor
+	if disruption_remaining > 0.0 and Game.contact_mode != "physical":
+		g *= lerpf(1.0, disruption_floor, disruption_remaining / maxf(disruption_duration, 0.001))
 	return g
 
 
@@ -665,7 +696,8 @@ func _racer_contact(other: RacerMech, normal: Vector3, pre_v: Vector3) -> void:
 	var other_shunt := other.side_direction.dot(n) > 0.5 or (other._shunt_contact_tick == tick and other._shunt_contact_direction.dot(n) > 0.5)
 	var inv_a := 1.0 / tuning.mass
 	var inv_b := 1.0 / other.tuning.mass
-	var impulse := 1.10 * closing / (inv_a + inv_b)
+	var scale := 1.0 if Game.contact_mode == "physical" else (tuning.contact_impulse_scale + other.tuning.contact_impulse_scale) * 0.5
+	var impulse := 1.10 * closing / (inv_a + inv_b) * scale
 	var normal_after := pre_v.dot(n) + impulse * inv_a
 	velocity += n * (normal_after - velocity.dot(n))
 	other.velocity -= n * impulse * inv_b
@@ -676,11 +708,117 @@ func _racer_contact(other: RacerMech, normal: Vector3, pre_v: Vector3) -> void:
 			mech.shunt_contacts += 1
 		mech.last_contact_closing = closing
 		mech.last_contact_delta_v = n * impulse * inv_a if mech == self else -n * impulse * inv_b
+		if Game.contact_mode != "physical":
+			mech._disrupt(mech.last_contact_delta_v.length(), other.tuning if mech == self else tuning)
 		var severity: float = minf(closing / mech.tuning.crash_speed, 2.0)
 		mech._pay_impact(mech.tuning.fuel_max * mech.tuning.impact_cost * severity * 0.5)
 		if not mech.is_rival:
 			mech.rig.add_shake(clampf(severity * 0.35, 0.15, 0.65), -n * impulse * inv_a if mech == self else n * impulse * inv_b)
 			Game.style_event.emit("BODY CHECK" if shunting else "CONTACT", 0.0)
+
+
+## Deliberate exaggeration: forward momentum is scrubbed and grip gradually
+## returns. Never changes heading, steering input, or spin_t. Source tuning
+## controls outgoing effects; delta-v already accounts for mass.
+func _disrupt(delta_v: float, source: FrameStats) -> void:
+	var severity := clampf(delta_v / 8.0, 0.0, 1.0)
+	var forward := maxf(velocity.dot(heading), 0.0)
+	velocity -= heading * forward * source.contact_scrub * severity
+	var duration := source.contact_recovery * severity
+	var floor := lerpf(1.0, source.contact_grip_floor, severity)
+	if duration > 0.0:
+		var current := lerpf(1.0, disruption_floor, disruption_remaining / maxf(disruption_duration, 0.001)) if disruption_remaining > 0.0 else 1.0
+		disruption_floor = minf(current, floor)
+		disruption_duration = maxf(disruption_remaining, duration)
+		disruption_remaining = disruption_duration
+
+
+func _melee_feedback(label: String) -> void:
+	melee_event = label
+	melee_event_t = 0.8
+	if not is_rival:
+		Game.style_event.emit(label, 0.0)
+
+
+## One button, no auto-lunge. Choose the nearest valid beside/alongside rival.
+## Animation chooses the arm. Strike must connect at the actual extension tick.
+func _try_melee() -> bool:
+	if Game.contact_mode != "melee" or not pack_contact or locked or spin_t > 0.0 or not grounded or Game.ui_open or melee_cd > 0.0 or model.moves.current != "":
+		return false
+	if fuel < tuning.melee_cost:
+		_melee_feedback("MELEE ENERGY LOW")
+		return false
+	var target: RacerMech
+	var best := tuning.melee_range
+	var right := heading.cross(floor_n).normalized()
+	for node in get_tree().get_nodes_in_group("race_mech"):
+		var peer := node as RacerMech
+		if peer == null or peer == self or not peer.pack_contact or peer.locked or not peer.is_physics_processing():
+			continue
+		var offset := peer.global_position - global_position
+		var distance := offset.length()
+		if distance > best or absf(offset.dot(right)) < 0.5 or absf(offset.dot(heading)) > 2.6 or absf(offset.y) > 1.2:
+			continue
+		if not _melee_clear(global_position + Vector3.UP * 2.2, peer.global_position + Vector3.UP * 2.2):
+			continue
+		if target == null or distance < best or (is_equal_approx(distance, best) and peer.get_instance_id() < target.get_instance_id()):
+			target = peer
+			best = distance
+	if target == null:
+		_melee_feedback("NO MELEE TARGET")
+		return false
+	var side := "R" if (target.global_position - global_position).dot(right) > 0.0 else "L"
+	if not model.do_move("shove", target, side):
+		return false
+	melee_target = target
+	melee_attempts += 1
+	melee_spent += _pay_boost(tuning.melee_cost, "MELEE")
+	melee_cd = tuning.melee_cooldown
+	_melee_feedback("SHOVE")
+	return true
+
+
+func _melee_clear(from: Vector3, to: Vector3) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(from, to, Game.LAYER_WORLD)
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+func _on_melee_struck(move: String, side: String, point: Vector3) -> void:
+	var target := melee_target
+	melee_target = null # one resolution even if a second signal arrives
+	if move != "shove" or not is_instance_valid(target) or Game.contact_mode != "melee" or locked or spin_t > 0.0 or Game.ui_open or not is_physics_processing():
+		return
+	var offset := target.global_position - global_position
+	var right := heading.cross(floor_n).normalized()
+	# Racer collider: radius 1.3, center 2.2, cylinder endpoints 1.4 / 3.0.
+	var nearest := target.global_position + Vector3.UP * clampf(point.y - target.global_position.y, 1.4, 3.0)
+	if not target.pack_contact or target.locked or not target.is_physics_processing() or offset.dot(right) * (1.0 if side == "R" else -1.0) <= 0.0 or point.distance_to(nearest) > 1.55 or not _melee_clear(global_position + Vector3.UP * 2.2, nearest):
+		_melee_feedback("SHOVE MISSED")
+		return
+	var n := Vector3(offset.x, 0.0, offset.z).normalized()
+	var inv_a := 1.0 / tuning.mass
+	var inv_b := 1.0 / target.tuning.mass
+	var impulse := 2.0 * tuning.melee_impulse / (inv_a + inv_b)
+	# Same mass-based mutual recoil as body contact; no velocity snap.
+	velocity -= n * impulse * inv_a
+	target.velocity += n * impulse * inv_b
+	target._disrupt(impulse * inv_b, tuning)
+	target._pay_impact(target.tuning.fuel_max * target.tuning.impact_cost * minf(impulse * inv_b / 8.0, 2.0) * 0.5)
+	melee_hits += 1
+	_melee_feedback("SHOVE HIT")
+	target._melee_feedback("SHOVED")
+	if rig != null:
+		rig.add_shake(0.35, -n * impulse * inv_a)
+	if target.rig != null:
+		target.rig.add_shake(0.45, n * impulse * inv_b)
+	Game.flash(point, Color(1.0, 0.65, 0.35), 2.0, 0.16)
+	Sfx.play("hard_punch", point)
+
+
+func _cancel_melee() -> void:
+	melee_target = null
+	if model != null:
+		model.moves.reset()
 
 
 func _landed(pre_v: Vector3) -> void:
@@ -725,6 +863,7 @@ func _crash(at: Vector3, wn: Vector3, pre_v: Vector3, wall := false) -> void:
 		var keep := lerpf(t.crash_keep, 1.0, t.armor_cushion * covered)
 		velocity = along * keep + wn * 6.0
 	_cancel_side()
+	_cancel_melee()
 	yaw_applied = 0.0
 	spin_t = 0.0 if active_recovery else t.spin_time
 	drifting = false
@@ -804,6 +943,11 @@ func reset_lab_state(xf: Transform3D, spd: float, on_ground: bool) -> void:
 	boost_spent = 0.0
 	_contact_ticks.clear()
 	contact_hits = 0
+	melee_attempts = 0
+	melee_hits = 0
+	melee_spent = 0.0
+	melee_event = ""
+	melee_event_t = 0.0
 	shunt_contacts = 0
 	last_contact_closing = 0.0
 	last_contact_delta_v = Vector3.ZERO

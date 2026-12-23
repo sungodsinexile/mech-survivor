@@ -263,6 +263,7 @@ func _physics_process(dt: float) -> void:
 			player.contact_hits, player.shunt_contacts, player.last_contact_closing, player.last_contact_delta_v.length(),
 			contact_peer.kmh(), 100.0 * contact_peer.fuel / contact_peer.tuning.fuel_max, 100.0 * contact_peer.protection_charge() / contact_peer.tuning.fuel_max,
 			contact_peer.global_position.x - player.global_position.x]
+		readout.text += "\n%s | melee %d/%d hit | %s | peer recovery %.2fs" % [Game.contact_mode.to_upper(), player.melee_hits, player.melee_attempts, player.melee_event if player.melee_event_t > 0.0 else "Circle / F: shove" if Game.contact_mode == "melee" else "", contact_peer.disruption_remaining]
 		if contact_finished or player.global_position.z < -400.0 or contact_peer.global_position.z < -400.0 or player.global_position.y < -20.0 or contact_peer.global_position.y < -20.0 or absf(player.global_position.x) > 450.0 or absf(contact_peer.global_position.x) > 450.0:
 			contact_finished = true
 			player.set_physics_process(false)

@@ -27,8 +27,17 @@ const GROUPS := {
 	"Lateral thrust": ["side_delta_v", "side_duration", "side_cost", "side_cooldown", "side_grip_factor"],
 	"Resources": ["fuel_max", "fuel_refill", "resource_recharge", "resource_recharge_delay", "impact_cost", "armor_cushion", "grind_cost"],
 	"Collision & mass": ["crash_speed", "scrape_loss", "scrape_grind", "crash_keep", "spin_time", "mass"],
+	"Combat": ["contact_impulse_scale", "contact_scrub", "contact_grip_floor", "contact_recovery", "melee_cost", "melee_range", "melee_impulse", "melee_cooldown"],
 }
 const DISPLAY_NAMES := {
+	"contact_impulse_scale": "Body contact impulse multiplier",
+	"contact_scrub": "Forward speed loss fraction",
+	"contact_grip_floor": "Impact grip floor",
+	"contact_recovery": "Grip recovery duration (s)",
+	"melee_cost": "Shove energy cost",
+	"melee_range": "Shove selection range (m)",
+	"melee_impulse": "Shove equal-mass delta-v (m/s)",
+	"melee_cooldown": "Shove cooldown (s)",
 	"top_speed": "Top speed (m/s)",
 	"accel": "Launch acceleration (m/s²)",
 	"accel_falloff": "Acceleration falloff",
@@ -80,6 +89,14 @@ const DISPLAY_NAMES := {
 	"mass": "Relative mass",
 }
 const DESCRIPTIONS := {
+	"contact_impulse_scale": "Average of both frames; multiplies mutual normal impulse in enhanced contact.",
+	"contact_scrub": "Outgoing impact: forward speed removed at 8 m/s transferred velocity, scaled by severity.",
+	"contact_grip_floor": "Outgoing impact: worst temporary grip fraction at full severity. No control lock.",
+	"contact_recovery": "Outgoing impact: seconds for grip to recover, scaled by severity.",
+	"melee_cost": "Prepaid from propulsion energy, even if the target escapes.",
+	"melee_range": "Initial targeting only. The extended hand still has to reach the rival.",
+	"melee_impulse": "Equal-mass velocity transfer with mutual recoil; weight changes the result.",
+	"melee_cooldown": "Minimum time between attempted shoves, plus animation recovery.",
 	"top_speed": "Top speed on the road at full throttle.",
 	"accel": "Acceleration from a standstill (m/s²).",
 	"accel_falloff": "How long the pull lasts toward top speed: higher keeps pulling hard near the top.",
@@ -286,6 +303,10 @@ func _build_row(section: VBoxContainer, prop: Dictionary, t: Resource) -> void:
 
 
 func _inactive_reason(pname: String) -> String:
+	if pname.begins_with("contact_") and Game.contact_mode == "physical":
+		return "Select Enhanced contact or Contextual melee in Experiments."
+	if pname.begins_with("melee_") and Game.contact_mode != "melee":
+		return "Select Contextual melee in Experiments."
 	if Game.handling_mode == "legacy" and (pname.begins_with("side_") or pname in ["steer_saturation", "yaw_accel", "orientation_drift"]):
 		return "Only used by Momentum handling."
 	if pname == "drift_grip" and player.orientation_drift_enabled():
