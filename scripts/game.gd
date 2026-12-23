@@ -19,7 +19,7 @@ const STYLE_NAMES := ["PROTOTYPE", "COMIC", "REALISTIC", "PS2 HAZE", "NEON NIGHT
 var palette := 1
 var ink_mode := 1
 const INK_NAMES := ["FULL INK", "SELECTIVE", "NO INK"]
-## Which frame you're driving ("light" / "heavy"); survives restarts.
+## Which frame you're driving ("light" / "medium" / "heavy"); survives restarts.
 var frame_id := "light"
 var course_id := "original"
 ## Session-local experiment selector. Changing mode restarts the trial or race.

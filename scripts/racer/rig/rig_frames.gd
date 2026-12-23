@@ -14,6 +14,9 @@ extends RefCounted
 ## hR/hL = offset from the modelled wrist, carried by the chest. -z is forward.
 ## x means "outward" on both sides. engine = nozzle tilt down, fins 0..1 = airbrake.
 
+## The order frames are listed and switched in.
+const ORDER: Array[String] = ["light", "medium", "heavy"]
+
 const FRAMES := {
 	# C, number 13. Tall and springy: big stride, deep crouch, arms swept back.
 	"light": {
@@ -31,6 +34,24 @@ const FRAMES := {
 			"air": {"hips": Vector3(0, -0.15, 0.0), "pitch": 0.75, "fR": Vector3(0.62, 0.95, 0.75), "fL": Vector3(0.62, 0.8, 1.0), "hR": Vector3(-0.1, -0.1, 0.65), "hL": Vector3(-0.1, -0.1, 0.65), "toe": 0.75, "fins": 0.1, "engine": 0.0},
 			"jet": {"hips": Vector3(0, 0.0, 0.0), "pitch": 0.2, "fR": Vector3(0.75, 0.25, 0.1), "fL": Vector3(0.75, 0.1, 0.4), "hR": Vector3(0.25, 0.05, 0.25), "hL": Vector3(0.25, 0.05, 0.25), "toe": 0.45, "fins": 0.25, "engine": 0.7},
 			"spin": {"hips": Vector3(0, -0.6, 0.0), "pitch": 0.15, "fR": Vector3(1.2, 0, -0.3), "fL": Vector3(1.2, 0, 0.3), "hR": Vector3(0.4, 0.2, 0.0), "hL": Vector3(0.4, 0.2, 0.0), "toe": 0.0, "fins": 0.6, "engine": 0.0},
+		},
+	},
+	# A, number 07. A sprinter: deep staggered crouch, claws spread wide, fast to react.
+	"medium": {
+		"scene": "res://art/frame_a.glb",
+		"colors": {"shell": Color(0.86, 0.2, 0.16), "metal": Color(0.58, 0.53, 0.46), "trim": Color(0.94, 0.88, 0.77),
+			"suit": Color(0.92, 0.88, 0.8), "stripe": Color(0.9, 0.22, 0.18), "glow": Color(1.0, 0.88, 0.55)},
+		"pace": 1.15, "damp": 0.92, "sway": 1.15, "stride": 1.2, "move_time": 0.9,
+		"fin_axis": Vector3(0.29, 0.96, 0), "flame": 0.25, "heel_flame": 0.13,
+		"stances": {
+			"coast": {"hips": Vector3(0, -0.24, 0.0), "pitch": 0.32, "fR": Vector3(1.05, 0, -0.3), "fL": Vector3(1.05, 0, 0.3), "hR": Vector3(0.1, 0.0, 0.0), "hL": Vector3(0.1, 0.0, 0.0), "toe": 0.0, "fins": 0.05, "engine": 0.0},
+			"skate": {"hips": Vector3(0, -0.5, -0.05), "pitch": 0.75, "fR": Vector3(1.0, 0, -0.55), "fL": Vector3(1.05, 0, 0.6), "hR": Vector3(0.25, 0.15, 0.3), "hL": Vector3(0.25, 0.15, 0.3), "toe": 0.0, "fins": 0.0, "engine": 0.0},
+			"boost": {"hips": Vector3(0, -0.66, -0.05), "pitch": 1.02, "fR": Vector3(0.85, 0, -0.35), "fL": Vector3(0.9, 0, 0.75), "hR": Vector3(0.05, 0.1, 0.8), "hL": Vector3(0.05, 0.1, 0.8), "toe": 0.0, "fins": 0.0, "engine": 0.0},
+			"brake": {"hips": Vector3(0, -0.6, 0.35), "pitch": 0.0, "fR": Vector3(1.2, 0, -0.7), "fL": Vector3(1.1, 0, -0.3), "hR": Vector3(0.4, 0.5, -0.25), "hL": Vector3(0.4, 0.5, -0.25), "toe": 0.0, "fins": 1.0, "engine": 0.2},
+			"drift": {"hips": Vector3(0, -0.72, 0.05), "pitch": 0.55, "fR": Vector3(1.3, 0, -0.4), "fL": Vector3(1.3, 0, 0.35), "hR": Vector3(0.35, 0.3, 0.1), "hL": Vector3(0.35, 0.3, 0.1), "toe": 0.0, "fins": 0.4, "engine": 0.0},
+			"air": {"hips": Vector3(0, -0.1, 0.0), "pitch": 0.9, "fR": Vector3(0.75, 0.8, 0.7), "fL": Vector3(0.75, 0.65, 0.95), "hR": Vector3(0.3, 0.3, 0.45), "hL": Vector3(0.3, 0.3, 0.45), "toe": 0.75, "fins": 0.1, "engine": 0.0},
+			"jet": {"hips": Vector3(0, 0.0, 0.0), "pitch": 0.25, "fR": Vector3(0.9, 0.35, -0.05), "fL": Vector3(0.9, 0.1, 0.4), "hR": Vector3(0.35, 0.2, 0.15), "hL": Vector3(0.35, 0.2, 0.15), "toe": 0.45, "fins": 0.3, "engine": 0.55},
+			"spin": {"hips": Vector3(0, -0.5, 0.0), "pitch": 0.2, "fR": Vector3(1.25, 0, -0.35), "fL": Vector3(1.25, 0, 0.35), "hR": Vector3(0.5, 0.35, 0.0), "hL": Vector3(0.5, 0.35, 0.0), "toe": 0.0, "fins": 0.6, "engine": 0.0},
 		},
 	},
 	# B, number 44. Low and wide: small stride, shields held forward like a linebacker.
@@ -56,3 +77,8 @@ const FRAMES := {
 
 static func of(id: String) -> Dictionary:
 	return FRAMES.get(id, FRAMES["light"])
+
+
+## The frame after (or before) this one, wrapping round.
+static func next(id: String, step := 1) -> String:
+	return ORDER[posmod(ORDER.find(id) + step, ORDER.size())]

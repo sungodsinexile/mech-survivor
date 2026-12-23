@@ -17,3 +17,4 @@ var toe := {"L": 0.0, "R": 0.0}                       ## toe-down angle when the
 var sole := {"L": 0.0, "R": 0.0}                      ## turns the sole outward (radians), for kicks
 var fins := 0.0                                       ## 0 streamlined, 1 airbrake
 var engine := 0.0                                     ## nozzle tilt down (radians)
+var split := 0.0                                      ## left and right thrusters tilt apart, + in a right turn

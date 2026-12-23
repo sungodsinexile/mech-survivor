@@ -231,5 +231,5 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
 		next_scenario()
 	elif event.is_action_pressed("frame_next") or event.is_action_pressed("frame_prev"):
-		Game.frame_id = "heavy" if Game.frame_id == "light" else "light"
+		Game.frame_id = RigFrames.next(Game.frame_id, 1 if event.is_action_pressed("frame_next") else -1)
 		get_tree().reload_current_scene()

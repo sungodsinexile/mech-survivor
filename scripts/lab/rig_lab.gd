@@ -3,7 +3,7 @@ extends Node3D
 ##   1-7 stance   J shove  K kick  L spin (hold Shift for the left side)
 ##   Arrows: up/down tilts the road, left/right steers   B kerb   H drop and land
 ##   Mouse drag: orbit   Wheel: zoom   Tab: slow motion
-## F swaps Light and Heavy
+## F next machine
 ## Edit the numbers in RigFrames or RigMoves, press F6 again.
 
 const NAMES := ["coast", "skate", "boost", "brake", "drift", "air", "jet"]
@@ -144,7 +144,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		KEY_J: rig.do_move("shove", rivals[s], s)
 		KEY_K: rig.do_move("kick", rivals[s], s)
 		KEY_L: rig.do_move("spin", null, s)
-		KEY_F: wear("heavy" if frame == "light" else "light")
+		KEY_F: wear(RigFrames.next(frame))
 		KEY_B: set_kerb(kerb.position.y < -0.3)
 		KEY_H: drop()
 		KEY_TAB: Engine.time_scale = 0.25 if Engine.time_scale > 0.5 else 1.0

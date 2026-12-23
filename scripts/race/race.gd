@@ -222,11 +222,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("restart"):
 		get_tree().reload_current_scene()
 	elif event.is_action_pressed("frame_next") or event.is_action_pressed("frame_prev"):
-		switch_frame()
+		switch_frame(RigFrames.next(Game.frame_id, 1 if event.is_action_pressed("frame_next") else -1))
 
 
 func switch_frame(id := "") -> void:
-	Game.frame_id = id if id != "" else ("heavy" if Game.frame_id == "light" else "light")
+	Game.frame_id = id if id != "" else RigFrames.next(Game.frame_id)
 	get_tree().reload_current_scene()
 
 

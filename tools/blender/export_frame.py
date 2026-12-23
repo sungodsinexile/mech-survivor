@@ -9,12 +9,13 @@ NEEDED = ["pelvis", "chest", "pilot_head"] + [
         "thigh", "shin", "skate", "upperarm", "forearm", "claw", "stirrup", "strut", "strut_at", "link",
         "shock_body", "shock_rod", "shock_top", "shock_bottom", "stirrup_at", "lever_at", "heel",
         "pilot_thigh", "pilot_shin", "pilot_foot", "pilot_upperarm", "pilot_forearm", "pilot_hand")]
-# Only some machines have these. C has the first two, B has the next two.
-OPTIONAL = ["engine", "nozzle", "pod_L/R", "nozzle_L/R", "fin_L/R", "shock_coil_L/R"]
+# Extra parts the rig drives if they exist, so machines can differ:
+#   engine, engine_L/R, booster_L/R (ride on the chest), pod_L/R (ride on the pelvis),
+#   nozzle, nozzle_L/R, booster_nozzle_L/R (where flames start), fin_L/R, shock_coil_L/R
 MATS = {"shell", "metal", "dark", "trim", "suit", "stripe", "glow"}
 
 problems = [f"missing part: {n}" for n in NEEDED if n not in bpy.data.objects]
-problems += [f"only one side of {n}" for n in ("pod", "nozzle", "fin", "shock_coil")
+problems += [f"only one side of {n}" for n in ("engine", "pod", "booster", "nozzle", "booster_nozzle", "fin", "shock_coil")
              if (n + "_L" in bpy.data.objects) != (n + "_R" in bpy.data.objects)]
 for ob in bpy.context.scene.objects:
     if max(abs(a) for a in ob.rotation_euler) > 1e-4 or max(abs(s - 1) for s in ob.scale) > 1e-4:

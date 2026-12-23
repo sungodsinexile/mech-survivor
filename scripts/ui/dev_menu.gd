@@ -68,7 +68,7 @@ func _ready() -> void:
 	var session := _tab("Session")
 	_help(session, "Choose a test environment and frame. Changing a selection restarts the run; save frame edits first.")
 	_select(session, "environment", "Environment", ["Race", "Piloting laboratory"], _select_environment)
-	_select(session, "frame", "Frame", ["Light", "Heavy"], func(i): _select_frame(["light", "heavy"][i]))
+	_select(session, "frame", "Frame", ["Light", "Medium", "Heavy"], func(i): _select_frame(RigFrames.ORDER[i]))
 	_lab_controls = VBoxContainer.new()
 	session.add_child(_lab_controls)
 	_select(_lab_controls, "scenario", "Lab scenario", LAB.NAMES, _select_scenario)
@@ -209,7 +209,7 @@ func _sync() -> void:
 	_visual_controls.visible = not in_lab
 	_visual_controls.get_parent().get_node("LabNotice").visible = in_lab
 	_selectors["environment"].select(1 if in_lab else 0)
-	_selectors["frame"].select(1 if Game.frame_id == "heavy" else 0)
+	_selectors["frame"].select(maxi(RigFrames.ORDER.find(Game.frame_id), 0))
 	_course_ids = COURSES.duplicate()
 	_course_ids.append_array(TrackCatalog.ids())
 	var option: OptionButton = _selectors["course"]

@@ -2,8 +2,8 @@ class_name RacerModel
 extends Node3D
 ## A racer's body: machine and pilot, posed entirely from code. Looks only; RacerMech owns
 ## the driving and sets this node's transform each tick (heading, floor normal, lean).
-## Light wears art/frame_c.glb, Heavy wears art/frame_b.glb. Poses, colours and weight for
-## both are in RigFrames. How it fits together: docs/FRAME_RIG.md.
+## Light wears art/frame_c.glb, Medium frame_a.glb, Heavy frame_b.glb. Poses, colours and
+## weight for all three are in RigFrames. How it fits together: docs/FRAME_RIG.md.
 ##
 ##   1. _stance()   what the racer is doing      -> targets
 ##   2. _react()    inertia, bumps, landings     -> pushes targets around
@@ -100,9 +100,12 @@ func _build() -> void:
 	leg_reach = _len("thigh_R", "shin_R") + _len("shin_R", "skate_R")
 	_ankle_h = _rest["skate_R"].y
 	moves.time_scale = cfg["move_time"]
-	for n: String in ["nozzle", "nozzle_L", "nozzle_R"]:
+	for n: String in ["nozzle", "nozzle_L", "nozzle_R", "booster_nozzle_L", "booster_nozzle_R"]:
 		if _part.has(n):
-			_main_flames.append(_flame(_part[n], Vector3.ZERO, cfg["flame"]))
+			var small := 0.74 if n.begins_with("booster") else 1.0
+			var f := _flame(_part[n], Vector3.ZERO, float(cfg["flame"]) * small)
+			f.set_meta("size", small)
+			_main_flames.append(f)
 	for s in SIDES:
 		_heel_flames.append(_flame(_part["heel_" + s], Vector3.ZERO, cfg["heel_flame"]))
 	for f: MeshInstance3D in _main_flames + _heel_flames:
@@ -282,6 +285,7 @@ func _react(tg: RigTargets, st: Dictionary, dt: float) -> void:
 	tg.twist += steer * 0.22
 	tg.hips.x += steer * 0.12
 	tg.fins += absf(steer) * 0.12
+	tg.split = steer * 0.16
 	# Paid side thrust: the outside leg pushes off, so a dodge reads before it happens.
 	var shunt: float = _chase("shunt", st["shunt"], 7.0, 0.7, dt)
 	if absf(shunt) > 0.02:
@@ -289,6 +293,7 @@ func _react(tg: RigTargets, st: Dictionary, dt: float) -> void:
 		tg.foot[leg_s].x -= shunt * 0.45
 		tg.hips += Vector3(shunt * 0.22, -absf(shunt) * 0.12, 0)
 		tg.roll += shunt * 0.18
+		tg.split += shunt * 0.2
 	tg.hips.y = maxf(tg.hips.y, _ankle_h + leg_reach * 0.44)
 
 
@@ -349,13 +354,16 @@ func _solve(tg: RigTargets, st: Dictionary) -> void:
 	debug = {"foot_miss": 0.0, "pilot_foot_miss": 0.0, "pilot_hand_miss": 0.0, "shock_min": 9.0, "shock_max": 0.0, "strut_max": 0.0}
 	var pelvis: Transform3D = _now["pelvis"]
 	var chest: Transform3D = _now["chest"]
-	# Thrusters stay level while the body leans. Overhead engine on C, hip pods on B.
-	var thrust := Basis.from_euler(Vector3(-tg.pitch * 0.22 + tg.engine, -tg.twist * 0.6, -tg.roll * 0.7))
+	# Thrusters stay level while the body leans. A machine has whichever of these its .glb has.
+	var level := Vector3(-tg.pitch * 0.22 + tg.engine, -tg.twist * 0.6, -tg.roll * 0.7)
 	if _part.has("engine"):
-		_now["engine"] = Transform3D(thrust, chest * (_rest["engine"] - _rest["chest"]))
+		_now["engine"] = Transform3D(Basis.from_euler(level), chest * (_rest["engine"] - _rest["chest"]))
 	for s in SIDES:
-		if _part.has("pod_" + s):
-			_now["pod_" + s] = Transform3D(thrust, pelvis * (_rest["pod_" + s] - _rest["pelvis"]))
+		var tilt := Basis.from_euler(level + Vector3(tg.split if s == "L" else -tg.split, 0, 0))
+		for on: String in ["engine_", "booster_", "pod_"]:
+			if _part.has(on + s):
+				var body := "pelvis" if on == "pod_" else "chest"
+				_now[on + s] = Transform3D(tilt, _now[body] * (_rest[on + s] - _rest[body]))
 	# The pilot keeps their eyes level and looks into the turn.
 	var look := Basis.from_euler(Vector3(-0.12 - tg.pitch * 0.15, -tg.twist - float(st["steer"]) * 0.35, 0))
 	_now["pilot_head"] = Transform3D(look, chest * (_rest["pilot_head"] - _rest["chest"]))
@@ -363,7 +371,7 @@ func _solve(tg: RigTargets, st: Dictionary) -> void:
 		var sx := 1.0 if s == "R" else -1.0
 		# Airbrakes ride on the engine if there is one, otherwise on the shoulders.
 		if _part.has("fin_" + s):
-			var on := "engine" if _part.has("engine") else "chest"
+			var on := "engine" if _part.has("engine") else ("engine_" + s if _part.has("engine_" + s) else "chest")
 			var ax: Vector3 = cfg["fin_axis"]
 			var fin := Basis(Vector3(ax.x * sx, ax.y, ax.z).normalized(), sx * tg.fins * 0.95)
 			_now["fin_" + s] = _now[on] * Transform3D(fin, _rest["fin_" + s] - _rest[on])
@@ -475,8 +483,9 @@ func _effects(st: Dictionary) -> void:
 	var jet: bool = st["jet"]
 	var n := (0.5 + push * 2.0 + (1.2 if jet else 0.0)) * (0.88 + 0.12 * sin(_bob * 40.0))
 	for f in _main_flames:
-		f.scale = Vector3(1, n, 1)
-		f.position.z = n * 0.5 - 0.05
+		var l: float = n * float(f.get_meta("size"))
+		f.scale = Vector3(1, l, 1)
+		f.position.z = l * 0.5 - 0.05
 		f.visible = push > 0.05 or jet
 	for f in _heel_flames:
 		var l := (0.25 + push * 0.7) if st["grounded"] else (1.6 if jet else 0.0)

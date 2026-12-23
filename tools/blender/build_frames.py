@@ -1,6 +1,6 @@
-"""Greyboxes of the two machines: C (Light, number 13) and B (Heavy, number 44).
+"""Greyboxes of the machines: C (Light, 13), A (Medium, 07) and B (Heavy, 44).
 
-    blender --background --python tools/blender/build_frames.py -- c b
+    blender --background --python tools/blender/build_frames.py -- a b c
 
 Writes art/source/frame_X.blend (your working file) and art/frame_X.glb (what Godot loads).
 IT WILL NOT TOUCH A .blend THAT ALREADY EXISTS unless you add --force, because that throws
@@ -107,6 +107,19 @@ class Part:
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         return self._add(mat, bm)
 
+    def loft(self, mat, rings):
+        """Join matching outlines, bottom to top. Closed at both ends."""
+        bm = bmesh.new()
+        vs = [[bm.verts.new(V(p)) for p in ring] for ring in rings]
+        for r0, r1 in zip(vs, vs[1:]):
+            for i in range(len(r0)):
+                j = (i + 1) % len(r0)
+                bm.faces.new((r0[i], r0[j], r1[j], r1[i]))
+        bm.faces.new(vs[0])
+        bm.faces.new(vs[-1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        return self._add(mat, bm)
+
     def coil(self, mat, a, b, radius, wire, turns, steps=10, sides=5):
         a, b = V(a), V(b)
         q = (b - a).to_track_quat("Z", "Y").to_matrix()
@@ -184,6 +197,13 @@ COLORS_B = {
     "shell": (0.88, 0.42, 0.03), "metal": (0.20, 0.18, 0.17), "dark": (0.02, 0.02, 0.025),
     "trim": (0.85, 0.74, 0.62), "suit": (0.06, 0.065, 0.085), "stripe": (0.85, 0.74, 0.62),
     "glow": (1.0, 0.45, 0.05),
+}
+
+
+COLORS_A = {
+    "shell": (0.62, 0.05, 0.03), "metal": (0.36, 0.32, 0.27), "dark": (0.05, 0.04, 0.045),
+    "trim": (0.82, 0.74, 0.60), "suit": (0.80, 0.74, 0.64), "stripe": (0.72, 0.05, 0.03),
+    "glow": (1.0, 0.8, 0.4),
 }
 
 
@@ -346,6 +366,21 @@ def build_c():
 
 
 # ---------------------------------------------------------------- B: Heavy
+def thruster_box(root, name, nozzle, at, k):
+    """B's square booster at scale k. Hinged a little ahead of its middle."""
+    at = V(at)
+    W = lambda y, z=0.0: at + V((0, y * k, z * k))
+    S = lambda *v: tuple(c * k for c in v)
+    d = Part(name, W(0.12))
+    d.box("shell", at, S(0.74, 0.86, 0.6), bevel=0.07 * k)
+    d.box("trim", W(-0.44), S(0.8, 0.1, 0.66), bevel=0.04 * k)
+    d.box("dark", W(-0.47), S(0.62, 0.08, 0.48), bevel=0)
+    for z in (-0.16, -0.05, 0.06, 0.17):
+        d.box("metal", W(-0.52, z), S(0.6, 0.07, 0.035), rot=(0.5, 0, 0), bevel=0)
+    d.box("dark", W(0.45), S(0.5, 0.06, 0.36), bevel=0)
+    empty(nozzle, W(-0.5), d.build(root))
+
+
 def build_b():
     """Low, wide, armoured. No overhead engine: thrust comes from two boxes at the hips."""
     root = start("frame_b", COLORS_B)
@@ -380,6 +415,13 @@ def build_b():
         c.box("shell", (0.065 * s, 0.265, 2.62), (0.11, 0.08, 0.1), rot=(0, 0, 0.15 * -s), bevel=0.02)
     c.build(root)
 
+    m = Part("booster_mount", (0, -0.4, 3.5))
+    m.box("metal", (0, -0.46, 3.55), (0.9, 0.16, 0.12), bevel=0.02).box("metal", (0, -0.6, 3.62), (0.05, 0.42, 0.2), bevel=0.01)
+    m.tube("dark", (-0.5, -0.69, 3.7), (0.5, -0.69, 3.7), 0.06, sides=8)
+    ob = m.build(root)
+    ob.parent = bpy.data.objects["chest"]
+    ob.location = m.pivot - ob.parent.location
+
     # Blocky helmet with a lit visor.
     h = Part("pilot_head", (0, 0.03, 3.16))
     h.box("suit", (0, 0.03, 3.42), (0.4, 0.46, 0.42), bevel=0.09, taper=0.85).box("dark", (0, 0.2, 3.25), (0.26, 0.2, 0.16), bevel=0.04)
@@ -398,16 +440,10 @@ def build_b():
                 f.tube("dark", X(1.3, y, z), X(1.33, y, z), 0.035, sides=6)
         f.build(root)
 
-        # Hip thruster. Stays level and tilts to steer thrust.
-        d = Part(f"pod_{side}", X(1.32, -0.5, 1.74))
-        d.box("shell", X(1.32, -0.62, 1.74), (0.74, 0.86, 0.6), bevel=0.07)
-        d.box("trim", X(1.32, -1.06, 1.74), (0.8, 0.1, 0.66), bevel=0.04)
-        d.box("dark", X(1.32, -1.09, 1.74), (0.62, 0.08, 0.48), bevel=0)
-        for z in (1.58, 1.69, 1.8, 1.91):
-            d.box("metal", X(1.32, -1.14, z), (0.6, 0.07, 0.035), rot=(0.5, 0, 0), bevel=0)
-        d.box("dark", X(1.32, -0.17, 1.74), (0.5, 0.06, 0.36), bevel=0)
-        ob = d.build(root)
-        empty(f"nozzle_{side}", X(1.32, -1.12, 1.74), ob)
+        # Thrusters stay level and tilt to steer thrust: a big one at each hip, and a
+        # smaller pair side by side behind the pilot's neck.
+        thruster_box(root, f"pod_{side}", f"nozzle_{side}", X(1.32, -0.62, 1.74), 1.0)
+        thruster_box(root, f"booster_{side}", f"booster_nozzle_{side}", X(0.31, -0.78, 3.7), 0.74)
 
         hip, knee, ankle = X(0.52, -0.06, 2.2), X(0.88, 0.32, 1.36), X(1.05, -0.02, 0.5)
         t = Part(f"thigh_{side}", hip)
@@ -485,6 +521,155 @@ def build_b():
         Part(f"link_{side}", grip).tube("metal", grip, lev, 0.035, sides=6).build(root)
 
 
+# ---------------------------------------------------------------- A: Medium
+def build_a():
+    """Between the other two in height. Twin engines either side of the head, claw shields."""
+    root = start("frame_a", COLORS_A)
+    face_back = Matrix.Rotation(math.pi / 2, 4, "X")
+
+    p = Part("pelvis", (0, 0, 2.35))
+    p.box("metal", (0, -0.21, 2.35), (0.8, 0.2, 0.18)).tube("metal", (-0.5, -0.06, 2.35), (0.5, -0.06, 2.35), 0.12)
+    p.box("shell", (0, -0.37, 2.38), (0.5, 0.18, 0.4), bevel=0.04)
+    p.number("trim", "07", Matrix.Translation((0, -0.465, 2.38)) @ face_back, 0.36)
+    p.lathe("dark", (0, 0.04, 2.08), (0, 0.04, 2.24), [(0, 0), (0.3, 0.14), (1, 0.2)], 12)
+    p.lathe("suit", (0, 0.04, 2.2), (0, 0.04, 2.5), [(0, 0.19), (0.35, 0.222), (1, 0.155)], 12)
+    p.build(root)
+
+    c = Part("chest", (0, 0, 2.5))
+    c.box("metal", (0, -0.3, 2.9), (0.2, 0.12, 0.8)).box("dark", (0, -0.3, 3.24), (0.42, 0.2, 0.24))
+    c.box("metal", (0, -0.29, 3.45), (1.5, 0.2, 0.17), bevel=0.05)
+    for s in (-1, 1):
+        c.tube("metal", (0.08 * s, -0.3, 2.62), (0.5 * s, -0.27, 3.4), 0.045)
+        c.box("metal", (0.6 * s, -0.3, 3.55), (0.2, 0.36, 0.16)).tube("metal", (0.7 * s, -0.2, 3.36), (1.0 * s, -0.2, 3.36), 0.16, sides=14)
+        c.box("shell", (0.97 * s, -0.2, 3.5), (0.34, 0.5, 0.17), rot=(0, 0.32 * s, 0), bevel=0.06, taper=0.8)
+        c.box("shell", (1.13 * s, -0.2, 3.38), (0.08, 0.44, 0.22), rot=(0, 0.3 * s, 0), bevel=0.03)
+    # Pilot's body: cream suit, dark flanks, red shoulder flashes.
+    c.lathe("suit", (0, 0.04, 2.42), (0, 0.02, 3.28), [(0, 0.15), (0.12, 0.15), (0.45, 0.215), (0.68, 0.255), (0.82, 0.23), (0.93, 0.095), (1, 0.07)], 14)
+    c.tube("suit", (-0.29, 0.02, 3.09), (0.29, 0.02, 3.09), 0.1)
+    for s in (-1, 1):
+        c.box("dark", (0.2 * s, 0.05, 2.76), (0.07, 0.2, 0.34), rot=(0, 0.12 * s, 0), bevel=0.02)
+        c.box("stripe", (0.27 * s, 0.03, 3.19), (0.16, 0.13, 0.04), rot=(0, 0.45 * s, 0), bevel=0.015)
+    c.build(root)
+
+    # Smooth helmet, dark face, pointed chin guard, one red stripe over the top.
+    h = Part("pilot_head", (0, 0.02, 3.26))
+    h.lathe("suit", (0, -0.01, 3.24), (0, -0.01, 3.72), [(0, 0), (0.1, 0.1), (0.4, 0.185), (0.72, 0.18), (0.92, 0.1), (1, 0)], 14)
+    h.slab("dark", [(-0.14, 0.15, 3.56), (0.14, 0.15, 3.56), (0.1, 0.21, 3.42), (0, 0.25, 3.34), (-0.1, 0.21, 3.42)], 0.06, (0, 0.9, 0.35))
+    for s in (-1, 1):
+        h.slab("suit", [(0.15 * s, 0.1, 3.5), (0.13 * s, 0.2, 3.4), (0.015 * s, 0.31, 3.27), (0.09 * s, 0.12, 3.3)], 0.04, (0.8 * s, 0.6, 0))
+        h.tube("stripe", (0.17 * s, -0.02, 3.5), (0.205 * s, -0.02, 3.5), 0.06, sides=10)
+    h.slab("stripe", [(0, 0.19, 3.58), (0, 0.13, 3.69), (0, 0.0, 3.745), (0, -0.12, 3.7), (0, -0.2, 3.56), (0, -0.16, 3.54), (0, 0.15, 3.55)], 0.07, (1, 0, 0))
+    h.build(root)
+
+    for side, s in (("L", -1), ("R", 1)):
+        X = lambda x, y, z: V((x * s, y, z))
+        out = Matrix(((0, 0, s, 0), (s, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))   # text facing outward
+
+        # Engine: each has its own gimbal, so they can tilt against each other in a turn.
+        e = Part(f"engine_{side}", X(0.62, -0.3, 3.66))
+        a0, b0 = X(0.62, 0.9, 3.99), X(0.62, -1.7, 3.99)
+        e.lathe("trim", a0, b0, [(0.02, 0.25), (0, 0.29), (0.015, 0.325), (0.13, 0.375), (0.13, 0.3)], 18)
+        e.lathe("dark", a0, b0, [(0.012, 0.0), (0.012, 0.275)], 18)
+        e.lathe("shell", a0, b0, [(0.125, 0.34), (0.13, 0.385), (0.3, 0.415), (0.52, 0.41), (0.52, 0.35)], 18)
+        e.lathe("trim", a0, b0, [(0.52, 0.35), (0.52, 0.405), (0.61, 0.395), (0.61, 0.34)], 18)
+        e.lathe("shell", a0, b0, [(0.61, 0.34), (0.61, 0.4), (0.82, 0.355), (0.82, 0.3)], 18)
+        e.lathe("metal", a0, b0, [(0.82, 0.3), (0.82, 0.335), (0.9, 0.35), (1, 0.33), (1, 0.29), (0.94, 0.27)], 18)
+        e.lathe("dark", a0, b0, [(0.95, 0.0), (0.952, 0.28)], 18)
+        e.box("metal", X(0.62, -0.3, 3.62), (0.2, 0.3, 0.12)).box("trim", X(1.02, -0.1, 3.99), (0.04, 1.2, 0.09), bevel=0.01)
+        ob = e.build(root)
+        empty(f"nozzle_{side}", b0, ob)
+
+        # Swept tail fin on top of its engine. Turns broadside as an airbrake.
+        f = Part(f"fin_{side}", X(0.66, -1.0, 4.3))
+        L = lambda y, z: X(0.66 + (z - 4.3) * 0.3, y, z)
+        nrm = X(0.96, 0, -0.29)
+        f.slab("trim", [L(-1.0, 4.28), L(-1.55, 4.28), L(-1.8, 4.58), L(-1.3, 4.58)], 0.05, nrm)
+        f.slab("shell", [L(-1.3, 4.58), L(-1.8, 4.58), L(-2.0, 4.82), L(-1.54, 4.82)], 0.05, nrm)
+        f.build(root)
+
+        hip, knee, ankle = X(0.5, -0.06, 2.35), X(0.82, 0.36, 1.5), X(1.0, -0.02, 0.45)
+        t = Part(f"thigh_{side}", hip)
+        t.tube("metal", hip - X(0.03, 0, 0), hip + X(0.17, 0, 0), 0.15, sides=14)
+        for dx in (-0.055, 0.065):
+            t.tube("metal", hip + X(dx + 0.06, 0, 0), knee + X(dx, 0, 0), 0.055, 0.05, 8)
+        t.box("shell", hip.lerp(knee, 0.48) + X(0.08, 0.12, 0), (0.17, 0.12, 0.66), rot=(-0.46, -0.36 * s, 0), bevel=0.035, taper=0.8)
+        top = hip.lerp(knee, 0.62) + X(0.17, -0.2, 0)
+        t.box("metal", hip.lerp(knee, 0.62) + X(0.12, -0.1, 0), (0.14, 0.26, 0.1))
+        ob = t.build(root)
+        empty(f"shock_top_{side}", top, ob)
+
+        k = Part(f"shin_{side}", knee)
+        k.tube("trim", knee - X(0.14, 0, 0), knee + X(0.16, 0, 0), 0.17, sides=16).tube("metal", knee + X(0.16, 0, 0), knee + X(0.18, 0, 0), 0.1, sides=14)
+        for dx in (-0.055, 0.055):
+            k.tube("metal", knee + X(dx, 0, 0), ankle + X(dx, 0, 0), 0.06, 0.05, 8)
+        k.box("metal", knee.lerp(ankle, 0.35) + X(0.03, 0.06, 0), (0.2, 0.1, 0.5), rot=(0.35, -0.17 * s, 0), bevel=0.035, taper=1.2)
+        sm = knee.lerp(ankle, 0.68)
+        stir = V((0.62 * s, sm.y, sm.z))
+        ob = k.build(root)
+        empty(f"stirrup_at_{side}", stir, ob)
+        empty(f"strut_at_{side}", sm, ob)
+        Part(f"strut_{side}", sm).tube("metal", sm, stir, 0.038, sides=8).build(root)
+        Part(f"stirrup_{side}", stir).box("metal", stir + V((0, 0.05, -0.03)), (0.22, 0.42, 0.05), bevel=0.015).build(root)
+
+        # Skate: eight-sided pad, wider than it is tall.
+        a = Part(f"skate_{side}", ankle)
+        a.tube("metal", ankle - X(0.15, 0, 0), ankle + X(0.15, 0, 0), 0.1, sides=12).box("metal", ankle + V((0, -0.02, -0.1)), (0.26, 0.44, 0.14))
+        oct_ = lambda kx, ky, z: [V((1.0 * s + x * kx, 0.04 + y * ky, z)) for x, y in ((0.55, 1), (1, 0.5), (1, -0.5), (0.55, -1), (-0.55, -1), (-1, -0.5), (-1, 0.5), (-0.55, 1))]
+        a.loft("trim", [oct_(0.38, 0.6, 0.12), oct_(0.42, 0.64, 0.15), oct_(0.42, 0.64, 0.19), oct_(0.24, 0.42, 0.33)])
+        a.loft("dark", [oct_(0.28, 0.46, 0.04), oct_(0.35, 0.55, 0.13)]).box("glow", (1.0 * s, -0.56, 0.215), (0.3, 0.07, 0.07), bevel=0)
+        bot = ankle + X(0.17, -0.24, 0.0)
+        a.box("metal", ankle + X(0.13, -0.16, -0.04), (0.16, 0.26, 0.1))
+        ob = a.build(root)
+        empty(f"shock_bottom_{side}", bot, ob)
+        empty(f"heel_{side}", (1.0 * s, -0.62, 0.2), ob)
+        # Shock with red ribbed bellows instead of a wire coil.
+        D, d = (bot - top).length, (bot - top).normalized()
+        Part(f"shock_body_{side}", top).tube("metal", top, top + d * D * 0.62, 0.05).tube("metal", top - d * 0.03, top + d * 0.07, 0.1, sides=12).build(root)
+        Part(f"shock_rod_{side}", bot).tube("metal", bot, bot - d * D * 0.62, 0.035, sides=8).tube("metal", bot - d * 0.07, bot + d * 0.03, 0.08, sides=10).build(root)
+        ribs = [(0.0, 0.06)]
+        for q in range(5):
+            ribs += [(0.2 * q + 0.02, 0.115), (0.2 * q + 0.14, 0.115), (0.2 * q + 0.2, 0.065)]
+        Part(f"shock_coil_{side}", top).lathe("stripe", top + d * D * 0.1, top + d * D * 0.72, ribs, 12).build(root)
+
+        # Arm. The shield ends in three claws.
+        sh, el, wr = X(0.95, -0.2, 3.36), X(1.3, -0.34, 2.72), X(1.34, 0.3, 2.24)
+        u = Part(f"upperarm_{side}", sh)
+        u.tube("metal", sh - X(0, 0.14, 0), sh + X(0, 0.14, 0), 0.13, sides=12).box("metal", sh.lerp(el, 0.5), (0.14, 0.17, 0.62), rot=(-0.2, -0.5 * s, 0), bevel=0.03)
+        u.build(root)
+        g = Part(f"forearm_{side}", el)
+        g.tube("metal", el - X(0.11, 0, 0), el + X(0.11, 0, 0), 0.13, sides=12).tube("dark", el, wr, 0.085, 0.07)
+        ax = (wr - el).normalized()
+        P = lambda u_, w_, o: V((el.x + o * s, el.y, el.z)) + ax * u_ + V((0, 0.6, 0.8)) * w_
+        claws = [(-0.36, 0.02), (-0.2, 0.28), (0.2, 0.42), (0.7, 0.42), (1.32, 0.26), (1.02, 0.15), (1.42, -0.02), (1.02, -0.1), (1.26, -0.32), (0.75, -0.36), (0.2, -0.36), (-0.2, -0.22)]
+        inner = [(-0.2, 0.02), (-0.1, 0.18), (0.2, 0.29), (0.66, 0.29), (0.92, 0.1), (0.9, -0.08), (0.7, -0.24), (0.2, -0.25), (-0.1, -0.15)]
+        g.slab("shell", [P(a_, b_, 0.24) for a_, b_ in claws], 0.09, X(1, 0, 0)).slab("shell", [P(a_, b_, 0.31) for a_, b_ in inner], 0.06, X(1, 0, 0))
+        g.number("trim", "07", Matrix.Translation(P(0.42, 0.02, 0.345)) @ out, 0.4)
+        lev = el.lerp(wr, 0.55) - X(0.09, 0, 0)
+        ob = g.build(root)
+        empty(f"lever_at_{side}", lev, ob)
+        w = Part(f"claw_{side}", wr)
+        w.box("dark", wr + ax * 0.08, (0.18, 0.18, 0.2), rot=(-0.63, 0, 0), bevel=0.04)
+        for dx in (-0.06, 0.0, 0.06):
+            w.tube("metal", wr + ax * 0.15 + V((dx, 0.04, 0.05)), wr + ax * 0.36 + V((dx * 1.3, 0, 0)), 0.03, 0.018, 6)
+        w.build(root)
+
+        ph, pa = X(0.15, 0.05, 2.16), stir + V((0, 0, 0.1))
+        pk = two_bone(ph, pa, (0.15 * s, 1, 0), 0.74, 0.74)
+        q = Part(f"pilot_thigh_{side}", ph).limb("suit", ph, pk, 0.13, 0.085)
+        side_n = X(1, 0, 0)
+        q.slab("stripe", [ph.lerp(pk, 0.1) + side_n * 0.128 + V((0, 0.03, 0)), ph.lerp(pk, 0.1) + side_n * 0.128 - V((0, 0.03, 0)), ph.lerp(pk, 0.9) + side_n * 0.088 - V((0, 0.025, 0)), ph.lerp(pk, 0.9) + side_n * 0.088 + V((0, 0.025, 0))], 0.03, side_n).build(root)
+        ps = Part(f"pilot_shin_{side}", pk).limb("suit", pk, pa, 0.085, 0.052, 1.3)
+        ps.lathe("suit", pk + V((0, 0.05, 0.04)), pk + V((0, 0.13, 0.01)), [(0, 0.085), (0.6, 0.068), (1, 0)], 10)
+        ps.tube("dark", pk.lerp(pa, 0.09), pk.lerp(pa, 0.2), 0.099, 0.103, 10).build(root)
+        Part(f"pilot_foot_{side}", pa).box("suit", pa + V((0, 0.08, -0.055)), (0.12, 0.34, 0.09), taper=0.75).build(root)
+        psh, grip = X(0.29, 0.02, 3.09), X(0.74, 0.38, 2.7)
+        pe = two_bone(psh, grip, (0.5 * s, -0.7, -0.6), 0.5, 0.48)
+        Part(f"pilot_upperarm_{side}", psh).limb("suit", psh, pe, 0.085, 0.06).build(root)
+        Part(f"pilot_forearm_{side}", pe).limb("suit", pe, grip, 0.06, 0.045, 1.2).tube("stripe", pe.lerp(grip, 0.6), pe.lerp(grip, 0.85), 0.062, 0.056, 10).build(root)
+        Part(f"pilot_hand_{side}", grip).box("suit", grip, (0.11, 0.13, 0.13), bevel=0.03).tube("dark", grip - V((0, 0, 0.12)), grip + V((0, 0, 0.12)), 0.025, sides=8).build(root)
+        Part(f"link_{side}", grip).tube("metal", grip, lev, 0.028, sides=6).build(root)
+
+
 def export(art, name):
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(art, "source", name + ".blend"))
     bpy.ops.export_scene.gltf(filepath=os.path.join(art, name + ".glb"), export_format="GLB", export_yup=True,
@@ -494,12 +679,12 @@ def export(art, name):
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     os.makedirs(os.path.join(OUT, "source"), exist_ok=True)
-    for key in [a for a in args if a in ("b", "c")] or ["c", "b"]:
+    for key in [a for a in args if a in ("a", "b", "c")] or ["a", "b", "c"]:
         name = "frame_" + key
         if os.path.exists(os.path.join(OUT, "source", name + ".blend")) and "--force" not in args:
             print(f"SKIPPED {name}: the .blend exists. Add --force to throw it away and start over.")
             continue
-        {"b": build_b, "c": build_c}[key]()
+        {"a": build_a, "b": build_b, "c": build_c}[key]()
         export(os.path.abspath(OUT), name)
         tris = {"pilot": 0, "machine": 0}
         for ob in bpy.data.objects:

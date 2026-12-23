@@ -50,7 +50,7 @@ func _drive(with_moves: bool) -> Dictionary:
 
 func _run() -> void:
 	await _frames(10)
-	for id in ["light", "heavy"]:
+	for id in ["light", "medium", "heavy"]:
 		_set_frame(id)
 		await _frames(5)
 		print("====== ", id.to_upper(), "  ", player.model.cfg["scene"])
