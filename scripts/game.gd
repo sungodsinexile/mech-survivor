@@ -71,6 +71,7 @@ const boost_mode := "sustained"
 # A/B comparator; does not change the bot input contract.
 const BOOST_INPUT_MODES := ["buttons", "vector", "hybrid"]
 var boost_input_mode := "buttons"
+var race_recovery_delay := 2.0 # seconds after destruction; same for all racers
 # Momentum handling is the standard.
 const handling_mode := "momentum"
 # Road contact: "hold" = each frame's road hold decides when a crest throws you;
@@ -141,6 +142,7 @@ func _ready() -> void:
 func experiment_snapshot() -> Dictionary:
 	return {
 		"boost_input_mode": boost_input_mode,
+		"race_recovery_delay": race_recovery_delay,
 		"road_mode": road_mode,
 		"contact_mode": contact_mode,
 		"lab_active_recovery": lab_active_recovery,
@@ -162,6 +164,7 @@ func save_experiment_defaults() -> Error:
 
 func load_experiment_defaults(dev: bool, shared_only := false) -> void:
 	boost_input_mode = "buttons"
+	race_recovery_delay = 2.0
 	road_mode = "hold"
 	contact_mode = "enhanced"
 	lab_active_recovery = true
@@ -185,6 +188,7 @@ func _apply_experiment_defaults(path: String) -> bool:
 		var value: Variant = cfg.get_value("experiments", key, null)
 		if value is String and value in modes[key]:
 			set(key, value)
+	race_recovery_delay=clampf(float(cfg.get_value("experiments","race_recovery_delay",race_recovery_delay)),0.0,5.0)
 	for key in ["lab_active_recovery", "lab_air_alignment"]:
 		var value: Variant = cfg.get_value("experiments", key, null)
 		if value is bool:

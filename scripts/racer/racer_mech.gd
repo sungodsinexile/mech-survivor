@@ -116,6 +116,10 @@ var armor_charge := 0.0
 var armor_overboost := false
 var armor_boost_spent := 0.0
 var deaths := 0
+var race_recovering := false
+var race_recovery_remaining := 0.0
+var _recovery_layer := 0
+var _recovery_mask := 0
 var _destroyed := false
 var _propulsion_release_required := false
 var _side_held := false
@@ -287,6 +291,44 @@ func _finish_destruction() -> void:
 	_propulsion_release_required = true
 
 
+## Race-only dead interval. Lab resets stay instant. The race clock runs,
+## propulsion cannot be used, and the wreck is no longer a collidable blocker.
+func begin_race_recovery(seconds: float) -> void:
+	race_recovering=true
+	race_recovery_remaining=maxf(0.0,seconds)
+	_recovery_layer=collision_layer
+	_recovery_mask=collision_mask
+	collision_layer=0
+	collision_mask=0
+	locked=true
+	throttle_in=0.0
+	brake_in=0.0
+	steer_in=0.0
+	boost_held=false
+	vector_in=Vector2.ZERO
+	side_in=0.0
+	jump_held=false
+	jump_pressed=false
+	grounded=false
+	model.visible=false
+	set_physics_process(false)
+
+
+func tick_race_recovery(dt: float) -> bool:
+	race_recovery_remaining=maxf(0.0,race_recovery_remaining-dt)
+	return race_recovery_remaining<=0.0
+
+
+func end_race_recovery() -> void:
+	if not race_recovering: return
+	race_recovering=false
+	race_recovery_remaining=0.0
+	collision_layer=_recovery_layer
+	collision_mask=_recovery_mask
+	model.visible=true
+	locked=false
+
+
 func _recharge_resources(dt: float) -> void:
 	if not is_alive():
 		return
@@ -376,6 +418,11 @@ func _read_input() -> void:
 		jump_held = bool(d.get("jump", false))
 		boost_held = bool(d.get("boost", false))
 		side_in = clampf(float(d.get("side", 0.0)), -1.0, 1.0)
+		if Game.boost_input_mode == "hybrid":
+			# Same eight sectors, ignition and sustain path as the human stick.
+			vector_in = quantize_vector(d.get("vector", Vector2(side_in, 0.0) if absf(side_in)>0.5 else (Vector2.UP if boost_held else Vector2.ZERO)))
+			boost_held = vector_in != Vector2.ZERO
+			side_in = 0.0
 		melee_pressed = bool(d.get("melee", false))
 		jump_pressed = jump_held and not prev_jump
 	elif Game.ui_open:
@@ -465,7 +512,7 @@ func _physics_process(dt: float) -> void:
 		melee_presses += 1
 		_try_melee()
 	side_cd = maxf(0.0, side_cd - dt)
-	var hybrid := Game.boost_input_mode == "hybrid" and bot == null and not is_rival
+	var hybrid := Game.boost_input_mode == "hybrid"
 	if spin_t > 0.0 or locked:
 		_cancel_side()
 		_cancel_hybrid()

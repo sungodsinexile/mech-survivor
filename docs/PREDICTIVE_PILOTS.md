@@ -456,3 +456,55 @@ recognizable styles (risk, commitment, resource use, overtaking preferences),
 and visual identity; no final names or character assignments yet. Existing
 names are temporary placeholders. Do not confuse personality with stat
 bonuses; do not deliberately induce crashes as a difficulty setting.
+
+## Phase 4 — propulsion parity, hazard anticipation and recovery
+
+The Shipyard telemetry exposed a mismatch between the shared-physics ideal and
+the inputs actually emitted: rival forward/side commands were still using the
+older buttons path in hybrid mode. Now bots submit an eight-sector vector to
+the same ignition, release/rearm, direction, speed cap, sustained thrust and
+energy-first/armor-second payment functions as P1. Legacy buttons mode remains
+available. Ground rollouts estimate both resource pools, kick decay, held
+thrust and the recharge lockout; they are still approximate ground-only
+predictions, not an exact physics replay. No velocity gifts or catch-up.
+
+AI Armor reserve (default 40% of capacity) is a policy threshold, not extra
+protection: a pilot may deliberately spend armor above it on propulsion,
+leaving a buffer for contact. It does not prevent impact damage or guarantee
+a survival margin. The globally tunable setting is a starting point for future
+pilot-specific risk personalities.
+
+Static authored blockers get shared lazy 24 m preview bins, indexed by station
+and safety margin. Only the reference/center route is scanned and a few
+candidate lanes are checked, with no per-racer raycast field or physics clone.
+Local swept corridor and traffic checks remain active from the first lap.
+The optional Extended preview after first lap setting permits each pilot to
+look farther around the next corner (up to 620 m instead of 190 m), only
+after that pilot completes a checkpoint-validated lap. Point-to-point
+races never receive that extended preview. This simulates familiarity,
+not learned or stored driving history, and does not depend on player position.
+Airborne control estimates touchdown from gravity and velocity, retains a lane
+around identified landing hazards, and can issue ordinary paid lateral
+propulsion. This is a heuristic; a badly oriented jump may still be lost.
+
+A physically missed checkpoint does not add progress. Rivals detect passing
+an unvalidated gate and return to the last valid checkpoint after landing
+(or a timeout if stranded in air); ordinary fall/reset behavior retains
+resource depletion. Destruction instead has an equal player/NPC timed recovery
+(default 2 s, adjustable 0–5 in Experiments). The race clock continues, the
+wreck is non-colliding and cannot recharge or propel itself, and the timer
+pauses with the dev menu. Afterward the existing destruction respawn refills
+the pools and requires release of propulsion. Zero seconds restores the old
+instant behavior; lab resets are unchanged.
+
+Kit obstacle authoring: ensure the GLB Import Script is
+`res://scripts/level/kit_import.gd` (reimport if necessary) and the instantiated
+KitPiece's Obstacle switch is on. Imported solid meshes without this metadata
+can collide in physics yet remain invisible to the planner. Check compiled
+blocker footprints in Track Lab; Drums2 in Shipyard should be visible to it.
+
+Regression: run `godot --headless --fixed-fps 60 --path . -- --course=custom_Shipyard%20%281st%20level%29 --pack --racers=5 --shared-tuning --test=res://tests/pilot_phase4_probe.gd`.
+The probe exercises actual paid hybrid thrust, preview cache and recovery.
+Repeat the human left-thumb and unrestricted Shipyard races with telemetry,
+including at least two laps to compare familiarity and the landing obstacle;
+don't infer human competitiveness from automated lap completion alone.
