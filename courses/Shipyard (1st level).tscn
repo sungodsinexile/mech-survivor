@@ -810,7 +810,7 @@ transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 212.83499, 91.0785, -760.7236
 hull_paint = 3
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Environment" unique_id=2074698950]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -363.783, 1, -526.713)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -363.783, 0.1, -526.713)
 mesh = SubResource("BoxMesh_xoy2e")
 
 [node name="Container116" parent="Environment" unique_id=252436203 instance=ExtResource("14_iurtp")]
