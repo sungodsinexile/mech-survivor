@@ -7,6 +7,12 @@ const VERSION := 1 # V1 ghost namespace, never change for V2 edits
 const V2_COMPILER_REVISION := 2
 ## Metres a machine needs to roll to a stop from top speed after the finish (Race brakes it at 32 m/s²).
 const STOPPING_DISTANCE := 160.0
+## For judging jumps: the strongest gravity and lowest top speed of the frames (FrameStats), and a
+## cautious average acceleration from a standstill.
+const JUMP_GRAVITY := 34.0
+const JUMP_TOP_SPEED := 94.0
+const JUMP_ACCELERATION := 10.0
+const LANDING_ROOM := 60.0
 var version := 1
 var closed := true
 ## Kinked joins between stretches are rounded off instead of folding the road.
@@ -39,6 +45,11 @@ var fingerprint := ""
 ## Course this was compiled from; AuthoredCourse reloads its scenery from here.
 var source_id := ""
 var kit_blocks: Array[Dictionary] = []
+## Holes in the road, in driving order: {point, s0, s1, lip_y, landing_y, slope, speed, run_up}.
+## `speed` is what a machine needs at the lip (m/s, INF if it cannot be cleared); `run_up` is the
+## road it needs to get there from a standstill.
+var gaps: Array[Dictionary] = []
+var over_gap := PackedByteArray()   # 1 for each sample over a hole; empty without gaps
 ## Diagnostics identify authored nodes, not just anonymous resampled metres.
 var diagnostic_nodes := {}
 var source_names: Array[String] = []
@@ -123,7 +134,7 @@ func compile(layout: Node) -> void:
 			report("%s → %s: adjacent points are too close for this compiler." % [p.name,next.name],true,[str(p.name),str(next.name)])
 		if not is_finite(p.road_width) or p.road_width < (18.0 if version==1 else 0.1) or p.road_width > (160.0 if version==1 else 1000.0) or not is_finite(p.bank_deg) or absf(p.bank_deg) > (15.0 if version==1 else 89.9) or not is_finite(p.left_wall) or not is_finite(p.right_wall) or minf(p.left_wall,p.right_wall) < 0.0 or maxf(p.left_wall,p.right_wall) > (40.0 if version==1 else 1000.0):
 			report("Invalid width/bank/wall at %s." % p.name,true,[str(p.name)])
-		if version==2 and (not p.outgoing_handle.is_finite() or not p.incoming_handle.is_finite() or not is_finite(p.grade_percent) or not is_finite(p.arc_angle_deg) or absf(p.arc_angle_deg)>=359.0 or p.segment_mode not in [0,1,2,3]):
+		if version==2 and (not p.outgoing_handle.is_finite() or not p.incoming_handle.is_finite() or not is_finite(p.grade_percent) or not is_finite(p.arc_angle_deg) or absf(p.arc_angle_deg)>=359.0 or p.segment_mode not in [0,1,2,3,4]):
 			report("Invalid V2 segment profile at %s." % p.name,true,[str(p.name)])
 	if not errors.is_empty():
 		return
@@ -131,6 +142,8 @@ func compile(layout: Node) -> void:
 		TrackPathV2.compile(points,self)
 	else:
 		_sample_v1(points)
+	if not errors.is_empty(): return
+	_judge_gaps()
 	if not errors.is_empty(): return
 	_validate_road()
 	if not errors.is_empty(): return
@@ -230,6 +243,21 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 		checkpoints = PackedFloat32Array(ordered)
 	var prev := 0.0
 	var prev_s := start_s
+	if automatic and not gaps.is_empty():
+		# Move a checkpoint back to where a restart can still make the jump, or drop it.
+		var kept := PackedFloat32Array()
+		var last_kept := 0.0
+		for s in checkpoints:
+			var d := distance_from_start(s)
+			while d>last_kept+40.0 and near_gap(start_s+d): d-=4.0
+			if d<last_kept+40.0 or near_gap(start_s+d): continue
+			kept.append(distances[idx(start_s+d)])
+			last_kept=d
+		checkpoints=kept
+	elif not gaps.is_empty():
+		for s in checkpoints:
+			if near_gap(s): report("Checkpoint at %s is too close to a gap. A restart there may not reach the far side." % location(idx(s)),false,segment_nodes(idx(s)))
+	if not gaps.is_empty() and near_gap(start_s): report("The start is too close to a gap for a standing start to clear it.",false,segment_nodes(idx(start_s)))
 	for s in checkpoints:
 		var d := distance_from_start(s)
 		if d-prev < 40.0 or race_length-d < 40.0:
@@ -288,6 +316,7 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 				for d in range(0,41,4):
 					for sign_i in [1.0,-1.0]:
 						var candidate := distances[idx(nominal+d*sign_i)]
+						if near_gap(candidate): continue
 						if fposmod(candidate-before,length)<40.0 or fposmod(after-candidate,length)<40.0 or absf(delta(nominal,candidate))>44.0: continue
 						if widths[idx(candidate)]>=room[0] and clear_spawn(candidate,room[1]):
 							checkpoints[i]=candidate
@@ -333,7 +362,13 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 ## room for the grid's rear rows before the start, room to stop after the finish.
 func _place_race_ends(has_start: bool, has_finish: bool) -> void:
 	if not has_start: start_s = minf(40.0,length*0.1)
-	if not has_finish: finish_s = length-minf(STOPPING_DISTANCE,length*0.2)
+	if not has_finish:
+		finish_s = length-minf(STOPPING_DISTANCE,length*0.2)
+		# Never over a hole or where machines come down.
+		for gap in gaps:
+			if finish_s>gap.s0-10.0 and finish_s<gap.s1+LANDING_ROOM: finish_s=minf(gap.s1+LANDING_ROOM,length-5.0)
+	for end: Array in [["start",start_s],["finish",finish_s]]:
+		if in_gap(end[1]): session_issue("The %s is over a gap." % end[0],solo_errors,segment_nodes(idx(end[1])))
 	if length-finish_s < STOPPING_DISTANCE-1.0:
 		report("Only %.0f m of road after the finish. A machine at top speed needs about %.0f m to stop." % [length-finish_s,STOPPING_DISTANCE],false,segment_nodes(idx(finish_s)))
 
@@ -350,6 +385,65 @@ func begin_section_at(s: float, entry_speed: float) -> void:
 		section_errors.append("There is no road left to drive after this point.")
 	elif widths[idx(s)]<4.0 or not clear_spawn(s,2.0):
 		section_errors.append("There is no clear space to start at this point.")
+
+func is_gap_sample(i: int) -> bool:
+	return not over_gap.is_empty() and over_gap[i]==1
+
+func in_gap(s: float) -> bool:
+	return n>0 and is_gap_sample(idx(s))
+
+## Does the stretch from one distance to a later one touch a hole?
+func crosses_gap(from: float, to: float) -> bool:
+	for gap in gaps:
+		# Around the lap seam, compare with the nearest copy of the hole.
+		var start: float = from+delta(from,gap.s0)
+		if from<start+gap.s1-gap.s0 and to>=start: return true
+	return false
+
+## Too close to a hole to restart from a standstill: in its run-up, over it, or where others land.
+func near_gap(s: float) -> bool:
+	for gap in gaps:
+		var ahead := delta(s,gap.s0)
+		if ahead<gap.run_up and ahead>-(gap.s1-gap.s0+LANDING_ROOM): return true
+	return false
+
+## Unbroken stretches of road as [first sample, last sample]. The last can pass n on a circuit.
+func road_runs() -> Array[Vector2i]:
+	var runs: Array[Vector2i] = []
+	if gaps.is_empty():
+		runs.append(Vector2i(0,n if closed else n-1))
+		return runs
+	var first := 0
+	if closed:
+		while first<n and not is_gap_sample(first): first+=1
+	var i := first
+	var end := first+n if closed else n
+	while i<end:
+		while i<end and is_gap_sample(i%n): i+=1
+		var start := i
+		while i<end and not is_gap_sample(i%n): i+=1
+		if i-1>start: runs.append(Vector2i(start,i-1))
+	return runs
+
+## Speed at the lip that just reaches the far edge, from the ramp's slope and the height lost.
+static func jump_speed(width: float, drop: float, slope: float) -> float:
+	var height_to_spare := width*slope+drop
+	if height_to_spare<=0.01: return INF
+	return sqrt(JUMP_GRAVITY*width*width*(1.0+slope*slope)/(2.0*height_to_spare))
+
+func _judge_gaps() -> void:
+	for gap in gaps:
+		var names := [source_names[gap.point],source_names[(gap.point+1)%source_names.size()]]
+		gap["speed"]=jump_speed(gap.s1-gap.s0,gap.lip_y-gap.landing_y,gap.slope)
+		var speed := minf(gap.speed,JUMP_TOP_SPEED)
+		gap["run_up"]=maxf(40.0,speed*speed/(2.0*JUMP_ACCELERATION))
+		var where := "%s → %s" % names
+		if gap.speed>JUMP_TOP_SPEED*0.95:
+			report("Gap %s can't be cleared. Make it narrower, raise the ramp at the lip or lower the landing." % where,true,names)
+		elif gap.speed>JUMP_TOP_SPEED*0.75:
+			report("Gap %s needs %d km/h at the lip, close to top speed. A small mistake before it means a fall." % [where,roundi(gap.speed*3.6)],false,names)
+		if not closed and gap.s1>length-20.0: report("Gap %s has nowhere to land. Add road after it." % where,true,names)
+		if not closed and gap.s0<10.0: report("Gap %s is right at the start of the road. Add road before it." % where,true,names)
 
 func is_test_road() -> bool:
 	return not closed and finish_s<0.0
@@ -381,6 +475,7 @@ func _validate_road() -> void:
 	var steepest := {}
 	var tilted := {}
 	for i in n:
+		if is_gap_sample(i): continue
 		if not tan[i].is_finite() or not right[i].is_finite() or right[i].length_squared()<0.9:
 			report("Road frame is undefined at %s (vertical or degenerate tangent)." % location(i),true,segment_nodes(i))
 			return
@@ -403,6 +498,7 @@ func _validate_road() -> void:
 	var overlap_reported := false
 	for i in (n if closed else n-1):
 		var q := (i+1)%n
+		if is_gap_sample(i) or is_gap_sample(q): continue
 		for side in [-1.0,1.0]:
 			if (edge(q,side)-edge(i,side)).dot(tan[i]) <= 0.05:
 				report("Road folds at %s: widen turn radius or narrow road." % location(i),true,segment_nodes(i))

@@ -46,8 +46,14 @@ class PieceSize:
 	var angle_deg := 60.0
 	var climb := 0.0          # height gained over the whole piece, negative goes down
 	var hill_height := 6.0   # for Hill and Rollers
+	var gap_width := 40.0
+	var gap_drop := 5.0       # how much lower the landing is than the lip
+	var ramp_deg := 8.0       # slope at the lip, 0 = level
 
-const PIECES := ["Straight", "Left turn", "Right turn", "S-bend", "Hill", "Rollers"]
+const PIECES := ["Straight", "Left turn", "Right turn", "S-bend", "Hill", "Rollers", "Gap"]
+const GAP_PIECE := 6
+const RAMP_LENGTH := 60.0
+const LANDING_LENGTH := 150.0
 const MIN_POINTS_CIRCUIT := 3
 const MIN_POINTS_OPEN := 2
 
@@ -111,6 +117,8 @@ static func add_piece(layout: TrackLayout, after: TrackPoint, piece: int, size: 
 	if i < 0: return fail("Pick a road point first.")
 	if piece in [1, 2, 3] and (size.angle_deg < 1.0 or size.angle_deg > 270.0 or size.radius < 2.0):
 		return fail("A turn needs a radius of at least 2 m and an angle from 1° to 270°.")
+	if after.segment_mode == TrackPoint.SHAPE_GAP and i < points.size() - 1: return fail("There is no road after this point, only a gap. Pick the landing point instead.")
+	if piece == GAP_PIECE and size.gap_width < 2.0: return fail("Make the gap at least 2 m wide.")
 	if piece in [0, 4, 5] and size.length < 5.0: return fail("Make the piece at least 5 m long.")
 	var change := Change.new("Add " + PIECES[piece].to_lower())
 	var heading := heading_at(points, i, false)
@@ -129,7 +137,10 @@ static func add_piece(layout: TrackLayout, after: TrackPoint, piece: int, size: 
 		var point := _copy_of(after)
 		point.position = position
 		# The new point takes over the road that used to leave the selected one.
-		_set_shape(change, previous, after, TrackPoint.SHAPE_ARC if angle != 0.0 else TrackPoint.SHAPE_STRAIGHT, angle)
+		_set_shape(change, previous, after, TrackPoint.SHAPE_ARC if angle != 0.0 else step.get("shape", TrackPoint.SHAPE_STRAIGHT), angle)
+		if step.has("slope"):
+			point.custom_grade = true
+			point.grade_percent = step.slope
 		change.add(point, child_index)
 		child_index += 1
 		previous = point
@@ -160,6 +171,15 @@ static func _piece_steps(piece: int, size: PieceSize) -> Array:
 				for direction in [1.0, -1.0]:
 					steps.append(run.call(size.length / 6.0, size.climb / 6.0 + size.hill_height * direction))
 			return steps
+		GAP_PIECE:
+			# Level road curves up to the ramp angle at the lip. The landing starts out sloping down,
+			# more the further you fall, and levels off again.
+			var ramp := tan(deg_to_rad(size.ramp_deg))
+			var landing := clampf(size.gap_drop, 0.0, 25.0) * 0.01
+			return [
+				{"length": RAMP_LENGTH, "radius": 0.0, "angle": 0.0, "climb": ramp * RAMP_LENGTH * 0.5, "slope": ramp * 100.0},
+				{"length": size.gap_width, "radius": 0.0, "angle": 0.0, "climb": -size.gap_drop, "slope": -landing * 100.0, "shape": TrackPoint.SHAPE_GAP},
+				run.call(LANDING_LENGTH, -landing * LANDING_LENGTH * 0.5)]
 	return [run.call(size.length, size.climb)]
 
 
@@ -277,6 +297,7 @@ static func split(layout: TrackLayout, from: TrackPoint, fractions: Array = [0.5
 	var closed := layout.closed_circuit
 	if i < 0: return fail("Pick a road point first.")
 	if not closed and i == points.size() - 1: return fail("This is the last point, so there is no road after it to split. Use “Build road” to extend it.")
+	if from.segment_mode == TrackPoint.SHAPE_GAP: return fail("This stretch is a gap. Give it another shape before adding points.")
 	var to := points[(i + 1) % points.size()]
 	var change := Change.new("Add road point")
 	var start := TrackPathV2.flat(from.position)
@@ -407,6 +428,44 @@ static func set_arc(layout: TrackLayout, from: TrackPoint, radius: float, angle_
 	change.set_value(to, "position", target)
 	change.select = [from]
 	return change
+
+
+## Width and drop of the gap after a point, moving the landing. With carry_rest, everything beyond
+## the landing moves along.
+static func set_gap(layout: TrackLayout, lip: TrackPoint, width: float, drop: float, carry_rest: bool) -> Change:
+	var points := points_of(layout)
+	var i := points.find(lip)
+	if i < 0 or lip.segment_mode != TrackPoint.SHAPE_GAP or (not layout.closed_circuit and i == points.size() - 1): return fail("Pick the point at the lip of a gap.")
+	if width < 2.0: return fail("Make the gap at least 2 m wide.")
+	var landing := points[(i + 1) % points.size()]
+	var target := lip.position + TrackPathV2.flat(landing.position - lip.position).normalized() * width
+	target.y = lip.position.y - drop
+	var change := Change.new("Change gap")
+	if carry_rest and not layout.closed_circuit and i + 1 < points.size() - 1: _carry_rest(change, layout, points, i + 1, landing.position, target, 0.0)
+	change.set_value(landing, "position", target)
+	change.select = [lip]
+	return change
+
+
+## Path of a machine's body after leaving a lip at `speed`, until it lands or falls well below.
+static func flight_path(g: TrackGeometry, gap: Dictionary, speed: float) -> PackedVector3Array:
+	var path := PackedVector3Array()
+	var lip := g.idx(gap.s0 - 0.5)
+	var forward := TrackPathV2.flat(g.tan[lip]).normalized()
+	var slope: float = gap.slope
+	var level_speed := speed / sqrt(1.0 + slope * slope)
+	var start := Vector3(g.pos[lip].x, gap.lip_y, g.pos[lip].z)
+	var width: float = gap.s1 - gap.s0
+	for step in 200:
+		var t := step * 0.05
+		var p := start + forward * level_speed * t + Vector3.UP * (level_speed * slope * t - 0.5 * TrackGeometry.JUMP_GRAVITY * t * t)
+		path.append(p)
+		if level_speed * t < width:
+			if p.y < minf(gap.lip_y, gap.landing_y) - 20.0: break
+			continue
+		# Past the far edge: stop at the road, measured where the flight is above it.
+		if p.y <= g.pos[g.idx(gap.s0 + level_speed * t)].y: break
+	return path
 
 
 static func delete_points(layout: TrackLayout, doomed: Array[TrackPoint]) -> Change:
@@ -601,12 +660,14 @@ static func place_item(layout: TrackLayout, item: Item, s: float, sideways: floa
 		return change
 	# [metres further along, metres to the right, size]
 	var cube := Vector3(width, 3.0, width)
+	if geometry.in_gap(s): return fail("There is no road here, only a gap.")
 	var parts := [[0.0, sideways, cube]]
 	if item == Item.SLALOM: parts = [[0.0, sideways, cube], [40.0, -sideways, cube], [80.0, sideways, cube]]
 	if item == Item.CHICAGO_BOX:
 		parts = [[0.0, sideways - 9.0, cube], [0.0, sideways + 9.0, cube], [40.0, 0.0, Vector3(width * 2.0, 3.0, width * 3.0)], [80.0, -sideways - 9.0, cube], [80.0, -sideways + 9.0, cube]]
 	for part in parts:
 		var k := geometry.idx(s + float(part[0]))
+		if geometry.is_gap_sample(k): return fail("Part of this would hang over a gap. Pick a spot further from it.")
 		var forward := TrackPathV2.flat(geometry.tan[k])
 		var blocker := TrackBlocker.new()
 		blocker.shape = 1 if item in [Item.CYLINDER, Item.SLALOM] else 0
@@ -626,6 +687,7 @@ static func road_under_ray(geometry: TrackGeometry, origin: Vector3, direction: 
 	var nearest := INF
 	var hit := {}
 	for i in geometry.n:
+		if geometry.is_gap_sample(i): continue
 		var facing := direction.dot(geometry.up[i])
 		if absf(facing) < 0.0001: continue
 		var t := (geometry.pos[i] - origin).dot(geometry.up[i]) / facing

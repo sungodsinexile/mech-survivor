@@ -122,6 +122,7 @@ func refresh() -> void:
 			if geometry.section_start>=0: _gate(geometry.section_start,Color(0.9,0.4,1),"TEST START")
 			if geometry.section_end>=0: _gate(geometry.section_end,Color(0.9,0.4,1),"TEST END")
 			_direction_arrows()
+			_flight_lines()
 		var point_number := 0
 		for child in get_children():
 			if child is TrackPoint:
@@ -186,12 +187,27 @@ static func _round_texture() -> Texture2D:
 		_round.fill_to=Vector2(1.0,0.5)
 	return _round
 
+## Where a machine flies over each gap: orange only just makes it, white leaves flat out.
+func _flight_lines() -> void:
+	for gap in geometry.gaps:
+		for speed: float in [minf(gap.speed,TrackGeometry.JUMP_TOP_SPEED),TrackGeometry.JUMP_TOP_SPEED]:
+			var path := TrackEdit.flight_path(geometry,gap,speed)
+			if path.size()<2: continue
+			var lines := ImmediateMesh.new()
+			lines.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+			for p in path: lines.surface_add_vertex(p+Vector3.UP*0.5)
+			lines.surface_end()
+			var flat_out := is_equal_approx(speed,TrackGeometry.JUMP_TOP_SPEED)
+			_show_mesh(lines,Color.WHITE if flat_out else Color(1.0,0.6,0.15))
+		if is_finite(gap.speed): _label("%d km/h" % roundi(gap.speed*3.6),geometry.pos[geometry.idx(gap.s0-0.5)],Color(1.0,0.6,0.15),Vector2(0,80),20)
+
 ## Chevrons on the road, pointing the way the race runs.
 func _direction_arrows() -> void:
 	var lines := ImmediateMesh.new()
 	lines.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var step := maxi(1,roundi(40.0/(geometry.length/geometry.n)))
 	for i in range(step/2,geometry.n,step):
+		if geometry.is_gap_sample(i): continue
 		var at := geometry.pos[i]+geometry.up[i]*0.25
 		var forward := geometry.tan[i]
 		var side := geometry.right[i]

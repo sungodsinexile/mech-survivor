@@ -600,6 +600,16 @@ func kill_y(s: float) -> float:
 	return pos[idx(s)].y - 15.0
 
 
+## Does the road between two distances touch a hole that has to be jumped?
+func crosses_gap(_from: float, _to: float) -> bool:
+	return false
+
+
+## Is progress measured from above, ignoring height? True where machines fly far over the road.
+func ignores_height() -> bool:
+	return false
+
+
 ## Grounded somewhere that is not the course? Closed courses are walled in.
 func off_course(_p: Vector3, _s: float) -> bool:
 	return false

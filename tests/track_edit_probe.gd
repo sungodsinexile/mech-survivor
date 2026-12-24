@@ -157,6 +157,44 @@ func _run() -> void:
 	g.begin_section_at(600.0, 50.0)
 	check("driving from a point runs to the finish", g.section_start == 600.0 and g.section_end == g.finish_s and g.section_errors.is_empty(), str(g.section_errors))
 
+	# Gaps.
+	var nested_course := g
+	var jump := TrackEdit.new_layout(TrackEdit.TrackType.A_TO_B, "Jump")
+	size = TrackEdit.PieceSize.new()
+	g = _apply(jump, TrackEdit.add_piece(jump, TrackEdit.points_of(jump)[-1], TrackEdit.GAP_PIECE, size))
+	var gap: Dictionary = g.gaps[0] if not g.gaps.is_empty() else {}
+	check("gap piece makes one hole of the size asked for", g.errors.is_empty() and g.gaps.size() == 1 and absf(gap.s1 - gap.s0 - 40.0) < 0.1 and absf(gap.lip_y - gap.landing_y - 5.0) < 0.01, str(g.errors) + str(gap))
+	var lip := g.idx(gap.s0 - 1.0)
+	check("the lip keeps its ramp angle", absf(rad_to_deg(asin(g.tan[lip].y)) - 8.0) < 0.8, "%.1f°" % rad_to_deg(asin(g.tan[lip].y)))
+	check("no road over the hole", g.road_runs().size() == 2 and g.pos[g.road_runs()[0].y].distance_to(g.pos[lip]) < 2.5 and TrackEdit.road_under_ray(g, g.pos[g.idx(gap.s0 + 20.0)] + Vector3.UP * 60, Vector3.DOWN).is_empty())
+	check("no checkpoint where a restart can't make the jump", Array(g.checkpoints).all(func(s: float) -> bool: return not g.near_gap(s)) and not g.checkpoints.is_empty(), str(g.checkpoints))
+	check("the finish stays clear of the landing", g.finish_s >= gap.s1 + 59.0, "%.0f, landing at %.0f" % [g.finish_s, gap.s1])
+	check("a gap A to B can still hold a pack", g.solo_errors.is_empty() and g.pack_errors.is_empty(), str(g.solo_errors + g.pack_errors))
+	points = TrackEdit.points_of(jump)
+	var last_before := points[-1].position
+	g = _apply(jump, TrackEdit.set_gap(jump, points[gap.point], 70.0, 20.0, true))
+	check("changing a gap carries the rest along", absf(g.gaps[0].s1 - g.gaps[0].s0 - 70.0) < 0.1 and points[-1].position.distance_to(last_before) > 25.0 and g.errors.is_empty())
+	check("points can't be added inside a gap", not TrackEdit.split(jump, points[gap.point]).problem.is_empty())
+	g = _apply(jump, TrackEdit.set_gap(jump, points[gap.point], 70.0, -40.0, true))
+	check("an impossible gap is refused by name", g.errors.any(func(e: String) -> bool: return e.contains("can't be cleared")), str(g.errors))
+	_apply(jump, TrackEdit.set_gap(jump, points[gap.point], 70.0, 20.0, true))
+	var no_longer: Array[TrackPoint] = [points[gap.point]]
+	g = _apply(jump, TrackEdit.delete_points(jump, no_longer))
+	check("deleting the lip closes the hole", g.gaps.is_empty() and g.errors.is_empty(), str(g.errors))
+	jump.free()
+	# A circuit with a gap in the stretch that crosses the lap seam.
+	jump = TrackEdit.new_layout(TrackEdit.TrackType.CIRCUIT, "Seam")
+	points = TrackEdit.points_of(jump)
+	g = _apply(jump, TrackEdit.split(jump, points[2], [0.4, 0.6]))
+	points = TrackEdit.points_of(jump)
+	points[3].segment_mode = TrackPoint.SHAPE_GAP
+	points[3].custom_grade = true
+	points[3].grade_percent = 14.0
+	points[4].position.y -= 3.0
+	g = _compiled(jump)
+	check("a circuit can have a gap", g.errors.is_empty() and g.road_runs().size() == 1 and g.road_runs()[0].y > g.n and g.solo_errors.is_empty(), str(g.errors + g.solo_errors) + str(g.road_runs()))
+	jump.free()
+
 	# Courses in subfolders are found and keep safe IDs.
 	var folder := "res://courses/_track_probe_folder/"
 	DirAccess.make_dir_recursive_absolute(folder)
@@ -165,7 +203,7 @@ func _run() -> void:
 	var path := folder + "Nested Track.tscn"
 	ResourceSaver.save(packed, path)
 	var id := TrackCatalog.id_for(path)
-	check("a course in a subfolder is listed and loads", TrackCatalog.path_for(id) == path and TrackCatalog.ids().has(id) and not id.contains("/") and TrackCatalog.compile(id).fingerprint == g.fingerprint, id)
+	check("a course in a subfolder is listed and loads", TrackCatalog.path_for(id) == path and TrackCatalog.ids().has(id) and not id.contains("/") and TrackCatalog.compile(id).fingerprint == nested_course.fingerprint, id)
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(folder)
 	layout.free()

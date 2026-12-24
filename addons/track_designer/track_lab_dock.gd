@@ -192,11 +192,12 @@ func _build_road_tools() -> void:
 	_open_road_tools = VBoxContainer.new()
 	box.add_child(_open_road_tools)
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 4
 	_open_road_tools.add_child(grid)
-	var help := ["Uses Length and Climb.", "Uses Turn radius, Turn angle and Climb.", "Uses Turn radius, Turn angle and Climb.", "A left turn, then the same turn right.", "Up and back down over Length. Uses Hill height.", "Three bumps in a row over Length. Uses Hill height."]
+	var short_names := ["Straight", "Left", "Right", "S-bend", "Hill", "Rollers", "Gap"]
+	var help := ["Uses Length and Climb.", "Uses Turn radius, Turn angle and Climb.", "Uses Turn radius, Turn angle and Climb.", "A left turn, then the same turn right.", "Up and back down over Length. Uses Hill height.", "Three bumps in a row over Length. Uses Hill height.", "A ramp, a hole to jump and a landing. Uses Gap width, Gap drop and Ramp angle."]
 	for i in TrackEdit.PIECES.size():
-		_button(grid, TrackEdit.PIECES[i], help[i] + "\nGoes after the selected point, or at the end if none is selected. The rest of the road moves to make room.", add_piece.bind(i)).size_flags_horizontal = SIZE_EXPAND_FILL
+		_button(grid, short_names[i], TrackEdit.PIECES[i] + ". " + help[i] + "\nGoes after the selected point, or at the end if none is selected. The rest of the road moves to make room.", add_piece.bind(i)).size_flags_horizontal = SIZE_EXPAND_FILL
 	var sizes := GridContainer.new()
 	sizes.columns = 2
 	_open_road_tools.add_child(sizes)
@@ -205,7 +206,10 @@ func _build_road_tools() -> void:
 		["Turn radius", "Smaller is tighter.", "radius", 5, 2000, 5, "m"],
 		["Turn angle", "How far the road turns. 90° is a right-angle corner, 180° a hairpin.", "angle_deg", 5, 270, 5, "°"],
 		["Climb", "Height gained from the start of the piece to its end. Negative goes downhill.", "climb", -500, 500, 1, "m"],
-		["Hill height", "How high each bump rises. Used by Hill and Rollers.", "hill_height", 0.5, 200, 0.5, "m"]]:
+		["Hill height", "How high each bump rises. Used by Hill and Rollers.", "hill_height", 0.5, 200, 0.5, "m"],
+		["Gap width", "From the lip to where the road starts again.", "gap_width", 2, 400, 1, "m"],
+		["Gap drop", "How much lower the landing is than the lip. Large drops make a cliff.", "gap_drop", -50, 500, 1, "m"],
+		["Ramp angle", "How steeply the road rises at the lip of a gap. 0 is level.", "ramp_deg", 0, 40, 1, "°"]]:
 		var property: String = entry[2]
 		var slider := _slider(entry[3], entry[4], entry[5], entry[6])
 		slider.label = entry[0]
@@ -348,20 +352,42 @@ func _show_stretch(box: VBoxContainer, point: TrackPoint) -> void:
 		carry.button_pressed = carry_rest
 		carry.toggled.connect(func(on: bool) -> void: carry_rest = on)
 		box.add_child(carry)
-		_show_when(carry, is_arc)
+		_show_when(carry, func() -> bool: return point.segment_mode in [TrackPoint.SHAPE_ARC, TrackPoint.SHAPE_GAP])
 	var is_handles := func() -> bool: return point.segment_mode == TrackPoint.SHAPE_HANDLES
 	_show_when(_text(box, "Drag the handles in the 3D view to shape the curve. This point holds one; the next point holds the other.", true), is_handles)
 	_show_when(_button(box, "Line up with the road", "Reset both handles so the curve meets the road smoothly at each end.", func() -> void: commit(TrackEdit.set_shape(track, point, TrackPoint.SHAPE_HANDLES))), is_handles)
-	_text(box, "Add to this stretch")
+	var is_gap := func() -> bool: return point.segment_mode == TrackPoint.SHAPE_GAP
+	var gap_width := func() -> float: return TrackPathV2.flat(next.call().position - point.position).length()
+	var gap_drop := func() -> float: return point.position.y - next.call().position.y
+	_show_when(_number(box, "Gap width", "From the lip to where the road starts again. Moves the next point.", 2, 400, 1, "m", gap_width,
+		func(value: float) -> void: commit(TrackEdit.set_gap(track, point, value, gap_drop.call(), carry_rest), true)), is_gap)
+	_show_when(_number(box, "Gap drop", "How much lower the landing is than the lip. Moves the next point.", -100, 500, 1, "m", gap_drop,
+		func(value: float) -> void: commit(TrackEdit.set_gap(track, point, gap_width.call(), value, carry_rest), true)), is_gap)
+	var needs := _text(box, "", true)
+	_show_when(needs, func() -> bool:
+		if is_gap.call(): needs.text = _describe_gap(point)
+		return is_gap.call())
+	var stretch_title := _text(box, "Add to this stretch")
+	_show_when(stretch_title, func() -> bool: return not is_gap.call())
 	var grid := GridContainer.new()
 	grid.columns = 4
 	box.add_child(grid)
+	_show_when(grid, func() -> bool: return not is_gap.call())
 	_button(grid, "Point", "Add a point halfway. The road keeps its shape.", func() -> void: commit(TrackEdit.split(track, point))).size_flags_horizontal = SIZE_EXPAND_FILL
 	var help := ["One long bend out and back. Uses Sideways.", "Swings one way, then the other. Uses Sideways.", "A hump in the middle. Uses Crest height."]
 	for i in 3:
 		_button(grid, ["Sweeper", "Chicane", "Crest"][i], help[i], func() -> void: commit(TrackEdit.reshape(track, point, i, bend_sideways, crest_height))).size_flags_horizontal = SIZE_EXPAND_FILL
-	_number(box, "Sideways", "How far Sweeper and Chicane swing. Positive goes right first.", -300, 300, 1, "m", func() -> float: return bend_sideways, func(value: float) -> void: bend_sideways = value)
-	_number(box, "Crest height", "How high Crest rises. Negative makes a dip.", -300, 300, 1, "m", func() -> float: return crest_height, func(value: float) -> void: crest_height = value)
+	_show_when(_number(box, "Sideways", "How far Sweeper and Chicane swing. Positive goes right first.", -300, 300, 1, "m", func() -> float: return bend_sideways, func(value: float) -> void: bend_sideways = value), func() -> bool: return not is_gap.call())
+	_show_when(_number(box, "Crest height", "How high Crest rises. Negative makes a dip.", -300, 300, 1, "m", func() -> float: return crest_height, func(value: float) -> void: crest_height = value), func() -> bool: return not is_gap.call())
+
+
+func _describe_gap(point: TrackPoint) -> String:
+	var index := TrackEdit.points_of(track).find(point)
+	for gap in track.geometry.gaps:
+		if gap.point != index: continue
+		if not gap.has("speed") or not is_finite(gap.speed): return "Can't be cleared at any speed. Lower the landing, or raise Slope amount to make a ramp."
+		return "Needs %d km/h at the lip. The slowest frame tops out at %d. In the 3D view, orange just makes it and white is flat out. Slope amount sets the ramp." % [roundi(gap.speed * 3.6), roundi(TrackGeometry.JUMP_TOP_SPEED * 3.6)]
+	return ""
 
 
 func _show_blocker(box: VBoxContainer, blocker: TrackBlocker) -> void:
