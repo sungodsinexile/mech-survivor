@@ -6,6 +6,7 @@ var line: Line
 const Corridor := preload("res://scripts/race/pilot_corridor.gd")
 const Settings := preload("res://scripts/race/pilot_settings.gd")
 const SIM_DT := 0.10
+const STEP_ESCAPE := 18.0
 var settings: Settings = Game.pilot_settings
 var corridor: Corridor
 var selected := {}
@@ -54,6 +55,15 @@ var landing_hint := {}
 var _preview_timer := 0.0
 var _landing_timer := 0.0
 var _was_airborne := false
+var _stall_t := 0.0
+var _escape_remaining := 0.0
+var _escape_target := {}
+var _escape_query_t := 0.0
+var escape_attempts := 0
+var escape_state := ""
+var retry_checkpoint := -INF
+var retry_lanes: Array[float] = []
+var last_retry_lane := 0.0
 
 # A launch holds the grid lane briefly rather than racing everyone to the apex.
 # The phase offset staggers the first full plans too, not just later replans.
@@ -95,6 +105,11 @@ func reset_plan() -> void:
 	_landing_timer=0.0
 	_was_airborne=false
 	landing_hint.clear()
+	_stall_t=0.0
+	_escape_remaining=0.0
+	_escape_target.clear()
+	_escape_query_t=0.0
+	escape_state=""
 	if corridor!=null: corridor.preview_hint.clear()
 
 func _relative(s: float, origin: float) -> float:
@@ -107,6 +122,11 @@ func _envelope(path: Dictionary, m: RacerMech, advanced := false) -> PackedFloat
 	var speeds := PackedFloat32Array()
 	var labels := PackedStringArray()
 	var top := t.top_speed * t.sustain_speed_factor
+	# The actual road-hold mode applies gravity plus road_hold. Budget only
+	# a fraction of that extra acceleration in the advanced candidate.
+	var crest_accel := t.gravity
+	if advanced and Game.road_mode=="hold":
+		crest_accel+=t.road_hold*settings.crest_hold_fraction
 	for i in pts.size():
 		var cap := top
 		var limiter := "speed ceiling"
@@ -121,7 +141,7 @@ func _envelope(path: Dictionary, m: RacerMech, advanced := false) -> PackedFloat
 			# A thrust-assisted candidate may attempt a faster entry. The rollout,
 			# not this heuristic, must prove it can remain within the corridor.
 			if advanced and _budget(m,m.fuel,m.armor_charge) > t.fuel_max * settings.reserve and k > 0.00012:
-				cap = minf(top, maxf(cap, sqrt((t.grip + t.sustain_accel * 0.25) / k)))
+				cap = minf(top, maxf(cap, sqrt((t.grip + (t.hybrid_sustain_accel if Game.boost_input_mode=="hybrid" else t.sustain_accel) * 0.25) / k)))
 			if cap<top: limiter="corner"
 			# Conservative crest speed, not an assumption of glued ground contact.
 			var vertical := (asin(clampf(a.normalized().y,-1,1))-asin(clampf(b.normalized().y,-1,1)))/maxf(1.0,(a.length()+b.length())*0.5)
@@ -131,7 +151,7 @@ func _envelope(path: Dictionary, m: RacerMech, advanced := false) -> PackedFloat
 			# be traversed safely at walking speed.
 			var gap_lip: bool = course.crosses_gap(station-Corridor.STEP,station+Corridor.STEP)
 			if vertical > 0.002 and not gap_lip:
-				var crest_cap := sqrt(t.gravity*0.65/vertical)
+				var crest_cap := sqrt(crest_accel*0.65/vertical)
 				if crest_cap<cap:
 					cap=crest_cap
 					limiter="crest"
@@ -143,7 +163,7 @@ func _envelope(path: Dictionary, m: RacerMech, advanced := false) -> PackedFloat
 				for offset in [-4.0,0.0,4.0]:
 					crest=maxf(crest,-course.vertical_curvature(s+offset))
 				if crest>0.002:
-					var crest_cap := sqrt(t.gravity*0.6/crest)
+					var crest_cap := sqrt(crest_accel*0.6/crest)
 					if crest_cap<cap:
 						cap=crest_cap
 						limiter="crest"
@@ -208,9 +228,99 @@ func _update_preview(m: RacerMech, dt: float) -> void:
 	var familiar := settings.familiarity and completed_laps>0
 	var reach := clampf(m.speed()*(5.0 if familiar else 1.8),100.0,620.0 if familiar else 190.0)
 	corridor.margin=settings.margin
-	corridor.preview_hint=corridor.preview(corridor.racer_station(m),corridor.lateral(m.progress_s,m.global_position),reach)
+	var station := corridor.racer_station(m)
+	var fresh := corridor.preview(station,corridor.lateral(m.progress_s,m.global_position),reach)
+	corridor.preview_hint=corridor.committed_preview(station,fresh,corridor.preview_hint)
 	preview_updates+=1
 	if familiar and not corridor.preview_hint.is_empty(): familiar_previews+=1
+
+
+# Bounded, ordinary-control recovery before asking RacePack to reset. Use
+# the committed passing lane, turn while stopped, then crawl along a swept
+# waypoint. Re-evaluate only at walking speed, not every physics tick.
+func _escape_control(m: RacerMech, dt: float) -> Dictionary:
+	if not settings.active_escape:
+		_escape_remaining=0.0
+		_stall_t=0.0
+		escape_state=""
+		return {}
+	var blocked := not corridor.preview_hint.is_empty() or (not selected.is_empty() and (not bool(selected.complete) or bool(selected.get("emergency",false))))
+	if _escape_remaining<=0.0:
+		escape_state=""
+		if not blocked or m.speed()>5.0:
+			_stall_t=0.0
+			return {}
+		_stall_t+=dt
+		if _stall_t<0.9: return {}
+		_escape_remaining=4.0
+		_escape_query_t=0.0
+		_escape_target.clear()
+		escape_attempts+=1
+	_escape_remaining-=dt
+	if _escape_remaining<=0.0:
+		_stall_t=-3.0 # allow normal planning before another attempt/reset
+		_escape_target.clear()
+		_timer=0.0
+		escape_state=""
+		return {}
+	var s := corridor.racer_station(m)
+	var lat := corridor.lateral(s,m.global_position)
+	var desired := float(corridor.preview_hint.get("lane",line.offset_at(s+24.0)))
+	_escape_query_t-=dt
+	if not _escape_target.is_empty() and (m.global_position.distance_to(_escape_target.point)<3.5):
+		_escape_target.clear()
+		_escape_query_t=0.0
+	# Once the lateral approach is recovered, hand control back to the
+	# ordinary collision-checked planner instead of crawling unnecessarily.
+	if m.speed()<15.0 and absf(lat-desired)<2.5 and corridor.link_clear(s,lat,desired,STEP_ESCAPE):
+		_escape_remaining=0.0
+		_stall_t=0.0
+		_timer=0.0
+		escape_state="rejoined"
+		return {}
+	if _escape_query_t<=0.0:
+		_escape_query_t=0.30
+		if _escape_target.is_empty() or not corridor.blocker_hit(m.global_position,_escape_target.point,Corridor.BODY_RADIUS+0.25).is_empty():
+			_escape_target=corridor.escape_waypoint(s,lat,desired,m.global_position)
+	var command := {"throttle":0.0,"steer":0.0,"brake":0.0,"boost":false,"vector":Vector2.ZERO,"side":0.0,"goal":10.0,"limit_reason":"escape"}
+	if _escape_target.is_empty():
+		escape_state="no clear waypoint"
+		command.brake=1.0 if m.speed()>1.0 else 0.0
+		return command
+	var to: Vector3 = _escape_target.point-m.global_position
+	to.y=0.0
+	var heading := Vector3(m.heading.x,0,m.heading.z).normalized()
+	var angle := heading.signed_angle_to(to.normalized(),Vector3.UP)
+	var speed := m.speed()
+	command.steer=clampf(-angle*2.5,-1.0,1.0)
+	# Wait for traffic rather than deliberately drive through a stopped racer.
+	for peer in peers:
+		if peer==m or not is_instance_valid(peer) or not peer.is_physics_processing(): continue
+		if peer.global_position.distance_squared_to(m.global_position)>400.0: continue
+		if Geometry3D.get_closest_point_to_segment(peer.global_position,m.global_position,_escape_target.point).distance_to(peer.global_position)<3.0:
+			escape_state="waiting for traffic"
+			command.brake=1.0 if speed>1.0 else 0.0
+			return command
+	if absf(angle)>0.35:
+		escape_state="turning"
+		# A short paid lateral flick is useful when aligned across a clear
+		# escape lane. Do not fire a kick without room for its deceleration.
+		if Game.boost_input_mode=="hybrid" and allow_propulsion and speed<2.0 and to.length()>9.0 and absf(angle)>0.8 and absf(angle)<2.2 and m.hybrid_ignition_ready() and _budget(m,m.fuel,m.armor_charge)>m.tuning.hybrid_ignition_cost+0.1:
+			var right := heading.cross(Vector3.UP)
+			var direction := right*signf(to.dot(right))
+			var end := m.global_position+direction*9.0
+			var end_s := corridor.project_step(end,s)
+			if absf(corridor.lateral(end_s,end))<corridor.limit(end_s) and corridor.blocker_hit(m.global_position,end,Corridor.BODY_RADIUS+settings.margin).is_empty():
+				command.vector=Vector2(signf(to.dot(right)),0.0)
+				command.boost=true
+				escape_state="lateral flick"
+		command.brake=1.0 if speed>2.0 else 0.0
+	else:
+		escape_state="crawling"
+		command.throttle=0.30 if speed<minf(10.0,to.length()*1.5) else 0.0
+		command.brake=0.45 if speed>minf(12.0,to.length()*2.0) else 0.0
+	# Turn/brake at speeds below drift entry, using real steering and throttle.
+	return command
 
 
 # Approximate the touchdown station from real velocity/gravity; no teleport,
@@ -351,7 +461,7 @@ func _controls(path: Dictionary, m: RacerMech, p: Vector3, v: Vector3, h: Vector
 	var reserve := settings.reserve*(0.25 if open_pace else 1.0)
 	var gap := 1.0 if open_pace else 5.0
 	var room_ahead := _pace(path,s+maxf(18.0,speed*0.35))>speed+2.0 or open_pace
-	var boost: bool = allow_propulsion and brake<0.05 and throttle>0.99 and absf(angle)<0.18 and speed<goal-gap and room_ahead and fuel>m.tuning.fuel_max*reserve and path.complete and not drifting
+	var boost: bool = allow_propulsion and brake<0.05 and throttle>0.99 and absf(angle)<(0.26 if bool(path.get("recoverable_pace",false)) else 0.18) and speed<goal-gap and room_ahead and fuel>m.tuning.fuel_max*reserve and path.complete and not drifting
 	return {"throttle":throttle,"steer":steer,"brake":brake,"jump":false,"boost":boost,"side":0.0,"goal":goal,"limit_reason":limit_reason}
 
 ## Lightweight simulation of the grounded control law. Real collision/ground contact
@@ -629,6 +739,14 @@ func _replan(m: RacerMech) -> void:
 			fast_labels = fast.limit_labels
 			fast["pace"] = 1.0
 			fast["mode"] = "fast grip"
+			# If ordinary acceleration-first was already demonstrably safe, use
+			# this candidate to retain that throttle while challenging the
+			# crest cap and allowing slightly more heading error under thrust.
+			# Otherwise preserve the braking grip fallback.
+			if attack_safe and not attack_full and settings.crest_hold_fraction>0.0 and Game.road_mode=="hold":
+				fast["acceleration_first"]=true
+				fast["recoverable_pace"]=true
+				fast["mode"]="race hold"
 			# A safe full-throttle rollout already establishes grip pace.
 			# Do not spend another rollout on the lower-speed grip policy.
 			if not attack_full:
@@ -778,6 +896,12 @@ func drive(m: RacerMech) -> Dictionary:
 		if not cmd.is_empty():
 			_record_command(cmd,dt,true)
 			return cmd
+	# Recover before the six-second checkpoint reset; no physics changes.
+	var escape := _escape_control(m,dt)
+	if not escape.is_empty():
+		target_speed=float(escape.goal)
+		_record_command(escape,dt,true)
+		return escape
 	# Wake the tactical planner early if a new nearby racer enters the
 	# routine plan's immediate path. No camera-dependent AI behavior.
 	if bool(selected.get("routine",false)):
@@ -846,10 +970,22 @@ func _draw(m: RacerMech) -> void:
 	_debug_label.visible=true
 
 
-func safe_reset_lane(s: float, m: RacerMech) -> float:
+func safe_reset_lane(s: float, m: RacerMech, retry := false) -> float:
 	var cap := maxf(0.0,corridor.limit(s))
 	var best := clampf(lane,-cap,cap)
 	var best_cost := INF
+	var desired := lane
+	var hazard := {}
+	if retry:
+		if not is_finite(retry_checkpoint) or absf(course.delta_s(retry_checkpoint,s))>5.0:
+			retry_checkpoint=s
+			retry_lanes.clear()
+		hazard=corridor.preview(s,lane,160.0)
+		if not hazard.is_empty(): desired=float(hazard.lane)
+		elif not corridor.preview_hint.is_empty() and absf(course.delta_s(s,float(corridor.preview_hint.station)))<200.0:
+			desired=float(corridor.preview_hint.lane)
+		else:
+			desired=-lane if retry_lanes.is_empty() else -retry_lanes[-1]
 	for i in range(-8,9):
 		var x := cap*float(i)/8.0
 		var p := corridor.point(s,x)
@@ -859,10 +995,27 @@ func safe_reset_lane(s: float, m: RacerMech) -> float:
 			if peer!=m and is_instance_valid(peer) and peer.is_physics_processing() and peer.global_position.distance_to(p)<4.5:
 				occupied=true
 		if occupied: continue
-		var cost := absf(x-lane)
+		var cost := absf(x-desired)
+		if retry:
+			# Choose an actual clear approach from this valid checkpoint, not
+			# merely an empty spawn point. Bounded, reset-only forward sweeps.
+			var reach := 72.0
+			if not hazard.is_empty(): reach=clampf(course.delta_s(s,float(hazard.station))+float(hazard.span),36.0,156.0)
+			for j in ceili(reach/Corridor.STEP):
+				var at := s+j*Corridor.STEP
+				if not corridor.closed and at+Corridor.STEP>course.length: break
+				if not corridor.link_clear(at,x,x,Corridor.STEP):
+					cost+=100.0
+					break
+			for used in retry_lanes:
+				if absf(x-used)<maxf(1.0,cap/8.0): cost+=35.0
 		if cost<best_cost:
 			best=x
 			best_cost=cost
 	if not is_finite(best_cost):
 		print("[predictive reset] no clear lateral slot at checkpoint ",s)
+	if retry:
+		if retry_lanes.size()>=8: retry_lanes.pop_front()
+		retry_lanes.append(best)
+		last_retry_lane=best
 	return best

@@ -33,7 +33,7 @@ No changes to AI, controls, frame stats or track physics are made by recording.
 The test is meant to find the bottlenecks, not to make a predetermined
 difficulty target pass.
 
-## File format (schema version 1)
+## File format (schema versions 1–3)
 
 One JSON export contains:
 - `metadata`: course ID, custom course fingerprint (if available), start/finish,
@@ -102,3 +102,12 @@ available to the pilot, landing lane/hazard, preview and landing replan counts,
 and the destruction-recovery state. Settings snapshots now include armor reserve,
 extended-preview enable and destruction delay. Existing column names and units
 are unchanged; use the exported column list to interpret samples.
+
+
+### Schema 3 (Phase 5)
+Appended `ai_escape_state`, `ai_escape_attempts`, `ai_retry_lane_m`, and
+`ai_retry_lane_count` identify active escape and alternative checkpoint
+approaches. The retry lane is null before a no-progress retry, and the retry
+count tracks retained recently tried lanes at that checkpoint (bounded).
+Settings snapshots include active escape and the advanced crest-hold allowance.
+Existing sample column names and units are unchanged.

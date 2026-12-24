@@ -508,3 +508,73 @@ The probe exercises actual paid hybrid thrust, preview cache and recovery.
 Repeat the human left-thumb and unrestricted Shipyard races with telemetry,
 including at least two laps to compare familiarity and the landing obstacle;
 don't infer human competitiveness from automated lap completion alone.
+
+
+## Phase 5 — committed approaches, active escape, and crest pace
+
+Three phase-4 Shipyard recordings (revised fingerprint 74bebe00481ccf5b21ba)
+contained 52 rival no-progress resets: 49 near the new PileLarge13 area at
+1.92 km, three near Drums2 at 1.66 km. A Light sometimes retried the same
+checkpoint lane every 7.9 seconds. The preview recognized the pile and
+recommended a right-side approach, but the lattice used its own reference-line
+preference instead of the preview. Familiar preview therefore did not guarantee
+a usable passing route.
+
+- Both direct and lattice routes now use the same committed approach, including
+  traffic-biased candidates. Prefer the selected lane before the footprint and
+  retain it through the exit. Validate candidate lanes over the whole obstacle
+  plus a margin; a closer obstacle or invalidated lane can replace a commitment.
+  The cached static preview also checks the incoming lane within near sight
+  range; normal sweep and traffic clearance remain authoritative.
+- A low-speed blocked pilot gets a bounded, four-second escape attempt using
+  short clear lateral/forward/backward waypoints, ordinary steering and low
+  throttle, with an optional paid lateral flick when room permits. It waits for
+  nearby traffic, then replans. No physics writes; failure still triggers the
+  ordinary six-second no-progress checkpoint reset. A retry selects a clear
+  checkpoint slot favoring a viable forward passage and penalizes recently
+  tried slots at that checkpoint; never advances beyond the checkpoint or
+  refills charge on a normal reset.
+- Advanced ground rollouts may consider a fraction of actual road-hold pull
+  when estimating crest speed. A safe acceleration-first candidate can test
+  the advanced envelope and slightly more alignment error under boost. The
+  regular gravity-only and grip candidates remain; gaps and non-hold mode
+  are excluded from the added allowance. This is a bounded experiment, not
+  exact suspension/airborne prediction. It has not established a faster
+  same-frame human-equivalent skill ceiling.
+- AI & Racecraft: Active blocked-corridor recovery (default on); Advanced
+  crest hold allowance (0.45 default, 0 restores gravity-only). The prior
+  extended-preview switch still controls familiarity. Save predictive AI
+  settings to persist. Telemetry schema 3 includes escape state/attempts and
+  retry lane/count for diagnosing repeated failures.
+
+The updated Shipyard geometry was not present in the repository while testing.
+The regression `tests/pilot_phase5_probe.gd` creates a physical synthetic
+obstacle in memory on the committed Shipyard and checks commitment, lattice
+route, retry variation, real low-speed escape and crest comparisons. No course
+scene is changed. Run with `--course=custom_Shipyard%20%281st%20level%29 --shared-tuning`.
+The normal predictive lap probe additionally accepts `--two-laps`.
+Repeat the three human captures on the unchanged revised Shipyard before
+tuning pilot personalities or adding dynamic difficulty. If failure persists,
+commit/share the exact scene and imported obstacle metadata for reproduction.
+
+
+Regression results on the *committed earlier* 4.69 km Shipyard scene (Godot
+4.8, five machines including AI P1, shared hybrid tuning; no added user pile):
+
+| Pilot / frame | First lap (s) | Second lap (s) |
+| --- | ---: | ---: |
+| AI P1 / Light | 58.70 | 56.45 |
+| Mica / Light | 60.40 | 58.63 |
+| Ferrite / Heavy | 52.45 | 52.13 |
+| Kite / Light | 60.78 | 56.55 |
+| Basalt / Heavy | 55.95 | 51.23 |
+
+All five completed both validated laps without checkpoint resets or falls.
+The two-lap probe reported mean full-plan cost 8.11 ms and peak 94.68 ms
+in headless execution; this is not a real-time frame-budget guarantee.
+The synthetic obstacle probe passed the physical escape and alternative
+reset-lane tests. Phase-4, Technical, telemetry-export, and descent
+finish/checkpoint probes passed. Existing headless shutdown warnings and
+the local imported Creeper UID warning remain. These are regression
+observations, not proof of human difficulty or a controlled A/B attribution
+of the lap improvement to familiarity alone.
