@@ -18,3 +18,5 @@ var sole := {"L": 0.0, "R": 0.0}                      ## turns the sole outward 
 var fins := 0.0                                       ## 0 streamlined, 1 airbrake
 var engine := 0.0                                     ## nozzle tilt down (radians)
 var split := 0.0                                      ## left and right thrusters tilt apart, + in a right turn
+var wrist := {"L": Vector3.ZERO, "R": Vector3.ZERO}   ## claw trailing behind the arm (radians)
+var thruster := {"L": Vector3.ZERO, "R": Vector3.ZERO} ## x tilt, y yaw (radians), z slide along the mount (metres)

@@ -51,6 +51,22 @@ Optional parts. The rig drives whichever a machine has:
 `tools/blender/build_frames.py` made the greyboxes. It refuses to overwrite an existing
 .blend unless given `--force`.
 
+## Loose arms and aiming thrusters
+
+`_follow()` in `racer_model.gd` adds motion on top of the stance. Its numbers are the `follow`
+block of each machine in `rig_frames.gd`, with a note on every one at the top of that file.
+
+| Machine | Arms | Thrusters |
+|---|---|---|
+| Light | Streamers: loose, late, still settling after the corner | One engine that swings like a tail |
+| Medium | A sprinter's: inside claw down to the road, outside one up | A pair that snaps over, one just after the other |
+| Heavy | Shields: slow, outside one comes up to guard | Swing late. Hip pods turn against the neck pair |
+
+- The chase camera sees out and up. A hand that only moves forward or back hardly shows.
+- To judge weight, change `arm_hz` and `arm_damp` first, then `outside`. Use the bench, then race it.
+- It never moves the chest and runs before shoves and strikes, so those still land where they did.
+- Rivals over 90 m away (`FOLLOW_RANGE`) hold their last arm and thruster pose.
+
 ## Gameplay hook
 
 `RigMoves.struck(move, side, world_point)` fires on the tick a limb is fully extended.

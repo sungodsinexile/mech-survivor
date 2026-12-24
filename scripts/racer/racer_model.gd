@@ -7,6 +7,7 @@ extends Node3D
 ##
 ##   1. _stance()   what the racer is doing      -> targets
 ##   2. _react()    inertia, bumps, landings     -> pushes targets around
+##      _follow()   loose arms, aiming thrusters -> what makes A, B and C move differently
 ##   3. moves       shove / kick / spin          -> borrow a limb
 ##   4. _ground()   ray under each skate         -> feet meet the road
 ##   5. _solve()    LimbIK                       -> places every part
@@ -15,6 +16,7 @@ extends Node3D
 ## Limb lengths are measured from the object origins in the .glb.
 
 const SIDES: Array[String] = ["L", "R"]
+const FOLLOW_RANGE := 90.0
 
 var mech: Node3D
 var frame_id := "light"
@@ -25,6 +27,8 @@ var moves := RigMoves.new()
 var targets := RigTargets.new()
 var arm_reach := 0.0
 var leg_reach := 0.0
+var _pilot_arm := 0.0
+var _pilot_leg := 0.0
 ## Worst errors this tick, for tests and for checking a new model's proportions.
 var debug := {}
 
@@ -40,6 +44,9 @@ var _part: Dictionary[String, Node3D] = {}          # name -> Node3D
 var _rest: Dictionary[String, Vector3] = {}         # name -> origin as modelled
 var _now: Dictionary[String, Transform3D] = {}      # name -> Transform3D this tick
 var _spr := {}             # name -> [value, velocity]
+var _seg := {}             # limb -> [upper length, lower length, two rest frames]
+var _own := 0.0            # 0..1, different for every racer, so a pack never strides in step
+static var _made := 0
 var _ground_y := {"L": 0.0, "R": 0.0}
 var _ground_n := {"L": Vector3.UP, "R": Vector3.UP}
 var _grounded := true
@@ -65,6 +72,9 @@ func setup(id: String, as_ghost := false) -> void:
 	frame_id = id
 	ghost = as_ghost
 	cfg = RigFrames.of(id)
+	_made += 1
+	_own = fposmod(_made * 0.618, 1.0)
+	_phase = _own * TAU
 	var c: Dictionary = cfg["colors"]
 	mat_shell = Game.standard_mat(c["shell"], 0.2, 0.55)
 	mat_metal = Game.standard_mat(c["metal"], 0.3, 0.55)
@@ -100,6 +110,8 @@ func _build() -> void:
 		_rest[key] = p
 	arm_reach = _len("upperarm_R", "forearm_R") + _len("forearm_R", "claw_R")
 	leg_reach = _len("thigh_R", "shin_R") + _len("shin_R", "skate_R")
+	_pilot_leg = _len("pilot_thigh_R", "pilot_shin_R") + _len("pilot_shin_R", "pilot_foot_R")
+	_pilot_arm = _len("pilot_upperarm_R", "pilot_forearm_R") + _len("pilot_forearm_R", "pilot_hand_R")
 	_ankle_h = _rest["skate_R"].y
 	moves.time_scale = cfg["move_time"]
 	for n: String in ["nozzle", "nozzle_L", "nozzle_R", "booster_nozzle_L", "booster_nozzle_R"]:
@@ -205,7 +217,6 @@ func stop_at_wall(from: Vector3, to: Vector3) -> Vector3:
 func _physics_process(dt: float) -> void:
 	var profiling := Game.ai_profile
 	var tick := Time.get_ticks_usec() if profiling else 0
-	_bob += dt
 	var st := _read_mech()
 	var tg := _stance(st, dt)
 	_react(tg, st, dt)
@@ -351,6 +362,52 @@ func _react(tg: RigTargets, st: Dictionary, dt: float) -> void:
 		tg.roll += shunt * 0.18
 		tg.split += shunt * 0.2
 	tg.hips.y = maxf(tg.hips.y, _ankle_h + leg_reach * 0.44)
+	_follow(tg, st, acc, steer, shunt, dt)
+
+
+## 2b. Arms that swing and thrusters that aim. All the numbers are in RigFrames, "follow".
+## It only offsets the hands and turns the thrusters. The body stays where _react put it, and
+## this runs before moves, so a strike still lands exactly where it did.
+func _follow(tg: RigTargets, st: Dictionary, acc: Vector3, steer: float, shunt: float, dt: float) -> void:
+	var f: Dictionary = cfg["follow"]
+	# Beyond this an arm is under 2 pixels wide. Hold the last pose instead of working it out.
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var far := cam != null and cam.global_position.distance_squared_to(global_position) > FOLLOW_RANGE * FOLLOW_RANGE
+	if not far:
+		if st["boost"] and not _was_boost:
+			_kick("thrL", Vector3(f["kick_tilt"], 0, f["kick_push"]))
+			_kick("thrR", Vector3(f["kick_tilt"], 0, f["kick_push"]))
+			_kick("armL", f["kick_arms"])
+			_kick("armR", f["kick_arms"])
+		_bob += dt
+	var swing := (-acc * float(f["swing"])).limit_length(f["swing_max"])
+	var fast := clampf(float(st["speed"]) / 80.0, 0.0, 1.0)
+	var turn := clampf(steer + shunt * 0.7, -1.0, 1.0)
+	for s in SIDES:
+		var sx := 1.0 if s == "R" else -1.0
+		var arm_key := "arm" + s
+		var thr_key := "thr" + s
+		if not far:
+			# Each arm has a job in a turn: one on the inside of it, one on the outside.
+			var into := turn * sx
+			var pose: Vector3 = (f["inside"] as Vector3) * into if into > 0.0 else (f["outside"] as Vector3) * -into
+			var goal := Vector3(pose.x * sx + swing.x, pose.y + swing.y, pose.z + swing.z)
+			_spring(arm_key, goal, f["arm_hz"], f["arm_damp"], dt)
+			# x tilt, y yaw (exhaust to the outside, so the push is into the corner), z slide along the mount.
+			# The two sides run at slightly different speeds, so a pair never looks like one part.
+			var aim := Vector3(-absf(turn) * 0.05, -steer * float(f["aim"]) - shunt * float(f["aim_shunt"])
+				+ sx * lerpf(f["splay"], 0.0, _thrust), 0.0)
+			_spring(thr_key, aim, float(f["thr_hz"]) * (1.0 + 0.09 * sx), f["thr_damp"], dt)
+		if not _spr.has(arm_key):
+			continue
+		var arm: Array = _spr[arm_key]
+		var off: Vector3 = arm[0]
+		off.x = sx * maxf(sx * off.x, -0.12)               # never into the pilot
+		off.y += sin(_bob * float(f["buffet_hz"]) * TAU + sx + _own * TAU) * float(f["buffet"]) * fast
+		tg.hand[s] += off
+		tg.wrist[s] = ((arm[1] as Vector3) * float(f["wrist"])).limit_length(0.7)
+		tg.thruster[s] = _spr[thr_key][0]
+
 
 
 ## Pelvis and chest, and hands from chest space into the racer's space.
@@ -422,21 +479,33 @@ func _solve(tg: RigTargets, st: Dictionary) -> void:
 	debug = {"foot_miss": 0.0, "pilot_foot_miss": 0.0, "pilot_hand_miss": 0.0, "shock_min": 9.0, "shock_max": 0.0, "strut_max": 0.0}
 	var pelvis: Transform3D = _now["pelvis"]
 	var chest: Transform3D = _now["chest"]
+	var elbow: Vector3 = cfg["follow"]["elbow"]
 	# Thrusters stay level while the body leans. A machine has whichever of these its .glb has.
 	var level := Vector3(-tg.pitch * 0.22 + tg.engine, -tg.twist * 0.6, -tg.roll * 0.7)
 	if _part.has("engine"):
-		_now["engine"] = Transform3D(Basis.from_euler(level), chest * (_rest["engine"] - _rest["chest"]))
+		_now["engine"] = _thruster(level, tg.thruster["R"], chest * (_rest["engine"] - _rest["chest"]))
 	for s in SIDES:
-		var tilt := Basis.from_euler(level + Vector3(tg.split if s == "L" else -tg.split, 0, 0))
+		var tilt := level + Vector3(tg.split if s == "L" else -tg.split, 0, 0)
 		for on: String in ["engine_", "booster_", "pod_"]:
 			if _part.has(on + s):
 				var body := "pelvis" if on == "pod_" else "chest"
-				_now[on + s] = Transform3D(tilt, _now[body] * (_rest[on + s] - _rest[body]))
+				# Hip pods steer the other way to the boosters by the neck: B turns itself like a tug.
+				var give: Vector3 = tg.thruster[s]
+				if on == "pod_":
+					give = Vector3(give.x, -give.y * 0.6, give.z)
+				_now[on + s] = _thruster(tilt, give, _now[body] * (_rest[on + s] - _rest[body]))
 	# The pilot keeps their eyes level and looks into the turn.
 	var look := Basis.from_euler(Vector3(-0.12 - tg.pitch * 0.15, -tg.twist - float(st["steer"]) * 0.35, 0))
 	_now["pilot_head"] = Transform3D(look, chest * (_rest["pilot_head"] - _rest["chest"]))
 	for s in SIDES:
 		var sx := 1.0 if s == "R" else -1.0
+		var thigh_k := "thigh_" + s
+		var shin_k := "shin_" + s
+		var skate_k := "skate_" + s
+		var forearm_k := "forearm_" + s
+		var claw_k := "claw_" + s
+		var pilot_foot_k := "pilot_foot_" + s
+		var pilot_hand_k := "pilot_hand_" + s
 		# Airbrakes ride on the engine if there is one, otherwise on the shoulders.
 		if _part.has("fin_" + s):
 			var on := "engine" if _part.has("engine") else ("engine_" + s if _part.has("engine_" + s) else "chest")
@@ -445,22 +514,23 @@ func _solve(tg: RigTargets, st: Dictionary) -> void:
 			_now["fin_" + s] = _now[on] * Transform3D(fin, _rest["fin_" + s] - _rest[on])
 
 		# Machine leg. Knee forward and a little out.
-		_limb(["thigh_" + s, "shin_" + s, "skate_" + s], hip_now(s), tg.foot[s], Vector3(sx * 0.3, 0.15, -1.0))
+		_limb([thigh_k, shin_k, skate_k], hip_now(s), tg.foot[s], Vector3(sx * 0.3, 0.15, -1.0))
 		if tg.planted[s] > 0.5:
-			debug["foot_miss"] = maxf(debug["foot_miss"], _now["skate_" + s].origin.distance_to(tg.foot[s]))
+			debug["foot_miss"] = maxf(debug["foot_miss"], _now[skate_k].origin.distance_to(tg.foot[s]))
 		var n: Vector3 = _ground_n[s]
 		var flat := Basis(Quaternion(Vector3.UP, n)).orthonormalized()
 		var loose := Basis.from_euler(Vector3(-float(tg.toe[s]), 0, sx * float(tg.sole[s])))
 		var skate_b := loose.slerp(flat, clampf(tg.planted[s], 0.0, 1.0)).orthonormalized()
-		_now["skate_" + s] = Transform3D(skate_b, _now["skate_" + s].origin)
+		_now[skate_k] = Transform3D(skate_b, _now[skate_k].origin)
 
 		# Machine arm. Elbow back and out.
-		_limb(["upperarm_" + s, "forearm_" + s, "claw_" + s], shoulder_now(s), tg.hand[s], chest.basis * Vector3(sx * 0.7, -0.1, 0.8))
-		_now["claw_" + s] = Transform3D(_now["forearm_" + s].basis, _now["claw_" + s].origin)
+		_limb(["upperarm_" + s, forearm_k, claw_k], shoulder_now(s), tg.hand[s], chest.basis * Vector3(elbow.x * sx, elbow.y, elbow.z))
+		var w: Vector3 = tg.wrist[s]                       # the claw trails the arm
+		_now[claw_k] = Transform3D((_now[forearm_k].basis * Basis.from_euler(Vector3(w.y - w.z, w.x, 0))).orthonormalized(), _now[claw_k].origin)
 
 		# Shock between thigh and skate: two halves that aim at each other, coil stretched.
-		var top := _on("thigh_" + s, "shock_top_" + s)
-		var bot := _on("skate_" + s, "shock_bottom_" + s)
+		var top := _on(thigh_k, "shock_top_" + s)
+		var bot := _on(skate_k, "shock_bottom_" + s)
 		var r: Vector3 = _rest["shock_bottom_" + s] - _rest["shock_top_" + s]
 		_now["shock_body_" + s] = Transform3D(LimbIK.stretch(r, bot - top, false), top)
 		_now["shock_rod_" + s] = Transform3D(LimbIK.stretch(r, bot - top, false), bot)
@@ -472,51 +542,61 @@ func _solve(tg: RigTargets, st: Dictionary) -> void:
 
 		# Pilot leg: foot stands in the stirrup. The stirrup rides on the shin, and slides
 		# toward the pilot on its strut when the machine's longer leg out-reaches theirs.
-		var mount := _on("shin_" + s, "strut_at_" + s)
-		var stir := _on("shin_" + s, "stirrup_at_" + s)
-		var sole := pelvis.basis.slerp(_now["skate_" + s].basis, 0.6 if tg.planted[s] > 0.5 else 0.3).orthonormalized()
-		var foot_up := sole * (_rest["pilot_foot_" + s] - _rest["stirrup_" + s])
+		var mount := _on(shin_k, "strut_at_" + s)
+		var stir := _on(shin_k, "stirrup_at_" + s)
+		var sole := pelvis.basis.slerp(_now[skate_k].basis, 0.6 if tg.planted[s] > 0.5 else 0.3).orthonormalized()
+		var foot_up := sole * (_rest[pilot_foot_k] - _rest["stirrup_" + s])
 		var phip := pelvis * (_rest["pilot_thigh_" + s] - _rest["pelvis"])
-		var pleg := _len("pilot_thigh_" + s, "pilot_shin_" + s) + _len("pilot_shin_" + s, "pilot_foot_" + s)
+		var pleg := _pilot_leg
 		var ankle := phip + (stir + foot_up - phip).limit_length(pleg * 0.985)
 		stir = ankle - foot_up
 		_now["stirrup_" + s] = Transform3D(sole, stir)
 		_now["strut_" + s] = Transform3D(LimbIK.stretch(_rest["stirrup_at_" + s] - _rest["strut_at_" + s], stir - mount, true), mount)
 		debug["strut_max"] = maxf(debug["strut_max"], stir.distance_to(mount))
-		_limb(["pilot_thigh_" + s, "pilot_shin_" + s, "pilot_foot_" + s], phip, ankle, pelvis.basis * Vector3(sx * 0.15, 0, -1))
-		debug["pilot_foot_miss"] = maxf(debug["pilot_foot_miss"], _now["pilot_foot_" + s].origin.distance_to(ankle))
-		_now["pilot_foot_" + s] = Transform3D(sole, _now["pilot_foot_" + s].origin)
+		_limb(["pilot_thigh_" + s, "pilot_shin_" + s, pilot_foot_k], phip, ankle, pelvis.basis * Vector3(sx * 0.15, 0, -1))
+		debug["pilot_foot_miss"] = maxf(debug["pilot_foot_miss"], _now[pilot_foot_k].origin.distance_to(ankle))
+		_now[pilot_foot_k] = Transform3D(sole, _now[pilot_foot_k].origin)
 
 		# Pilot arm: the grip moves about half as far as the machine's arm, like a power
 		# assist, so the pilot can always hold on however far the machine reaches.
-		var lever := _on("forearm_" + s, "lever_at_" + s)
+		var lever := _on(forearm_k, "lever_at_" + s)
 		var rest_lever: Vector3 = _rest["lever_at_" + s]
 		var pull := chest.affine_inverse() * lever - (rest_lever - _rest["chest"])
-		var grip: Vector3 = _rest["pilot_hand_" + s] - _rest["chest"] + pull * 0.45
+		var grip: Vector3 = _rest[pilot_hand_k] - _rest["chest"] + pull * 0.45
 		grip.x = sx * maxf(sx * grip.x, 0.34)
 		var psh := chest * (_rest["pilot_upperarm_" + s] - _rest["chest"])
-		grip = psh + (chest * grip - psh).limit_length((_len("pilot_upperarm_" + s, "pilot_forearm_" + s) + _len("pilot_forearm_" + s, "pilot_hand_" + s)) * 0.96)
-		_limb(["pilot_upperarm_" + s, "pilot_forearm_" + s, "pilot_hand_" + s], psh, grip, chest.basis * Vector3(sx * 0.5, -0.6, 0.7))
-		debug["pilot_hand_miss"] = maxf(debug["pilot_hand_miss"], _now["pilot_hand_" + s].origin.distance_to(grip))
-		_now["pilot_hand_" + s] = Transform3D(_now["pilot_forearm_" + s].basis, _now["pilot_hand_" + s].origin)
-		var hold := _now["pilot_hand_" + s].origin
-		_now["link_" + s] = Transform3D(LimbIK.stretch(rest_lever - _rest["pilot_hand_" + s], lever - hold, true), hold)
+		grip = psh + (chest * grip - psh).limit_length(_pilot_arm * 0.96)
+		_limb(["pilot_upperarm_" + s, "pilot_forearm_" + s, pilot_hand_k], psh, grip, chest.basis * Vector3(sx * 0.5, -0.6, 0.7))
+		debug["pilot_hand_miss"] = maxf(debug["pilot_hand_miss"], _now[pilot_hand_k].origin.distance_to(grip))
+		_now[pilot_hand_k] = Transform3D(_now["pilot_forearm_" + s].basis, _now[pilot_hand_k].origin)
+		var hold := _now[pilot_hand_k].origin
+		_now["link_" + s] = Transform3D(LimbIK.stretch(rest_lever - _rest[pilot_hand_k], lever - hold, true), hold)
 
 	var turn := Transform3D(Basis(Vector3.UP, tg.yaw), Vector3.ZERO)
 	for key: String in _now:
 		_part[key].transform = turn * _now[key]
 
 
-## parts = [upper, lower, end]
+func _thruster(level: Vector3, give: Vector3, at: Vector3) -> Transform3D:
+	var b := Basis.from_euler(level + Vector3(give.x, give.y, 0))
+	return Transform3D(b, at + b.z * give.z)
+
+
+## parts = [upper, lower, end]. What never changes about a limb is worked out once.
 func _limb(parts: Array, root: Vector3, target: Vector3, pole: Vector3) -> void:
-	var r0: Vector3 = _rest[parts[0]]
-	var r1: Vector3 = _rest[parts[1]]
-	var r2: Vector3 = _rest[parts[2]]
-	var res := LimbIK.solve(root, target, pole, r0.distance_to(r1), r1.distance_to(r2))
-	var rest_axis := LimbIK.hinge(r0, r2, r1 - r0)
+	var key: String = parts[0]
+	if not _seg.has(key):
+		var r0: Vector3 = _rest[key]
+		var r1: Vector3 = _rest[parts[1]]
+		var r2: Vector3 = _rest[parts[2]]
+		var rest_axis := LimbIK.hinge(r0, r2, r1 - r0)
+		_seg[key] = [r0.distance_to(r1), r1.distance_to(r2),
+			LimbIK._frame(r1 - r0, rest_axis).transposed(), LimbIK._frame(r2 - r1, rest_axis).transposed()]
+	var g: Array = _seg[key]
+	var res := LimbIK.solve(root, target, pole, g[0], g[1])
 	var axis := LimbIK.hinge(root, res[1], pole)
-	_now[parts[0]] = Transform3D(LimbIK.turn(r1 - r0, rest_axis, res[0] - root, axis), root)
-	_now[parts[1]] = Transform3D(LimbIK.turn(r2 - r1, rest_axis, res[1] - res[0], axis), res[0])
+	_now[key] = Transform3D(LimbIK._frame(res[0] - root, axis) * (g[2] as Basis), root)
+	_now[parts[1]] = Transform3D(LimbIK._frame(res[1] - res[0], axis) * (g[3] as Basis), res[0])
 	_now[parts[2]] = Transform3D(Basis.IDENTITY, res[1])
 
 
@@ -528,11 +608,15 @@ func _on(part: String, socket: String) -> Vector3:
 # ------------------------------------------------------------------ springs
 ## Chase a value with a spring. hz = how quick, damp below 1 = overshoots a little.
 func _chase(key: String, goal: Variant, hz: float, damp: float, dt: float) -> Variant:
+	return _spring(key, goal, hz * float(cfg["pace"]), damp * float(cfg["damp"]), dt)
+
+
+## The same spring without the machine's pace and damp: hz and damp are exactly what you type.
+func _spring(key: String, goal: Variant, hz: float, damp: float, dt: float) -> Variant:
 	if not _spr.has(key):
 		_spr[key] = [goal, goal * 0.0]
 	var s: Array = _spr[key]
-	var w := TAU * hz * float(cfg["pace"])
-	damp *= float(cfg["damp"])
+	var w := TAU * hz
 	s[1] += ((goal - s[0]) * w * w - s[1] * 2.0 * damp * w) * dt
 	s[0] += s[1] * dt
 	return s[0]

@@ -13,6 +13,18 @@ extends RefCounted
 ## flame / heel_flame    nozzle radius.   flame_boost  extra metres of flame on full boost.
 ## flame_square  0 round, 1 box.   soot  dark smoke on boost.   dust  how much it raises.
 ##
+## follow: what the arms and thrusters do on top of the stance. Metres, radians, hertz.
+##   arm_hz, arm_damp    how loose the arms are. Low hz = long slow swing. Low damp = whippy.
+##   swing, swing_max    metres of swing per m/s2 of push, and the most it can reach.
+##   inside, outside     where each hand goes at full steer. +x away from the body, +y up, -z forward.
+##                       The chase camera sees x and y. Movement in z alone hardly shows.
+##   elbow               which way the elbow points: x out, y up, z back.
+##   wrist               how far the claw trails a moving arm.
+##   buffet, buffet_hz   shake of the arms at speed.
+##   thr_hz, thr_damp    how quickly thrusters find their angle, and how much they overshoot.
+##   aim, aim_shunt      yaw at full steer, and at full side thrust.   splay  nozzles apart off boost.
+##   kick_tilt, kick_push, kick_arms   the jolt when boost lights (speeds: rad/s, m/s, m/s).
+##
 ## stances: hips = offset from the modelled hip centre. fR/fL = ankles, y above the road.
 ## hR/hL = offset from the modelled wrist, carried by the chest. -z is forward.
 ## x means "outward" on both sides. engine = nozzle tilt down, fins 0..1 = airbrake.
@@ -29,6 +41,13 @@ const FRAMES := {
 		"pace": 1.0, "damp": 1.0, "sway": 1.0, "stride": 1.0, "move_time": 1.0,
 		"fin_axis": Vector3(0.34, 0.94, 0), "flame": 0.34, "heel_flame": 0.13,
 		"flame_boost": 4.6, "flame_square": 0.0, "soot": 0.0, "dust": 0.85,
+		# Arms are streamers: loose, late, still settling after the corner is over. The one big
+		# engine works like a tail.
+		"follow": {"arm_hz": 1.7, "arm_damp": 0.34, "swing": 0.0075, "swing_max": 0.42,
+			"inside": Vector3(0.0, -0.15, 0.3), "outside": Vector3(0.7, 0.6, 0.15), "elbow": Vector3(0.45, 0.35, 0.9),
+			"wrist": 0.24, "buffet": 0.045, "buffet_hz": 3.1,
+			"thr_hz": 2.3, "thr_damp": 0.42, "aim": 0.3, "aim_shunt": 0.42, "splay": 0.0,
+			"kick_tilt": -2.2, "kick_push": -1.4, "kick_arms": Vector3(0, 0.8, 2.6)},
 		"stances": {
 			"coast": {"hips": Vector3(0, -0.28, 0.0), "pitch": 0.3, "fR": Vector3(1.0, 0, -0.2), "fL": Vector3(1.0, 0, 0.2), "hR": Vector3(0, 0, 0.05), "hL": Vector3(0, 0, 0.05), "toe": 0.0, "fins": 0.05, "engine": 0.0},
 			"skate": {"hips": Vector3(0, -0.48, 0.0), "pitch": 0.62, "fR": Vector3(0.95, 0, -0.5), "fL": Vector3(1.0, 0, 0.55), "hR": Vector3(-0.02, -0.1, 0.45), "hL": Vector3(-0.02, -0.1, 0.45), "toe": 0.0, "fins": 0.0, "engine": 0.0},
@@ -48,6 +67,13 @@ const FRAMES := {
 		"pace": 1.15, "damp": 0.92, "sway": 1.15, "stride": 1.2, "move_time": 0.9,
 		"fin_axis": Vector3(0.29, 0.96, 0), "flame": 0.3, "heel_flame": 0.13,
 		"flame_boost": 3.4, "flame_square": 0.0, "soot": 0.0, "dust": 1.0,
+		# Arms balance like a sprinter's: inside claw reaches down for the road, outside one goes
+		# up and back. Twin engines snap to their angle one after the other.
+		"follow": {"arm_hz": 3.0, "arm_damp": 0.55, "swing": 0.004, "swing_max": 0.28,
+			"inside": Vector3(0.4, -0.65, -0.2), "outside": Vector3(0.4, 0.85, 0.2), "elbow": Vector3(0.9, 0.25, 0.6),
+			"wrist": 0.16, "buffet": 0.02, "buffet_hz": 5.3,
+			"thr_hz": 4.6, "thr_damp": 0.5, "aim": 0.2, "aim_shunt": 0.36, "splay": 0.1,
+			"kick_tilt": -2.6, "kick_push": -1.2, "kick_arms": Vector3(0, 0.4, 1.6)},
 		"stances": {
 			"coast": {"hips": Vector3(0, -0.24, 0.0), "pitch": 0.32, "fR": Vector3(1.05, 0, -0.3), "fL": Vector3(1.05, 0, 0.3), "hR": Vector3(0.1, 0.0, 0.0), "hL": Vector3(0.1, 0.0, 0.0), "toe": 0.0, "fins": 0.05, "engine": 0.0},
 			"skate": {"hips": Vector3(0, -0.5, -0.05), "pitch": 0.75, "fR": Vector3(1.0, 0, -0.55), "fL": Vector3(1.05, 0, 0.6), "hR": Vector3(0.25, 0.15, 0.3), "hL": Vector3(0.25, 0.15, 0.3), "toe": 0.0, "fins": 0.0, "engine": 0.0},
@@ -67,6 +93,13 @@ const FRAMES := {
 		"pace": 0.72, "damp": 1.15, "sway": 0.8, "stride": 0.45, "move_time": 1.2,
 		"fin_axis": Vector3(0, 1, 0), "flame": 0.27, "heel_flame": 0.17,
 		"flame_boost": 2.3, "flame_square": 1.0, "soot": 1.0, "dust": 1.35,
+		# Arms are shields: slow, then they arrive. The outside one comes up and forward to guard.
+		# Four square thrusters swing round late and clunk past their angle once.
+		"follow": {"arm_hz": 1.5, "arm_damp": 0.72, "swing": 0.005, "swing_max": 0.24,
+			"inside": Vector3(0.3, -0.4, 0.05), "outside": Vector3(0.3, 0.9, -0.3), "elbow": Vector3(1.0, -0.25, 0.45),
+			"wrist": 0.1, "buffet": 0.012, "buffet_hz": 7.0,
+			"thr_hz": 1.9, "thr_damp": 0.5, "aim": 0.26, "aim_shunt": 0.4, "splay": 0.14,
+			"kick_tilt": -1.7, "kick_push": -1.6, "kick_arms": Vector3(0, -0.5, 0.9)},
 		"stances": {
 			"coast": {"hips": Vector3(0, -0.16, 0.0), "pitch": 0.2, "fR": Vector3(1.15, 0, -0.15), "fL": Vector3(1.15, 0, 0.15), "hR": Vector3(0, 0, 0), "hL": Vector3(0, 0, 0), "toe": 0.0, "fins": 0.0, "engine": 0.0},
 			"skate": {"hips": Vector3(0, -0.32, 0.0), "pitch": 0.5, "fR": Vector3(1.15, 0, -0.4), "fL": Vector3(1.2, 0, 0.4), "hR": Vector3(-0.05, 0.15, -0.1), "hL": Vector3(-0.05, 0.15, -0.1), "toe": 0.0, "fins": 0.0, "engine": 0.0},
