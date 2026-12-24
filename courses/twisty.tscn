@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://cpfhwqcgxbt3w"]
+
+[ext_resource type="Script" uid="uid://3bl5og1k3jxt" path="res://scripts/track/track_layout.gd" id="1_fgnua"]
+[ext_resource type="Script" uid="uid://c73ypy4ukqjbl" path="res://scripts/track/track_point.gd" id="2_slufn"]
+
+[node name="OpenTest" type="Node3D" unique_id=726989900]
+script = ExtResource("1_fgnua")
+display_name = "Twisty"
+section_on_f6 = true
+geometry_version = 2
+closed_circuit = false
+
+[node name="Road01" type="Marker3D" parent="." unique_id=869975203]
+script = ExtResource("2_slufn")
+road_width = 60.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 1
+
+[node name="Road02" type="Marker3D" parent="." unique_id=1160341452]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -300)
+script = ExtResource("2_slufn")
+road_width = 60.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 1
