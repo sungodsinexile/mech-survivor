@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" uid="uid://ip1xxh60i5nr" path="res://art/kits/scrapyard/gantry_beam.glb" id="11_0sckn"]
 [ext_resource type="PackedScene" uid="uid://di5yp0xg3ekwc" path="res://art/kits/scrapyard/gantry_magnet.glb" id="12_iurtp"]
 [ext_resource type="PackedScene" uid="uid://e10p8k5h4k2a" path="res://art/kits/scrapyard/hulk.glb" id="13_0sckn"]
+[ext_resource type="Shader" uid="uid://d3uclas12iyi8" path="res://materials/shaders/shipyard_water.gdshader" id="14_0xts8"]
 [ext_resource type="PackedScene" uid="uid://dfy84e3b010d4" path="res://art/kits/scrapyard/container.glb" id="14_iurtp"]
 [ext_resource type="PackedScene" uid="uid://petvtncpe8ak" path="res://art/kits/scrapyard/thicket.glb" id="15_4lw4t"]
 [ext_resource type="PackedScene" uid="uid://clijn6qy74dgf" path="res://art/kits/scrapyard/tree_a.glb" id="16_8j8g7"]
@@ -28,29 +29,23 @@
 [ext_resource type="PackedScene" uid="uid://daw1wys1rst0c" path="res://art/kits/scrapyard/drums.glb" id="26_6bvq4"]
 [ext_resource type="PackedScene" uid="uid://70wrwcfprh56" path="res://art/kits/scrapyard/trestle.glb" id="27_3eya5"]
 
-[sub_resource type="Gradient" id="Gradient_8ad46"]
-
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_7otci"]
-frequency = 0.004
-fractal_type = 2
-fractal_octaves = 7
-fractal_lacunarity = 3.495
-fractal_gain = 0.67
-
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_jw8no"]
-noise = SubResource("FastNoiseLite_7otci")
-color_ramp = SubResource("Gradient_8ad46")
-seamless = true
-in_3d_space = true
-as_normal_map = true
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vgfe2"]
-albedo_color = Color(0.03419999, 0.38, 0.28778666, 1)
-albedo_texture = SubResource("NoiseTexture2D_jw8no")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3eya5"]
+render_priority = 0
+shader = ExtResource("14_0xts8")
+shader_parameter/WATER_COL = Color(0.23783463, 0.4707864, 0.41511354, 1)
+shader_parameter/WATER2_COL = Color(0.3714416, 0.3916284, 0.29836947, 1)
+shader_parameter/FOAM_COL = Color(0.8125, 0.9609, 0.9648, 1)
+shader_parameter/distortion_speed = 1.75
+shader_parameter/tile = Vector2(20, 20)
+shader_parameter/height = 10.0
+shader_parameter/wave_size = Vector2(5, 5)
+shader_parameter/wave_speed = -1.69
 
 [sub_resource type="BoxMesh" id="BoxMesh_xoy2e"]
-material = SubResource("StandardMaterial3D_vgfe2")
+material = SubResource("ShaderMaterial_3eya5")
 size = Vector3(3000, 10, 3000)
+subdivide_width = 100
+subdivide_depth = 100
 
 [node name="Track" type="Node3D" unique_id=1102782155]
 script = ExtResource("1_pfvrm")
@@ -391,7 +386,7 @@ transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 340.6423, 133.37779, -832.223
 transform = Transform3D(5, 0, 0, 0, 6.5, 0, 0, 0, 5, 252.0097, 128.78967, -830.5932)
 
 [node name="Hulk" parent="Environment" unique_id=1629051386 instance=ExtResource("13_0sckn")]
-transform = Transform3D(0.18893039, 0.18604735, 4.992964, 1.6547868, 4.712211, -0.23820199, -4.714444, 1.6614593, 0.11648226, -316.6723, 13.442734, -1286.8538)
+transform = Transform3D(0.18893036, 0.18604739, 4.9929633, 1.6547866, 4.712211, -0.23820202, -4.714444, 1.6614587, 0.116482206, -316.6723, 13.442734, -1286.8538)
 
 [node name="Container" parent="Environment" unique_id=1368123730 instance=ExtResource("14_iurtp")]
 transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 296.74567, -3.5557184, -519.87225)
@@ -815,7 +810,7 @@ transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 212.83499, 91.0785, -760.7236
 hull_paint = 3
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Environment" unique_id=2074698950]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -363.7831, 0, -526.7131)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -363.783, 1, -526.713)
 mesh = SubResource("BoxMesh_xoy2e")
 
 [node name="Container116" parent="Environment" unique_id=252436203 instance=ExtResource("14_iurtp")]
@@ -2138,10 +2133,6 @@ hull_paint = 1
 transform = Transform3D(3.4335513, 0, 3.6346571, 0, 5, 0, -3.6346571, 0, 3.4335513, -1732.8484, 91.346016, 785.9352)
 hull_paint = 3
 
-[node name="MeshInstance3D2" type="MeshInstance3D" parent="Environment" unique_id=258415320]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -363.7831, 0, -526.7131)
-mesh = SubResource("BoxMesh_xoy2e")
-
 [node name="Thicket" parent="." unique_id=1638855830 instance=ExtResource("15_4lw4t")]
 transform = Transform3D(0.15692501, 0, 9.998769, 0, 10, 0, -9.998769, 0, 0.15692501, -989.9267, 33.985672, -538.96173)
 
@@ -2444,16 +2435,37 @@ hull_paint = 2
 transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, -712.99243, 5.6625366, -88.04147)
 
 [node name="HullTorn" parent="." unique_id=860140184 instance=ExtResource("5_qb374")]
-transform = Transform3D(2, 0, 0, 0, -8.742278e-08, -2, 0, 2, -8.742278e-08, -180.6771, 75.88292, -1174.576)
+transform = Transform3D(3.015, 0, 0, 0, -1.3178985e-07, -3.015, 0, 3.015, -1.3178985e-07, -180.6771, 75.88292, -1194.8364)
+
+[node name="HullTorn2" parent="." unique_id=1635522893 instance=ExtResource("5_qb374")]
+transform = Transform3D(4.1807547, 2.2965605, -1.0038586e-07, 0, -2.0850332e-07, -4.77, -2.2965605, 4.1807547, -1.8274662e-07, -411.85736, 67.69397, -1226.7032)
 
 [node name="Drums2" parent="." unique_id=2049099531 instance=ExtResource("26_6bvq4")]
-transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, -237.32333, 67.432465, -1124.867)
+transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, -237.32333, 67.432465, -1117.1475)
 
 [node name="GantryBeam" parent="." unique_id=1433231940 instance=ExtResource("11_0sckn")]
 transform = Transform3D(-2.3231856e-07, 7.657274e-08, 4, 3.5517979, 1.8397639, 1.7106821e-07, -1.8397639, 3.5517979, -1.7484555e-07, -374.1727, 91.180275, -1109.6926)
 
+[node name="GantryBeam7" parent="." unique_id=1008353736 instance=ExtResource("11_0sckn")]
+transform = Transform3D(4.6034265, -1.5942504, 3.5024033, 1.1286036, 5.7800703, 1.1476225, -3.678956, -0.22169524, 4.7345686, -644.35333, 68.90011, -1180.3885)
+
+[node name="GantryBeam8" parent="." unique_id=1644782544 instance=ExtResource("11_0sckn")]
+transform = Transform3D(4.4123335, 0, -4.0658703, -0.9873861, 5.8203864, -1.071524, 3.944156, 1.4570843, 4.2802486, -496.34567, 68.7904, -1093.1803)
+
 [node name="GantryBeam2" parent="." unique_id=933743583 instance=ExtResource("11_0sckn")]
 transform = Transform3D(-2.3231857e-07, 7.657273e-08, 4, 1.1535628, 3.8300514, -6.3208887e-09, -3.8300514, 1.1535628, -2.445309e-07, -374.1727, 121.706, -1147.1365)
+
+[node name="GantryBeam3" parent="." unique_id=1336511785 instance=ExtResource("11_0sckn")]
+transform = Transform3D(-2.3231857e-07, 7.657273e-08, 4, 3.0833893, 2.54808, 1.3030377e-07, -2.54808, 3.0833893, -2.0701746e-07, -63.99231, 86.8691, -1093.5579)
+
+[node name="GantryBeam4" parent="." unique_id=1696836874 instance=ExtResource("11_0sckn")]
+transform = Transform3D(-2.3231857e-07, 7.6572725e-08, 4, 0.31905383, 3.987255, -5.7798246e-08, -3.987255, 0.31905383, -2.3768607e-07, -63.99231, 108.802635, -1136.6018)
+
+[node name="GantryBeam5" parent="." unique_id=600962427 instance=ExtResource("11_0sckn")]
+transform = Transform3D(-2.3231857e-07, 7.657275e-08, 4, 2.9802566, 2.667971, 1.2201879e-07, -2.667971, 2.9802566, -2.1200641e-07, -173.49138, 86.73652, -1092.9897)
+
+[node name="GantryBeam6" parent="." unique_id=845436164 instance=ExtResource("11_0sckn")]
+transform = Transform3D(-2.3231857e-07, 7.6572725e-08, 4, 0.16119279, 3.9967506, -6.7148534e-08, -3.9967506, 0.16119279, -2.3521558e-07, -173.49138, 106.95142, -1136.867)
 
 [node name="Wall13" parent="." unique_id=313126699 instance=ExtResource("26_3eya5")]
 transform = Transform3D(15, 0, 0, 0, 15, 0, 0, 0, 15, -609.59436, 9.104759, -1091.8774)
@@ -2478,3 +2490,6 @@ transform = Transform3D(4.7107844, 1.6758605, 0, -1.6733859, 4.7038283, -0.27162
 
 [node name="Trestle" parent="." unique_id=102083741 instance=ExtResource("27_3eya5")]
 transform = Transform3D(4.5, 0, 0, 0, 4.5, 0, 0, 0, 4.5, 255.11325, 55.444298, -603.9131)
+
+[node name="PileLarge13" parent="." unique_id=1059408600 instance=ExtResource("21_0pr4t")]
+transform = Transform3D(2.04, 0, 0, 0, 2.04, 0, 0, 0, 2.04, -526.6998, 72.778175, -1110.8529)

@@ -53,7 +53,7 @@ func _ready() -> void:
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	cam.fov = Game.camera_settings.fov_target(player.speed())
 	cam.near = 0.3
-	cam.far = 6000.0
+	cam.far = 100000.0
 	feedback_pivot.add_child(cam)
 	cam.current = true
 	_dir = player.heading
