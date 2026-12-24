@@ -49,7 +49,7 @@ func project_step(p: Vector3, hint: float) -> float:
 	var s := hint
 	for i in 3:
 		var tangent := course.forward(s)
-		s += clampf(_station_correction(s,p-point(s)), -25.0,25.0) if not closed else clampf((p-point(s)).dot(tangent),-25.0,25.0)
+		s += clampf(_station_correction(s,p-point(s)), -25.0,25.0) if not closed or course.ignores_height() else clampf((p-point(s)).dot(tangent),-25.0,25.0)
 		if not closed: s=clampf(s,0.0,course.length)
 	return s
 
@@ -66,16 +66,18 @@ func racer_station(m: RacerMech) -> float:
 # above the road. Never turn vertical separation into fictitious progress.
 func _station_correction(s: float, displacement: Vector3) -> float:
 	var tangent := course.forward(s)
-	if course is DescentCourse:
+	if course.ignores_height():
 		tangent.y=0.0
-		tangent=tangent.normalized()
+		# Track Lab distances follow the slope; the descent's are level.
+		var per_metre := tangent.length() if course is AuthoredCourse else 1.0
 		displacement.y=0.0
+		return displacement.dot(tangent.normalized())/maxf(per_metre,0.05)
 	return displacement.dot(tangent)
 
 func lateral(s: float, p: Vector3) -> float:
 	var offset := p-point(s)
 	var axis := course.lateral_dir(s)
-	if course is DescentCourse:
+	if course.ignores_height():
 		offset.y=0.0
 		axis.y=0.0
 		axis=axis.normalized()

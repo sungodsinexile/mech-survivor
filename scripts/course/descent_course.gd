@@ -203,6 +203,10 @@ func crosses_gap(from: float, to: float) -> bool:
 	return false
 
 
+func ignores_height() -> bool:
+	return true
+
+
 func _build_frames() -> void:
 	tan.resize(n)
 	right.resize(n)

@@ -10,7 +10,8 @@ const SHAPE_SMOOTH := 0
 const SHAPE_STRAIGHT := 1
 const SHAPE_ARC := 2
 const SHAPE_HANDLES := 3
-const SHAPE_NAMES := ["Smooth (auto)", "Straight", "Exact arc", "Drag handles"]
+const SHAPE_GAP := 4
+const SHAPE_NAMES := ["Smooth (auto)", "Straight", "Exact arc", "Drag handles", "Gap (jump)"]
 
 @export_group("Cross-section")
 ## Width of the road here, in metres. It blends smoothly to the next point's width.
@@ -23,8 +24,9 @@ const SHAPE_NAMES := ["Smooth (auto)", "Straight", "Exact arc", "Drag handles"]
 @export_range(0.0, 40.0, 0.5, "or_greater") var right_wall := 2.0
 
 @export_group("V2 — outgoing horizontal segment")
-## Shape of the road from this point to the next.
-@export_enum("Auto spline", "Straight", "Circular arc", "Bezier") var segment_mode := 0
+## Shape of the road from this point to the next. Gap: no road at all. This point is the lip and
+## the next is where the road starts again; the slope set here is the angle of the ramp.
+@export_enum("Auto spline", "Straight", "Circular arc", "Bezier", "Gap") var segment_mode := 0
 ## Exact arc only: how far the road turns, in degrees. Positive turns left, negative right.
 @export_range(-270.0, 270.0, 1.0) var arc_angle_deg := 90.0
 ## Drag handles only: pulls the road leaving this point. Offset in metres (world X, world Z).

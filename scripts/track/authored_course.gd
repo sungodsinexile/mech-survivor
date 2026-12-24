@@ -47,6 +47,7 @@ func _build_extras() -> void:
 		cs.shape=TrackGeometry.blocker_shape(b)
 		body.add_child(cs)
 	for s in checkpoints: _paint_gate(s,mat_paint)
+	if not data.gaps.is_empty(): _build_gap_signs()
 	if Game.section_test and data.section_start >= 0.0:
 		var section_mat := Game.glow_mat(Color(0.85,0.25,1.0),1.0)
 		_paint_gate(data.section_start,section_mat)
@@ -88,7 +89,7 @@ func crossed_gate(previous: float,current: float,p: Vector3,gate: float) -> bool
 	var ahead := delta_s(previous,gate)
 	# A fall down a mountain can move the nearest road a long way in one step, and crosses gates
 	# high above the road. Circuits keep the tight limits, so a missed corner does not count.
-	var is_race_to_finish := finish_s>=0.0
+	var is_race_to_finish := finish_s>=0.0 or ignores_height()
 	if travel<=0.0 or travel>(120.0 if is_race_to_finish else 25.0) or ahead<=0.0 or ahead>travel: return false
 	var i := idx(gate)
 	var offset := p-pos[i]
@@ -136,6 +137,8 @@ func surface_at(s: float, lateral_offset: float) -> Vector3:
 	return data.edge(a,u).lerp(data.edge(b,u),p.z)
 
 func surface_normal(s: float, lateral_offset: float = 0.0) -> Vector3:
+	# The step at the edge of a hole is not a slope.
+	if data.crosses_gap(s-0.8,s+0.8): return Vector3.UP if data.in_gap(s) else upv[idx(s)]
 	return lateral_dir(s).cross(surface_at(s+0.3,lateral_offset)-surface_at(s-0.3,lateral_offset)).normalized()
 
 func horizontal_curvature(s: float) -> float:
@@ -159,15 +162,21 @@ func nearest_s(p: Vector3, hint_s := -1.0) -> float:
 		if not data.closed:
 			first=maxi(first,0)
 			last=mini(last,n-2)
+		# Following a machine through the air, height says nothing about progress.
+		var level := local and ignores_height()
 		for k in range(first,last+1):
 			var i:=posmod(k,n)
 			var j:=(i+1)%n
 			var segment:=pos[j]-pos[i]
-			var f:=clampf((p-pos[i]).dot(segment)/maxf(segment.length_squared(),0.000001),0,1)
-			var d:=p.distance_squared_to(pos[i]+segment*f)
+			var offset:=p-pos[i]
+			if level:
+				segment.y=0.0
+				offset.y=0.0
+			var f:=clampf(offset.dot(segment)/maxf(segment.length_squared(),0.000001),0,1)
+			var d:=offset.distance_squared_to(segment*f)
 			if d<best:
 				best=d
-				station=s_of[i]+f*segment.length()
+				station=s_of[i]+f*pos[i].distance_to(pos[j])
 		if not local or best<60.0*60.0: break
 	return fposmod(station,length) if data.closed else clampf(station,0,length)
 
@@ -177,7 +186,43 @@ func respawn_xform(s: float) -> Transform3D:
 	return Transform3D(Basis.looking_at(forward(s),normal),center(s)+normal)
 
 func kill_y(s: float) -> float:
-	return super.kill_y(s) if data.version==1 else center(s).y-15.0
+	if data.version==1: return super.kill_y(s)
+	for gap in data.gaps:
+		if s>=gap.s0 and s<=gap.s1: return minf(gap.lip_y,gap.landing_y)-15.0
+	return center(s).y-15.0
+
+func in_gap(s: float) -> bool:
+	return data.in_gap(s)
+
+func crosses_gap(from: float,to: float) -> bool:
+	return data.crosses_gap(from,to)
+
+func ignores_height() -> bool:
+	return not data.gaps.is_empty()
+
+## Warnings a driver can read at speed, as on the descent: three, two, one lit bars beside the
+## road, then tall pylons and a lit edge at the lip.
+func _build_gap_signs() -> void:
+	var lit := KitMesh.new()
+	var posts := KitMesh.new()
+	for gap in data.gaps:
+		for k in range(1,4):
+			var s: float = gap.s0-k*80.0
+			if (not data.closed and s<5.0) or data.in_gap(s): continue
+			var i := idx(s)
+			var facing := Basis.looking_at(Vector3(tan[i].x,0,tan[i].z).normalized())
+			for side: float in [-1.0,1.0]:
+				var foot := data.edge(i,side)+right[i]*side*1.5
+				posts.box(foot+Vector3.UP*5.0,Vector3(0.6,10.0,0.6),facing)
+				for bar in k: lit.box(foot+Vector3.UP*(9.4-bar*2.0),Vector3(5.0,1.1,0.5),facing)
+		var lip := idx(gap.s0-1.0)
+		var facing := Basis.looking_at(Vector3(tan[lip].x,0,tan[lip].z).normalized())
+		for side: float in [-1.0,1.0]:
+			var foot := data.edge(lip,side)+right[lip]*side*1.5
+			posts.box(foot+Vector3.UP*11.0,Vector3(1.4,22.0,1.4),facing)
+			lit.box(foot+Vector3.UP*22.6,Vector3(2.6,1.6,2.6),facing)
+		lit.box(center(gap.s0-2.0)+upv[lip]*0.08,Vector3(width[lip]-2.0,0.1,3.0),Basis.looking_at(tan[lip],upv[lip]))
+	_chunk_body([[posts.commit(),mat_steel,false],[lit.commit(),Game.glow_mat(Color(1.0,0.55,0.12),1.0),false]],"GapSigns")
 
 func delta_s(a: float,b: float) -> float:
 	return data.delta(a,b) if data.version==2 else super.delta_s(a,b)

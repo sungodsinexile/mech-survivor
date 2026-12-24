@@ -3,7 +3,8 @@ extends "res://tests/probe_base.gd"
 ## course first if asked, so nothing generated is committed:
 ##   godot --headless --path . -- --test=res://tests/a_to_b_probe.gd --build
 ##   godot --headless --fixed-fps 60 --path . -- --course=custom__track_probe_ab --pack --racers=5 --shared-tuning --test=res://tests/a_to_b_probe.gd
-## Drop --pack for the solo run. --build --clean removes the course again.
+## Drop --pack for the solo run. Add --gaps to --build for two jumps and a 90 m cliff.
+## --build --clean removes the course again.
 const PATH := "res://courses/_track_probe_ab.tscn"
 
 
@@ -45,6 +46,14 @@ func _run() -> void:
 	get_tree().quit(1 if fails else 0)
 
 
+func _add_gap(layout: TrackLayout, size: TrackEdit.PieceSize, width: float, drop: float, ramp: float) -> void:
+	size.gap_width = width
+	size.gap_drop = drop
+	size.ramp_deg = ramp
+	TrackEdit.add_piece(layout, TrackEdit.points_of(layout)[-1], 0, size).apply_to(layout)
+	TrackEdit.add_piece(layout, TrackEdit.points_of(layout)[-1], TrackEdit.GAP_PIECE, size).apply_to(layout)
+
+
 ## Straights, both turns, an S-bend, a hill, rollers and obstacles over about 3 km downhill.
 func _build() -> void:
 	var layout := TrackEdit.new_layout(TrackEdit.TrackType.A_TO_B, "A to B probe")
@@ -52,6 +61,10 @@ func _build() -> void:
 	size.climb = -12.0
 	size.length = 300.0
 	size.hill_height = 3.0
+	if "--gaps" in OS.get_cmdline_user_args():
+		_add_gap(layout, size, 30.0, 3.0, 8.0)
+		_add_gap(layout, size, 60.0, 14.0, 8.0)
+		_add_gap(layout, size, 40.0, 90.0, 0.0)
 	for piece in [5, 1, 0, 3, 4, 2, 0]: TrackEdit.add_piece(layout, TrackEdit.points_of(layout)[-1], piece, size).apply_to(layout)
 	layout.geometry = TrackGeometry.new()
 	layout.geometry.compile(layout)

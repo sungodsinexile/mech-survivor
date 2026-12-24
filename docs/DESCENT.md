@@ -53,6 +53,6 @@ Add `--finish-only` to check terminal progress, ranking, checkpoint skipping and
 
 ## Not settled
 
-- The planner recognizes authored gaps, rather than braking for their artificial vertical step. It uses existing airborne heading control; it does not yet predict a complete flight and landing trajectory. Track Lab A to B courses can also run packs, but have no gaps.
+- The planner recognizes authored gaps, rather than braking for their artificial vertical step. It uses existing airborne heading control; it does not yet predict a complete flight and landing trajectory. Track Lab A to B courses can also run packs and have gaps.
 - Slopes do not add speed. Only the throttle, boost and drag do, so downhill is as fast as level road.
 - A landing keeps your forward speed and throws away the fall, however well you match the slope.

@@ -95,7 +95,18 @@ func _draw() -> void:
 			fill.append(Vector2(line[-1].x, size.y - 1))
 			fill.append(Vector2(line[0].x, size.y - 1))
 			if not Geometry2D.triangulate_polygon(fill).is_empty(): draw_colored_polygon(fill, Color(ROAD, 0.13))
-		draw_polyline(line, ROAD, 3.0, true)
+		if g.gaps.is_empty(): draw_polyline(line, ROAD, 3.0, true)
+		else:
+			for run in g.road_runs():
+				var stretch := PackedVector2Array()
+				for i in range(run.x, run.y, maxi(1, g.n / 500)):
+					# The height view is not a loop, so it breaks where the lap restarts.
+					if view == View.HEIGHT and i == g.n and stretch.size() > 1:
+						draw_polyline(stretch, ROAD, 3.0, true)
+						stretch.clear()
+					stretch.append(_road_spot(g, i % g.n))
+				stretch.append(_road_spot(g, run.y % g.n))
+				if stretch.size() > 1: draw_polyline(stretch, ROAD, 3.0, true)
 		for s in g.checkpoints: draw_circle(_road_spot(g, g.idx(s)), 2.5, CHECKPOINT)
 		for blocker in g.blockers: draw_circle(_road_spot(g, g.idx(blocker.s)), 3.0, OBSTACLE)
 		if not g.is_test_road(): _flag(g, g.start_s, START)

@@ -16,7 +16,7 @@ static func horizontal(points: Array[TrackPoint], i: int, t: float, closed: bool
 	var a := flat(p.position)
 	var b := flat(q.position)
 	match p.segment_mode:
-		1: return a.lerp(b,t)
+		1, 4: return a.lerp(b,t)
 		2:
 			var angle := deg_to_rad(p.arc_angle_deg)
 			if absf(angle) < 0.0001: return a.lerp(b,t)
@@ -62,6 +62,7 @@ static func _round_joins(points: Array[TrackPoint], segments: Array, closed: boo
 	var tails := {}   # segment -> [samples kept up to, replacement samples]
 	for i in range(0 if closed else 1,count):
 		var before := posmod(i-1,count)
+		if points[i].segment_mode==TrackPoint.SHAPE_GAP or points[before].segment_mode==TrackPoint.SHAPE_GAP: continue
 		var incoming: PackedVector3Array = segments[before].points
 		var outgoing: PackedVector3Array = segments[i].points
 		var kink := (incoming[-1]-incoming[-2]).angle_to(outgoing[1]-outgoing[0])
@@ -105,6 +106,13 @@ static func _round_joins(points: Array[TrackPoint], segments: Array, closed: boo
 static func grade(points: Array[TrackPoint], segments: Array, i: int, closed: bool) -> float:
 	if points[i].custom_grade: return points[i].grade_percent/100.0
 	var m := points.size()
+	# A lip or a landing only follows the road on its own side of the gap.
+	var before := posmod(i-1,m)
+	var gap_after := (closed or i<m-1) and points[i].segment_mode==TrackPoint.SHAPE_GAP
+	var gap_before := (closed or i>0) and points[before].segment_mode==TrackPoint.SHAPE_GAP
+	if gap_after and (gap_before or (not closed and i==0)) or gap_before and not closed and i==m-1: return 0.0
+	if gap_after: return (points[i].position.y-points[before].position.y)/maxf(0.001,segments[before].length)
+	if gap_before: return (points[(i+1)%m].position.y-points[i].position.y)/maxf(0.001,segments[i].length)
 	if not closed and i==0: return (points[1].position.y-points[0].position.y)/maxf(0.001,segments[0].length)
 	if not closed and i==m-1: return (points[i].position.y-points[i-1].position.y)/maxf(0.001,segments[i-1].length)
 	var prev := (i+m-1)%m
@@ -122,6 +130,7 @@ static func compile(points: Array[TrackPoint], g: TrackGeometry) -> void:
 	# Warn about deliberately sharp joins rather than silently changing an
 	# exact arc/straight to make the current movement controller comfortable.
 	for i in range(0 if g.closed else 1,segments.size()):
+		if points[i].segment_mode==TrackPoint.SHAPE_GAP or points[posmod(i-1,segments.size())].segment_mode==TrackPoint.SHAPE_GAP: continue
 		var incoming:PackedVector3Array=segments[posmod(i-1,segments.size())].points
 		var outgoing:PackedVector3Array=segments[i].points
 		var turn:float=(incoming[-1]-incoming[-2]).angle_to(outgoing[1]-outgoing[0])
@@ -142,20 +151,29 @@ static func compile(points: Array[TrackPoint], g: TrackGeometry) -> void:
 		var ga := grade(points,segments,i,g.closed)
 		var gb := grade(points,segments,(i+1)%points.size(),g.closed)
 		var samples: PackedVector3Array = seg.points
+		var is_gap := p.segment_mode==TrackPoint.SHAPE_GAP
+		if is_gap: g.gaps.append({"point":i,"s0":acc[-1]+(dense[-1].distance_to(Vector3(samples[0].x,p.position.y,samples[0].z)) if not dense.is_empty() else 0.0),"lip_y":p.position.y,"landing_y":q.position.y,"slope":ga})
 		for j in range(samples.size() if not g.closed and i==segments.size()-1 else samples.size()-1):
 			var t: float = seg.s[j]/span
 			var t2 := t*t
 			var t3 := t2*t
 			var v := samples[j]
 			v.y = (2*t3-3*t2+1)*p.position.y+(t3-2*t2+t)*span*ga+(-2*t3+3*t2)*q.position.y+(t3-t2)*span*gb
+			# Over a hole, the "road" is the landing's level, as on the descent. That is what counts as
+			# ground for progress, the camera and having fallen in.
+			if is_gap and j>0: v.y=q.position.y
 			if not v.is_finite():
 				g.errors.append("Invalid vertical profile.")
 				return
-			if not dense.is_empty(): acc.append(acc[-1]+v.distance_to(dense[-1]))
+			if not dense.is_empty():
+				# Distance over a hole is measured level, or a cliff would add its height to the lap.
+				var over_hole := is_gap and j>0
+				acc.append(acc[-1]+(flat(v-dense[-1]).length() if over_hole else v.distance_to(dense[-1])))
 			dense.append(v)
 			var blend := t2*(3-2*t) # continuous rate at profile keys
 			props.append(Vector4(p.road_width,p.bank_deg,p.left_wall,p.right_wall).lerp(Vector4(q.road_width,q.bank_deg,q.left_wall,q.right_wall),blend))
 			source.append(i)
+	for gap in g.gaps: gap["s1"]=gap.s0+segments[gap.point].length
 	if g.closed: acc.append(acc[-1]+dense[-1].distance_to(dense[0]))
 	g.length=acc[-1]
 	if not is_finite(g.length) or g.length < 2.0 or g.length/REFERENCE_STEP>MAX_SAMPLES:
@@ -165,8 +183,11 @@ static func compile(points: Array[TrackPoint], g: TrackGeometry) -> void:
 	g.n=intervals if g.closed else intervals+1
 	var banks := PackedFloat32Array()
 	var j := 0
+	g.over_gap.resize(g.n if not g.gaps.is_empty() else 0)
 	for i in g.n:
 		var s := float(i)*g.length/intervals
+		for gap in g.gaps:
+			if s>gap.s0+0.001 and s<gap.s1-0.001: g.over_gap[i]=1
 		while j<dense.size()-1 and j+1<acc.size()-1 and acc[j+1]<s: j+=1
 		var k := (j+1)%dense.size()
 		var f := clampf((s-acc[j])/maxf(0.00001,acc[j+1]-acc[j]),0,1)
@@ -181,7 +202,14 @@ static func compile(points: Array[TrackPoint], g: TrackGeometry) -> void:
 	for i in g.n:
 		var prev := posmod(i-1,g.n) if g.closed else maxi(0,i-1)
 		var next := (i+1)%g.n if g.closed else mini(g.n-1,i+1)
+		# Never measure direction across the edge of a hole: the lip keeps its own angle.
+		if g.is_gap_sample(prev)!=g.is_gap_sample(i): prev=i
+		if g.is_gap_sample(next)!=g.is_gap_sample(i): next=i
 		var forward := (g.pos[next]-g.pos[prev]).normalized()
+		if g.is_gap_sample(i):
+			var from := points[g.source_segments[i]].position
+			forward=flat(points[(g.source_segments[i]+1)%points.size()].position-from).normalized()
+			banks[i]=0.0
 		var r := forward.cross(Vector3.UP).normalized().rotated(forward,deg_to_rad(banks[i]))
 		g.tan.append(forward)
 		g.right.append(r)

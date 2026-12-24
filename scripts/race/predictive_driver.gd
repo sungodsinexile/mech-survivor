@@ -113,10 +113,10 @@ func _envelope(path: Dictionary, m: RacerMech, advanced := false) -> PackedFloat
 			# Conservative crest speed, not an assumption of glued ground contact.
 			var vertical := (asin(clampf(a.normalized().y,-1,1))-asin(clampf(b.normalized().y,-1,1)))/maxf(1.0,(a.length()+b.length())*0.5)
 			var station := float(path.start)+i*Corridor.STEP
-			# Descent samples step down to the far side at an authored hole.
+			# Samples step to the far side's level at an authored hole.
 			# Treat that discontinuity as a jump, not a road crest that can
 			# be traversed safely at walking speed.
-			var gap_lip: bool = course is DescentCourse and (course as DescentCourse).crosses_gap(station-Corridor.STEP,station+Corridor.STEP)
+			var gap_lip: bool = course.crosses_gap(station-Corridor.STEP,station+Corridor.STEP)
 			if vertical > 0.002 and not gap_lip:
 				var crest_cap := sqrt(t.gravity*0.65/vertical)
 				if crest_cap<cap:
@@ -124,7 +124,7 @@ func _envelope(path: Dictionary, m: RacerMech, advanced := false) -> PackedFloat
 					limiter="crest"
 			# Local convex crest protection: absolute uphill/downhill grade
 			# is not dangerous on its own.
-			if course is AuthoredCourse and course.data.version==2:
+			if course is AuthoredCourse and course.data.version==2 and not gap_lip:
 				var s := float(path.start)+i*Corridor.STEP
 				var crest := 0.0
 				for offset in [-4.0,0.0,4.0]:

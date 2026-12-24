@@ -21,7 +21,7 @@ Change the type at any time under **Track settings**. The road stays where it is
 
 - **Status.** Type, length, height range and whether it can be raced. **Drive from point** starts at the selected point, at **Point speed**. It needs no markers and does not change the track.
 - **Map.** The track from above, and its height along the road. Click a point to select it. Drag on the upper map to move it, on the lower one to raise or lower it.
-- **Build road.** **Draw road with clicks** adds a smooth arc to wherever you click. The six pieces use the sizes beneath them: Climb is the height change over the whole piece, negative for downhill. New road goes after the selected point, or at the end. In the middle of an open road, everything further along moves to make room, obstacles included. **Close the loop** turns an open road into a circuit.
+- **Build road.** **Draw road with clicks** adds a smooth arc to wherever you click. The pieces use the sizes beneath them: Climb is the height change over the whole piece, negative for downhill. New road goes after the selected point, or at the end. In the middle of an open road, everything further along moves to make room, obstacles included. **Close the loop** turns an open road into a circuit.
 - **Problems.** Red stops you driving, yellow limits what you can race, white is worth checking. **Show me** goes to the spot.
 - **Selected.** Every value of the selected point, obstacle or gate. Shift-click several points to change them together.
 - **Obstacles and gates.** Pick one, press **Place with a click**, then click the road. Esc stops.
@@ -45,7 +45,17 @@ The dock uses plain labels. Saved property names have not changed, so older cour
 
 ### A to B races
 
-Without markers, the start sits 40 m in and the finish 160 m before the end, which leaves room to stop. Place a **Start line** or **Finish line** to choose the spots. Automatic checkpoints run between them; placing one yourself replaces them all. In a race, falls restart at the last checkpoint. Rivals use the same pilot as on circuits. Large drops and gaps still belong to the separate [descent](DESCENT.md): Track Lab roads are one unbroken surface.
+Without markers, the start sits 40 m in and the finish 160 m before the end, which leaves room to stop. Place a **Start line** or **Finish line** to choose the spots. Automatic checkpoints run between them; placing one yourself replaces them all. In a race, falls restart at the last checkpoint. Rivals use the same pilot as on circuits.
+
+### Gaps and cliffs
+
+The **Gap** piece adds a 60 m ramp, a hole and a 150 m landing. **Gap width**, **Gap drop** and **Ramp angle** set its size; a big drop with a level ramp is a cliff. Any stretch becomes a gap if you set its Shape to **Gap (jump)**: this point is the lip, the next is the landing, and **Slope amount** at the lip is the ramp.
+
+- The dock and the orange label in the 3D view give the **speed needed at the lip**. The orange line is a flight that only just makes it. The white line is a flight at 338 km/h, the slowest frame's factory top speed, so keep the landing long enough for that.
+- A gap that cannot be cleared stops the track being driven, and one that needs close to top speed is a warning. The figures use the strongest gravity of the three frames and assume no jets. `JUMP_GRAVITY` and `JUMP_TOP_SPEED` in `track_geometry.gd` hold them; change them if you retune the frames.
+- Automatic checkpoints keep out of the run-up, the hole and the first 60 m of the landing, so a restart can always make the jump. You get a warning if you place one there yourself.
+- In the race, three, two and one lit bars count down to the lip, which has tall pylons and a lit edge, as on the descent.
+- Rivals jump gaps at whatever speed the road gives them. They do not plan a flight, so give them a straight run-up.
 
 ### Sharp corners
 
@@ -64,11 +74,12 @@ This section explains how the road is computed. Road points are in driving order
 | Smooth (auto) | Centripetal Catmull-Rom in XZ; neighboring positions influence tangents. |
 | Straight | Exact horizontal line to the next marker. |
 | Exact arc | Signed sweep in degrees and chord between endpoints determine the radius. Positive rotates about Godot +Y. |
+| Gap (jump) | No road. Straight from the lip to the landing; distance across it is measured level. |
 | Drag handles | Bezier. Editable outgoing handle at this marker and incoming handle at next marker; Vector2 coordinates are layout X and Z offsets in metres. |
 
 For an **exact radius and angle**, set Shape to **Exact arc** and type **Turn radius** and **Turn angle**. The arc continues the direction of the road before it and moves the next point to fit; its height stays. On an open road, **Move the rest of the road too** keeps everything after the turn in shape.
 
-For elevation, move marker Y independently from XZ. Automatic grades use monotone cubic Hermite slopes along horizontal path distance (flat at crests and valleys). Set **Slope** to **Set by hand** for an explicit gradient (metres climbed per 100 m). This grade is shared by incoming and outgoing vertical spans. A longer transition at the same height difference is a gentler crest; grade alone is not a measure of vertical curvature. Set adjacent endpoints and matching custom grades for a constant grade. Use open ends for test ramp lips; disconnected landings are not yet generated by this tool.
+For elevation, move marker Y independently from XZ. Automatic grades use monotone cubic Hermite slopes along horizontal path distance (flat at crests and valleys). Set **Slope** to **Set by hand** for an explicit gradient (metres climbed per 100 m). This grade is shared by incoming and outgoing vertical spans. A longer transition at the same height difference is a gentler crest; grade alone is not a measure of vertical curvature. Set adjacent endpoints and matching custom grades for a constant grade. For a ramp and landing, use a gap.
 
 Cross-section width, signed bank and wall heights are smoothly interpolated along each V2 segment. Zero wall means no collision barrier. V2 allows narrow roads, wide pads, and banking far beyond the old ±15° limit. Extreme geometry may not be traversable with current movement; that is a valid experiment. This remains an upright swept road, not a vertical-loop/wall-riding surface editor.
 
@@ -132,6 +143,9 @@ godot --headless --editor --path . res://courses/_editor_probe_x.tscn -- --track
 rm courses/_editor_probe_x.tscn
 godot --headless --path . -- --test=res://tests/a_to_b_probe.gd --build
 godot --headless --fixed-fps 60 --path . -- --course=custom__track_probe_ab --pack --racers=8 --shared-tuning --test=res://tests/a_to_b_probe.gd
+# The same race over two jumps and a cliff, and real flights against the printed speeds
+godot --headless --path . -- --test=res://tests/a_to_b_probe.gd --build --gaps
+godot --headless --fixed-fps 60 --path . -- --course=custom__track_probe_ab --shared-tuning --test=res://tests/gap_probe.gd
 godot --headless --path . -- --test=res://tests/a_to_b_probe.gd --build --clean
 ```
 
