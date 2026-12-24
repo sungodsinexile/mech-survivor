@@ -1,0 +1,1004 @@
+@tool
+extends VBoxContainer
+## The Track Lab dock. Everything needed to make a track is here or in the 3D view: open or create a
+## track, drive it, select and edit road points, build ahead, place obstacles and gates, and fix
+## problems. Edits come from TrackEdit and are all undoable.
+
+const TrackMap := preload("res://addons/track_designer/track_map.gd")
+enum Tool { NONE, DRAW_ROAD, PLACE_ITEM }
+const GOOD := Color(0.5, 0.95, 0.6)
+const CAUTION := Color(1.0, 0.82, 0.45)
+const BAD := Color(1.0, 0.5, 0.5)
+const COPY_OPEN_TRACK := 3
+## Distance the wheel changes per notch in Godot's 3D view.
+const ZOOM_STEP := 1.08
+
+var plugin: EditorPlugin
+var track: TrackLayout
+var tool := Tool.NONE
+var selected_points: Array[TrackPoint] = []
+
+# Pinned at the top
+var _open_menu: MenuButton
+var _new_button: Button
+var _new_panel: VBoxContainer
+var new_name: LineEdit
+var new_type: OptionButton
+var _new_help: Label
+var title_label: Label
+var status_label: Label
+var notice: Label
+var _track_area: VBoxContainer
+var drive_button: Button
+var drive_from_button: Button
+var _drive_section_button: Button
+var _with_rivals: CheckBox
+var _start_speed: EditorSpinSlider
+var plan_map: TrackMap
+var height_map: TrackMap
+
+# Sections
+var _selection_section: FoldableContainer
+var _selection_box: VBoxContainer
+var _build_section: FoldableContainer
+var _open_road_tools: VBoxContainer
+var _circuit_note: Label
+var _draw_button: Button
+var piece_size := TrackEdit.PieceSize.new()
+var item_choice: OptionButton
+var _item_help: Label
+var _place_button: Button
+var item_width := 4.0
+var problem_section: FoldableContainer
+var problem_box: VBoxContainer
+var _upgrade_box: VBoxContainer
+var _type_help: Label
+
+# Options kept while the editor is open
+var carry_rest := true
+var bend_sideways := 10.0
+var crest_height := 6.0
+
+var _bindings: Array[Dictionary] = []   # {control, read, scope}: keeps fields in step with the track
+var _syncing := false
+var _selection_signature := ""
+var _shown_ids: Array = []             # nodes the Selected panel is describing
+var _problem_signature := ""
+var _sync_wait := 0.0
+var _notice_seconds := 0.0
+
+
+func _ready() -> void:
+	add_theme_constant_override("separation", 6)
+	custom_minimum_size.x = 310 * EditorInterface.get_editor_scale()
+	_build_top()
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
+	_track_area = VBoxContainer.new()
+	_track_area.size_flags_horizontal = SIZE_EXPAND_FILL
+	_track_area.add_theme_constant_override("separation", 6)
+	scroll.add_child(_track_area)
+	# Messages appear below everything, so showing one never moves the buttons.
+	notice = _text(self, "")
+	notice.visible = false
+	# Build road sits above everything that changes height, so its buttons stay under the mouse
+	# while you add one piece after another.
+	_build_maps()
+	_build_road_tools()
+	_build_problems()
+	_selection_section = _section("Selected")
+	_selection_box = _selection_section.get_child(0)
+	_build_items()
+	_build_track_settings()
+	EditorInterface.get_selection().selection_changed.connect(_on_selection_changed)
+	look_for_track()
+
+
+# ------------------------------------------------------------------ building the panel
+
+func _build_top() -> void:
+	var row := HBoxContainer.new()
+	add_child(row)
+	_open_menu = MenuButton.new()
+	_open_menu.text = "Open track"
+	_open_menu.flat = false
+	_open_menu.size_flags_horizontal = SIZE_EXPAND_FILL
+	_open_menu.tooltip_text = "Every track saved under res://courses/, including subfolders."
+	_open_menu.about_to_popup.connect(_fill_open_menu)
+	_open_menu.get_popup().id_pressed.connect(func(id: int) -> void: EditorInterface.open_scene_from_path(_open_menu.get_popup().get_item_metadata(_open_menu.get_popup().get_item_index(id))))
+	row.add_child(_open_menu)
+	_new_button = _button(row, "New track", "Create a track, or a copy of this one.", func() -> void: _new_panel.visible = _new_button.button_pressed)
+	_new_button.toggle_mode = true
+	_new_button.size_flags_horizontal = SIZE_EXPAND_FILL
+
+	_new_panel = VBoxContainer.new()
+	add_child(_new_panel)
+	new_name = LineEdit.new()
+	new_name.placeholder_text = "Track name"
+	new_name.tooltip_text = "Becomes the file name in res://courses/. Type “folder/name” to put it in a subfolder."
+	new_name.text_submitted.connect(func(_text: String) -> void: create_track())
+	_new_panel.add_child(new_name)
+	new_type = OptionButton.new()
+	for type_name in TrackEdit.TRACK_TYPE_NAMES: new_type.add_item(type_name)
+	new_type.add_item("Copy of the open track")
+	new_type.select(TrackEdit.TrackType.A_TO_B)
+	new_type.item_selected.connect(func(_i: int) -> void: _describe_new_type())
+	_new_panel.add_child(new_type)
+	_new_help = _text(_new_panel, "", true)
+	_button(_new_panel, "Create track", "Save the new track and open it.", create_track)
+	_new_panel.add_child(HSeparator.new())
+	_describe_new_type()
+
+	title_label = _text(self, "")
+	title_label.add_theme_font_size_override("font_size", roundi(get_theme_default_font_size() * 1.2))
+	status_label = _text(self, "")
+	var drive := HBoxContainer.new()
+	add_child(drive)
+	drive_button = _button(drive, "Drive track", "Save, then drive the whole track from the start line.", func() -> void: drive_track(false))
+	drive_button.size_flags_horizontal = SIZE_EXPAND_FILL
+	drive_from_button = _button(drive, "Drive from point", "Save, then start at the selected road point.", drive_from_selected)
+	drive_from_button.size_flags_horizontal = SIZE_EXPAND_FILL
+	_drive_section_button = _button(self, "Drive test section", "Save, then drive between the test section start and end gates.", func() -> void: drive_track(true))
+	var options := HBoxContainer.new()
+	add_child(options)
+	_with_rivals = CheckBox.new()
+	_with_rivals.text = "With rivals"
+	_with_rivals.tooltip_text = "“Drive track” starts a pack race instead of a solo run."
+	options.add_child(_with_rivals)
+	_start_speed = _slider(0, 500, 10, "km/h")
+	_start_speed.label = "Point speed"
+	_start_speed.value = 150
+	_start_speed.size_flags_horizontal = SIZE_EXPAND_FILL
+	_start_speed.tooltip_text = "Speed the machine already has when you use “Drive from point”."
+	options.add_child(_start_speed)
+
+
+func _build_problems() -> void:
+	_upgrade_box = VBoxContainer.new()
+	_track_area.add_child(_upgrade_box)
+	_track_area.move_child(_upgrade_box, 0)
+	_text(_upgrade_box, "This track uses the old V1 road format, so most tools are off. Upgrading can shift the road slightly and starts new ghost records. To keep the original, make a copy first.").modulate = CAUTION
+	_button(_upgrade_box, "Upgrade this track", "Switch to the V2 road format. Undo reverses it.", upgrade_track)
+	problem_section = _section("Problems")
+	problem_box = problem_section.get_child(0)
+
+
+func _build_maps() -> void:
+	var box: VBoxContainer = _section("Map").get_child(0)
+	plan_map = TrackMap.new()
+	height_map = TrackMap.new()
+	height_map.view = TrackMap.View.HEIGHT
+	for map: TrackMap in [plan_map, height_map]:
+		map.custom_minimum_size.y = (160 if map == plan_map else 90) * EditorInterface.get_editor_scale()
+		map.point_picked.connect(pick)
+		map.point_moved.connect(_on_map_point_moved)
+		box.add_child(map)
+	plan_map.tooltip_text = "Click a point to select it. Drag to move it."
+	height_map.tooltip_text = "Drag a point up or down to change its height."
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	for entry: Array in [["See whole track", "Pull the 3D view back until the whole track fits.", see_whole_track], ["Go to selected", "Centre the 3D view on what is selected (F).", go_to_selected]]:
+		_button(row, entry[0], entry[1], entry[2]).size_flags_horizontal = SIZE_EXPAND_FILL
+
+
+func _build_road_tools() -> void:
+	_build_section = _section("Build road")
+	var box: VBoxContainer = _build_section.get_child(0)
+	_draw_button = _button(box, "Draw road with clicks", "Then click in the 3D view. Road is added after the selected point, or at the end if none is selected, at the same height.", func() -> void: use_tool(Tool.DRAW_ROAD if _draw_button.button_pressed else Tool.NONE))
+	_draw_button.toggle_mode = true
+	_circuit_note = _text(box, "On a circuit, drawing bends the road after the selected point. To build with ready-made pieces, set Track type to “A to B race”, add pieces, then close the loop.", true)
+	_open_road_tools = VBoxContainer.new()
+	box.add_child(_open_road_tools)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	_open_road_tools.add_child(grid)
+	var help := ["Uses Length and Climb.", "Uses Turn radius, Turn angle and Climb.", "Uses Turn radius, Turn angle and Climb.", "A left turn, then the same turn right.", "Up and back down over Length. Uses Hill height.", "Three bumps in a row over Length. Uses Hill height."]
+	for i in TrackEdit.PIECES.size():
+		_button(grid, TrackEdit.PIECES[i], help[i] + "\nGoes after the selected point, or at the end if none is selected. The rest of the road moves to make room.", add_piece.bind(i)).size_flags_horizontal = SIZE_EXPAND_FILL
+	var sizes := GridContainer.new()
+	sizes.columns = 2
+	_open_road_tools.add_child(sizes)
+	for entry: Array in [
+		["Length", "How long the piece is.", "length", 5, 2000, 5, "m"],
+		["Turn radius", "Smaller is tighter.", "radius", 5, 2000, 5, "m"],
+		["Turn angle", "How far the road turns. 90° is a right-angle corner, 180° a hairpin.", "angle_deg", 5, 270, 5, "°"],
+		["Climb", "Height gained from the start of the piece to its end. Negative goes downhill.", "climb", -500, 500, 1, "m"],
+		["Hill height", "How high each bump rises. Used by Hill and Rollers.", "hill_height", 0.5, 200, 0.5, "m"]]:
+		var property: String = entry[2]
+		var slider := _slider(entry[3], entry[4], entry[5], entry[6])
+		slider.label = entry[0]
+		slider.tooltip_text = "Size of the next piece. " + entry[1]
+		slider.value = piece_size.get(property)
+		slider.value_changed.connect(func(value: float) -> void: piece_size.set(property, value))
+		slider.size_flags_horizontal = SIZE_EXPAND_FILL
+		sizes.add_child(slider)
+	_button(sizes, "Close the loop", "Join the end of the road back to its start, turning this into a circuit.", func() -> void: commit(TrackEdit.close_loop(track)))
+
+
+func _build_items() -> void:
+	var box: VBoxContainer = _section("Obstacles and gates").get_child(0)
+	item_choice = OptionButton.new()
+	item_choice.item_selected.connect(func(_i: int) -> void: _describe_item())
+	box.add_child(item_choice)
+	_item_help = _text(box, "", true)
+	_number(box, "Obstacle width", "Width of each box or cylinder. Gates ignore it.", 1, 24, 0.5, "m", func() -> float: return item_width, func(value: float) -> void: item_width = value)
+	_place_button = _button(box, "Place with a click", "Then click the road in the 3D view. Keep clicking to place more.", func() -> void: use_tool(Tool.PLACE_ITEM if _place_button.button_pressed else Tool.NONE))
+	_place_button.toggle_mode = true
+
+
+func _build_track_settings() -> void:
+	var section := _section("Track settings")
+	var box: VBoxContainer = section.get_child(0)
+	var display := LineEdit.new()
+	display.text_submitted.connect(func(text: String) -> void: _set_property([track], "display_name", text, "Rename track"))
+	display.focus_exited.connect(func() -> void:
+		if is_instance_valid(track) and display.text != track.display_name: _set_property([track], "display_name", display.text, "Rename track"))
+	_field(box, "Name in game", "Shown in the course menu. The file keeps its own name.", display)
+	_bind(display, func() -> Variant: return track.display_name)
+	_choice(box, "Track type", "Whether the road loops or runs from A to B. Changing it keeps the road where it is.", TrackEdit.TRACK_TYPE_NAMES,
+		func() -> int: return TrackEdit.type_of(track),
+		func(i: int) -> void:
+			if i != TrackEdit.type_of(track): commit(TrackEdit.set_type(track, i)))
+	_type_help = _text(box, "", true)
+	_track_number(box, "Checkpoint every", "Distance between automatic checkpoints. Ignored once you place your own.", "checkpoint_spacing", 60, 250, 5, "m")
+	_track_toggle(box, "Round off sharp corners", "Smooths the road where two stretches meet at an angle. Without it, a small kink makes the track undrivable.", "round_sharp_joins")
+	_track_number(box, "Section start speed", "Speed the machine already has when a test section starts.", "section_speed_kmh", 0, 500, 10, "km/h")
+	_track_number(box, "Section start boost", "Boost energy at the start of a test section. 1 is full.", "section_charge_fraction", 0, 1, 0.05, "")
+	_track_toggle(box, "F6 drives the test section", "Off: F6 drives the whole track.", "section_on_f6")
+	_track_toggle(box, "Show surface direction", "Lines standing straight up out of the road, for checking banking.", "show_surface_normals")
+
+
+# ------------------------------------------------------------------ the selected thing
+
+func _on_selection_changed() -> void:
+	if not is_instance_valid(track): return
+	var nodes := EditorInterface.get_selection().get_selected_nodes()
+	var points: Array[TrackPoint] = []
+	for point in TrackEdit.points_of(track):
+		if nodes.has(point): points.append(point)
+	selected_points = points
+	var signature := str([track.get_instance_id(), track.geometry_version, nodes.map(func(n: Node) -> int: return n.get_instance_id())])
+	if signature != _selection_signature:
+		_selection_signature = signature
+		_rebuild_selection(nodes)
+	_refresh_all()
+
+
+func _rebuild_selection(nodes: Array) -> void:
+	_bindings = _bindings.filter(func(b: Dictionary) -> bool: return b.scope != "selection")
+	for child in _selection_box.get_children():
+		_selection_box.remove_child(child)
+		child.queue_free()
+	_binding_scope = "selection"
+	_shown_ids = nodes.map(func(n: Node) -> int: return n.get_instance_id())
+	var others := nodes.filter(func(n: Node) -> bool: return n != track and not n is TrackPoint)
+	if not selected_points.is_empty(): _show_points(_selection_box)
+	elif others.size() == 1 and others[0] is TrackBlocker: _show_blocker(_selection_box, others[0])
+	elif others.size() == 1 and others[0] is TrackMarker: _show_gate(_selection_box, others[0])
+	elif others.size() == 1 and others[0] is KitPiece: _show_kit_piece(_selection_box, others[0])
+	else: _text(_selection_box, "Nothing selected. Click a numbered point in the 3D view or on the map. Hold Shift to select several.", true)
+	_binding_scope = ""
+
+
+func _show_points(box: VBoxContainer) -> void:
+	var one := selected_points[0]
+	var single := selected_points.size() == 1
+	if single:
+		var row := HBoxContainer.new()
+		box.add_child(row)
+		for entry: Array in [["Previous point", -1], ["Next point", 1]]:
+			_button(row, entry[0], "Select the %s along the road." % String(entry[0]).to_lower(), step_selection.bind(entry[1])).size_flags_horizontal = SIZE_EXPAND_FILL
+		for axis: Array in [["Height", "y", "Height above the track's zero level."], ["Position X", "x", "Sideways position in the world."], ["Position Z", "z", "Position in the world; negative is forward from the first point of a new track."]]:
+			var key: String = axis[1]
+			_number(box, axis[0], axis[2], -20000, 20000, 0.5, "m",
+				func() -> float: return one.position[key],
+				func(value: float) -> void:
+					var moved := one.position
+					moved[key] = value
+					_set_property([one], "position", moved, "Move road point"))
+	else:
+		_text(box, "Changes here apply to all %d points." % selected_points.size(), true)
+	_point_number(box, "Road width", "Width of the road at this point. You can also drag the road's edges in the 3D view.", "road_width", 2, 200, 1, "m")
+	_point_number(box, "Bank", "Sideways tilt. Positive lowers the right edge, which helps right turns; negative helps left turns.", "bank_deg", -85, 85, 1, "°")
+	_point_number(box, "Left wall height", "On the left when driving forward. 0 is an open edge you can fall off.", "left_wall", 0, 100, 0.5, "m")
+	_point_number(box, "Right wall height", "On the right when driving forward. 0 is an open edge you can fall off.", "right_wall", 0, 100, 0.5, "m")
+	if track.geometry_version == 1: return
+	_choice(box, "Slope", "Automatic follows the heights of the points around it. By hand fixes the slope at this point.", ["Automatic", "Set by hand"],
+		func() -> int: return int(one.custom_grade),
+		func(i: int) -> void: _set_property(selected_points, "custom_grade", i == 1, "Change slope"))
+	var slope := _point_number(box, "Slope amount", "Metres climbed for every 100 m of road. Negative goes downhill.", "grade_percent", -200, 200, 1, "%")
+	_show_when(slope, func() -> bool: return one.custom_grade)
+	if single: _show_stretch(box, one)
+	box.add_child(HSeparator.new())
+	if single: _button(box, "Copy to every point", "Gives every road point this one's width, bank and wall heights.", copy_cross_section)
+	_button(box, "Delete point" if single else "Delete %d points" % selected_points.size(), "The road joins up across the gap.", delete_selected)
+
+
+## The road between this point and the next.
+func _show_stretch(box: VBoxContainer, point: TrackPoint) -> void:
+	box.add_child(HSeparator.new())
+	var points := TrackEdit.points_of(track)
+	if not track.closed_circuit and point == points[-1]:
+		_text(box, "This is the end of the road. Use “Build road” above to continue it.", true)
+		return
+	_text(box, "Road to the next point")
+	_choice(box, "Shape", "How the road gets to the next point.", TrackPoint.SHAPE_NAMES,
+		func() -> int: return point.segment_mode,
+		func(i: int) -> void: commit(TrackEdit.set_shape(track, point, i)))
+	var is_arc := func() -> bool: return point.segment_mode == TrackPoint.SHAPE_ARC
+	var next := func() -> TrackPoint:
+		var now := TrackEdit.points_of(track)
+		return now[(now.find(point) + 1) % now.size()]
+	var set_arc := func(radius: float, angle: float) -> void: commit(TrackEdit.set_arc(track, point, radius, angle, carry_rest), true)
+	_show_when(_choice(box, "Turns", "Direction of the arc when driving forward.", ["Left", "Right"],
+		func() -> int: return 0 if point.arc_angle_deg >= 0.0 else 1,
+		func(i: int) -> void: set_arc.call(TrackEdit.arc_radius(point, next.call()), absf(point.arc_angle_deg) * (1.0 if i == 0 else -1.0))), is_arc)
+	_show_when(_number(box, "Turn angle", "How far the road turns. Moves the next point.", 1, 270, 1, "°",
+		func() -> float: return absf(point.arc_angle_deg),
+		func(value: float) -> void: set_arc.call(TrackEdit.arc_radius(point, next.call()), value * (1.0 if point.arc_angle_deg >= 0.0 else -1.0))), is_arc)
+	_show_when(_number(box, "Turn radius", "Smaller is tighter. Moves the next point.", 2, 5000, 1, "m",
+		func() -> float: return TrackEdit.arc_radius(point, next.call()),
+		func(value: float) -> void: set_arc.call(value, point.arc_angle_deg)), is_arc)
+	if not track.closed_circuit:
+		var carry := CheckBox.new()
+		carry.text = "Move the rest of the road too"
+		carry.tooltip_text = "On: everything after this turn keeps its shape and moves with it. Off: only the next point moves."
+		carry.button_pressed = carry_rest
+		carry.toggled.connect(func(on: bool) -> void: carry_rest = on)
+		box.add_child(carry)
+		_show_when(carry, is_arc)
+	var is_handles := func() -> bool: return point.segment_mode == TrackPoint.SHAPE_HANDLES
+	_show_when(_text(box, "Drag the handles in the 3D view to shape the curve. This point holds one; the next point holds the other.", true), is_handles)
+	_show_when(_button(box, "Line up with the road", "Reset both handles so the curve meets the road smoothly at each end.", func() -> void: commit(TrackEdit.set_shape(track, point, TrackPoint.SHAPE_HANDLES))), is_handles)
+	_text(box, "Add to this stretch")
+	var grid := GridContainer.new()
+	grid.columns = 4
+	box.add_child(grid)
+	_button(grid, "Point", "Add a point halfway. The road keeps its shape.", func() -> void: commit(TrackEdit.split(track, point))).size_flags_horizontal = SIZE_EXPAND_FILL
+	var help := ["One long bend out and back. Uses Sideways.", "Swings one way, then the other. Uses Sideways.", "A hump in the middle. Uses Crest height."]
+	for i in 3:
+		_button(grid, ["Sweeper", "Chicane", "Crest"][i], help[i], func() -> void: commit(TrackEdit.reshape(track, point, i, bend_sideways, crest_height))).size_flags_horizontal = SIZE_EXPAND_FILL
+	_number(box, "Sideways", "How far Sweeper and Chicane swing. Positive goes right first.", -300, 300, 1, "m", func() -> float: return bend_sideways, func(value: float) -> void: bend_sideways = value)
+	_number(box, "Crest height", "How high Crest rises. Negative makes a dip.", -300, 300, 1, "m", func() -> float: return crest_height, func(value: float) -> void: crest_height = value)
+
+
+func _show_blocker(box: VBoxContainer, blocker: TrackBlocker) -> void:
+	_choice(box, "Shape", "", ["Box", "Cylinder"], func() -> int: return blocker.shape, func(i: int) -> void: _set_property([blocker], "shape", i, "Change obstacle shape"))
+	for axis: Array in [["Width", "x"], ["Height", "y"], ["Depth", "z"]]:
+		var key: String = axis[1]
+		_number(box, axis[0], "", 1, 80, 0.5, "m", func() -> float: return blocker.size[key], func(value: float) -> void:
+			var changed := blocker.size
+			changed[key] = value
+			_set_property([blocker], "size", changed, "Resize obstacle"))
+	_number(box, "Turned", "Rotation seen from above.", -180, 180, 5, "°", func() -> float: return blocker.rotation_degrees.y, func(value: float) -> void: _set_property([blocker], "rotation_degrees", Vector3(0, value, 0), "Turn obstacle"))
+	_button(box, "Set down on the road", "Move it straight onto the nearest road surface.", _set_down.bind(blocker))
+	_button(box, "Delete obstacle", "", _delete_node.bind(blocker))
+
+
+func _show_gate(box: VBoxContainer, gate: TrackMarker) -> void:
+	_choice(box, "Gate type", "What this line across the road does.", ["Start line", "Checkpoint", "Test section start", "Test section end", "Finish line (A to B)"], func() -> int: return gate.kind, func(i: int) -> void: _set_property([gate], "kind", i, "Change gate type"))
+	_text(box, "Gates snap to the nearest point on the road.", true)
+	_button(box, "Set down on the road", "Move the marker onto the road centre line.", _set_down.bind(gate))
+	_button(box, "Delete gate", "", _delete_node.bind(gate))
+
+
+func _show_kit_piece(box: VBoxContainer, piece: KitPiece) -> void:
+	var solid := CheckBox.new()
+	solid.text = "Rivals steer round it"
+	solid.tooltip_text = "Turn on for anything solid in the driving line, off for tunnels, bridges and things beside the road."
+	solid.toggled.connect(func(on: bool) -> void: if not _syncing: _set_property([piece], "obstacle", on, "Change kit piece"))
+	box.add_child(solid)
+	_bind(solid, func() -> Variant: return piece.obstacle)
+	_choice(box, "Paint", "", ["Teal", "Red", "Ochre", "Bone"], func() -> int: return piece.hull_paint, func(i: int) -> void: _set_property([piece], "hull_paint", i, "Paint kit piece"))
+
+
+# ------------------------------------------------------------------ actions
+
+## Applies a TrackEdit change as one undo step. `live` merges a drag on a number into one step.
+func commit(change: TrackEdit.Change, live := false) -> bool:
+	if not change.problem.is_empty():
+		tell(change.problem, CAUTION)
+		return false
+	var undo := plugin.get_undo_redo()
+	undo.create_action(change.title, UndoRedo.MERGE_ENDS if live else UndoRedo.MERGE_DISABLE, track)
+	for entry in change.values:
+		undo.add_do_property(entry[0], entry[1], entry[2])
+		undo.add_undo_property(entry[0], entry[1], entry[0].get(entry[1]))
+	for node in change.added: undo.add_undo_method(track, "remove_child", node)
+	for node in change.removed:
+		undo.add_do_method(track, "remove_child", node)
+		undo.add_undo_method(track, "add_child", node, true)
+		undo.add_undo_method(track, "move_child", node, node.get_index())
+		undo.add_undo_method(node, "set_owner", track)
+		undo.add_undo_reference(node)
+	for i in change.added.size():
+		var node := change.added[i]
+		undo.add_do_method(track, "add_child", node, true)
+		undo.add_do_method(node, "set_owner", track)
+		if change.added_at[i] >= 0: undo.add_do_method(track, "move_child", node, change.added_at[i])
+		undo.add_do_reference(node)
+	var selection := EditorInterface.get_selection()
+	for node in change.removed: selection.remove_node(node)
+	undo.commit_action()
+	track.refresh()
+	if not live and not change.select.is_empty():
+		selection.clear()
+		for node in change.select: selection.add_node(node)
+	return true
+
+
+func _set_property(nodes: Array, property: String, value: Variant, title: String) -> void:
+	if not is_instance_valid(track): return
+	var change := TrackEdit.Change.new(title)
+	for node in nodes: change.set_value(node, property, value)
+	commit(change, true)
+
+
+func pick(node: Node3D, add_to_selection := false) -> void:
+	var selection := EditorInterface.get_selection()
+	if add_to_selection and selection.get_selected_nodes().has(node):
+		selection.remove_node(node)
+		return
+	if not add_to_selection: selection.clear()
+	selection.add_node(node)
+
+
+func step_selection(direction: int) -> void:
+	var points := TrackEdit.points_of(track)
+	if points.is_empty() or selected_points.is_empty(): return
+	pick(points[posmod(points.find(selected_points[0]) + direction, points.size())])
+
+
+## Where new road goes: after the selected point, or at the end.
+func build_from() -> TrackPoint:
+	if selected_points.size() == 1: return selected_points[0]
+	var points := TrackEdit.points_of(track)
+	return points[-1] if not points.is_empty() else null
+
+
+func add_piece(piece: int) -> void:
+	if not _ready_to_edit(): return
+	commit(TrackEdit.add_piece(track, build_from(), piece, piece_size))
+
+
+func draw_road_to(origin: Vector3, direction: Vector3) -> void:
+	if not _ready_to_edit(): return
+	var after := build_from()
+	var hit: Variant = Plane(Vector3.UP, after.position).intersects_ray(origin, direction)
+	if hit == null or origin.distance_to(hit) > 20000.0:
+		tell("Look down at the ground a little more, then click.", CAUTION)
+		return
+	commit(TrackEdit.add_point_at(track, after, (hit as Vector3).snappedf(0.5)))
+
+
+func place_item_under(origin: Vector3, direction: Vector3) -> void:
+	var hit := TrackEdit.road_under_ray(track.geometry, origin, direction)
+	if hit.is_empty():
+		tell("Click on the road surface.", CAUTION)
+		return
+	commit(TrackEdit.place_item(track, item_choice.get_selected_id(), hit.s, hit.sideways, item_width))
+
+
+func use_tool(next: Tool) -> void:
+	tool = next
+	_draw_button.set_pressed_no_signal(tool == Tool.DRAW_ROAD)
+	_place_button.set_pressed_no_signal(tool == Tool.PLACE_ITEM)
+	plugin.update_overlays()
+
+
+func item_name() -> String:
+	return item_choice.get_item_text(item_choice.selected).to_lower()
+
+
+func delete_selected() -> void:
+	commit(TrackEdit.delete_points(track, selected_points))
+
+
+func _delete_node(node: Node3D) -> void:
+	var change := TrackEdit.Change.new("Delete " + node.name)
+	change.removed.append(node)
+	commit(change)
+
+
+func _set_down(node: Node3D) -> void:
+	var g := track.geometry
+	if g == null or g.right.size() != g.n or g.n == 0: return
+	var i := g.idx(g.nearest(node.position))
+	var sideways := 0.0 if node is TrackMarker else clampf((node.position - g.pos[i]).dot(g.right[i]), -g.widths[i] * 0.5, g.widths[i] * 0.5)
+	_set_property([node], "position", g.pos[i] + g.right[i] * sideways, "Set down on road")
+
+
+func copy_cross_section() -> void:
+	var change := TrackEdit.Change.new("Copy width, bank and walls")
+	for point in TrackEdit.points_of(track):
+		for property in ["road_width", "bank_deg", "left_wall", "right_wall"]: change.set_value(point, property, selected_points[0].get(property))
+	commit(change)
+
+
+func upgrade_track() -> void:
+	var change := TrackEdit.Change.new("Upgrade track to V2")
+	change.set_value(track, "geometry_version", 2)
+	commit(change)
+	_on_selection_changed()
+
+
+func _on_map_point_moved(point: TrackPoint, from: Vector3, to: Vector3) -> void:
+	var undo := plugin.get_undo_redo()
+	undo.create_action("Move road point", UndoRedo.MERGE_DISABLE, track)
+	undo.add_do_property(point, "position", to)
+	undo.add_undo_property(point, "position", from)
+	undo.commit_action()
+	track.refresh()
+
+
+func _ready_to_edit() -> bool:
+	if not is_instance_valid(track): return false
+	if track.geometry_version == 1:
+		tell("Upgrade this track first. The button is at the top of the dock.", CAUTION)
+		return false
+	return true
+
+
+# ------------------------------------------------------------------ files
+
+func _fill_open_menu() -> void:
+	var popup := _open_menu.get_popup()
+	popup.clear()
+	var id := 0
+	for path in TrackCatalog.paths():
+		popup.add_item(path.trim_prefix(TrackCatalog.ROOT).get_basename(), id)
+		popup.set_item_metadata(id, path)
+		id += 1
+
+
+func _describe_new_type() -> void:
+	_new_help.text = "The same road, obstacles and settings under a new name." if new_type.selected == COPY_OPEN_TRACK else TrackEdit.TRACK_TYPE_HELP[new_type.selected]
+
+
+func create_track() -> void:
+	var title := new_name.text.strip_edges()
+	var path := TrackCatalog.ROOT + title + ".tscn"
+	if title.is_empty() or TrackCatalog.id_for(path).is_empty():
+		tell("Give the track a name without any of these: < > : \" \\ | ? *", CAUTION)
+		return
+	if FileAccess.file_exists(path):
+		tell("A track called “%s” already exists. Pick another name." % title, CAUTION)
+		return
+	var source: TrackLayout
+	var display := title.get_file().replace("_", " ").capitalize()
+	var packed := PackedScene.new()
+	var error := OK
+	if new_type.selected == COPY_OPEN_TRACK:
+		if not is_instance_valid(track):
+			tell("Open the track you want to copy first.", CAUTION)
+			return
+		var original := track.display_name
+		track.display_name = display
+		error = packed.pack(track)
+		track.display_name = original
+	else:
+		source = TrackEdit.new_layout(new_type.selected, display)
+		error = packed.pack(source)
+		source.free()
+	if error == OK: error = DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+	if error == OK: error = ResourceSaver.save(packed, path)
+	if error != OK:
+		tell("Could not save the track: %s." % error_string(error), BAD)
+		return
+	new_name.clear()
+	_new_button.button_pressed = false
+	_new_panel.hide()
+	EditorInterface.get_resource_filesystem().scan()
+	EditorInterface.open_scene_from_path(path)
+	look_for_track()
+	see_whole_track()
+
+
+# ------------------------------------------------------------------ driving
+
+func drive_track(section: bool) -> void:
+	if _save_for_driving(): _launch({"section": section or track.geometry.is_test_road(), "rivals": _with_rivals.button_pressed and not section})
+
+
+func drive_from_selected() -> void:
+	if selected_points.size() != 1:
+		tell("Select one road point to start from.", CAUTION)
+		return
+	if not _save_for_driving(): return
+	var trial := TrackGeometry.new()
+	trial.compile(track)
+	var s := trial.distances[trial.sample_at_point(TrackEdit.points_of(track).find(selected_points[0]))]
+	trial.begin_section_at(s, _start_speed.value / 3.6)
+	if not trial.section_errors.is_empty():
+		tell(trial.section_errors[0], CAUTION)
+		return
+	_launch({"section": true, "from_s": s, "speed_kmh": _start_speed.value})
+
+
+func _save_for_driving() -> bool:
+	if not is_instance_valid(track): return false
+	track.refresh()
+	if not track.geometry.errors.is_empty():
+		tell("Fix the problems listed below before driving.", BAD)
+		return false
+	if TrackCatalog.id_for(track.scene_file_path).is_empty():
+		tell("Save this track somewhere under res://courses/ first.", CAUTION)
+		return false
+	var error := EditorInterface.save_scene()
+	if error != OK: tell("Could not save: %s." % error_string(error), BAD)
+	return error == OK
+
+
+## Leaves a one-time request for the game to pick up (see TrackLayout._launch), then runs the scene.
+func _launch(request: Dictionary) -> void:
+	var section: bool = request.section
+	if not request.has("from_s"):
+		var issues := track.geometry.session_errors(section, request.rivals)
+		if not issues.is_empty():
+			tell(_plain(issues[0], track.geometry), CAUTION)
+			return
+	var config := ConfigFile.new()
+	config.set_value("launch", "course", TrackCatalog.id_for(track.scene_file_path))
+	for key in request: config.set_value("launch", key, request[key])
+	var error := config.save("user://track_lab_launch.cfg")
+	if error != OK:
+		tell("Could not start the drive: %s." % error_string(error), BAD)
+		return
+	EditorInterface.play_current_scene()
+
+
+# ------------------------------------------------------------------ 3D view
+
+func go_to_selected() -> void:
+	_send_to_view(_focus_key())
+
+
+## Selects every point for a moment, centres on them, then zooms until the track fits.
+func see_whole_track() -> void:
+	if not is_instance_valid(track) or track.geometry == null: return
+	var selection := EditorInterface.get_selection()
+	var before := selection.get_selected_nodes()
+	var points := TrackEdit.points_of(track)
+	var centre := Vector3.ZERO
+	var reach := 50.0
+	selection.clear()
+	for point in points:
+		selection.add_node(point)
+		centre += point.position / points.size()
+	for point in points: reach = maxf(reach, point.position.distance_to(centre))
+	# The road can swing well outside its points, such as where a loop closes.
+	for i in range(0, track.geometry.pos.size(), 20): reach = maxf(reach, track.geometry.pos[i].distance_to(centre))
+	await get_tree().process_frame
+	_send_to_view(_focus_key())
+	await get_tree().create_timer(0.5).timeout
+	selection.clear()
+	for node in before:
+		if is_instance_valid(node): selection.add_node(node)
+	var camera := EditorInterface.get_editor_viewport_3d(0).get_camera_3d()
+	if camera == null: return
+	var notches := roundi(log(reach * 2.1 / maxf(0.1, camera.global_position.distance_to(centre))) / log(ZOOM_STEP))
+	for i in mini(absi(notches), 200):
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN if notches > 0 else MOUSE_BUTTON_WHEEL_UP
+		wheel.pressed = true
+		wheel.factor = 1.0
+		_send_to_view(wheel)
+
+
+func _focus_key() -> InputEventKey:
+	var key := InputEventKey.new()
+	key.keycode = KEY_F
+	key.physical_keycode = KEY_F
+	key.pressed = true
+	return key
+
+
+## Godot has no public call to move the 3D view, so this hands the view the same input you would.
+## If a later version rearranges the view, the two map buttons stop working and nothing else does.
+func _send_to_view(event: InputEvent) -> void:
+	var container := EditorInterface.get_editor_viewport_3d(0).get_parent()
+	if container == null or container.get_parent() == null: return
+	for child in container.get_parent().get_children():
+		if child is Control and child != container and not child.gui_input.get_connections().is_empty():
+			child.gui_input.emit(event)
+			return
+
+
+# ------------------------------------------------------------------ keeping up with the track
+
+func _process(dt: float) -> void:
+	if _notice_seconds > 0.0:
+		_notice_seconds -= dt
+		if _notice_seconds <= 0.0: notice.hide()
+	_sync_wait += dt
+	if _sync_wait < 0.2: return
+	_sync_wait = 0.0
+	look_for_track()
+	_sync_fields()
+
+
+func look_for_track() -> void:
+	var root := EditorInterface.get_edited_scene_root() as TrackLayout
+	if root == track and is_instance_valid(root) == _track_area.visible: return
+	if is_instance_valid(track) and track.rebuilt.is_connected(_refresh_all): track.rebuilt.disconnect(_refresh_all)
+	track = root
+	use_tool(Tool.NONE)
+	selected_points = []
+	_selection_signature = ""
+	if is_instance_valid(track):
+		track.rebuilt.connect(_refresh_all)
+		if track.geometry == null: track.refresh()
+		_on_selection_changed()
+	_refresh_all()
+
+
+func _refresh_all() -> void:
+	var has_track := is_instance_valid(track) and track.geometry != null
+	for control: Control in [_track_area, drive_button.get_parent(), _with_rivals.get_parent(), status_label]: control.visible = has_track
+	_new_panel.visible = _new_button.button_pressed or not has_track
+	new_type.set_item_disabled(COPY_OPEN_TRACK, not has_track)
+	if not has_track:
+		_drive_section_button.hide()
+		title_label.text = "Open a track, or create one."
+		return
+	# A deleted node can still be listed until the selection updates.
+	if _selection_gone():
+		selected_points = []
+		_selection_signature = ""
+		_rebuild_selection([])
+	var g := track.geometry
+	var type := TrackEdit.type_of(track)
+	title_label.text = track.display_name
+	var lowest := INF
+	var highest := -INF
+	for p in g.pos:
+		lowest = minf(lowest, p.y)
+		highest = maxf(highest, p.y)
+	var facts := "%s · %s m" % [TrackEdit.TRACK_TYPE_NAMES[type], String.num(roundf(g.length), 0)]
+	if g.n > 0 and highest - lowest >= 1.0: facts += " · %.0f m of height" % (highest - lowest)
+	var ready := "Ready to race, solo or with rivals"
+	status_label.modulate = GOOD
+	if not g.errors.is_empty():
+		ready = "Can't be driven yet: %d problem%s to fix" % [g.errors.size(), "" if g.errors.size() == 1 else "s"]
+		status_label.modulate = BAD
+	elif type == TrackEdit.TrackType.TEST_ROAD: ready = "Ready to drive" if g.section_errors.is_empty() else "Test section needs fixing"
+	elif not g.solo_errors.is_empty():
+		ready = "Can't be raced yet. See Problems"
+		status_label.modulate = CAUTION
+	elif not g.pack_errors.is_empty(): ready = "Ready to race solo. No room for rivals"
+	status_label.text = facts + "\n" + ready
+	_drive_section_button.visible = g.section_start >= 0.0 and not g.is_test_road()
+	drive_from_button.disabled = selected_points.size() != 1
+	_with_rivals.disabled = type == TrackEdit.TrackType.TEST_ROAD
+	_upgrade_box.visible = track.geometry_version == 1
+	_open_road_tools.visible = not track.closed_circuit and track.geometry_version == 2
+	_circuit_note.visible = track.closed_circuit and track.geometry_version == 2
+	_build_section.visible = track.geometry_version == 2
+	_type_help.text = TrackEdit.TRACK_TYPE_HELP[type]
+	_fill_items(type)
+	_selection_section.title = _selection_title()
+	plan_map.show_track(track, selected_points)
+	height_map.show_track(track, selected_points)
+	for point in selected_points: point.update_gizmos()
+	_sync_fields()
+	_show_problems(g)
+
+
+func _selection_title() -> String:
+	if selected_points.size() == 1:
+		var points := TrackEdit.points_of(track)
+		return "Road point %d of %d" % [points.find(selected_points[0]) + 1, points.size()]
+	if selected_points.size() > 1: return "%d road points" % selected_points.size()
+	var nodes := EditorInterface.get_selection().get_selected_nodes().filter(func(n: Node) -> bool: return n != track)
+	return String(nodes[0].name) if nodes.size() == 1 else "Selected"
+
+
+func _fill_items(type: TrackEdit.TrackType) -> void:
+	var wanted := TrackEdit.items_for(type)
+	if item_choice.item_count == wanted.size() and item_choice.get_item_id(item_choice.item_count - 1) == wanted[-1] and item_choice.get_item_index(TrackEdit.Item.FINISH) >= 0 == wanted.has(TrackEdit.Item.FINISH): return
+	var chosen := item_choice.get_selected_id()
+	item_choice.clear()
+	for item: int in wanted: item_choice.add_item(TrackEdit.ITEM_NAMES[item], item)
+	item_choice.select(maxi(0, item_choice.get_item_index(chosen)))
+	_describe_item()
+
+
+func _describe_item() -> void:
+	_item_help.text = TrackEdit.ITEM_HELP[item_choice.get_selected_id()]
+	plugin.update_overlays()
+
+
+# ------------------------------------------------------------------ problems
+
+func _show_problems(g: TrackGeometry) -> void:
+	var limits: Array = [] if g.is_test_road() else g.solo_errors + g.pack_errors
+	limits += g.section_errors
+	var signature := str([track.get_instance_id(), g.errors, g.warnings, limits])
+	if signature == _problem_signature: return
+	_problem_signature = signature
+	for child in problem_box.get_children():
+		problem_box.remove_child(child)
+		child.queue_free()
+	var total := g.errors.size() + limits.size() + g.warnings.size()
+	problem_section.title = "Problems (%d)" % total if not (g.errors + limits).is_empty() else ("Worth checking (%d)" % total if total > 0 else "No problems")
+	problem_section.folded = (g.errors + limits).is_empty()
+	if not track.round_sharp_joins and track.geometry_version == 2 and (g.errors + g.warnings).any(func(m: String) -> bool: return m.begins_with("Road folds") or m.begins_with("Sharp")):
+		_button(problem_box, "Round off sharp corners", "Smooths every kink on this track. Starts new ghost records.", func() -> void: _set_property([track], "round_sharp_joins", true, "Round off sharp corners"))
+	for group: Array in [[g.errors, BAD], [limits, CAUTION], [g.warnings, Color(1, 1, 1, 0.8)]]:
+		for message: String in group[0]:
+			_text(problem_box, _plain(message, g)).modulate = group[1]
+			var names: Array = g.diagnostic_nodes.get(message, [])
+			if not names.is_empty(): _button(problem_box, "Show me", "Select the points involved and centre the 3D view on them.", show_nodes.bind(names))
+
+
+## Messages from the compiler use node names; the 3D view and map use point numbers.
+func _plain(message: String, g: TrackGeometry) -> String:
+	var names := g.source_names.duplicate()
+	names.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
+	# Swap to placeholders first, so "RoadPoint2" is never read as "RoadPoint" and a 2.
+	for name_ in names: message = message.replace(name_, "\u0001%d\u0002" % g.source_names.find(name_))
+	for i in g.source_names.size(): message = message.replace("\u0001%d\u0002" % i, "point %d" % (i + 1))
+	return message
+
+
+func show_nodes(names: Array) -> void:
+	var selection := EditorInterface.get_selection()
+	selection.clear()
+	for node_name in names:
+		var node := track.get_node_or_null(NodePath(str(node_name)))
+		if node != null and not selection.get_selected_nodes().has(node): selection.add_node(node)
+	await get_tree().process_frame
+	go_to_selected()
+
+
+func tell(message: String, color: Color) -> void:
+	notice.text = message
+	notice.modulate = color
+	notice.show()
+	_notice_seconds = 8.0
+
+
+# ------------------------------------------------------------------ small widgets
+
+var _binding_scope := ""
+
+func _section(title: String) -> FoldableContainer:
+	var section := FoldableContainer.new()
+	section.title = title
+	var box := VBoxContainer.new()
+	section.add_child(box)
+	_track_area.add_child(section)
+	return section
+
+
+func _text(parent: Control, text: String, quiet := false) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Without a minimum width a wrapping label can ask for one line per letter.
+	label.custom_minimum_size.x = 80
+	if quiet: label.modulate = Color(1, 1, 1, 0.65)
+	parent.add_child(label)
+	return label
+
+
+func _button(parent: Control, text: String, help: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.tooltip_text = help
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
+func _field(parent: Control, title: String, help: String, control: Control) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.tooltip_text = help
+	var label := Label.new()
+	label.text = title
+	label.tooltip_text = help
+	label.mouse_filter = MOUSE_FILTER_PASS
+	label.clip_text = true
+	label.custom_minimum_size.x = 60 * EditorInterface.get_editor_scale()
+	label.size_flags_horizontal = SIZE_EXPAND_FILL
+	control.size_flags_horizontal = SIZE_EXPAND_FILL
+	control.tooltip_text = help
+	row.add_child(label)
+	row.add_child(control)
+	parent.add_child(row)
+	return row
+
+
+func _slider(low: float, high: float, step: float, unit: String) -> EditorSpinSlider:
+	var slider := EditorSpinSlider.new()
+	slider.min_value = low
+	slider.max_value = high
+	slider.step = step
+	slider.suffix = unit
+	slider.hide_slider = true
+	return slider
+
+
+func _number(parent: Control, title: String, help: String, low: float, high: float, step: float, unit: String, read: Callable, write: Callable) -> HBoxContainer:
+	var slider := _slider(low, high, step, unit)
+	var row := _field(parent, title, help, slider)
+	_bind(slider, read)
+	slider.value_changed.connect(func(value: float) -> void: if not _syncing: write.call(value))
+	return row
+
+
+func _choice(parent: Control, title: String, help: String, names: Array, read: Callable, write: Callable) -> HBoxContainer:
+	var choice := OptionButton.new()
+	# Long option names must not widen the whole dock.
+	choice.clip_text = true
+	choice.fit_to_longest_item = false
+	for entry in names: choice.add_item(entry)
+	var row := _field(parent, title, help, choice)
+	_bind(choice, read)
+	choice.item_selected.connect(func(i: int) -> void:
+		write.call(i)
+		_sync_fields())
+	return row
+
+
+func _point_number(parent: Control, title: String, help: String, property: String, low: float, high: float, step: float, unit: String) -> HBoxContainer:
+	var first := selected_points[0]
+	return _number(parent, title, help, low, high, step, unit, func() -> float: return first.get(property), func(value: float) -> void: _set_property(selected_points, property, value, "Change " + title.to_lower()))
+
+
+func _track_number(parent: Control, title: String, help: String, property: String, low: float, high: float, step: float, unit: String) -> void:
+	_number(parent, title, help, low, high, step, unit, func() -> float: return track.get(property), func(value: float) -> void: _set_property([track], property, value, "Change " + title.to_lower()))
+
+
+func _track_toggle(parent: Control, title: String, help: String, property: String) -> void:
+	var box := CheckBox.new()
+	box.text = title
+	box.tooltip_text = help
+	box.toggled.connect(func(on: bool) -> void: if not _syncing: _set_property([track], property, on, title))
+	parent.add_child(box)
+	_bind(box, func() -> Variant: return track.get(property))
+
+
+func _bind(control: Control, read: Callable) -> void:
+	_bindings.append({"control": control, "read": read, "scope": _binding_scope})
+	if is_instance_valid(track): _sync_field(_bindings[-1])
+
+
+func _show_when(control: Control, condition: Callable) -> void:
+	_bindings.append({"control": control, "shown": condition, "scope": _binding_scope})
+	control.visible = condition.call()
+
+
+func _sync_fields() -> void:
+	if not is_instance_valid(track): return
+	for binding in _bindings: _sync_field(binding)
+
+
+func _sync_field(binding: Dictionary) -> void:
+	var control: Control = binding.control
+	if binding.scope == "selection" and _selection_gone(): return
+	if binding.has("shown"):
+		control.visible = binding.shown.call()
+		return
+	var value: Variant = binding.read.call()
+	_syncing = true
+	if control is EditorSpinSlider:
+		# Outside the usual range the real value still shows, rather than being silently clamped.
+		control.allow_greater = value > control.max_value
+		control.allow_lesser = value < control.min_value
+		if not is_equal_approx(control.value, value): control.set_value_no_signal(value)
+	elif control is OptionButton:
+		if control.selected != value: control.select(value)
+	elif control is CheckBox: control.set_pressed_no_signal(value)
+	elif control is LineEdit and not control.has_focus(): control.text = value
+	_syncing = false
+
+
+## True while the panel still describes something that was just deleted or undone.
+func _selection_gone() -> bool:
+	return _shown_ids.any(func(id: int) -> bool:
+		if not is_instance_id_valid(id): return true
+		var node := instance_from_id(id) as Node
+		return not node.is_inside_tree())

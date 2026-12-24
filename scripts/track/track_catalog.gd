@@ -7,13 +7,16 @@ const PREFIX := "custom_"
 const STOCK := ["original","speedway","ridgeline","technical","descent"]
 
 static func id_for(path: String) -> String:
-	if path.get_base_dir()+"/" != ROOT or path.get_extension()!="tscn": return ""
-	var slug := path.get_file().get_basename()
+	if not path.begins_with(ROOT) or path.get_extension()!="tscn": return ""
+	# Path below res://courses/ without the extension. Subfolders are fine; the slash is
+	# percent-encoded with everything else, so IDs stay safe as ghost filenames.
+	var slug := path.trim_prefix(ROOT).get_basename()
 	# Ordinary Godot filenames (including capitals, spaces and hyphens) are
 	# valid. Encode the stem for safe filenames in ghost storage.
-	if slug.is_empty() or slug.begins_with(".") or slug.ends_with(".") or slug != slug.strip_edges(): return ""
-	for c in slug:
-		if c in '<>:"/\\|?*' or c.unicode_at(0)<32: return ""
+	for part in slug.split("/"):
+		if part.is_empty() or part.begins_with(".") or part.ends_with(".") or part != part.strip_edges(): return ""
+		for c in part:
+			if c in '<>:"/\\|?*' or c.unicode_at(0)<32: return ""
 	return PREFIX+slug.uri_encode()
 
 static func path_for(id: String) -> String:
@@ -23,20 +26,30 @@ static func path_for(id: String) -> String:
 
 static func ids() -> Array[String]:
 	var result: Array[String] = []
-	# The native filesystem sees newly saved scenes even before Godot's
-	# resource index refreshes. Packaged exports still use ResourceLoader.
-	var files := DirAccess.get_files_at(ROOT)
-	for f in ResourceLoader.list_directory(ROOT):
-		if not files.has(f): files.append(f)
-	for f in files:
-		if f.begins_with("_editor_probe_"): continue
-		var id := id_for(ROOT+f)
+	for path in paths():
+		var id := id_for(path)
 		if not id.is_empty():
 			var root := layout(id)
 			if root != null:
 				result.append(id)
 				root.free()
 	result.sort()
+	return result
+
+## Every saved scene under res://courses/, subfolders included. Does not open them.
+static func paths(folder := ROOT) -> Array[String]:
+	var result: Array[String] = []
+	# The native filesystem sees newly saved scenes even before Godot's
+	# resource index refreshes. Packaged exports still use ResourceLoader,
+	# which lists subfolders with a trailing slash.
+	var entries := DirAccess.get_files_at(folder)
+	for sub in DirAccess.get_directories_at(folder): entries.append(sub+"/")
+	for entry in ResourceLoader.list_directory(folder):
+		if not entries.has(entry): entries.append(entry)
+	for entry in entries:
+		if entry.begins_with(".") or entry.begins_with("_editor_probe_"): continue
+		if entry.ends_with("/"): result.append_array(paths(folder+entry))
+		elif entry.get_extension()=="tscn": result.append(folder+entry)
 	return result
 
 static func layout(id: String) -> TrackLayout:
@@ -60,7 +73,7 @@ static func title(id: String) -> String:
 static func menu_title(id: String) -> String:
 	# Inherited scenes often retain their parent's display_name. Always
 	# identify the actual file so both courses remain distinguishable.
-	return "%s — %s" % [title(id),path_for(id).get_file().get_basename()]
+	return "%s — %s" % [title(id),path_for(id).trim_prefix(ROOT).get_basename()]
 
 static func compile(id: String) -> TrackGeometry:
 	var node := layout(id)

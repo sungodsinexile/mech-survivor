@@ -1,42 +1,87 @@
-# Track Lab V2 — authoring and testing
+# Track Lab — making tracks
 
-The Track Lab is an internal movement-testing apparatus, not a production level editor. It must make difficult geometry easy to construct, even when current skating or rival behavior fails on it. See the live [README](../README.md) and [separate movement and AI findings](TRACK_LAB_FINDINGS.md).
+Track Lab makes closed circuits, A to B races and test roads. Everything happens in the **Track Lab** dock and the 3D view; you do not need the Inspector or the Scene tree. It is a prototyping tool, not a production level editor. See the live [README](../README.md) and [separate movement and AI findings](TRACK_LAB_FINDINGS.md).
 
-## Start a course
+## Make a track
 
-Enable **FRAMECROSS Track Lab** in Project Settings → Plugins. Open **Track Lab** in the 3D viewport toolbar or Project → Tools → Open FRAMECROSS Track Lab. Enter a unique name and choose:
-- **New course from starter**: a V2 closed circuit based on the original oval. Change the layout freely.
-- **New open test from name**: a V2 straight, wall-free 300 m test road with no closing segment. Widen it into a pad, add road points, curves, blockers or timing gates. You do not need to build a loop to test a feature.
+1. Open the dock with the **Track Lab** button above the 3D view.
+2. Press **New track**, type a name, pick a type and press **Create track**. You get a small track that already drives. "Folder/name" puts it in a subfolder.
+3. Add road from **Build road**, or drag the numbered points.
+4. Press **Drive track**. F8 returns to the editor.
 
-Existing source scenes default to **V1 compatibility**: original geometry, sampling, validation and ghost identity. They are not automatically migrated. Save As to another filename directly under `res://courses/`, then click **Upgrade selected scene to V2** (undoable). The root's Geometry Version selector is also available in the Inspector. Expect differences in the alignment/elevation and validate on the new copy. Stock Technical, Speedway, Ridgeline and original proving ground remain separate unchanged controls. The old starter and Autocross Mix remain V1. Do not overwrite the owner's authored scenes or tuning files.
+| Type | What it is |
+|---|---|
+| Closed circuit | The road loops back to its start. Three-lap races, solo or with rivals. |
+| A to B race | The road has two ends. One run from start to finish, solo or with rivals. |
+| Test road | An open strip for trying one feature. Solo only, no finish and no records. |
+
+Change the type at any time under **Track settings**. The road stays where it is. **Copy of the open track** in the New track list makes a variant to experiment on.
+
+## The dock, top to bottom
+
+- **Status.** Type, length, height range and whether it can be raced. **Drive from point** starts at the selected point, at **Point speed**. It needs no markers and does not change the track.
+- **Map.** The track from above, and its height along the road. Click a point to select it. Drag on the upper map to move it, on the lower one to raise or lower it.
+- **Build road.** **Draw road with clicks** adds a smooth arc to wherever you click. The six pieces use the sizes beneath them: Climb is the height change over the whole piece, negative for downhill. New road goes after the selected point, or at the end. In the middle of an open road, everything further along moves to make room, obstacles included. **Close the loop** turns an open road into a circuit.
+- **Problems.** Red stops you driving, yellow limits what you can race, white is worth checking. **Show me** goes to the spot.
+- **Selected.** Every value of the selected point, obstacle or gate. Shift-click several points to change them together.
+- **Obstacles and gates.** Pick one, press **Place with a click**, then click the road. Esc stops.
+- **Track settings.** Name, type, checkpoint spacing and test section settings.
+
+In the 3D view, click a numbered dot from any distance to select it. The two red handles drag the road's width. Everything can be undone.
+
+### Labels and saved names
+
+The dock uses plain labels. Saved property names have not changed, so older courses still open.
+
+| In the dock | Saved as |
+|---|---|
+| Bank | `bank_deg`, positive lowers the right edge |
+| Left / Right wall height | `left_wall`, `right_wall` |
+| Slope, Slope amount | `custom_grade`, `grade_percent` |
+| Shape | `segment_mode` |
+| Turns, Turn angle | `arc_angle_deg`, positive is left |
+| Track type | `closed_circuit`, `race_to_finish` |
+| Round off sharp corners | `round_sharp_joins` |
+
+### A to B races
+
+Without markers, the start sits 40 m in and the finish 160 m before the end, which leaves room to stop. Place a **Start line** or **Finish line** to choose the spots. Automatic checkpoints run between them; placing one yourself replaces them all. In a race, falls restart at the last checkpoint. Rivals use the same pilot as on circuits. Large drops and gaps still belong to the separate [descent](DESCENT.md): Track Lab roads are one unbroken surface.
+
+### Sharp corners
+
+Where two stretches meet at more than about 5°, a wide road folds over itself and cannot be built. **Round off sharp corners** replaces the kink with a curve of at least 60 m radius where there is room, so the road passes slightly inside that point. New tracks have it on. It is off on older ones, because turning it on changes their geometry and starts new ghosts. It does not help a curve that is itself tighter than the road is wide: widen the curve or narrow the road.
+
+### Older tracks
+
+V1 tracks open and drive as before, but the building tools need **Upgrade this track**. The road can shift slightly, so copy it first if you want the original.
 
 ## Control the actual geometry
 
-Select a RoadPoint in the scene tree and use the native position gizmo and Inspector. The order of road points in the tree is driving order. Keep the layout root at identity. V2 independently constructs horizontal alignment from XZ, vertical profile from Y and grades, and width/banking/walls from cross-section properties.
+This section explains how the road is computed. Road points are in driving order in the scene tree. Keep the layout root at identity. V2 independently constructs horizontal alignment from XZ, vertical profile from Y and grades, and width/banking/walls from cross-section properties.
 
-| Outgoing horizontal segment | Definition |
+| Shape | Definition |
 |---|---|
-| Auto spline | Centripetal Catmull-Rom in XZ; neighboring positions influence tangents. |
+| Smooth (auto) | Centripetal Catmull-Rom in XZ; neighboring positions influence tangents. |
 | Straight | Exact horizontal line to the next marker. |
-| Circular arc | Signed sweep in degrees and chord between endpoints determine the radius. Positive rotates about Godot +Y. |
-| Bezier | Editable outgoing handle at this marker and incoming handle at next marker; Vector2 coordinates are layout X and Z offsets in metres. |
+| Exact arc | Signed sweep in degrees and chord between endpoints determine the radius. Positive rotates about Godot +Y. |
+| Drag handles | Bezier. Editable outgoing handle at this marker and incoming handle at next marker; Vector2 coordinates are layout X and Z offsets in metres. |
 
-For an **exact radius and sweep**, select a point, enter **V2 arc radius (m)** and **Signed arc angle (°)** in the dock, and click **Set exact arc to next marker**. It sets the segment type and moves the next point horizontally along its current chord bearing; its Y stays fixed. Undo/redo restores both properties and position. Neighboring segments are not automatically realigned. Inspect joins in top view; match tangents with adjacent straight/Bezier segments. Auto and explicit modes may mix; abrupt joins can produce genuine folded geometry.
+For an **exact radius and angle**, set Shape to **Exact arc** and type **Turn radius** and **Turn angle**. The arc continues the direction of the road before it and moves the next point to fit; its height stays. On an open road, **Move the rest of the road too** keeps everything after the turn in shape.
 
-For elevation, move marker Y independently from XZ. Automatic grades use monotone cubic Hermite slopes along horizontal path distance (flat at crests and valleys). Enable **Custom Grade** on a point for an explicit gradient (% rise per horizontal metre). This grade is shared by incoming and outgoing vertical spans. A longer transition at the same height difference is a gentler crest; grade alone is not a measure of vertical curvature. Set adjacent endpoints and matching custom grades for a constant grade. Use open ends for test ramp lips; disconnected landings are not yet generated by this tool.
+For elevation, move marker Y independently from XZ. Automatic grades use monotone cubic Hermite slopes along horizontal path distance (flat at crests and valleys). Set **Slope** to **Set by hand** for an explicit gradient (metres climbed per 100 m). This grade is shared by incoming and outgoing vertical spans. A longer transition at the same height difference is a gentler crest; grade alone is not a measure of vertical curvature. Set adjacent endpoints and matching custom grades for a constant grade. Use open ends for test ramp lips; disconnected landings are not yet generated by this tool.
 
 Cross-section width, signed bank and wall heights are smoothly interpolated along each V2 segment. Zero wall means no collision barrier. V2 allows narrow roads, wide pads, and banking far beyond the old ±15° limit. Extreme geometry may not be traversable with current movement; that is a valid experiment. This remains an upright swept road, not a vertical-loop/wall-riding surface editor.
 
-The **Insert selected feature** dropdown still offers freeform point, sweeper, chicane, crest, slalom, Chicago box, blocker and gate presets. These expand to normal editable nodes, not linked procedural modules. Point presets apply to Auto spline spans in V2 (set the mode first if intentionally replacing an exact segment). V2 blocker and gate presets are placed on the compiled surface when available. Blockers remain world-up physical primitives; adjust placement on a twisting road as needed. Save/undo works through Godot.
+**Add to this stretch** splits the road after a point without changing its route, or bends it into a sweeper, chicane or crest. The results are ordinary points, not linked modules. Blockers are upright solid shapes; adjust them on a twisting road as needed.
 
 Any other node under the layout root, such as [scrapyard kit](SCRAPYARD_KIT.md) pieces, is kept as scenery when the course runs. Kit pieces with **Obstacle** on are treated as blockers when they stand on the road.
 
 ## Run a reproducible experiment
 
 - Closed circuits support ordinary solo/pack races and isolated solo sections. **Start / finish** and **Checkpoint + reset** are optional markers; automatic timing gates remain available. Grid/reset clearance is evaluated separately by session format.
-- Open roads always run solo sections. Without explicit section markers, start and end default to a short distance inside each end. Add a Section start or end marker to override. Closed section tests require a start marker and can infer an end.
-- In the V2 root Inspector under **Section experiment**, set **Section Speed Kmh** and **Section Charge Fraction** (0–1). The countdown releases the mech at that entry speed and charge. A section reset returns to the same initial condition and continues the timer; Start/Enter restarts the entire session. Section tests do not write lap ghosts.
-- **Save and play full race (F6)** or **Save and play section** saves the source first. F6 opens the configured mode; open roads always use section mode. In-game Session → Course lists saved scenes. A requested unsupported pack falls back to solo if valid, or a valid section if available; otherwise the session reports why it cannot start. Open sections disable race-format switching.
+- Test roads always run solo sections. Without explicit section markers, start and end default to a short distance inside each end. Add a Section start or end marker to override. Closed section tests require a start marker and can infer an end.
+- Under **Track settings**, set **Section start speed** and **Section start boost** (0–1). The countdown releases the mech at that entry speed and charge. A section reset returns to the same initial condition and continues the timer; Start/Enter restarts the entire session. Section tests do not write lap ghosts.
+- **Drive track** and **Drive test section** save first. F6 opens the configured mode; test roads always use section mode. In-game Session → Course lists saved scenes. A requested unsupported pack falls back to solo if valid, or a valid section if available; otherwise the session reports why it cannot start. Open sections disable race-format switching.
 - Press F8 to return to editor, revise, save and try again.
 
 The diagnostics panel distinguishes malformed geometry (red) from session restrictions and advisories (yellow). A narrow road that cannot accommodate the standard pack grid may still be a useful solo experiment. Pack sessions default to five machines; Session → Starting grid size enables up to 16 total. Extra rows are checked at runtime against width, blocker clearance, checkpoint and row separation; if fewer fit, the menu disables larger fields and reports the reduced count. The existing pack/reset validation remains in force. Select markers beneath a diagnostic and press F in the viewport. Steep grades and near-overlaps are advisories in V2, but real folded/inverted road edges and undefined frames cannot compile. Overlapping routes still have ambiguous projection; do not treat that advisory as support for branching or overpasses.
@@ -55,13 +100,13 @@ Design your own experiments: flat radius comparison, tighter hairpins, increasin
 
 `AuthoredCourse` adapts the reference stations to existing race/movement APIs. V2 interpolates frames and projection to centerline segments and exposes `surface_at(s,lateral)`, `surface_normal(s,lateral)`, `horizontal_curvature(s)` and `vertical_curvature(s)`. Open queries clamp instead of wrapping. Existing AI still consumes the old course interface; the V2 compiler does not alter RacerMech, frame presets, tuning resources, or rival policy. Centerline projection remains a single-route approximation. This is not full spatial navigation.
 
-Turn on **Show Surface Normals** on the root for cyan reference normal guides in the preview. Preview geometry is transient. True contact normals must be measured from physics; visual smoothing is not evidence of collision smoothness.
+Turn on **Show surface direction** under Track settings for cyan reference normal guides in the preview. Preview geometry is transient. True contact normals must be measured from physics; visual smoothing is not evidence of collision smoothness.
 
 V2 caps are operational safeguards: 512 source markers, 60,000 dense/reference sample budget, 1.5 million road vertices, finite nondegenerate geometry and a nonvertical alignment frame. Very large experiments may need splitting. Bank is limited to below ±90°; width and wall values must be positive/nonnegative and within compiler safety bounds. No hard maximum rideable grade.
 
 ## Save, share and test
 
-The authored scene is source-only text under `res://courses/*.tscn`. Generated meshes, preview, ghosts and local launch preferences are not committed. Its filename is a stable course ID. V2 source profiles and compiler revision participate in the fingerprint, isolating records from V1. Use a different filename to compare different versions.
+The authored scene is source-only text anywhere under `res://courses/`, subfolders included. Generated meshes, preview, ghosts and local launch preferences are not committed. Its filename is a stable course ID. V2 source profiles and compiler revision participate in the fingerprint, isolating records from V1. Use a different filename to compare different versions.
 
 ```sh
 git add courses/my_test.tscn
@@ -76,6 +121,18 @@ godot --headless --fixed-fps 60 --path . -- --course=custom_autocross_lab --test
 godot --headless --fixed-fps 60 --path . -- --course=custom_lab_v2_open_pad --test=res://tests/track_v2_probe.gd
 godot --headless --fixed-fps 60 --path . -- --course=custom_lab_v2_descent --test=res://tests/track_v2_surface_probe.gd
 godot --headless --fixed-fps 60 --path . -- --course=custom_lab_v2_loop --test=res://tests/handling_laps.gd
+```
+
+Track Lab operations, the dock inside the editor, and an authored A to B race:
+
+```sh
+godot --headless --path . -- --test=res://tests/track_edit_probe.gd
+cp courses/autocross_lab.tscn courses/_editor_probe_x.tscn
+godot --headless --editor --path . res://courses/_editor_probe_x.tscn -- --track-editor-probe
+rm courses/_editor_probe_x.tscn
+godot --headless --path . -- --test=res://tests/a_to_b_probe.gd --build
+godot --headless --fixed-fps 60 --path . -- --course=custom__track_probe_ab --pack --racers=8 --shared-tuning --test=res://tests/a_to_b_probe.gd
+godot --headless --path . -- --test=res://tests/a_to_b_probe.gd --build --clean
 ```
 
 See [findings](TRACK_LAB_FINDINGS.md) for separate follow-ups. Do not tune movement to fix road geometry; do not change physics merely to make an AI benchmark pass. Production spatial authoring (branches, overpasses, independent surfaces, intentional wall rides, aerial routes, art assets) remains deferred. Open pads use one wide continuous surface and timing gates, not a generalized route graph or competition-autocross gate rules.

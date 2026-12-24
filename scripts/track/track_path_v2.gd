@@ -54,6 +54,54 @@ static func stations(points: Array[TrackPoint], closed: bool) -> Array:
 		result.append({"points":samples,"s":distance,"length":distance[-1]})
 	return result
 
+## Replaces the road either side of a kinked join with a curve, so moving a point never folds the
+## road. The road then passes slightly inside that point. Joins that already line up are untouched.
+static func _round_joins(points: Array[TrackPoint], segments: Array, closed: bool) -> void:
+	var count := segments.size()
+	var heads := {}   # segment -> [samples dropped at its start, replacement samples]
+	var tails := {}   # segment -> [samples kept up to, replacement samples]
+	for i in range(0 if closed else 1,count):
+		var before := posmod(i-1,count)
+		var incoming: PackedVector3Array = segments[before].points
+		var outgoing: PackedVector3Array = segments[i].points
+		var kink := (incoming[-1]-incoming[-2]).angle_to(outgoing[1]-outgoing[0])
+		if kink<deg_to_rad(1.0): continue
+		var radius := maxf(60.0,points[i].road_width)
+		var room := 0.45*minf(segments[before].length,segments[i].length)
+		var cut := minf(radius*tan(minf(kink,deg_to_rad(150.0))*0.5),room)
+		var a := incoming.size()-1
+		while a>1 and segments[before].length-segments[before].s[a]<cut: a-=1
+		var b := 0
+		while b<outgoing.size()-2 and segments[i].s[b]<cut: b+=1
+		var start := incoming[a]
+		var finish := outgoing[b]
+		var leaving := (incoming[a]-incoming[a-1]).normalized()
+		var arriving := (outgoing[b+1]-outgoing[b]).normalized()
+		var angle := clampf(leaving.angle_to(arriving),0.01,3.0)
+		# Handle length that makes a cubic follow a circular arc of this angle and chord.
+		var reach := start.distance_to(finish)*2.0/3.0*tan(angle*0.25)/sin(angle*0.5)
+		var steps := maxi(8,ceili(cut/0.5))
+		var first_half := PackedVector3Array()
+		var second_half := PackedVector3Array()
+		for j in range(1,2*steps):
+			var p := start.bezier_interpolate(start+leaving*reach,finish-arriving*reach,finish,float(j)/(2*steps))
+			if j<=steps: first_half.append(p)
+			if j>=steps: second_half.append(p)
+		tails[before]=[a,first_half]
+		heads[i]=[b,second_half]
+	for i in count:
+		if not heads.has(i) and not tails.has(i): continue
+		var original: PackedVector3Array = segments[i].points
+		var first: int = heads[i][0] if heads.has(i) else 0
+		var last: int = tails[i][0] if tails.has(i) else original.size()-1
+		var samples := PackedVector3Array()
+		if heads.has(i): samples.append_array(heads[i][1])
+		samples.append_array(original.slice(first,last+1))
+		if tails.has(i): samples.append_array(tails[i][1])
+		var distance := PackedFloat64Array([0.0])
+		for j in range(1,samples.size()): distance.append(distance[-1]+samples[j].distance_to(samples[j-1]))
+		segments[i]={"points":samples,"s":distance,"length":distance[-1]}
+
 static func grade(points: Array[TrackPoint], segments: Array, i: int, closed: bool) -> float:
 	if points[i].custom_grade: return points[i].grade_percent/100.0
 	var m := points.size()
@@ -70,6 +118,7 @@ static func compile(points: Array[TrackPoint], g: TrackGeometry) -> void:
 	if segments.is_empty():
 		g.errors.append("V2 alignment exceeds compiler sample budget; split this experiment.")
 		return
+	if g.round_sharp_joins: _round_joins(points,segments,g.closed)
 	# Warn about deliberately sharp joins rather than silently changing an
 	# exact arc/straight to make the current movement controller comfortable.
 	for i in range(0 if g.closed else 1,segments.size()):

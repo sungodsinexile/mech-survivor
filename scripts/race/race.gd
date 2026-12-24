@@ -85,7 +85,9 @@ func _ready() -> void:
 					var authored := AuthoredCourse.new()
 					authored.data = data
 					course = authored
-					section_test = (Game.section_test or not data.closed) and data.section_start >= 0.0
+					if Game.section_test and Game.drive_from.get("course","")==Game.course_id:
+						data.begin_section_at(float(Game.drive_from["s"]),float(Game.drive_from["speed_kmh"])/3.6)
+					section_test = (Game.section_test or data.is_test_road()) and data.section_start >= 0.0
 					if section_test: Game.race_mode = "trial"
 					var issues := data.session_errors(section_test,Game.race_mode=="pack")
 					if not issues.is_empty():
@@ -342,7 +344,8 @@ func _physics_process(dt: float) -> void:
 func _checkpoints() -> void:
 	var s := player.progress_s
 	if course is AuthoredCourse:
-		var gate := course.checkpoints[next_cp] if next_cp < course.checkpoints.size() else course.start_s
+		var last_gate := course.finish_s if course.finish_s >= 0.0 else course.start_s
+		var gate := course.checkpoints[next_cp] if next_cp < course.checkpoints.size() else last_gate
 		if not (course as AuthoredCourse).crossed_gate(_previous_s,s,player.global_position,gate): return
 		if next_cp >= course.checkpoints.size():
 			_finish_lap()
