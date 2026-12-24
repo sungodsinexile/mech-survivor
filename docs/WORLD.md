@@ -20,7 +20,13 @@ The setting, and what it means for tracks, colour and people. Sections marked **
 
 **The circuit is underground and regional.** Racers do not travel far. No world tournament. The setting is the head of the Adriatic around Trieste, from the lagoons and shipyards up to the Karst and the Alps.
 
-**The scrapyard is a level, probably an early one.** Whether tracks are linear, branching or fully three-dimensional is still open.
+**The scrapyard/shipyard is an early racing location.** Closed circuits and point-to-point routes are both intended; branching and fully three-dimensional alternate routes remain later design experiments.
+
+**The racers build temporary courses in abandoned places.** Crews arrive in an abandoned industrial or natural location and use drones to set up the race route, markings and removable track equipment. The course is an improvised underground sporting event, not a permanently purpose-built stadium.
+
+**A few explorable environments, many routes.** Author larger reusable world locations/biomes with consistent permanent landmarks and scenery. Build distinct races through different parts of the same place by repositioning the track and the smaller decorations along it. A player should be able to see an interesting location in the distance on one race, then actually race through it later. Familiar landmarks support spatial continuity, environmental storytelling and economical reuse without making the tracks themselves feel repetitive.
+
+**Explore the racing possibilities of each place.** The shipyard could include a water-traversal section, inspired by the sense of speed and water interaction in arcade boat racing. Treat this as a future traversal experiment, not approved movement physics. Every layout needs its own racing problems, readable routes and validation with the appropriate movement mechanics.
 
 ## Why the northern Adriatic
 

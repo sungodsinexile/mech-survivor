@@ -157,3 +157,20 @@ See [findings](TRACK_LAB_FINDINGS.md) for separate follow-ups. Do not tune movem
 - V2 banked descent: 270 physics rays across the left/center/right surface hit successfully; maximum measured deviation from the intended reference surface 0.022 m, minimum dot product of collision and reference normals 0.9997. Static geometry validation only, not descent handling validation.
 - V2 sweeper circuit: unchanged Expert driver solo laps 24.70 s Light / 23.57 s Heavy, no crashes/falls; five-mech pack probe and stock Technical pack each passed with all rivals finishing three laps. This does not validate the reported tight open-edge corner or resolve AI reliability. Factory/default test tuning, not a human balance comparison.
 - See the [known headless audio shutdown issue](HEADLESS_SHUTDOWN.md); the separate dummy-renderer editor thumbnail warning remains. Rendered editor performance, actual human feel, controller hardware and the owner's particular problematic oval are unverified.
+
+
+## World-scale course reuse (future authoring direction)
+
+- Reusable biome/location scenes own permanent landscape, buildings and distant
+  landmarks. A race layout owns the route, checkpoints, near-track decorations,
+  temporary barriers and drone-placed track equipment.
+- Create several genuinely different courses within the same large environment.
+  A visible distant landmark in one race can become part of a later route.
+- The fiction is underground crews setting up temporary races at abandoned
+  locations using drones. Make the temporary additions visually distinct from
+  the permanent landscape, and avoid redundant copies of large scenery.
+- Explore the terrain and traversal possibilities of each biome (including
+  potential shipyard water sections). These are future authoring/traversal
+  goals, not current features. Preserve existing Track Lab workflows until
+  movement and AI have been validated; version and freeze benchmark layouts
+  during A/B testing.

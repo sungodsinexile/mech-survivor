@@ -140,7 +140,7 @@ func _respawn(m: RacerMech, reason := "fall/reset", destroyed := false) -> void:
 	race.telemetry.note_reset(race, m, reason)
 	var reset_lane := float(m.bot.lane)
 	if race.course.gap1 <= race.course.gap0:
-		reset_lane = m.bot.safe_reset_lane(float(rec["last_s"]),m)
+		reset_lane = m.bot.safe_reset_lane(float(rec["last_s"]),m,reason=="no forward progress")
 	if destroyed and race.course.finish_s<0.0:
 		reset_lane = 0.0
 	m.place_at(_grid_transform(float(rec["last_s"]), reset_lane), 0.0, destroyed)

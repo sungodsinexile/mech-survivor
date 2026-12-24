@@ -165,17 +165,41 @@ func preview_bin(s: float) -> Dictionary:
 	var b := clampf(line.offset_at(end),-maxf(0.0,limit(end)),maxf(0.0,limit(end)))
 	var name := blocker_hit(point(at,a),point(end,b),pad)
 	if name.is_empty(): name=blocker_hit(point(at),point(end),pad)
-	var result := {}
-	if not name.is_empty():
-		var cap := minf(limit(at),limit(end))
-		var options: Array[float] = []
-		for fraction in [-0.85,-0.55,-0.25,0.0,0.25,0.55,0.85]:
-			var lane := cap*float(fraction)
-			# Check the approach, actual hazard and immediate exit as a corridor.
-			if cap>0.0 and blocker_hit(point(at-PREVIEW_STEP*0.5,lane),point(end,lane),pad).is_empty() and blocker_hit(point(end,lane),point(end+PREVIEW_STEP*0.5,lane),pad).is_empty():
-				options.append(lane)
-		if not options.is_empty(): result = {"station": at+PREVIEW_STEP*0.5, "name": name, "lanes": options}
+	var result := _hazard(name,at+PREVIEW_STEP*0.5) if not name.is_empty() else {}
 	line.hazard_cache[key] = result
+	return result
+
+
+# Evaluate the entire footprint (including approach and exit), not just the
+# bin in which the first intersection was found. Static geometry only.
+func _hazard(name: String, fallback_station: float) -> Dictionary:
+	var station := fallback_station
+	var span := PREVIEW_STEP
+	for o in obstacles:
+		if str(o.name)==name:
+			station=float(o.get("s",fallback_station))
+			span=maxf(PREVIEW_STEP,float(o.get("r",(o.size as Vector3).length()*0.5))+BODY_RADIUS+margin+12.0)
+			break
+	var cache_key := "%s:%d:%d" % [name,roundi(station),roundi(margin*20.0)]
+	if line.hazard_cache.has(cache_key): return line.hazard_cache[cache_key]
+	var cap := INF
+	for offset in [-span,-span*0.5,0.0,span*0.5,span]:
+		cap=minf(cap,limit(station+offset))
+	var options: Array[float]=[]
+	if cap>0.0:
+		for fraction in [-0.92,-0.70,-0.45,-0.20,0.0,0.20,0.45,0.70,0.92]:
+			var lane := cap*float(fraction)
+			var clear := true
+			var steps := maxi(1,ceili(2.0*span/STEP))
+			for i in steps:
+				var a := station-span+2.0*span*float(i)/steps
+				var b := station-span+2.0*span*float(i+1)/steps
+				if not link_clear(a,lane,lane,b-a):
+					clear=false
+					break
+			if clear: options.append(lane)
+	var result := {"station":station,"name":name,"lanes":options,"span":span}
+	line.hazard_cache[cache_key]=result
 	return result
 
 
@@ -185,7 +209,16 @@ func preview(s: float, initial: float, distance: float) -> Dictionary:
 		var at := s+float(i)*PREVIEW_STEP
 		if not closed and at>course.length: break
 		var hazard := preview_bin(at)
-		if hazard.is_empty(): continue
+		# A landing or off-apex approach can miss the center/reference line.
+		# Check the actual incoming lane only within ordinary sight range.
+		if hazard.is_empty() and i*PREVIEW_STEP<=190.0:
+			var end := at+PREVIEW_STEP if closed else minf(at+PREVIEW_STEP,course.length)
+			var a := clampf(initial,-maxf(0.0,limit(at)),maxf(0.0,limit(at)))
+			var b := clampf(initial,-maxf(0.0,limit(end)),maxf(0.0,limit(end)))
+			var name := blocker_hit(point(at,a),point(end,b),BODY_RADIUS+margin)
+			if not name.is_empty(): hazard=_hazard(name,at+PREVIEW_STEP*0.5)
+		if hazard.is_empty() or hazard.lanes.is_empty(): continue
+		if course.delta_s(s,float(hazard.station)) < -float(hazard.span): continue
 		var lane := 0.0
 		var best := INF
 		for x in hazard.lanes:
@@ -193,18 +226,65 @@ func preview(s: float, initial: float, distance: float) -> Dictionary:
 			if cost<best:
 				best=cost
 				lane=float(x)
-		return {"station":float(hazard.station), "name":hazard.name, "lane":lane, "distance":distance}
+		var result := hazard.duplicate()
+		result["lane"]=lane
+		result["distance"]=distance
+		return result
 	return {}
+
+
+# Keep an approach through the whole hazard. A new observation must not erase
+# the lane merely because the blocker is now behind the current sampling bin.
+func committed_preview(s: float, fresh: Dictionary, previous: Dictionary) -> Dictionary:
+	if previous.is_empty(): return fresh
+	var ahead := course.delta_s(s,float(previous.station))
+	if ahead < -float(previous.get("span",24.0))-12.0: return fresh
+	if ahead>maxf(650.0,float(previous.distance)+100.0): return fresh
+	if not fresh.is_empty() and fresh.name==previous.name:
+		for x in fresh.lanes:
+			if absf(float(x)-float(previous.lane))<0.5:
+				fresh.lane=previous.lane
+				fresh.distance=maxf(float(previous.distance),float(fresh.distance))
+				return fresh
+		return fresh # the old approach is no longer geometrically viable
+	if not fresh.is_empty() and course.delta_s(s,float(fresh.station))<ahead-24.0:
+		return fresh # a newly identified nearer blocker takes priority
+	return previous
 
 
 func _preferred(s: float, cap: float, bias: float) -> float:
 	var preferred := clampf(line.offset_at(s) if line != null else 0.0,-cap,cap)
+	preferred=lerpf(preferred,bias*cap,absf(bias)*0.55)
 	if not preview_hint.is_empty():
 		var ahead := course.delta_s(s,float(preview_hint.station))
-		var reach := float(preview_hint.distance)
-		var weight := (1.0-smoothstep(45.0,reach,ahead)) if ahead>=0.0 else (1.0-smoothstep(24.0,75.0,-ahead))
+		var span := float(preview_hint.get("span",24.0))
+		var reach := maxf(span+72.0,float(preview_hint.distance))
+		var weight := (1.0-smoothstep(span+48.0,reach,ahead)) if ahead>=0.0 else (1.0-smoothstep(span,span+45.0,-ahead))
 		preferred=lerpf(preferred,clampf(float(preview_hint.lane),-cap,cap),weight)
-	return lerpf(preferred,bias*cap,absf(bias)*0.55)
+	return preferred
+
+
+# Short walking-speed escape waypoints. A lateral/backward leg is permitted,
+# but no teleport, reverse progress credit, or movement through a footprint.
+func escape_waypoint(s: float, initial: float, desired: float, position: Vector3) -> Dictionary:
+	var best := {}
+	var best_score := -INF
+	for ds in [0.0,6.0,-6.0,12.0,-12.0]:
+		var at := s+float(ds)
+		if not closed and (at<0.0 or at>course.length): continue
+		if course.in_gap(at): continue
+		var cap := maxf(0.0,limit(at))
+		for dx in [-10.0,-5.0,0.0,5.0,10.0]:
+			var lat := clampf(initial+float(dx),-cap,cap)
+			var target := point(at,lat)
+			if course.in_gap((s+at)*0.5) or absf((initial+lat)*0.5)>maxf(0.0,limit((s+at)*0.5)): continue
+			if target.distance_to(position)<3.5: continue
+			if not blocker_hit(position,target,BODY_RADIUS+0.25).is_empty(): continue
+			var score := (absf(initial-desired)-absf(lat-desired))*2.5+float(ds)*0.25-target.distance_to(position)*0.07
+			if score>best_score:
+				best_score=score
+				best={"station":at,"lane":lat,"point":target}
+	return best
 
 
 func direct_plan(start: float, initial: float, slope: float, distance: float, bias: float, hold_lane := false, require_gentle := false) -> Dictionary:
@@ -218,7 +298,10 @@ func direct_plan(start: float, initial: float, slope: float, distance: float, bi
 		var cap := limit(s)
 		if cap<0.0: return {}
 		var preferred := _preferred(s,cap,bias)
-		var blend := smoothstep(0.0,96.0,float(i)*STEP)
+		var transition := 96.0
+		if not preview_hint.is_empty():
+			transition=clampf(course.delta_s(start,float(preview_hint.station))-float(preview_hint.get("span",24.0)),24.0,96.0)
+		var blend := smoothstep(0.0,transition,float(i)*STEP)
 		var residual := slope * minf(float(i)*STEP,24.0) * (1.0-blend)
 		var x := clampf(initial if hold_lane else lerpf(initial,preferred,blend)+residual,-cap,cap)
 		var prev := offsets[-1]
@@ -263,8 +346,7 @@ func plan(start: float, initial: float, slope: float, distance: float, bias: flo
 		var cap := limit(s)
 		if cap < 0.0:
 			break
-		var preferred := clampf(line.offset_at(s) if line != null else 0.0, -cap, cap)
-		preferred = lerpf(preferred, bias*cap, absf(bias)*0.55)
+		var preferred := _preferred(s,cap,bias)
 		var candidates: Array[float] = [preferred]
 		var initial_lane := clampf(initial,-cap,cap)
 		if absf(initial_lane-preferred)>0.3: candidates.append(initial_lane)
