@@ -104,7 +104,7 @@ func setup(r: Race) -> void:
 		m.model.mat_trim.albedo_color = color
 		m.model.mat_glow.albedo_color = color
 		rivals.append(m)
-		records[m] = {"laps": 0, "cp": 0, "last_s": station, "previous_s": m.progress_s, "finish": -1.0, "stuck": 0.0, "peak": 0.0, "lap_start": 0.0, "best_lap": 0.0, "resets": 0, "off_t": 0.0}
+		records[m] = {"laps": 0, "cp": 0, "last_s": station, "previous_s": m.progress_s, "finish": -1.0, "stuck": 0.0, "peak": 0.0, "lap_start": 0.0, "best_lap": 0.0, "resets": 0, "off_t": 0.0, "missed_gate": false, "missed_t": 0.0}
 		m.fell.connect(_respawn.bind(m))
 		m.destroyed.connect(_destroyed_rival.bind(m))
 	var peers: Array[RacerMech] = [race.player]
@@ -120,13 +120,16 @@ func _grid_transform(s: float, lateral: float) -> Transform3D:
 
 func set_running(running: bool, unlocked: bool) -> void:
 	for m in rivals:
-		var active: bool = float(records[m]["finish"]) < 0.0
+		var active: bool = float(records[m]["finish"]) < 0.0 and not m.race_recovering
 		m.set_physics_process(running and active)
 		if m.locked and unlocked and active and race.course.gap1<=race.course.gap0:
 			m.bot.begin_launch()
 		m.locked = not unlocked or not active
 
 func _destroyed_rival(m: RacerMech) -> void:
+	if Game.race_recovery_delay>0.0 and race.state=="run":
+		m.begin_race_recovery(Game.race_recovery_delay)
+		return
 	_respawn(m, "armor depleted", true)
 
 
@@ -148,6 +151,9 @@ func _respawn(m: RacerMech, reason := "fall/reset", destroyed := false) -> void:
 	rec["stuck"] = 0.0
 	rec["off_t"] = 0.0
 	rec["previous_s"] = m.progress_s
+	rec["missed_gate"]=false
+	rec["missed_t"]=0.0
+	if destroyed: m._propulsion_release_required=true
 	# Place_at clears speed and uses the same checkpoint/reset rules as P1.
 
 func tick(dt: float) -> void:
@@ -155,6 +161,12 @@ func tick(dt: float) -> void:
 	for m in rivals:
 		var rec: Dictionary = records[m]
 		if float(rec["finish"]) >= 0.0:
+			continue
+		if m.race_recovering:
+			if m.tick_race_recovery(dt):
+				m.end_race_recovery()
+				_respawn(m,"armor depleted",true)
+				m.set_physics_process(true)
 			continue
 		rec["peak"] = maxf(float(rec["peak"]), m.kmh())
 		var s := m.progress_s
@@ -175,34 +187,49 @@ func tick(dt: float) -> void:
 		if float(rec["stuck"]) > 6.0:
 			_respawn(m,"no forward progress")
 			continue
-		if m.global_position.y <= c.center(s).y - 6.0 or m.wrong_way:
-			continue
 		var cp: int = rec["cp"]
+		var gate := c.checkpoints[cp] if cp<c.checkpoints.size() else (c.finish_s if c.finish_s>=0.0 else c.start_s)
+		var d := c.delta_s(gate,s)
+		var gate_crossed := (c as AuthoredCourse).crossed_gate(previous,s,m.global_position,gate) if c is AuthoredCourse else (d>=0.0 and d<80.0)
+		var valid := gate_crossed and m.global_position.y>c.center(s).y-6.0 and not m.wrong_way
+		# An invalid physical pass must never award a checkpoint. But it should
+		# not send the pilot around an entire extra lap either. Wait for a safe
+		# landing, then use the existing last-valid-gate recovery.
+		var travel := c.delta_s(previous,s)
+		var ahead := c.delta_s(previous,gate)
+		if not valid and travel>0.0 and ahead>0.0 and ahead<=travel:
+			rec["missed_gate"]=true
+		if bool(rec["missed_gate"]):
+			if valid:
+				rec["missed_gate"]=false
+				rec["missed_t"]=0.0
+			else:
+				rec["missed_t"]=float(rec["missed_t"])+dt
+				if (m.grounded and (d>20.0 or float(rec["missed_t"])>1.0)) or float(rec["missed_t"])>8.0:
+					_respawn(m,"missed checkpoint")
+					continue
+		if not valid: continue
 		if cp < c.checkpoints.size():
-			var d := c.delta_s(c.checkpoints[cp], s)
-			if (c as AuthoredCourse).crossed_gate(previous,s,m.global_position,c.checkpoints[cp]) if c is AuthoredCourse else (d >= 0.0 and d < 80.0):
-				rec["last_s"] = c.checkpoints[cp]
-				rec["cp"] = cp + 1
+			rec["last_s"] = gate
+			rec["cp"] = cp + 1
 		else:
-			var finish_gate := c.finish_s if c.finish_s>=0.0 else c.start_s
-			var d := c.delta_s(finish_gate, s)
-			if (c as AuthoredCourse).crossed_gate(previous,s,m.global_position,finish_gate) if c is AuthoredCourse else (d >= 0.0 and d < 80.0):
-				rec["laps"] = int(rec["laps"]) + 1
-				var lap_time := race.run_t - float(rec["lap_start"])
-				rec["lap_start"] = race.run_t
-				rec["best_lap"] = lap_time if float(rec["best_lap"]) <= 0.0 else minf(float(rec["best_lap"]), lap_time)
-				print(("[rival finish] " if c.finish_s>=0.0 else "[rival lap] ")+"%s  %s  %s" % [m.name,m.tuning.frame_id,Race.fmt_time(lap_time)])
-				if c.finish_s<0.0:
-					rec["cp"] = 0
-					rec["last_s"] = c.start_s
-				if c.finish_s>=0.0 or int(rec["laps"]) >= LAPS:
-					rec["finish"] = race.run_t
-					finish_order.append(m)
-					# Finished opponents clear the live road, not obstruct it.
-					m.set_physics_process(false)
-					m.collision_layer = 0
-					m.collision_mask = 0
-					m.model.visible = false
+			rec["laps"] = int(rec["laps"]) + 1
+			if "completed_laps" in m.bot: m.bot.completed_laps=int(rec["laps"])
+			var lap_time := race.run_t - float(rec["lap_start"])
+			rec["lap_start"] = race.run_t
+			rec["best_lap"] = lap_time if float(rec["best_lap"]) <= 0.0 else minf(float(rec["best_lap"]), lap_time)
+			print(("[rival finish] " if c.finish_s>=0.0 else "[rival lap] ")+"%s  %s  %s" % [m.name,m.tuning.frame_id,Race.fmt_time(lap_time)])
+			if c.finish_s<0.0:
+				rec["cp"] = 0
+				rec["last_s"] = c.start_s
+			if c.finish_s>=0.0 or int(rec["laps"]) >= LAPS:
+				rec["finish"] = race.run_t
+				finish_order.append(m)
+				# Finished opponents clear the live road, not obstruct it.
+				m.set_physics_process(false)
+				m.collision_layer = 0
+				m.collision_mask = 0
+				m.model.visible = false
 
 ## Checkpoint-constrained lap distance for live ranking, not a raw nearest-s sort.
 func _distance(m: RacerMech, laps: int, cp: int) -> float:

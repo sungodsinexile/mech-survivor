@@ -2,6 +2,8 @@ extends "res://tests/probe_base.gd"
 ## godot --headless --fixed-fps 60 --path . -- --pack --course=technical --test=res://tests/armor_probe.gd
 
 func _run() -> void:
+	# This probe checks the zero-delay compatibility setting; the race recovery probe tests the new timer.
+	Game.race_recovery_delay=0.0
 	await _frames(5)
 	var m := player
 	m.set_physics_process(false)

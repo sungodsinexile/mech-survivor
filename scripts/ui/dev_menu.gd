@@ -39,6 +39,8 @@ var _visual_status: Label
 var _experiment_status: Label
 var _experiment_saved: Dictionary
 var _experiment_save: Button
+var _recovery_delay: HSlider
+var _recovery_delay_label: Label
 var _fx_rows := {}      # setting key -> [slider, value label]
 var _fx_groups := {}    # group key -> [switch, box of sliders]
 var _visual_saved: Array
@@ -176,6 +178,21 @@ func _ready() -> void:
 		_restart())
 	_help(experiments, "Circle / F: contextual attack. Attack the marked rival when the gold BLADE or SHOVE cue appears. Tune outgoing impact effects under Frame physics → Combat.")
 	_blade_stats = _help(experiments, "")
+	var recovery_row := HBoxContainer.new()
+	experiments.add_child(recovery_row)
+	_recovery_delay_label=Label.new()
+	recovery_row.add_child(_recovery_delay_label)
+	_recovery_delay=HSlider.new()
+	_recovery_delay.min_value=0.0
+	_recovery_delay.max_value=5.0
+	_recovery_delay.step=0.25
+	_recovery_delay.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	recovery_row.add_child(_recovery_delay)
+	_recovery_delay.value_changed.connect(func(value: float):
+		Game.race_recovery_delay=value
+		_recovery_delay_label.text="Destruction recovery: %.2fs" % value
+		_sync_experiment_status())
+	_help(experiments,"Same non-driving delay for player and AI after armor depletion. Falls and manual resets unchanged.")
 	var lab_experiments := VBoxContainer.new()
 	lab_experiments.name = "LabExperiments"
 	experiments.add_child(lab_experiments)
@@ -202,6 +219,9 @@ func _ready() -> void:
 	_pilot_slider(pilot,"Extra clearance (metres)","margin",0.4,4.0,0.1)
 	_pilot_slider(pilot,"Grip confidence","confidence",0.45,1.0,0.05)
 	_pilot_slider(pilot,"Charge reserve (fraction)","reserve",0.0,0.8,0.05)
+	_pilot_slider(pilot,"Armor reserve (hybrid)","armor_reserve",0.1,1.0,0.05)
+	var familiar := _check(pilot,"Extended preview after first lap",func(on): Game.pilot_settings.familiarity=on)
+	familiar.set_pressed_no_signal(Game.pilot_settings.familiarity)
 	var ai_status := _help(pilot,"")
 	_button(pilot,"Save predictive AI settings",func(): ai_status.text=Game.pilot_settings.save())
 	_button(tuning, "Sound mixer", func(): _open_panel(Sfx.mixer))
@@ -357,6 +377,8 @@ func _sync(sync_session := true) -> void:
 	if _blade_stats.visible:
 		_blade_stats.text = "This run: attack hits %d of %d   •   ready windows %d (%.1fs total)   •   presses %d" % [race.player.melee_hits, race.player.melee_attempts, race.player.attack_ready_windows, race.player.attack_ready_seconds, race.player.melee_presses]
 	_sync_visual_status()
+	_recovery_delay.set_value_no_signal(Game.race_recovery_delay)
+	_recovery_delay_label.text="Destruction recovery: %.2fs" % Game.race_recovery_delay
 	_sync_experiment_status()
 
 

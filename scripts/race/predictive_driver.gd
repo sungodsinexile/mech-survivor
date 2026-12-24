@@ -46,6 +46,14 @@ var _near_peers: Array[RacerMech] = []
 var _traffic_near := false
 var _plan_wait := 0.0
 var deferred_ticks := 0
+var completed_laps := 0
+var preview_updates := 0
+var familiar_previews := 0
+var landing_plans := 0
+var landing_hint := {}
+var _preview_timer := 0.0
+var _landing_timer := 0.0
+var _was_airborne := false
 
 # A launch holds the grid lane briefly rather than racing everyone to the apex.
 # The phase offset staggers the first full plans too, not just later replans.
@@ -83,6 +91,11 @@ func reset_plan() -> void:
 	_launch_remaining = 0.0
 	_launch_path.clear()
 	_plan_wait=0.0
+	_preview_timer=0.0
+	_landing_timer=0.0
+	_was_airborne=false
+	landing_hint.clear()
+	if corridor!=null: corridor.preview_hint.clear()
 
 func _relative(s: float, origin: float) -> float:
 	return origin+course.delta_s(origin,s)
@@ -107,7 +120,7 @@ func _envelope(path: Dictionary, m: RacerMech, advanced := false) -> PackedFloat
 			cap = minf(cap,_normal_limit(t,k,confidence))
 			# A thrust-assisted candidate may attempt a faster entry. The rollout,
 			# not this heuristic, must prove it can remain within the corridor.
-			if advanced and m.fuel > t.fuel_max * settings.reserve and k > 0.00012:
+			if advanced and _budget(m,m.fuel,m.armor_charge) > t.fuel_max * settings.reserve and k > 0.00012:
 				cap = minf(top, maxf(cap, sqrt((t.grip + t.sustain_accel * 0.25) / k)))
 			if cap<top: limiter="corner"
 			# Conservative crest speed, not an assumption of glued ground contact.
@@ -153,6 +166,116 @@ func _pace(path: Dictionary, s: float) -> float:
 	var f := clampf((s-float(path.start))/Corridor.STEP,0.0,speeds.size()-1.0)
 	var i := int(f)
 	return lerpf(speeds[i],speeds[mini(i+1,speeds.size()-1)],f-i)*float(path.pace)
+
+# Pilot policy only: the physics still charges both pools and kills at zero.
+# Keep a configurable armor reserve, plus a small buffer for a prepaid ignition.
+func _budget(m: RacerMech, fuel: float, armor: float) -> float:
+	if Game.boost_input_mode!="hybrid": return fuel
+	var floor := m.tuning.armor_max*settings.armor_reserve
+	return fuel+maxf(0.0,armor-floor)
+
+
+func _hybrid_room(v: Vector3, d: Vector3, t: FrameStats) -> float:
+	var cap := maxf(t.top_speed*t.sustain_speed_factor,v.length())
+	var along := v.dot(d)
+	return maxf(0.0,-along+sqrt(maxf(0.0,along*along+cap*cap-v.length_squared())))
+
+
+# Held forward/diagonal sectors are evaluated in both live control and rollout.
+# The side candidate represents a short deliberate correction, not an automatic kick.
+func _sector(cmd: Dictionary, path: Dictionary, m: RacerMech, p: Vector3, v: Vector3, h: Vector3, s: float, budget: float, side: float) -> Vector2:
+	if Game.boost_input_mode!="hybrid" or not allow_propulsion or budget<=maxf(m.tuning.fuel_max*0.025,m.tuning.hybrid_ignition_cost+0.05) or bool(path.get("emergency",false)):
+		return Vector2.ZERO
+	if side!=0.0 and budget>m.tuning.hybrid_ignition_cost+0.1:
+		return Vector2(signf(side),-1.0).normalized()
+	if float(cmd.brake)>0.05 and not bool(cmd.boost): return Vector2.ZERO
+	if str(path.get("mode",""))=="vector" and float(cmd.throttle)>0.5:
+		var future := corridor.path_at(path,s+clampf(v.length()*0.55,18.0,60.0))
+		var forward := Vector3(h.x,0,h.z).normalized()
+		var right := forward.cross(Vector3.UP)
+		var error := (future-p-v*0.55).dot(right)
+		if absf(error)>3.0 and budget>m.tuning.hybrid_ignition_cost+0.15:
+			return Vector2(signf(error),-1.0).normalized()
+	return Vector2.UP if bool(cmd.boost) else Vector2.ZERO
+
+
+func _update_preview(m: RacerMech, dt: float) -> void:
+	_preview_timer-=dt
+	if _preview_timer>0.0: return
+	_preview_timer=0.45
+	# Lap one sight-reading still has a short, ordinary preview. Familiarity
+	# affects this pilot only, never its position relative to the human.
+	var familiar := settings.familiarity and completed_laps>0
+	var reach := clampf(m.speed()*(5.0 if familiar else 1.8),100.0,620.0 if familiar else 190.0)
+	corridor.margin=settings.margin
+	corridor.preview_hint=corridor.preview(corridor.racer_station(m),corridor.lateral(m.progress_s,m.global_position),reach)
+	preview_updates+=1
+	if familiar and not corridor.preview_hint.is_empty(): familiar_previews+=1
+
+
+# Approximate the touchdown station from real velocity/gravity; no teleport,
+# velocity override or extra air authority. If no crossing is predicted, use
+# a short ahead point, retaining the selected corridor's lateral target.
+func _air_control(m: RacerMech, dt: float) -> Dictionary:
+	var flat_v := Vector3(m.velocity.x,0,m.velocity.z)
+	var flat_h := Vector3(m.heading.x,0,m.heading.z).normalized()
+	var s := m.progress_s
+	_landing_timer-=dt
+	if not _was_airborne or _landing_timer<=0.0:
+		_landing_timer=0.20
+		var along := maxf(5.0,flat_v.dot(Vector3(course.forward(s).x,0,course.forward(s).z).normalized()))
+		var touchdown := s+clampf(along*0.7,18.0,120.0)
+		var airborne_above := false
+		for i in range(1,19):
+			var t := float(i)*0.15
+			var test_s := s+along*t
+			if not corridor.closed: test_s=minf(test_s,course.length)
+			var y := m.global_position.y+m.velocity.y*t-0.5*m.tuning.gravity*t*t
+			var road_y := corridor.point(test_s).y
+			if course.in_gap(test_s): continue
+			if y>road_y+1.5: airborne_above=true
+			elif airborne_above or (i>=2 and m.velocity.y<0.0):
+				touchdown=test_s
+				break
+		var lat := corridor.lateral(s,m.global_position)
+		var target_lat := lat
+		if not selected.is_empty():
+			var relative := _relative(touchdown,float(selected.start))
+			if relative>=float(selected.start) and relative<=float(selected.start)+Corridor.STEP*(selected.points.size()-1):
+				var chosen := corridor.path_at(selected,relative)
+				target_lat=corridor.lateral(touchdown,chosen)
+		var hazard := corridor.preview(s,lat,clampf(along*2.7,100.0,370.0))
+		if _was_airborne and not str(landing_hint.get("hazard", "")).is_empty() and (hazard.is_empty() or hazard.name==landing_hint.hazard):
+			landing_hint.station=touchdown
+		elif not hazard.is_empty() and absf(course.delta_s(touchdown,float(hazard.station)))<100.0:
+			target_lat=float(hazard.lane)
+			landing_hint={"station":touchdown,"lane":target_lat,"hazard":hazard.name}
+		elif not corridor.preview_hint.is_empty() and absf(course.delta_s(touchdown,float(corridor.preview_hint.station)))<100.0:
+			target_lat=float(corridor.preview_hint.lane)
+			landing_hint={"station":touchdown,"lane":target_lat,"hazard":corridor.preview_hint.name}
+		else:
+			landing_hint={"station":touchdown,"lane":target_lat,"hazard":""}
+		landing_hint.lane=clampf(float(landing_hint.lane),-maxf(0.0,corridor.limit(touchdown)),maxf(0.0,corridor.limit(touchdown)))
+		landing_plans+=1
+	_was_airborne=true
+	var target := corridor.point(float(landing_hint.station),float(landing_hint.lane))
+	var to := target-m.global_position
+	to.y=0.0
+	var desired := flat_v.normalized()
+	if to.length()>1.0 and desired.dot(to.normalized())>0.10:
+		desired=desired.lerp(to.normalized(),0.70).normalized()
+	var steer := clampf(-flat_h.signed_angle_to(desired,Vector3.UP)*2.8,-1.0,1.0)
+	var vector := Vector2.ZERO
+	# Correct lateral velocity using the normal, paid hybrid thrust only when
+	# a landing hazard is identified and the desired trajectory is still ahead.
+	if Game.boost_input_mode=="hybrid" and allow_propulsion and not str(landing_hint.hazard).is_empty() and to.length()>12.0 and desired.dot(flat_v.normalized())>0.4:
+		var right := flat_h.cross(Vector3.UP)
+		var remaining := clampf(to.dot(flat_v.normalized())/maxf(flat_v.length(),10.0),0.2,2.5)
+		var error := (to-flat_v*remaining).dot(right)
+		if absf(error)>4.0 and _budget(m,m.fuel,m.armor_charge)>m.tuning.hybrid_ignition_cost+0.15:
+			vector=Vector2(signf(error),0.0)
+	return {"throttle":0.0,"steer":steer,"brake":0.0,"boost":vector!=Vector2.ZERO,"vector":vector,"limit_reason":"landing "+str(landing_hint.hazard) if not str(landing_hint.hazard).is_empty() else "airborne"}
+
 
 ## Pure control law used by both the predictor and the live controller.
 func _controls(path: Dictionary, m: RacerMech, p: Vector3, v: Vector3, h: Vector3, s: float, fuel: float, braking: bool, drifting: bool) -> Dictionary:
@@ -242,11 +365,18 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 	var v := m.velocity
 	var s := float(path.start)
 	var fuel := m.fuel
+	var armor := m.armor_charge
+	var hybrid := Game.boost_input_mode=="hybrid"
+	var kick_left := m.hybrid_kick_remaining
+	var kick_dir := m.hybrid_kick_direction
+	var held := m._hybrid_held
+	var neutral := m._hybrid_neutral_time
+	var cooldown := m.side_cd
 	var yaw := m.yaw_applied
 	var side_left := m.side_remaining
 	var thrust_dir := m.side_direction
 	var side_accel := m.side_accel
-	if side != 0.0:
+	if side != 0.0 and not hybrid:
 		side_left = t.side_duration
 		thrust_dir = h.cross(m.floor_n).normalized()*side
 		side_accel = t.side_delta_v/t.side_duration
@@ -258,6 +388,7 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 	var drift_release := m.drift_release_t
 	var disruption := m.disruption_remaining
 	var recharge_delay := m.impact_recharge_delay
+	var overboost := m.armor_overboost
 	var drift_ticks := 0
 	var vector_ticks := 0
 	var full_ticks := 0
@@ -270,7 +401,9 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 		var n := course.lateral_dir(s).cross(course.forward(s)).normalized()
 		if i==0: n=m.floor_n
 		if n.y<0: n = -n
-		var cmd := _controls(path,m,p,v,h,s,fuel,brake,drifting)
+		var budget := _budget(m,fuel,armor)
+		var cmd := _controls(path,m,p,v,h,s,budget,brake,drifting)
+		var sector := _sector(cmd,path,m,p,v,h,s,budget,side if i==0 else 0.0)
 		if float(cmd.throttle)>=0.99: full_ticks+=1
 		max_steer=maxf(max_steer,absf(float(cmd.steer)))
 		var brake_now := float(cmd.brake)>0.5
@@ -296,7 +429,7 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 		if drifting: turn = t.drift_turn
 		var grip := t.grip
 		if drifting: grip *= t.power_slide_grip
-		if side_left>0.0: grip *= t.side_grip_factor
+		if side_left>0.0 or (hybrid and (absf(sector.x)>0.1 or (kick_left>0.0 and absf(kick_dir.dot(h.cross(n)))>0.1))): grip *= t.side_grip_factor
 		disruption = maxf(0.0,disruption-SIM_DT)
 		if disruption>0.0: grip *= lerpf(1.0,m.disruption_floor,disruption/maxf(m.disruption_duration,0.001))
 		var wanted := -float(cmd.steer)*turn
@@ -321,7 +454,41 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 				dir = dir.rotated(axis.normalized(),minf(angle,grip/speed*SIM_DT))
 			var scrub := t.slide_scrub*speed*sin(minf(dir.angle_to(want),PI*0.5))*SIM_DT*(t.power_slide_scrub if drifting else 1.0)
 			v = dir*maxf(0,speed-scrub)
-		if bool(cmd.boost):
+		if hybrid:
+			cooldown=maxf(0.0,cooldown-SIM_DT)
+			if sector==Vector2.ZERO:
+				held=false
+				neutral+=SIM_DT
+			else:
+				var direction := (h.cross(n).normalized()*sector.x-h*sector.y).normalized()
+				if not held and neutral>=t.hybrid_rearm_time and cooldown<=0.0 and kick_left<=0.0 and budget>=t.hybrid_ignition_cost and _hybrid_room(v,direction,t)>0.0001:
+					var pay := minf(fuel,t.hybrid_ignition_cost)
+					fuel-=pay
+					armor-=t.hybrid_ignition_cost-pay
+					if pay<t.hybrid_ignition_cost: overboost=true
+					kick_left=t.hybrid_falloff
+					kick_dir=direction
+					cooldown=maxf(t.hybrid_ignition_cooldown,t.hybrid_falloff)
+				held=true
+				neutral=0.0
+			if kick_left>0.0 and t.hybrid_falloff>0.0:
+				var burn := minf(SIM_DT,kick_left)
+				var end := kick_left-burn
+				var direction := kick_dir.slide(n).normalized()
+				var dv := t.hybrid_kick_accel*burn*(kick_left+end)/(2.0*t.hybrid_falloff)
+				v+=direction*minf(dv,_hybrid_room(v,direction,t))
+				kick_left=end
+			if sector!=Vector2.ZERO and t.hybrid_sustain_accel>0.0 and t.hybrid_sustain_burn>0.0:
+				var direction := (h.cross(n).normalized()*sector.x-h*sector.y).normalized()
+				var burn := minf(SIM_DT,_hybrid_room(v,direction,t)/t.hybrid_sustain_accel)
+				var cost := minf(_budget(m,fuel,armor),burn*t.hybrid_sustain_burn)
+				var paid := minf(fuel,cost)
+				fuel-=paid
+				armor-=cost-paid
+				if paid<cost: overboost=true
+				v+=direction*t.hybrid_sustain_accel*cost/t.hybrid_sustain_burn
+				if drifting and cost>0.0: vector_ticks+=1
+		elif bool(cmd.boost):
 			var burn := minf(SIM_DT,minf(fuel/maxf(t.sustain_burn,0.001),maxf(0.0,t.top_speed*t.sustain_speed_factor-v.dot(h))/maxf(t.sustain_accel,0.001)))
 			v+=h*t.sustain_accel*burn
 			fuel-=t.sustain_burn*burn
@@ -331,7 +498,11 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 			v+=thrust_dir*side_accel*burn
 			side_left-=burn
 		recharge_delay=maxf(0.0,recharge_delay-SIM_DT)
-		if recharge_delay<=0.0: fuel=minf(t.fuel_max,fuel+minf(t.energy_recharge_rate,0.9)*SIM_DT)
+		if sector==Vector2.ZERO and hybrid: overboost=false
+		if recharge_delay<=0.0 and not overboost:
+			if not hybrid or sector==Vector2.ZERO or fuel>0.0:
+				fuel=minf(t.fuel_max,fuel+minf(t.energy_recharge_rate,0.9)*SIM_DT)
+			armor=minf(t.armor_max,armor+minf(t.armor_recharge_rate,0.9)*SIM_DT)
 		var next := p+v*SIM_DT
 		var ns := corridor.project_step(next,s)
 		var lat := corridor.lateral(ns,next)
@@ -373,7 +544,7 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 			end_time = (i+1)*SIM_DT
 			break
 	var progress := s-float(path.start)
-	var utility := progress+v.dot(course.forward(s))*0.35-(m.fuel-fuel)*(3.0 if bool(path.get("direct",false)) else 6.0)-absf(float(path.bias)-_bias)*4.0-contact_cost
+	var utility := progress+v.dot(course.forward(s))*0.35-(m.fuel-fuel)*(3.0 if bool(path.get("direct",false)) else 6.0)-maxf(0.0,m.armor_charge-armor)*6.0-absf(float(path.bias)-_bias)*4.0-contact_cost
 	if not risk.is_empty():
 		utility = -10000.0+end_time*100.0-v.length()*0.3
 	return {"score":utility,"risk":risk,"points":points,"side":side,"path":path,"clearance":min_clearance,"drift_ticks":drift_ticks,"vector_ticks":vector_ticks,"full_ticks":full_ticks,"max_steer":max_steer}
@@ -469,7 +640,7 @@ func _replan(m: RacerMech) -> void:
 				vector["mode"] = "vector"
 				var vector_sim := _simulate(vector,m,0.0)
 				if float(vector_sim.score)>float(best.score): best=vector_sim
-		if allow_propulsion and m.grounded and m.side_cd<=0.0 and m.side_remaining<=0.0 and m.fuel>=m.tuning.side_cost+m.tuning.fuel_max*settings.reserve and speed>25.0:
+		if allow_propulsion and m.grounded and m.side_cd<=0.0 and m.side_remaining<=0.0 and _budget(m,m.fuel,m.armor_charge)>=(m.tuning.hybrid_ignition_cost if Game.boost_input_mode=="hybrid" else m.tuning.side_cost)+m.tuning.fuel_max*settings.reserve and speed>25.0:
 			var target := corridor.path_at(path,s+maxf(18.0,speed*0.5))
 			var shift := (target-corridor.point(s+maxf(18.0,speed*0.5),lat)).dot(course.lateral_dir(s))
 			if absf(shift)>(2.0 if competitive else 3.5):
@@ -541,7 +712,7 @@ func _launch(m: RacerMech, dt: float) -> Dictionary:
 			return {}
 		_launch_path["speeds"] = _envelope(_launch_path,m)
 		_launch_path["pace"] = 1.0
-	var cmd := _controls(_launch_path,m,m.global_position,m.velocity,m.heading,_relative(s,float(_launch_path.start)),m.fuel,m.brake_in>0.5,m.drifting)
+	var cmd := _controls(_launch_path,m,m.global_position,m.velocity,m.heading,_relative(s,float(_launch_path.start)),_budget(m,m.fuel,m.armor_charge),m.brake_in>0.5,m.drifting)
 	# A stationary grid is not a stationary obstacle field. React to measured
 	# closing speed instead of pre-emptively braking for all other starters.
 	for peer in peers:
@@ -556,6 +727,9 @@ func _launch(m: RacerMech, dt: float) -> Dictionary:
 			cmd["limit_reason"]="launch traffic"
 			if ahead<4.5+closing*0.25:
 				cmd["brake"]=maxf(float(cmd.brake),0.4)
+	if Game.boost_input_mode=="hybrid":
+		cmd["vector"]=_sector(cmd,_launch_path,m,m.global_position,m.velocity,m.heading,s,_budget(m,m.fuel,m.armor_charge),0.0)
+		cmd["boost"]=cmd.vector!=Vector2.ZERO
 	launch_ticks+=1
 	target_speed = float(cmd.goal)
 	return cmd
@@ -588,22 +762,17 @@ func drive(m: RacerMech) -> Dictionary:
 		drift_seconds += dt
 		if m.boosting: vector_boost_seconds += dt
 	_timer -= dt
+	_update_preview(m,dt)
 	if not m.grounded:
 		_timer=0.0
-		# Air authority is limited; prioritize landing aligned with travel.
-		var flat_v := Vector3(m.velocity.x,0,m.velocity.z)
-		var flat_h := Vector3(m.heading.x,0,m.heading.z).normalized()
-		var desired := flat_v.normalized()
-		var s := m.progress_s
-		var target := corridor.point(s+clampf(flat_v.length()*0.7,12.0,65.0))
-		var to := target-m.global_position
-		to.y=0.0
-		if to.length()>1.0 and desired.dot(to.normalized())>0.3:
-			desired=desired.lerp(to.normalized(),0.45).normalized()
-		var steer := clampf(-flat_h.signed_angle_to(desired,Vector3.UP)*2.8,-1.0,1.0)
-		var air_cmd := {"throttle":0.0,"steer":steer,"brake":0.0,"limit_reason":"airborne"}
+		var air_cmd := _air_control(m,dt)
 		_record_command(air_cmd,dt,false)
 		return air_cmd
+	if _was_airborne:
+		_was_airborne=false
+		_landing_timer=0.0
+		landing_hint.clear()
+		_timer=0.0
 	if _launch_remaining>0.0 and m.grounded:
 		var cmd := _launch(m,dt)
 		if not cmd.is_empty():
@@ -630,12 +799,16 @@ func drive(m: RacerMech) -> Dictionary:
 			_plan_wait+=dt
 			deferred_ticks+=1
 	var s := _relative(corridor.racer_station(m),float(selected.start))
-	var cmd := _controls(selected,m,m.global_position,m.velocity,m.heading,s,m.fuel,m.brake_in>0.5,m.drifting)
+	var cmd := _controls(selected,m,m.global_position,m.velocity,m.heading,s,_budget(m,m.fuel,m.armor_charge),m.brake_in>0.5,m.drifting)
 	target_speed = float(cmd.goal)
 	_record_command(cmd,dt,true)
 	cmd["side"] = _side_request
 	_side_request=0.0
-	if cmd.side!=0.0: cmd["boost"]=false
+	if Game.boost_input_mode=="hybrid":
+		cmd["vector"]=_sector(cmd,selected,m,m.global_position,m.velocity,m.heading,s,_budget(m,m.fuel,m.armor_charge),float(cmd.side))
+		cmd["boost"]=cmd.vector!=Vector2.ZERO
+		cmd["side"]=0.0
+	elif cmd.side!=0.0: cmd["boost"]=false
 	if not Game.ai_debug and is_instance_valid(_overlay):
 		_overlay.visible=false
 		_debug_label.visible=false

@@ -14,6 +14,8 @@ var line: RefCounted
 var obstacles: Array[Dictionary] = []
 var margin := 1.4
 var closed := true
+const PREVIEW_STEP := 24.0
+var preview_hint := {}
 
 func _init(c: Course, reference: RefCounted) -> void:
 	course = c
@@ -149,6 +151,62 @@ func link_clear(s: float, a: float, b: float, step: float) -> bool:
 
 ## Cheap smooth candidate. Each segment is still checked against the very same
 ## footprint and edge tests; a failed direct path falls back to the lattice.
+## A coarse, shared preview of static hazards on the reference line. This only
+## suggests a lane; the ordinary lattice and sweeps still decide what is legal.
+func preview_bin(s: float) -> Dictionary:
+	var station := fposmod(s,course.length) if closed else clampf(s,0.0,course.length)
+	var bin := floori(station/PREVIEW_STEP)
+	var key := Vector2i(bin,roundi(margin*20.0))
+	if line.hazard_cache.has(key): return line.hazard_cache[key]
+	var at := float(bin)*PREVIEW_STEP
+	var end := at+PREVIEW_STEP if closed else minf(at+PREVIEW_STEP,course.length)
+	var pad := BODY_RADIUS+margin
+	var a := clampf(line.offset_at(at),-maxf(0.0,limit(at)),maxf(0.0,limit(at)))
+	var b := clampf(line.offset_at(end),-maxf(0.0,limit(end)),maxf(0.0,limit(end)))
+	var name := blocker_hit(point(at,a),point(end,b),pad)
+	if name.is_empty(): name=blocker_hit(point(at),point(end),pad)
+	var result := {}
+	if not name.is_empty():
+		var cap := minf(limit(at),limit(end))
+		var options: Array[float] = []
+		for fraction in [-0.85,-0.55,-0.25,0.0,0.25,0.55,0.85]:
+			var lane := cap*float(fraction)
+			# Check the approach, actual hazard and immediate exit as a corridor.
+			if cap>0.0 and blocker_hit(point(at-PREVIEW_STEP*0.5,lane),point(end,lane),pad).is_empty() and blocker_hit(point(end,lane),point(end+PREVIEW_STEP*0.5,lane),pad).is_empty():
+				options.append(lane)
+		if not options.is_empty(): result = {"station": at+PREVIEW_STEP*0.5, "name": name, "lanes": options}
+	line.hazard_cache[key] = result
+	return result
+
+
+func preview(s: float, initial: float, distance: float) -> Dictionary:
+	if obstacles.is_empty(): return {}
+	for i in range(0,ceili(minf(distance,course.length*0.45)/PREVIEW_STEP)+1):
+		var at := s+float(i)*PREVIEW_STEP
+		if not closed and at>course.length: break
+		var hazard := preview_bin(at)
+		if hazard.is_empty(): continue
+		var lane := 0.0
+		var best := INF
+		for x in hazard.lanes:
+			var cost := absf(float(x)-initial)+0.35*absf(float(x)-line.offset_at(float(hazard.station)))
+			if cost<best:
+				best=cost
+				lane=float(x)
+		return {"station":float(hazard.station), "name":hazard.name, "lane":lane, "distance":distance}
+	return {}
+
+
+func _preferred(s: float, cap: float, bias: float) -> float:
+	var preferred := clampf(line.offset_at(s) if line != null else 0.0,-cap,cap)
+	if not preview_hint.is_empty():
+		var ahead := course.delta_s(s,float(preview_hint.station))
+		var reach := float(preview_hint.distance)
+		var weight := (1.0-smoothstep(45.0,reach,ahead)) if ahead>=0.0 else (1.0-smoothstep(24.0,75.0,-ahead))
+		preferred=lerpf(preferred,clampf(float(preview_hint.lane),-cap,cap),weight)
+	return lerpf(preferred,bias*cap,absf(bias)*0.55)
+
+
 func direct_plan(start: float, initial: float, slope: float, distance: float, bias: float, hold_lane := false, require_gentle := false) -> Dictionary:
 	var steps := ceili(distance / STEP)
 	if not closed:
@@ -159,8 +217,7 @@ func direct_plan(start: float, initial: float, slope: float, distance: float, bi
 		var s := start+i*STEP
 		var cap := limit(s)
 		if cap<0.0: return {}
-		var preferred := clampf(line.offset_at(s) if line != null else 0.0,-cap,cap)
-		preferred = lerpf(preferred,bias*cap,absf(bias)*0.55)
+		var preferred := _preferred(s,cap,bias)
 		var blend := smoothstep(0.0,96.0,float(i)*STEP)
 		var residual := slope * minf(float(i)*STEP,24.0) * (1.0-blend)
 		var x := clampf(initial if hold_lane else lerpf(initial,preferred,blend)+residual,-cap,cap)

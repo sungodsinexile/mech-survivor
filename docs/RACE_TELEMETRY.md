@@ -95,3 +95,10 @@ Shipyard probe capture averaged about 0.23 ms/tick (2.87 ms peak); the sixteen-
 machine Speedway probe averaged about 0.44 ms/tick, with an isolated ~13 ms
 peak. These wall-clock headless measurements include scheduling noise and
 should not be extrapolated to the owner's laptop.
+
+### Schema 2 (Phase 4)
+Appended columns expose the preview hazard and proposed lane, validated laps
+available to the pilot, landing lane/hazard, preview and landing replan counts,
+and the destruction-recovery state. Settings snapshots now include armor reserve,
+extended-preview enable and destruction delay. Existing column names and units
+are unchanged; use the exported column list to interpret samples.

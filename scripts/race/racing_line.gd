@@ -5,6 +5,8 @@ extends RefCounted
 var course: Course
 # Shared immutable broad phase, initialized by the first corridor.
 var blocker_index: RefCounted
+# Shared route-relative coarse obstacle queries, keyed by station bin and margin.
+var hazard_cache := {}
 # One ordinary expensive replan per physics tick per race. Urgent recovery
 # and initial plans may bypass the budget; never hold a missing/expired plan.
 var _plan_frame := -1

@@ -18,7 +18,9 @@ const COLUMNS := [
 	"impact_spent", "slide_speed_lost_mps", "side_count", "side_spent", "hybrid_sustain_spent",
 	"crashes", "scrapes", "contacts", "hard_landings", "falls", "deaths", "resets",
 	"melee_presses", "melee_hits", "wrong_way", "finished", "ai_target_speed_mps",
-	"ai_throttle_reason", "ai_brake_reason", "ai_plan_mode", "ai_plans", "ai_rollouts", "ai_lift_reason_seconds"
+	"ai_throttle_reason", "ai_brake_reason", "ai_plan_mode", "ai_plans", "ai_rollouts", "ai_lift_reason_seconds",
+	"ai_preview_hazard", "ai_preview_lane_m", "ai_familiarity_laps", "ai_landing_target_m",
+	"ai_landing_hazard", "ai_preview_updates", "ai_landing_plans", "race_recovering"
 ]
 
 var metadata := {}
@@ -53,7 +55,7 @@ func _settings(r) -> Dictionary:
 	var p = Game.pilot_settings
 	return {"experiments": Game.experiment_snapshot(), "frames": tuning,
 		"predictive": {"horizon": p.horizon, "replan": p.replan, "margin": p.margin,
-			"confidence": p.confidence, "reserve": p.reserve}}
+			"confidence": p.confidence, "reserve": p.reserve, "armor_reserve": p.armor_reserve, "familiarity": p.familiarity}}
 
 func note_settings(r) -> void:
 	if not _started or truncated: return
@@ -65,7 +67,7 @@ func note_settings(r) -> void:
 func begin(r) -> void:
 	_started = true
 	var c: Course = r.course
-	metadata = {"schema_version": 1, "course_id": Game.course_id,
+	metadata = {"schema_version": 2, "course_id": Game.course_id,
 		"course_title": Game.course_id.trim_prefix(TrackCatalog.PREFIX).uri_decode() if c is AuthoredCourse else Race.course_name(Game.course_id),
 		"track_revision": (c as AuthoredCourse).data.fingerprint if c is AuthoredCourse else "",
 		"length_m": c.length, "start_s_m": c.start_s, "finish_s_m": c.finish_s,
@@ -206,7 +208,12 @@ func _row(r, e: Dictionary) -> Array:
 		m.melee_presses, m.melee_hits, m.wrong_way, p.finished,
 		_q(ai.target_speed) if predictive else null, ai.throttle_reason if predictive else "",
 		ai.brake_reason if predictive else "", str(ai.selected.get("mode", "")) if predictive else "",
-		ai.plans if predictive else null, ai.simulations if predictive else null, w.lift_reasons.duplicate()
+		ai.plans if predictive else null, ai.simulations if predictive else null, w.lift_reasons.duplicate(),
+		str(ai.corridor.preview_hint.get("name", "")) if predictive else "",
+		ai.corridor.preview_hint.get("lane", null) if predictive else null,
+		ai.completed_laps if predictive else null, ai.landing_hint.get("lane", null) if predictive else null,
+		str(ai.landing_hint.get("hazard", "")) if predictive else "",
+		ai.preview_updates if predictive else null, ai.landing_plans if predictive else null, m.race_recovering
 	]
 
 func _emit_row(r, e: Dictionary) -> void:

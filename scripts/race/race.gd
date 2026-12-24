@@ -294,7 +294,7 @@ func _process(dt: float) -> void:
 
 
 func _physics_process(dt: float) -> void:
-	player.set_physics_process(not Game.ui_open and state != "finished")
+	player.set_physics_process(not Game.ui_open and state != "finished" and not player.race_recovering)
 	if pack != null:
 		pack.set_running(not Game.ui_open and state != "finished", state == "run")
 	if Game.ui_open:
@@ -332,6 +332,13 @@ func _physics_process(dt: float) -> void:
 		_rec.append([lap_t, player.model.global_transform])
 	if pack != null:
 		pack.tick(dt)
+	if player.race_recovering:
+		if player.tick_race_recovery(dt):
+			player.end_race_recovery()
+			_respawn_destroyed_player()
+			player.set_physics_process(true)
+		telemetry.capture(self,dt)
+		return
 	if section_test:
 		var authored := course as AuthoredCourse
 		if authored.crossed_gate(_previous_s, player.progress_s, player.global_position, authored.data.section_end):
@@ -390,6 +397,7 @@ func _checkpoints() -> void:
 func _finish_lap() -> void:
 	last_lap = lap_t
 	laps_done += 1
+	if player.bot!=null and "completed_laps" in player.bot: player.bot.completed_laps=laps_done
 	if course.finish_s>=0.0 and pack!=null:
 		print("[finish] %s  crashes %d falls %d" % [fmt_time(lap_t),player.crashes,player.falls])
 		pack.finish_player()
@@ -466,12 +474,22 @@ func _apply_section_entry() -> void:
 	_previous_s=player.progress_s
 
 func _on_destroyed() -> void:
+	if Game.race_recovery_delay>0.0 and state=="run":
+		player.begin_race_recovery(Game.race_recovery_delay)
+		Game.style_event.emit("FRAME LOST", 0.0)
+		return
+	_respawn_destroyed_player()
+
+
+func _respawn_destroyed_player() -> void:
 	telemetry.note_reset(self, player, "armor depleted")
 	_fade = 1.0
 	var s := last_cp_s
 	if section_test and course is AuthoredCourse:
 		s = (course as AuthoredCourse).data.section_start
 	player.place_at(course.respawn_xform(s), 0.0, true)
+	player._propulsion_release_required=true
+	if player.bot!=null and player.bot.has_method("reset_plan"): player.bot.reset_plan()
 	_previous_s = player.progress_s
 	Game.style_event.emit("BACK ON TRACK", 0.0)
 	Sfx.play("fall")

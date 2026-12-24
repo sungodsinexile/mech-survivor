@@ -7,6 +7,8 @@ var replan := 0.35
 var margin := 1.4
 var confidence := 0.82
 var reserve := 0.20
+var armor_reserve := 0.40
+var familiarity := true
 
 func _init() -> void:
 	var cfg := ConfigFile.new()
@@ -18,11 +20,13 @@ func _init() -> void:
 	margin = clampf(float(cfg.get_value("pilot","margin",margin)),0.4,4.0)
 	confidence = clampf(float(cfg.get_value("pilot","confidence",confidence)),0.45,1.0)
 	reserve = clampf(float(cfg.get_value("pilot","reserve",reserve)),0.0,0.8)
+	armor_reserve = clampf(float(cfg.get_value("pilot","armor_reserve",armor_reserve)),0.1,1.0)
+	familiarity = bool(cfg.get_value("pilot","familiarity",familiarity))
 
 
 func save() -> String:
 	var cfg := ConfigFile.new()
-	for key in ["horizon","replan","margin","confidence","reserve"]:
+	for key in ["horizon","replan","margin","confidence","reserve","armor_reserve","familiarity"]:
 		cfg.set_value("pilot",key,get(key))
 	var path := PATH if OS.has_feature("editor") else USER_PATH
 	var err := cfg.save(path)
