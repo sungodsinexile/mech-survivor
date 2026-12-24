@@ -1,6 +1,8 @@
 class_name RigFrames
 extends RefCounted
-## What makes each machine look and move like itself. THE NUMBERS TO PLAY WITH.
+## What makes each machine look and move like itself. FACTORY VALUES.
+## Play with them in the game: Esc -> Visuals -> Racer motion & IK. Saving there writes
+## tuning/rig_<machine>.cfg, which wins over the numbers here. RigSettings lists every slider.
 ## None of this affects handling: that lives in FrameStats and res://tuning/.
 ##
 ## pace       how quickly the body chases a pose. Lower = heavier.
@@ -25,12 +27,33 @@ extends RefCounted
 ##   aim, aim_shunt      yaw at full steer, and at full side thrust.   splay  nozzles apart off boost.
 ##   kick_tilt, kick_push, kick_arms   the jolt when boost lights (speeds: rad/s, m/s, m/s).
 ##
+## body: the springs and reactions under all of that. The same for all three until you change it,
+## because pace, damp and sway already scale them. A machine can have its own "body" block.
+##
 ## stances: hips = offset from the modelled hip centre. fR/fL = ankles, y above the road.
 ## hR/hL = offset from the modelled wrist, carried by the chest. -z is forward.
 ## x means "outward" on both sides. engine = nozzle tilt down, fins 0..1 = airbrake.
 
 ## The order frames are listed and switched in.
 const ORDER: Array[String] = ["light", "medium", "heavy"]
+
+const BODY := {
+	# Springs that carry the body from one pose to the next.
+	"hips_hz": 3.6, "hips_damp": 0.62, "lean_hz": 3.0, "lean_damp": 0.8, "hand_hz": 3.4, "hand_damp": 0.7,
+	"foot_hz": 4.0, "foot_damp": 0.8, "fins_hz": 5.0, "fins_damp": 0.7, "engine_hz": 4.0, "engine_damp": 0.8,
+	# Thrown about by acceleration, steering, side thrust and landings.
+	"lag": 0.006, "lag_max": 0.28, "lag_hz": 3.0, "lag_damp": 0.7,
+	"steer_twist": 0.22, "steer_shift": 0.12, "steer_fins": 0.12, "steer_split": 0.16, "steer_hz": 3.0, "steer_damp": 0.8,
+	"shunt_push": 0.45, "shunt_shift": 0.22, "shunt_dip": 0.12, "shunt_roll": 0.18, "shunt_split": 0.2, "shunt_hz": 7.0, "shunt_damp": 0.7,
+	"land_sink": 0.32, "land_max": 6.5, "land_hard": 3.0,
+	# How level the thrusters stay while the chest leans: 0 stays level, 1 leans with it.
+	"level_tilt": 0.22, "level_yaw": 0.6, "level_roll": 0.7,
+	# Skating stride.
+	"stride_rate": 4.5, "stride_out": 0.28, "stride_fwd": 0.5, "stride_arms": 0.22, "stride_fade": 0.75,
+	# Which way joints point (x out, y up, z back) and how the pilot rides.
+	"knee": Vector3(0.3, 0.15, -1.0), "pilot_knee": Vector3(0.15, 0.0, -1.0), "pilot_elbow": Vector3(0.5, -0.6, 0.7),
+	"pilot_grip": 0.45, "pilot_look": 0.35,
+}
 
 const FRAMES := {
 	# C, number 13. Tall and springy: big stride, deep crouch, arms swept back.
@@ -41,11 +64,11 @@ const FRAMES := {
 		"pace": 1.0, "damp": 1.0, "sway": 1.0, "stride": 1.0, "move_time": 1.0,
 		"fin_axis": Vector3(0.34, 0.94, 0), "flame": 0.34, "heel_flame": 0.13,
 		"flame_boost": 4.6, "flame_square": 0.0, "soot": 0.0, "dust": 0.85,
-		# Arms are streamers: loose, late, still settling after the corner is over. The one big
+		# Long light arms: they swing the furthest and rock once before they settle. The one big
 		# engine works like a tail.
-		"follow": {"arm_hz": 1.7, "arm_damp": 0.34, "swing": 0.0075, "swing_max": 0.42,
+		"follow": {"arm_hz": 2.3, "arm_damp": 0.62, "swing": 0.0055, "swing_max": 0.32,
 			"inside": Vector3(0.0, -0.15, 0.3), "outside": Vector3(0.7, 0.6, 0.15), "elbow": Vector3(0.45, 0.35, 0.9),
-			"wrist": 0.24, "buffet": 0.045, "buffet_hz": 3.1,
+			"wrist": 0.11, "buffet": 0.006, "buffet_hz": 4.3,
 			"thr_hz": 2.3, "thr_damp": 0.42, "aim": 0.3, "aim_shunt": 0.42, "splay": 0.0,
 			"kick_tilt": -2.2, "kick_push": -1.4, "kick_arms": Vector3(0, 0.8, 2.6)},
 		"stances": {
@@ -114,8 +137,23 @@ const FRAMES := {
 }
 
 
+static var _live := {}
+
+
+## The numbers in use, shared by every racer of this kind, so an edit shows on all of them.
 static func of(id: String) -> Dictionary:
-	return FRAMES.get(id, FRAMES["light"])
+	if not FRAMES.has(id):
+		id = "light"
+	if not _live.has(id):
+		_live[id] = factory(id)
+	return _live[id]
+
+
+## A fresh copy of the numbers in this file.
+static func factory(id: String) -> Dictionary:
+	var d: Dictionary = FRAMES[id].duplicate(true)
+	d["body"] = BODY.merged(d.get("body", {}), true)
+	return d
 
 
 ## The frame after (or before) this one, wrapping round.

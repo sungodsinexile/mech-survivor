@@ -19,7 +19,7 @@ See [FRAMECROSS visual design guide](docs/VISUAL_DESIGN.md) for the machine fant
 
 The game is set on Earth in 219X. See the [world guide](docs/WORLD.md) for the setting, what is decided and what is only proposed. The first environment pieces are the [scrapyard kit](docs/SCRAPYARD_KIT.md), drivable as the course "Scrapyard kit test". Flames, dust, sparks and hits are covered in [machine effects](docs/MACHINE_FX.md).
 
-The box racers have been replaced by three greybox machines on a shared code-driven IK rig: Light is concept C (13), Medium is concept A (07), Heavy is concept B (44). Looks only; Medium drives on Light's factory numbers until it is tuned. See [racer models and rig](docs/FRAME_RIG.md) for detailing rules and tuning.
+The box racers have been replaced by three greybox machines on a shared code-driven IK rig: Light is concept C (13), Medium is concept A (07), Heavy is concept B (44). Looks only; Medium drives on Light's factory numbers until it is tuned. Tune how each one moves and looks in **Esc → Visuals → Racer motion & IK**. See [racer models and rig](docs/FRAME_RIG.md) for detailing rules and tuning.
 
 ## Current prototype and findings
 

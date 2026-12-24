@@ -77,6 +77,7 @@ var _tex := {}
 
 
 func _ready() -> void:
+	add_to_group("style_director")
 	for n in get_tree().current_scene.find_children("*", "WorldEnvironment", true, false):
 		_env = n
 		_orig_env = _env.environment
@@ -347,6 +348,23 @@ func _is_player(n: Node) -> bool:
 			return true
 		p = p.get_parent()
 	return false
+
+
+## Some materials under `root` changed colour: forget what was made from them and style again.
+func restyle(root: Node, altered: Array[Material]) -> void:
+	var stale: Array[int] = []
+	for m in altered:
+		stale.append(m.get_instance_id())
+	while not stale.is_empty():
+		var id: int = stale.pop_back()
+		for key: String in _cache.keys():
+			if key.begins_with("%d:" % id) or key == "self:%d" % id or key.begins_with("ol:%d:" % id):
+				var made: Material = _cache[key]
+				_cache.erase(key)
+				if made != null and made.get_instance_id() != id:
+					stale.append(made.get_instance_id())
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		_style_mesh(n)
 
 
 func _outlined(m: Material, c: Color, width := 0.09) -> Material:

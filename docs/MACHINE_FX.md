@@ -36,7 +36,7 @@ To add a setting, add a row to `FIELDS` in `scripts/fx/fx_settings.gd` and read 
 
 | To change | Edit |
 |---|---|
-| One machine's flame size, shape, soot or dust | `flame`, `flame_boost`, `flame_square`, `soot`, `dust` in `scripts/racer/rig/rig_frames.gd` |
+| One machine's flame size, shape, soot or dust | **Esc → Visuals → Racer motion & IK → Flames, soot & dust** |
 | Defaults and ranges of the sliders | `scripts/fx/fx_settings.gd` |
 | How big or busy one event is | its function in `machine_fx.gd`: `scrape`, `crash`, `hit`, `land`, `blast` |
 | How something is drawn | `shaders/fx/`: `exhaust`, `puff`, `spark`, `star`, `track` |

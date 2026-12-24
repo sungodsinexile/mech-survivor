@@ -59,6 +59,11 @@ var edit_frame := ""
 var camera_category := 0
 var camera_scroll := 0
 var camera_saved: Dictionary = {}
+var rig_frame := ""
+var rig_category := 1
+var rig_scroll := 0
+var rig_preview := 1
+var rig_view := 0
 var _menu_focus: Control
 
 
@@ -205,6 +210,8 @@ func _ready() -> void:
 	var visuals := _tab("Visuals")
 	_button(visuals, "Save settings as default", _save_visual_defaults)
 	_visual_status = _help(visuals, "Save to reload these visual preferences on next launch.")
+	_button(visuals, "Racer motion & IK", _open_rig_panel)
+	_help(visuals, "Per machine: arms, thrusters, body springs, poses, IK joints, flames and colours, with a moving preview. Has its own save and reset controls.")
 	_visual_controls = VBoxContainer.new()
 	visuals.add_child(_visual_controls)
 	_select(_visual_controls, "style", "Visual style", Game.STYLE_NAMES, func(i):
@@ -715,6 +722,15 @@ func _open_camera_panel() -> void:
 	_open_panel(p)
 
 
+func _open_rig_panel() -> void:
+	var p := get_tree().get_first_node_in_group("rig_panel")
+	if p == null:
+		p = RigPanel.new()
+		p.player = Game.player()
+		get_tree().current_scene.add_child(p)
+	_open_panel(p)
+
+
 func open() -> void:
 	_last_panel = ""
 	_sync()
@@ -741,7 +757,7 @@ func _open_panel(p: Node) -> void:
 		if visible:
 			_menu_focus = get_viewport().gui_get_focus_owner()
 		visible = false
-		_last_panel = "frame" if p.is_in_group("tuning_panel") else ("camera" if p.is_in_group("camera_panel") else "mixer")
+		_last_panel = "frame" if p.is_in_group("tuning_panel") else ("camera" if p.is_in_group("camera_panel") else ("rig" if p.is_in_group("rig_panel") else "mixer"))
 		p.open()
 
 
@@ -754,6 +770,9 @@ func _resume_last_menu() -> void:
 				return
 		"camera":
 			_open_camera_panel()
+			return
+		"rig":
+			_open_rig_panel()
 			return
 		"mixer":
 			if Sfx.mixer != null:
@@ -778,7 +797,8 @@ func panel_closed() -> void:
 func _any_panel_open() -> bool:
 	var tp := get_tree().get_first_node_in_group("tuning_panel")
 	var cp := get_tree().get_first_node_in_group("camera_panel")
-	return (tp != null and tp.visible) or (cp != null and cp.visible) or (Sfx.mixer != null and Sfx.mixer.visible)
+	var rp := get_tree().get_first_node_in_group("rig_panel")
+	return (rp != null and rp.visible) or (tp != null and tp.visible) or (cp != null and cp.visible) or (Sfx.mixer != null and Sfx.mixer.visible)
 
 
 func _input(event: InputEvent) -> void:
@@ -787,6 +807,8 @@ func _input(event: InputEvent) -> void:
 		return
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus is OptionButton and focus.get_popup().visible:
+		return
+	if focus is ColorPickerButton and focus.get_popup().visible:
 		return
 	if visible and event is InputEventJoypadButton and event.pressed:
 		if event.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
@@ -799,7 +821,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		var tp := get_tree().get_first_node_in_group("tuning_panel")
 		var cp := get_tree().get_first_node_in_group("camera_panel")
-		if cp != null and cp.visible:
+		var rp := get_tree().get_first_node_in_group("rig_panel")
+		if rp != null and rp.visible:
+			rp.close()
+		elif cp != null and cp.visible:
 			cp.close()
 		elif tp != null and tp.visible:
 			tp.close()

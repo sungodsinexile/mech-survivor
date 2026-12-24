@@ -13,7 +13,9 @@ no keyframes. The rig poses the machine; RacerMech owns movement. In Contextual 
 
 | To change | Edit |
 |---|---|
-| Poses, colours, how heavy each machine moves | `scripts/racer/rig/rig_frames.gd` |
+| Poses, springs, IK joints, flames, colours | In the game: **Esc → Visuals → Racer motion & IK** |
+| The factory values behind those sliders | `scripts/racer/rig/rig_frames.gd` |
+| Which sliders exist, their ranges and notes | `scripts/racer/rig/rig_settings.gd` |
 | Timing and motion of a shove, kick or spin | `scripts/racer/rig/rig_moves.gd` |
 | How the parts follow the targets | `scripts/racer/racer_model.gd` |
 | The models | `frame_a.blend`, `frame_b.blend`, `frame_c.blend` in `art/source/` |
@@ -33,7 +35,7 @@ Rules the rig relies on:
    through `trim` and `glow`, so keep some of both visible from behind.
 
 Move an origin and the limb lengths update by themselves. Colours in game come from
-`rig_frames.gd`, not from Blender. Image textures are not supported yet: `StyleDirector`
+the Racer motion & IK panel, not from Blender. Image textures are not supported yet: `StyleDirector`
 and the toon shader only use flat colours.
 
 Optional parts. The rig drives whichever a machine has:
@@ -51,19 +53,36 @@ Optional parts. The rig drives whichever a machine has:
 `tools/blender/build_frames.py` made the greyboxes. It refuses to overwrite an existing
 .blend unless given `--force`.
 
+## Tuning in the game
+
+**Esc → Visuals → Racer motion & IK** works like Frame physics. Pick a machine, pick a category, move a
+slider. Unsaved changes are starred and the other two machines' values are shown for comparison.
+
+- **Preview** plays a test over and over while the race is paused: flick, boost, side thrust, brake, hop.
+  It shows the machine you are editing, even if you are driving another.
+- **Pose** categories hold that pose still. Both hands move together unless you untick the box.
+- **View** switches between the chase camera and three close cameras. Judge size from the chase camera.
+- **Save machine** writes `tuning/rig_<machine>.cfg`, ready to commit. It wins over `rig_frames.gd`.
+  Until a machine is saved it uses the factory values.
+- Everything here is looks only, except **Attack duration**, which also changes when a melee hit lands.
+- To add a slider, put the number in `rig_frames.gd` and add a row to `rig_settings.gd`. The menu builds itself.
+
+Not sliders: shove, kick and spin timings (`rig_moves.gd`), and the airbrake hinge, which follows the model.
+
 ## Loose arms and aiming thrusters
 
-`_follow()` in `racer_model.gd` adds motion on top of the stance. Its numbers are the `follow`
-block of each machine in `rig_frames.gd`, with a note on every one at the top of that file.
+`_follow()` in `racer_model.gd` adds motion on top of the stance. Tune it under **Arms** and
+**Thrusters** in the Racer motion & IK panel.
 
 | Machine | Arms | Thrusters |
 |---|---|---|
-| Light | Streamers: loose, late, still settling after the corner | One engine that swings like a tail |
+| Light | Long and light: swing the furthest, rock once, settle | One engine that swings like a tail |
 | Medium | A sprinter's: inside claw down to the road, outside one up | A pair that snaps over, one just after the other |
 | Heavy | Shields: slow, outside one comes up to guard | Swing late. Hip pods turn against the neck pair |
 
 - The chase camera sees out and up. A hand that only moves forward or back hardly shows.
-- To judge weight, change `arm_hz` and `arm_damp` first, then `outside`. Use the bench, then race it.
+- To judge weight, change arm spring speed and damping first, then the outside hand. The panel says how
+  far a spring overshoots. Above about 20% arms start to look like paper, and so does any slow shake.
 - It never moves the chest and runs before shoves and strikes, so those still land where they did.
 - Rivals over 90 m away (`FOLLOW_RANGE`) hold their last arm and thruster pose.
 
@@ -87,3 +106,4 @@ Rivals still alternate Light and Heavy (`race_pack.gd`).
 ## Check
 
 `godot --headless --fixed-fps 60 --path . -- --test=res://tests/rig_probe.gd`
+`godot --headless --fixed-fps 60 --path . -- --pack --racers=4 --course=speedway --test=res://tests/rig_settings_probe.gd`

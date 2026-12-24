@@ -103,6 +103,7 @@ func set_ai_profile(on: bool) -> void:
 	ai_profile = on
 
 var pilot_settings := preload("res://scripts/race/pilot_settings.gd").new()
+var rig_settings := preload("res://scripts/racer/rig/rig_settings.gd").new()
 var fx_settings := preload("res://scripts/fx/fx_settings.gd").new()
 var camera_settings := preload("res://scripts/racer/camera_settings.gd").new()
 
@@ -128,6 +129,7 @@ func _ready() -> void:
 	if not TuningStore.testing() or TuningStore.shared_test():
 		camera_settings.load_saved(TuningStore.shared_test())
 		load_visual_defaults(TuningStore.development_build(), TuningStore.shared_test())
+		rig_settings.load_saved(TuningStore.shared_test())
 	_flash_mesh = SphereMesh.new()
 	_flash_mesh.radius = 0.5
 	_flash_mesh.height = 1.0
