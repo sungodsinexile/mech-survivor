@@ -8,19 +8,192 @@ script = ExtResource("1_fgnua")
 display_name = "Twisty"
 section_on_f6 = true
 geometry_version = 2
-closed_circuit = false
+show_surface_normals = true
 
 [node name="Road01" type="Marker3D" parent="." unique_id=869975203]
 script = ExtResource("2_slufn")
 road_width = 60.0
 left_wall = 0.0
 right_wall = 0.0
-segment_mode = 1
+segment_mode = 3
+incoming_handle = Vector2(-0.30092546, 145.28412)
 
 [node name="Road02" type="Marker3D" parent="." unique_id=1160341452]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -300)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.681557, 0, -365.54544)
 script = ExtResource("2_slufn")
-road_width = 60.0
+road_width = 124.0
 left_wall = 0.0
 right_wall = 0.0
-segment_mode = 1
+segment_mode = 2
+arc_angle_deg = -11.197441153622876
+
+[node name="RoadPoint" type="Marker3D" parent="." unique_id=447684622]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51, 0, -558.5)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 22.59867807660601
+
+[node name="RoadPoint2" type="Marker3D" parent="." unique_id=775959002]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51, 0, -1114.5)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 115.12379468704871
+
+[node name="RoadPoint3" type="Marker3D" parent="." unique_id=1427907377]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -274.5, 0, -1240.5)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 128.77693302655402
+
+[node name="RoadPoint4" type="Marker3D" parent="." unique_id=1012962478]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -217, 0, -935.5)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = -113.24222100468278
+
+[node name="RoadPoint5" type="Marker3D" parent="." unique_id=1520030732]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -125, 0, -657.5)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = -86.95931839920438
+
+[node name="RoadPoint6" type="Marker3D" parent="." unique_id=1063726903]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -415.5, 0, -615)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 163.93057796753232
+
+[node name="RoadPoint7" type="Marker3D" parent="." unique_id=1686377236]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -620, 0, -396.5)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 6.330834039793118
+
+[node name="RoadPoint8" type="Marker3D" parent="." unique_id=847478510]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -318.5, 0, -60)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = -45.71014285043448
+
+[node name="RoadPoint9" type="Marker3D" parent="." unique_id=494809413]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -235.5, 0, 143.5)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = -174.0897466974959
+
+[node name="RoadPoint10" type="Marker3D" parent="." unique_id=616712758]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -739, 0, 164)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 68.5974476458923
+
+[node name="RoadPoint11" type="Marker3D" parent="." unique_id=2009654856]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1437, 0, -675)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 102.6821953025203
+
+[node name="RoadPoint12" type="Marker3D" parent="." unique_id=300839898]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2366, 19.578947, -16.5)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 129.9410841290693
+
+[node name="RoadPoint13" type="Marker3D" parent="." unique_id=140815521]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1048, 36.947365, 698)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 105.7085701614829
+
+[node name="RoadPoint14" type="Marker3D" parent="." unique_id=265042387]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1039, 51.01689, 26.5)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 20.26426285226822
+
+[node name="RoadPoint15" type="Marker3D" parent="." unique_id=1977891018]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1510.5, 61.203377, -223)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 137.82693367682091
+
+[node name="RoadPoint16" type="Marker3D" parent="." unique_id=1365903546]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1912.5, 74.837105, 276)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 73.20935529802499
+
+[node name="RoadPoint17" type="Marker3D" parent="." unique_id=555668095]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1353, 96.690025, 519)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = -69.20359961397425
+
+[node name="RoadPoint18" type="Marker3D" parent="." unique_id=850644003]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -618.5, 96.5, 809)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 169.84183348661156
+
+[node name="RoadPoint19" type="Marker3D" parent="." unique_id=1255554975]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.5, 96.5, 483.5)
+script = ExtResource("2_slufn")
+road_width = 124.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 3
+outgoing_handle = Vector2(-58.15372, -133.13792)

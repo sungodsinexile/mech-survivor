@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Racer (working title)"
+config/name="FRAMECROSS"
 config/description="P1: a skating mech time trial. Forked from Tempo, Dec 20."
 run/main_scene="res://scenes/race.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
