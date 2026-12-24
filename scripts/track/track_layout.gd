@@ -2,20 +2,40 @@
 class_name TrackLayout
 extends Node3D
 ## Save this scene under res://courses/. Children are the editable source; preview is transient.
+## The Track Lab dock edits everything below with plainer labels; see docs/TRACK_DESIGNER.md.
+
+## Sent after every rebuild of the road, so the dock and its map can redraw.
+signal rebuilt
+
+## Name shown in the game's course menu. The file name is separate.
 @export var display_name := "New experiment"
+## Metres between automatic checkpoints. Ignored once you place checkpoints yourself.
 @export_range(60.0,250.0,5.0) var checkpoint_spacing := 120.0
+## F6 runs the test section instead of the whole track.
 @export var section_on_f6 := false
+## V1 keeps old tracks exactly as they were. Every Track Lab tool needs V2.
 @export_enum("V1 compatibility:1", "V2 geometry:2") var geometry_version := 1
+## On: the last road point joins the first, and races run in laps. Off: the road has two ends.
 @export var closed_circuit := true
+## Open roads only. On: an A to B race with a start, checkpoints and a finish.
+## Off: a test road, which only runs as a solo section.
+@export var race_to_finish := false
+## Round off the road wherever two stretches meet at an angle. Without it a kink sharper than
+## about 5° folds the road and the track cannot be driven. On for tracks made in Track Lab.
+@export var round_sharp_joins := false
 @export_group("Section experiment (V2)")
+## Speed the machine already has when a test section starts.
 @export_range(0.0,500.0,1.0,"or_greater") var section_speed_kmh := 0.0
+## Boost energy at the start of a test section: 0 is empty, 1 is full.
 @export_range(0.0,1.0,0.05) var section_charge_fraction := 1.0
 @export_group("Preview")
+## Draw lines pointing straight out of the road surface, to check banking.
 @export var show_surface_normals := false
 var geometry: TrackGeometry
 var _preview: Node3D
 var _last := ""
 var _wait := 0.0
+var _rebuild_seconds := 0.0
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
@@ -36,6 +56,9 @@ func _launch() -> void:
 	if cfg.load("user://track_lab_launch.cfg")==OK:
 		if cfg.get_value("launch","course","")==id:
 			Game.section_test=bool(cfg.get_value("launch","section",false))
+			if cfg.get_value("launch","rivals",false): Game.race_mode="pack"
+			if cfg.has_section_key("launch","from_s"):
+				Game.drive_from={"course":id,"s":cfg.get_value("launch","from_s"),"speed_kmh":cfg.get_value("launch","speed_kmh",0.0)}
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://track_lab_launch.cfg"))
 	if Game.section_test: Game.race_mode="trial"
 	get_tree().change_scene_to_file("res://scenes/race.tscn")
@@ -43,9 +66,10 @@ func _launch() -> void:
 func _process(dt: float) -> void:
 	if not Engine.is_editor_hint(): return
 	_wait += dt
-	if _wait < 0.35: return
+	# Follow edits closely on a normal track, and back off when one takes long to rebuild.
+	if _wait < maxf(0.12,_rebuild_seconds*4.0): return
 	_wait=0.0
-	var signature := str([checkpoint_spacing,global_transform,geometry_version,closed_circuit,section_speed_kmh,section_charge_fraction,show_surface_normals])
+	var signature := str([checkpoint_spacing,global_transform,geometry_version,closed_circuit,race_to_finish,round_sharp_joins,section_speed_kmh,section_charge_fraction,show_surface_normals])
 	for c in get_children():
 		if c is TrackPoint: signature+=str([c.name,c.position,c.road_width,c.bank_deg,c.left_wall,c.right_wall,c.v2_properties()])
 		elif c is TrackBlocker: signature+=str([c.name,c.transform,c.shape,c.size])
@@ -58,6 +82,7 @@ func _process(dt: float) -> void:
 		refresh()
 
 func refresh() -> void:
+	var started := Time.get_ticks_msec()
 	if is_instance_valid(_preview):
 		remove_child(_preview)
 		_preview.queue_free()
@@ -89,19 +114,25 @@ func refresh() -> void:
 						lines.surface_add_vertex(p+geometry.up[i]*3)
 				lines.surface_end()
 				_show_mesh(lines,Color.CYAN)
-			if geometry.closed: _gate(geometry.start_s,Color(0.25,1,0.48),"START")
-			for i in geometry.checkpoints.size(): _gate(geometry.checkpoints[i],Color(0.35,0.8,1),"CP %d" % (i+1))
+			if geometry.closed: _gate(geometry.start_s,Color(0.25,1,0.48),"START / FINISH")
+			elif geometry.finish_s>=0.0:
+				_gate(geometry.start_s,Color(0.25,1,0.48),"START")
+				_gate(geometry.finish_s,Color(1,0.35,0.35),"FINISH")
+			for i in geometry.checkpoints.size(): _gate(geometry.checkpoints[i],Color(0.35,0.8,1),"CP %d" % (i+1),17)
 			if geometry.section_start>=0: _gate(geometry.section_start,Color(0.9,0.4,1),"TEST START")
 			if geometry.section_end>=0: _gate(geometry.section_end,Color(0.9,0.4,1),"TEST END")
+			_direction_arrows()
+		var point_number := 0
 		for child in get_children():
-			if child is TrackPoint or child is TrackBlocker or child is TrackMarker:
-				var m := SphereMesh.new()
-				m.radius=2.0
-				m.height=4.0
-				var mi := _show_mesh(m,Color(0.2,0.85,1) if child is TrackPoint else Color(1,0.55,0.2))
-				mi.position=child.position+Vector3.UP*3
-				_label(child.name,child.position+Vector3.UP*7,Color.WHITE)
+			if child is TrackPoint:
+				point_number+=1
+				_dot(child.position,Color(0.2,0.85,1),0.022)
+				_label(str(point_number),child.position,Color.WHITE,Vector2(0,44))
+			elif child is TrackBlocker or child is TrackMarker:
+				_dot(child.position,Color(1,0.55,0.2),0.014)
 		update_configuration_warnings()
+	_rebuild_seconds=(Time.get_ticks_msec()-started)/1000.0
+	rebuilt.emit()
 
 func _show_mesh(mesh: Mesh, color: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -113,23 +144,72 @@ func _show_mesh(mesh: Mesh, color: Color) -> MeshInstance3D:
 	_preview.add_child(mi)
 	return mi
 
-func _label(title: String,p: Vector3,color: Color) -> void:
+## Text that stays the same size on screen however far away the camera is.
+func _label(title: String,p: Vector3,color: Color,offset := Vector2.ZERO,text_size := 30) -> void:
 	var l := Label3D.new()
 	l.text=title
-	l.font_size=48
-	l.pixel_size=0.12
+	l.font_size=text_size
+	l.outline_size=10
+	l.pixel_size=0.0011
+	l.fixed_size=true
+	l.no_depth_test=true
+	l.offset=offset
 	l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	l.modulate=color
 	_preview.add_child(l)
 	l.position=p
 
-func _gate(s: float,color: Color,title: String) -> void:
+## A round marker, also the same size on screen from any distance.
+func _dot(p: Vector3,color: Color,size: float) -> void:
+	var quad := QuadMesh.new()
+	quad.size=Vector2.ONE*size
+	var mi := _show_mesh(quad,color)
+	var mat := mi.material_override as StandardMaterial3D
+	mat.albedo_texture=_round_texture()
+	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode=BaseMaterial3D.BILLBOARD_ENABLED
+	mat.fixed_size=true
+	mat.no_depth_test=true
+	mi.position=p
+	mi.extra_cull_margin=4000.0
+
+static var _round: GradientTexture2D
+static func _round_texture() -> Texture2D:
+	if _round==null:
+		var g := Gradient.new()
+		g.offsets=PackedFloat32Array([0.0,0.70,0.74,0.94,1.0])
+		g.colors=PackedColorArray([Color.WHITE,Color.WHITE,Color(0.05,0.07,0.1),Color(0.05,0.07,0.1),Color(0.05,0.07,0.1,0)])
+		_round=GradientTexture2D.new()
+		_round.gradient=g
+		_round.fill=GradientTexture2D.FILL_RADIAL
+		_round.fill_from=Vector2(0.5,0.5)
+		_round.fill_to=Vector2(1.0,0.5)
+	return _round
+
+## Chevrons on the road, pointing the way the race runs.
+func _direction_arrows() -> void:
+	var lines := ImmediateMesh.new()
+	lines.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var step := maxi(1,roundi(40.0/(geometry.length/geometry.n)))
+	for i in range(step/2,geometry.n,step):
+		var at := geometry.pos[i]+geometry.up[i]*0.25
+		var forward := geometry.tan[i]
+		var side := geometry.right[i]
+		for sign_x: float in [-1.0,1.0]:
+			var tip := at+forward*3.0
+			var tail := at+side*sign_x*3.5-forward*1.5
+			for p in [tip,tail,tail-forward*2.0,tip,tail-forward*2.0,tip-forward*2.0]: lines.surface_add_vertex(p)
+	lines.surface_end()
+	var mi := _show_mesh(lines,Color(0.62,0.70,0.76))
+	(mi.material_override as StandardMaterial3D).cull_mode=BaseMaterial3D.CULL_DISABLED
+
+func _gate(s: float,color: Color,title: String,label_size := 26) -> void:
 	var i := geometry.idx(s)
 	var m := BoxMesh.new()
 	m.size=Vector3(geometry.widths[i],0.18,0.8)
 	var mi := _show_mesh(m,color)
 	mi.transform=Transform3D(Basis.looking_at(geometry.tan[i],geometry.up[i]),geometry.pos[i]+geometry.up[i]*0.3)
-	_label(title,geometry.pos[i]+geometry.up[i]*12,color)
+	_label(title,geometry.pos[i]+geometry.up[i]*8,color,Vector2.ZERO,label_size)
 
 func _get_configuration_warnings() -> PackedStringArray:
 	if geometry==null: return PackedStringArray()

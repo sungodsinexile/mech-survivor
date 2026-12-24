@@ -30,7 +30,7 @@ static func _relative_station(c: Course, s: float) -> float:
 ## their own clearance checks rather than assuming the original grid fits.
 static func available_grid(c: Course) -> Array[Vector2]:
 	var slots: Array[Vector2] = []
-	if c is AuthoredCourse and (not c.data.closed or not c.data.pack_errors.is_empty()):
+	if c is AuthoredCourse and (c.data.is_test_road() or not c.data.pack_errors.is_empty()):
 		return slots
 	if c.checkpoints.is_empty():
 		return slots

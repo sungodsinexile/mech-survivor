@@ -5,8 +5,12 @@ extends RefCounted
 const STEP := 4.0
 const VERSION := 1 # V1 ghost namespace, never change for V2 edits
 const V2_COMPILER_REVISION := 2
+## Metres a machine needs to roll to a stop from top speed after the finish (Race brakes it at 32 m/s²).
+const STOPPING_DISTANCE := 160.0
 var version := 1
 var closed := true
+## Kinked joins between stretches are rounded off instead of folding the road.
+var round_sharp_joins := false
 var section_speed := 0.0
 var section_charge := 1.0
 var solo_errors: Array[String] = []
@@ -24,6 +28,8 @@ var length := 0.0
 var n := 0
 var start_s := 0.0
 var checkpoints := PackedFloat32Array()
+## A to B races only: where the run ends, in metres along the road. -1 on every other track.
+var finish_s := -1.0
 var section_start := -1.0
 var section_end := -1.0
 var blockers: Array[Dictionary] = []
@@ -73,12 +79,17 @@ func compile(layout: Node) -> void:
 	var bs: Array[TrackBlocker] = []
 	version = int(layout.get("geometry_version"))
 	closed = version==1 or bool(layout.get("closed_circuit"))
+	var is_race_to_finish := not closed and bool(layout.get("race_to_finish"))
+	round_sharp_joins = version==2 and bool(layout.get("round_sharp_joins"))
 	section_speed = float(layout.get("section_speed_kmh"))/3.6
 	section_charge = float(layout.get("section_charge_fraction"))
 	if version==2 and (not is_finite(section_speed) or section_speed<0.0 or not is_finite(section_charge) or section_charge<0 or section_charge>1):
 		section_errors.append("Invalid section entry speed or charge.")
 	var source := [VERSION, layout.get("checkpoint_spacing")]
 	if version==2: source.append([V2_COMPILER_REVISION,closed,section_speed,section_charge])
+	# Only added for A to B races, so every older track keeps its fingerprint and its ghosts.
+	if is_race_to_finish: source.append("race_to_finish")
+	if round_sharp_joins: source.append("round_sharp_joins")
 	for child in layout.get_children():
 		if child is TrackPoint:
 			points.append(child)
@@ -126,7 +137,7 @@ func compile(layout: Node) -> void:
 	if version==2 and not TrackRoadMesh.within_budget(self):
 		errors.append("Road mesh exceeds vertex budget; split the experiment.")
 		return
-	_compile_features(layout,marks,bs)
+	_compile_features(layout,marks,bs,is_race_to_finish)
 
 func _sample_v1(points: Array[TrackPoint]) -> void:
 	var dense := PackedVector3Array()
@@ -172,14 +183,15 @@ func _sample_v1(points: Array[TrackPoint]) -> void:
 		right.append(r)
 		up.append(r.cross(f).normalized())
 
-func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackBlocker]) -> void:
+func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackBlocker], is_race_to_finish := false) -> void:
 	# Single start marker; otherwise start at the first point. Explicit checkpoints
 	# replace automatic spacing, and are ordered by forward distance from start.
 	var starts := 0
+	var finishes := 0
 	for mark in marks:
 		var s := nearest(mark.position)
 		if mark.position.distance_to(pos[idx(s)]) > widths[idx(s)]*0.5+5.0 or absf((mark.position-pos[idx(s)]).dot(up[idx(s)]))>8.0:
-			session_issue("%s is not on/near the road; closest %s." % [mark.name,location(idx(s))],solo_errors if mark.kind in [0,1] else section_errors,[str(mark.name)]+segment_nodes(idx(s)))
+			session_issue("%s is not on/near the road; closest %s." % [mark.name,location(idx(s))],solo_errors if mark.kind in [0,1,4] else section_errors,[str(mark.name)]+segment_nodes(idx(s)))
 		match mark.kind:
 			0:
 				start_s = s
@@ -191,38 +203,50 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 			3:
 				if section_end >= 0.0: session_issue("Use one section end.",section_errors,[str(mark.name)])
 				section_end = s
+			4:
+				finishes += 1
+				if is_race_to_finish: finish_s = s
+				else: report("%s is ignored: only an A to B race has a separate finish." % mark.name,false,[str(mark.name)])
+	if is_race_to_finish: _place_race_ends(starts>0,finishes>0)
+	if finishes > 1: session_issue("Use only one finish.",solo_errors,[])
 	if starts > 1: session_issue("Use only one start/finish marker.",solo_errors,[])
-	var automatic := checkpoints.is_empty() and closed
+	var is_race := finish_s>=0.0
+	var race_length := finish_s-start_s if is_race else length
+	if is_race and race_length<80.0:
+		session_issue("The finish must be at least 80 m after the start.",solo_errors,[])
+		return
+	var automatic := checkpoints.is_empty() and (closed or is_race)
 	if automatic:
 		var spacing := float(layout.get("checkpoint_spacing"))
 		if not is_finite(spacing) or spacing < 60.0 or spacing > 250.0:
 			errors.append("Checkpoint spacing must be 60–250 m.")
 			return
-		var count := maxi(2, ceili(length/spacing))
+		var count := maxi(2, ceili(race_length/spacing))
 		for i in range(1,count):
-			checkpoints.append(distances[idx(start_s+length*i/count)])
+			checkpoints.append(distances[idx(start_s+race_length*i/count)])
 	else:
 		var ordered := Array(checkpoints)
-		ordered.sort_custom(func(a,b): return fposmod(a-start_s,length)<fposmod(b-start_s,length))
+		ordered.sort_custom(func(a,b): return distance_from_start(a)<distance_from_start(b))
 		checkpoints = PackedFloat32Array(ordered)
 	var prev := 0.0
 	var prev_s := start_s
 	for s in checkpoints:
-		var d := fposmod(s-start_s,length)
-		if d-prev < 40.0 or length-d < 40.0:
+		var d := distance_from_start(s)
+		if d-prev < 40.0 or race_length-d < 40.0:
 			session_issue("Checkpoints must be ≥40 m apart and away from start: %s / %s." % [location(idx(prev_s)),location(idx(s))],solo_errors,segment_nodes(idx(prev_s))+segment_nodes(idx(s)))
 			break
 		if d-prev > 300.0:
 			report("Checkpoint gap exceeds 300 m: %s / %s." % [location(idx(prev_s)),location(idx(s))],false,segment_nodes(idx(prev_s))+segment_nodes(idx(s)))
 		prev = d
 		prev_s = s
-	if closed and length-prev > 300.0:
-		report("Final checkpoint gap exceeds 300 m: %s / %s." % [location(idx(prev_s)),location(idx(start_s))],false,segment_nodes(idx(prev_s))+segment_nodes(idx(start_s)))
-	if not closed:
+	var last_gate := finish_s if is_race else start_s
+	if (closed or is_race) and race_length-prev > 300.0:
+		report("Final checkpoint gap exceeds 300 m: %s / %s." % [location(idx(prev_s)),location(idx(last_gate))],false,segment_nodes(idx(prev_s))+segment_nodes(idx(last_gate)))
+	if not closed and not is_race:
 		if section_start<0: section_start=minf(6.0,length*0.1)
 		if section_end<0: section_end=length-minf(6.0,length*0.1)
-		solo_errors.append("Open road: use a section test.")
-		pack_errors.append("Open road: pack sessions require a closed circuit.")
+		solo_errors.append("Test road: it has no lap or finish, so it only runs as a section.")
+		pack_errors.append("Test road: rivals need a circuit or an A to B race.")
 	if section_start >= 0.0 and section_end < 0.0: section_end = fposmod(section_start+minf(250.0,length*0.5),length)
 	if section_start < 0.0 and section_end >= 0.0: session_issue("Section end needs a section start.",section_errors,[])
 	if section_start >= 0.0 and (fposmod(section_end-section_start,length) if closed else section_end-section_start)<(40.0 if version==1 else 2.0): session_issue("Section length/order is invalid.",section_errors,[])
@@ -250,32 +274,39 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 	if automatic:
 		# Automatic suggestions move away from blockers/too-narrow reset sites.
 		# Explicit checkpoint markers never move silently.
+		# Each entry is [road width, clear space either side] a restart needs, best first. Tracks from
+		# the newer Track Lab look for room for a whole pack before settling for a solo restart, so one
+		# obstacle near a checkpoint does not rule out rivals. Older tracks keep their checkpoints.
+		var clearances := [[24.0,10.0]] if version==1 else [[4.0,2.0]]
+		if is_race or round_sharp_joins: clearances.push_front([24.0,10.0])
 		for i in checkpoints.size():
 			var nominal := checkpoints[i]
 			var before := start_s if i==0 else checkpoints[i-1]
-			var after := start_s if i==checkpoints.size()-1 else checkpoints[i+1]
+			var after := last_gate if i==checkpoints.size()-1 else checkpoints[i+1]
 			var found := false
-			for d in range(0,41,4):
-				for sign_i in [1.0,-1.0]:
-					var candidate := distances[idx(nominal+d*sign_i)]
-					if fposmod(candidate-before,length)<40.0 or fposmod(after-candidate,length)<40.0 or absf(delta(nominal,candidate))>44.0: continue
-					if widths[idx(candidate)]>=(24.0 if version==1 else 4.0) and clear_spawn(candidate,10.0 if version==1 else 2.0):
-						checkpoints[i]=candidate
-						found=true
-						break
+			for room in clearances:
+				for d in range(0,41,4):
+					for sign_i in [1.0,-1.0]:
+						var candidate := distances[idx(nominal+d*sign_i)]
+						if fposmod(candidate-before,length)<40.0 or fposmod(after-candidate,length)<40.0 or absf(delta(nominal,candidate))>44.0: continue
+						if widths[idx(candidate)]>=room[0] and clear_spawn(candidate,room[1]):
+							checkpoints[i]=candidate
+							found=true
+							break
+					if found: break
 				if found: break
 	for b in blockers:
 		var s: float=b.s
 		if not offset_clear(s,safe_offset(s,0.0)):
 			report("Blockers obstruct all conservative AI lanes at %s." % location(idx(s)),false,[b.name]+segment_nodes(idx(s)))
 	if not closed or version==2:
-		if closed:
+		if closed or is_race:
 			for s in [start_s+6.0]+Array(checkpoints)+[start_s]:
 				if widths[idx(s)]<4.0 or not clear_spawn(s,2.0):
 					session_issue("Solo reset/start lacks clearance at "+location(idx(s)),solo_errors,segment_nodes(idx(s)))
 		if section_start>=0 and (widths[idx(section_start)]<4.0 or not clear_spawn(section_start,2.0)):
 			session_issue("Section spawn lacks clearance at "+location(idx(section_start)),section_errors,segment_nodes(idx(section_start)))
-		if not closed: return
+		if not closed and not is_race: return
 	# Validate standard full grid + every reset lane (rivals reset at +/-6 m).
 	for s in [start_s+6.0,start_s+16.0,start_s+26.0]+Array(checkpoints)+[start_s]:
 		if widths[idx(s)] < 24.0:
@@ -297,6 +328,42 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 				break
 	if version==1 and section_start >= 0.0 and not clear_spawn(section_start,4.0):
 		report("Section start intersects a blocker at %s." % location(idx(section_start)),true,segment_nodes(idx(section_start)))
+
+## Start and finish of an A to B race. Without markers, both sit a little way in from the ends:
+## room for the grid's rear rows before the start, room to stop after the finish.
+func _place_race_ends(has_start: bool, has_finish: bool) -> void:
+	if not has_start: start_s = minf(40.0,length*0.1)
+	if not has_finish: finish_s = length-minf(STOPPING_DISTANCE,length*0.2)
+	if length-finish_s < STOPPING_DISTANCE-1.0:
+		report("Only %.0f m of road after the finish. A machine at top speed needs about %.0f m to stop." % [length-finish_s,STOPPING_DISTANCE],false,segment_nodes(idx(finish_s)))
+
+## "Drive from here": a section from any spot to the end of the course, whatever the markers say.
+func begin_section_at(s: float, entry_speed: float) -> void:
+	section_errors.clear()
+	section_start = s
+	section_speed = entry_speed
+	section_charge = 1.0
+	if closed: section_end = fposmod(s-minf(30.0,length*0.1),length)
+	elif finish_s>s+2.0: section_end = finish_s
+	else: section_end = length-minf(6.0,length*0.1)
+	if not closed and section_end-s<2.0:
+		section_errors.append("There is no road left to drive after this point.")
+	elif widths[idx(s)]<4.0 or not clear_spawn(s,2.0):
+		section_errors.append("There is no clear space to start at this point.")
+
+func is_test_road() -> bool:
+	return not closed and finish_s<0.0
+
+## Metres driven since the start line. Circuits count round the lap.
+func distance_from_start(s: float) -> float:
+	return s-start_s if finish_s>=0.0 else fposmod(s-start_s,length)
+
+## First sample of the road leaving an authored point, or -1. The last point of an open road
+## has no road leaving it, so it answers with the final sample.
+func sample_at_point(point_index: int) -> int:
+	if n==0 or point_index<0 or point_index>=source_names.size(): return -1
+	if not closed and point_index==source_names.size()-1: return n-1
+	return source_segments.find(point_index)
 
 func session_issue(message: String, target: Array[String], nodes: Array) -> void:
 	if version==1: report(message,true,nodes)

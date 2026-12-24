@@ -88,6 +88,8 @@ const MIN_RACERS := 2
 const MAX_RACERS := 16
 var racer_count := 5
 var section_test := false
+# Track Lab's "Drive from here": {course, s, speed_kmh}. Empty means the section markers decide.
+var drive_from := {}
 const ai_skill := "predictive"
 var ai_debug := false
 var ai_profile := false

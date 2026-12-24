@@ -548,7 +548,6 @@ func _refresh_session() -> void:
 	var lab := _lab()
 	_export_trial.disabled = lab == null
 	var id: String = _course_ids[_selectors["course"].selected]
-	_selectors["race"].set_item_text(1,"Pack race / A to B" if id=="descent" else "Pack race / 3 laps")
 	var race := get_tree().current_scene as Race
 	if _setup_course != id:
 		_setup_course = id
@@ -557,8 +556,10 @@ func _refresh_session() -> void:
 			_setup_data = race.course.data
 		elif id.begins_with(TrackCatalog.PREFIX):
 			_setup_data = TrackCatalog.compile(id)
+	var a_to_b := id == "descent" or (_setup_data != null and _setup_data.finish_s >= 0.0)
+	_selectors["race"].set_item_text(1, "Pack race / A to B" if a_to_b else "Pack race / 3 laps")
 	var has_section := _setup_data != null and _setup_data.section_start >= 0.0
-	var open_section := _setup_data != null and not _setup_data.closed
+	var open_section := _setup_data != null and _setup_data.is_test_road()
 	if not has_section:
 		_pending_section = false
 	elif open_section:
@@ -641,6 +642,7 @@ func _launch_session() -> void:
 		Game.race_mode = RACE_MODES[_selectors["race"].selected]
 		Game.racer_count = _selectors["racer_count"].selected + Game.MIN_RACERS
 		Game.section_test = _pending_section
+		if not _pending_section: Game.drive_from = {}
 	close()
 	if in_lab and lab != null and not frame_changed:
 		lab.scenario = Game.lab_scenario

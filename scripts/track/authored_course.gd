@@ -18,6 +18,7 @@ func _sample() -> void:
 func _features() -> void:
 	start_s=data.start_s
 	checkpoints=data.checkpoints
+	finish_s=data.finish_s
 
 func _overpass() -> void: pass
 func _build_walls() -> void: pass
@@ -73,6 +74,7 @@ func _adopt_scenery() -> void:
 
 func _build_start_gate() -> void:
 	_paint_gate(start_s,mat_strip)
+	if finish_s>=0.0: _paint_gate(finish_s,mat_strip)
 
 func _paint_gate(s: float,material: Material) -> void:
 	var i := idx(s)
@@ -84,10 +86,13 @@ func _paint_gate(s: float,material: Material) -> void:
 func crossed_gate(previous: float,current: float,p: Vector3,gate: float) -> bool:
 	var travel := delta_s(previous,current)
 	var ahead := delta_s(previous,gate)
-	if travel<=0.0 or travel>25.0 or ahead<=0.0 or ahead>travel: return false
+	# A fall down a mountain can move the nearest road a long way in one step, and crosses gates
+	# high above the road. Circuits keep the tight limits, so a missed corner does not count.
+	var is_race_to_finish := finish_s>=0.0
+	if travel<=0.0 or travel>(120.0 if is_race_to_finish else 25.0) or ahead<=0.0 or ahead>travel: return false
 	var i := idx(gate)
 	var offset := p-pos[i]
-	return absf(offset.dot(right[i]))<=width[i]*0.5+1.0 and offset.dot(upv[i])>=-3.0 and offset.dot(upv[i])<=30.0
+	return absf(offset.dot(right[i]))<=width[i]*0.5+1.0 and offset.dot(upv[i])>=-3.0 and offset.dot(upv[i])<=(400.0 if is_race_to_finish else 30.0)
 
 # V2 interpolates reference stations and projects onto actual segments.
 # Keep the V1 query path unchanged for historical comparators.
