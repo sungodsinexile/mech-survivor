@@ -56,7 +56,7 @@ func _settings(r) -> Dictionary:
 	var p = Game.pilot_settings
 	return {"experiments": Game.experiment_snapshot(), "frames": tuning,
 		"predictive": {"horizon": p.horizon, "replan": p.replan, "margin": p.margin,
-			"confidence": p.confidence, "reserve": p.reserve, "armor_reserve": p.armor_reserve, "familiarity": p.familiarity, "active_escape": p.active_escape, "crest_hold_fraction": p.crest_hold_fraction}}
+			"confidence": p.confidence, "reserve": p.reserve, "armor_reserve": p.armor_reserve, "efficient_propulsion": p.efficient_propulsion, "familiarity": p.familiarity, "active_escape": p.active_escape, "crest_hold_fraction": p.crest_hold_fraction}}
 
 func note_settings(r) -> void:
 	if not _started or truncated: return

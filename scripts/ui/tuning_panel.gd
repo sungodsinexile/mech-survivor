@@ -27,6 +27,8 @@ var _snapshots := {}
 var _focus: Control
 var _compare := {}
 var _save_all_button: Button
+var _performance: Label
+const FramePerformance := preload("res://scripts/racer/frame_performance.gd")
 const GROUPS := {
 	"Speed": ["top_speed", "accel", "accel_falloff", "coast_drag", "brake", "overspeed_drag"],
 	"Steering": ["turn_low", "turn_high", "grip", "slide_scrub", "steer_saturation", "yaw_accel"],
@@ -39,6 +41,7 @@ const GROUPS := {
 	"Resources": ["fuel_max", "armor_max", "energy_recharge_rate", "armor_recharge_rate", "resource_recharge_delay", "impact_charge_cost", "armor_cushion", "grind_charge_cost"],
 	"Collision & mass": ["crash_speed", "scrape_loss", "scrape_grind", "crash_keep", "spin_time", "mass"],
 	"Combat": ["contact_impulse_scale", "contact_scrub", "contact_grip_floor", "contact_recovery", "melee_cost", "melee_range", "melee_impulse", "melee_cooldown", "blade_reach", "blade_width", "blade_cost", "blade_impulse", "blade_recoil"],
+	"Performance comparison": [],
 }
 const DISPLAY_NAMES := {
 	"contact_impulse_scale": "Body contact impulse multiplier",
@@ -250,6 +253,8 @@ func _ready() -> void:
 		section.add_theme_constant_override("separation", 12)
 		list.add_child(section)
 		_groups[group] = section
+	_performance = _help("")
+	_groups["Performance comparison"].add_child(_performance)
 	for id in RigFrames.ORDER:
 		var t: Resource = player.tuning if id == player.tuning.frame_id else TuningStore.runtime_preset(id)
 		_working[id] = t
@@ -415,6 +420,7 @@ func _apply_edit() -> void:
 
 ## Marks changes from the last loaded/saved snapshot, including inactive parameters.
 func _refresh() -> void:
+	_refresh_performance()
 	var n := 0
 	for pname in _rows:
 		var reason := _inactive_reason(pname)
@@ -450,6 +456,23 @@ func _refresh() -> void:
 	_frame_select.select(RigFrames.ORDER.find(_target.frame_id))
 	_save_all_button.disabled = dirty_frames == 0
 	_changes.text = "%d unsaved change%s (marked *) · %d from factory" % [n, "" if n == 1 else "s", TuningStore.diff(_target, _base).size()]
+
+
+func _refresh_performance() -> void:
+	var reserve: float = Game.pilot_settings.armor_reserve
+	var lines := PackedStringArray(["HYBRID PROPULSION — live drafts", "Theoretical flat-road limits; no impacts, steering or terrain. Armor reserve: %d%% (AI policy only). Other boost modes are not modeled." % roundi(reserve * 100.0)])
+	for id in RigFrames.ORDER:
+		var d := FramePerformance.metrics(_working[id], reserve)
+		lines.append("\n%s%s" % [id.capitalize(), " (editing)" if id == _target.frame_id else ""])
+		lines.append("Base / boosted ceiling: %.0f / %.0f km/h" % [d.base_kmh, d.ceiling_kmh])
+		lines.append("Kick: %.1f m/s · %.1f /charge | Held: %.1f m/s per charge" % [d.kick_dv, d.kick_efficiency, d.sustain_efficiency])
+		lines.append("Full-power endurance: %.2fs energy + %.2fs armor" % [d.energy_seconds, d.armor_seconds])
+		lines.append("Refill from empty: %.1fs energy / %.1fs armor" % [d.energy_refill_seconds, d.armor_refill_seconds])
+		lines.append("Ceiling maintenance: %.3f charge/s · net after energy regen %+.3f" % [d.ceiling_burn, d.ceiling_net_burn] if d.ceiling_reachable else "Ceiling cannot be sustained against overspeed drag alone.")
+		if d.ceiling_reachable and d.ceiling_net_burn <= 0.0:
+			lines.append("Energy can sustain this speed indefinitely on an ideal straight, while the pool remains nonempty.")
+		lines.append("Grip-only turn radius at 80 m/s: %.0f m" % d.grip_radius_at_80)
+	_performance.text = "\n".join(lines)
 
 
 func _source_message() -> String:

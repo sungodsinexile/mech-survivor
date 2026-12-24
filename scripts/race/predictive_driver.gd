@@ -1,4 +1,5 @@
 extends "res://scripts/race/rival_driver.gd"
+const FramePerformance := preload("res://scripts/racer/frame_performance.gd")
 ## Grounded receding-horizon pilot. Predicts ordinary inputs; never changes the mech.
 ## Original jump course retains the tested bespoke driver as a compatibility mode.
 const Line := preload("res://scripts/race/racing_line.gd")
@@ -388,7 +389,7 @@ func _air_control(m: RacerMech, dt: float) -> Dictionary:
 
 
 ## Pure control law used by both the predictor and the live controller.
-func _controls(path: Dictionary, m: RacerMech, p: Vector3, v: Vector3, h: Vector3, s: float, fuel: float, braking: bool, drifting: bool) -> Dictionary:
+func _controls(path: Dictionary, m: RacerMech, p: Vector3, v: Vector3, h: Vector3, s: float, fuel: float, braking: bool, drifting: bool, holding: bool = false) -> Dictionary:
 	var speed := v.length()
 	var look := clampf(speed*0.40,10.0,36.0)
 	var to := corridor.path_at(path,s+look)-p
@@ -462,6 +463,12 @@ func _controls(path: Dictionary, m: RacerMech, p: Vector3, v: Vector3, h: Vector
 	var gap := 1.0 if open_pace else 5.0
 	var room_ahead := _pace(path,s+maxf(18.0,speed*0.35))>speed+2.0 or open_pace
 	var boost: bool = allow_propulsion and brake<0.05 and throttle>0.99 and absf(angle)<(0.26 if bool(path.get("recoverable_pace",false)) else 0.18) and speed<goal-gap and room_ahead and fuel>m.tuning.fuel_max*reserve and path.complete and not drifting
+	# On a validated open road, holding through the speed ceiling costs only
+	# delivered acceleration; the chassis already caps thrust. Releasing at
+	# goal-gap then re-igniting after drag wastes the prepaid impulse.
+	if settings.efficient_propulsion and Game.boost_input_mode=="hybrid" and open_pace and goal>=top*0.999 and _pace(path,s+maxf(36.0,speed*0.7))>=top*0.999 and not hard_crest and not emergency and path.complete and not drifting and not recovering and brake<0.05 and throttle>0.99 and absf(angle)<0.18:
+		var enough := fuel > maxf(m.tuning.fuel_max*reserve, FramePerformance.open_road_budget(m.tuning, holding))
+		boost = allow_propulsion and enough and (holding or speed < goal-gap)
 	return {"throttle":throttle,"steer":steer,"brake":brake,"jump":false,"boost":boost,"side":0.0,"goal":goal,"limit_reason":limit_reason}
 
 ## Lightweight simulation of the grounded control law. Real collision/ground contact
@@ -512,7 +519,7 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 		if i==0: n=m.floor_n
 		if n.y<0: n = -n
 		var budget := _budget(m,fuel,armor)
-		var cmd := _controls(path,m,p,v,h,s,budget,brake,drifting)
+		var cmd := _controls(path,m,p,v,h,s,budget,brake,drifting,held)
 		var sector := _sector(cmd,path,m,p,v,h,s,budget,side if i==0 else 0.0)
 		if float(cmd.throttle)>=0.99: full_ticks+=1
 		max_steer=maxf(max_steer,absf(float(cmd.steer)))
@@ -830,7 +837,7 @@ func _launch(m: RacerMech, dt: float) -> Dictionary:
 			return {}
 		_launch_path["speeds"] = _envelope(_launch_path,m)
 		_launch_path["pace"] = 1.0
-	var cmd := _controls(_launch_path,m,m.global_position,m.velocity,m.heading,_relative(s,float(_launch_path.start)),_budget(m,m.fuel,m.armor_charge),m.brake_in>0.5,m.drifting)
+	var cmd := _controls(_launch_path,m,m.global_position,m.velocity,m.heading,_relative(s,float(_launch_path.start)),_budget(m,m.fuel,m.armor_charge),m.brake_in>0.5,m.drifting,m._hybrid_held)
 	# A stationary grid is not a stationary obstacle field. React to measured
 	# closing speed instead of pre-emptively braking for all other starters.
 	for peer in peers:
@@ -923,7 +930,7 @@ func drive(m: RacerMech) -> Dictionary:
 			_plan_wait+=dt
 			deferred_ticks+=1
 	var s := _relative(corridor.racer_station(m),float(selected.start))
-	var cmd := _controls(selected,m,m.global_position,m.velocity,m.heading,s,_budget(m,m.fuel,m.armor_charge),m.brake_in>0.5,m.drifting)
+	var cmd := _controls(selected,m,m.global_position,m.velocity,m.heading,s,_budget(m,m.fuel,m.armor_charge),m.brake_in>0.5,m.drifting,m._hybrid_held)
 	target_speed = float(cmd.goal)
 	_record_command(cmd,dt,true)
 	cmd["side"] = _side_request
