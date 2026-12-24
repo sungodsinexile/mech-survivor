@@ -8,8 +8,11 @@ extends Node3D
 ## D-pad ◀ ▶ switches frame (and restarts); Start restarts; Esc for the menu.
 
 const COUNTDOWN := 3.0
+const Telemetry = preload("res://scripts/race/race_telemetry.gd")
 const GHOST_EVERY := 2          # record every 2nd physics frame (30 Hz)
 
+var telemetry := Telemetry.new()
+var _telemetry_paused := false
 var course: Course
 var player: RacerMech
 var hud: RaceHud
@@ -294,7 +297,13 @@ func _physics_process(dt: float) -> void:
 	player.set_physics_process(not Game.ui_open and state != "finished")
 	if pack != null:
 		pack.set_running(not Game.ui_open and state != "finished", state == "run")
-	if Game.ui_open or state == "finished":
+	if Game.ui_open:
+		_telemetry_paused = true
+		return
+	if _telemetry_paused:
+		_telemetry_paused = false
+		telemetry.note_settings(self)
+	if state == "finished":
 		return
 	if state == "arrived":
 		player.velocity = player.velocity.move_toward(Vector3(0.0, player.velocity.y, 0.0), 32.0 * dt)
@@ -313,6 +322,7 @@ func _physics_process(dt: float) -> void:
 				_apply_section_entry()
 			if pack != null:
 				pack.set_running(true, true)
+			telemetry.begin(self)
 			Sfx.play("go")
 		return
 	lap_t += dt
@@ -339,6 +349,7 @@ func _physics_process(dt: float) -> void:
 	_previous_s = player.progress_s
 	if pack == null and not section_test:
 		_play_ghost()
+	telemetry.capture(self, dt)
 
 
 func _checkpoints() -> void:
@@ -455,6 +466,7 @@ func _apply_section_entry() -> void:
 	_previous_s=player.progress_s
 
 func _on_destroyed() -> void:
+	telemetry.note_reset(self, player, "armor depleted")
 	_fade = 1.0
 	var s := last_cp_s
 	if section_test and course is AuthoredCourse:
@@ -466,6 +478,7 @@ func _on_destroyed() -> void:
 
 
 func _on_fell() -> void:
+	telemetry.note_reset(self, player, "fall / manual reset / off course")
 	_fade = 1.0
 	var s := last_cp_s
 	if section_test and (course as AuthoredCourse).data.version==2:

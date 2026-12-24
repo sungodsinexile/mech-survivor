@@ -134,6 +134,7 @@ func _respawn(m: RacerMech, reason := "fall/reset", destroyed := false) -> void:
 	var rec: Dictionary = records[m]
 	if float(rec["finish"]) >= 0.0 or (not destroyed and not m.is_alive()):
 		return
+	race.telemetry.note_reset(race, m, reason)
 	var reset_lane := float(m.bot.lane)
 	if race.course.gap1 <= race.course.gap0:
 		reset_lane = m.bot.safe_reset_lane(float(rec["last_s"]),m)

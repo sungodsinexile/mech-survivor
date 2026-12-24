@@ -17,6 +17,9 @@ const CONTROLS := [
 var _panel: PanelContainer
 var _tabs: TabContainer
 var _first: Button
+var _telemetry_controls: VBoxContainer
+var _telemetry_save: Button
+var _telemetry_status: Label
 var _selectors := {}
 var _lab_controls: VBoxContainer
 var _race_controls: VBoxContainer
@@ -92,6 +95,14 @@ func _ready() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 	_first = _button(header, "Resume", close)
+	_telemetry_controls = VBoxContainer.new()
+	layout.add_child(_telemetry_controls)
+	var data_row := HBoxContainer.new()
+	_telemetry_controls.add_child(data_row)
+	_telemetry_save = _button(data_row, "Save race data", _save_race_data)
+	_telemetry_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(data_row, "Open data folder", _open_race_data_folder)
+	_telemetry_status = _help(_telemetry_controls, "")
 	_tabs = TabContainer.new()
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(_tabs)
@@ -311,6 +322,10 @@ func _sync(sync_session := true) -> void:
 	var lab := _lab()
 	var in_lab := lab != null
 	var race := get_tree().current_scene as Race
+	_telemetry_controls.visible = race != null
+	if race != null:
+		_telemetry_save.disabled = not race.telemetry.started()
+		_telemetry_status.text = race.telemetry.status()
 	if sync_session:
 		_sync_session()
 	_recovery.get_parent().visible = in_lab
@@ -336,6 +351,26 @@ func _sync(sync_session := true) -> void:
 		_blade_stats.text = "This run: attack hits %d of %d   •   ready windows %d (%.1fs total)   •   presses %d" % [race.player.melee_hits, race.player.melee_attempts, race.player.attack_ready_windows, race.player.attack_ready_seconds, race.player.melee_presses]
 	_sync_visual_status()
 	_sync_experiment_status()
+
+
+func _save_race_data() -> void:
+	var race := get_tree().current_scene as Race
+	if race == null: return
+	var result := race.telemetry.export_data(race)
+	_telemetry_status.text = str(result.message)
+	if result.ok:
+		print("[race data] ", result.path)
+	else:
+		push_warning(str(result.message))
+
+
+func _open_race_data_folder() -> void:
+	var race := get_tree().current_scene as Race
+	if race == null: return
+	var path := ProjectSettings.globalize_path(race.telemetry.DIRECTORY)
+	var err := DirAccess.make_dir_recursive_absolute(path)
+	if err == OK: err = OS.shell_open(path)
+	if err != OK: _telemetry_status.text = "Cannot open folder: "+error_string(err)
 
 
 func _ink_slider(row: Array) -> void:
