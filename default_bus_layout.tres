@@ -1,5 +1,66 @@
 [gd_resource type="AudioBusLayout" format=3]
 
+[sub_resource type="AudioEffectBandPassFilter" id="AudioEffectBandPassFilter_j3pel"]
+cutoff_hz = 1500.0
+resonance = 0.35
+
+[sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_g28q7"]
+cutoff_hz = 520.0
+resonance = 0.6
+
+[sub_resource type="AudioEffectLowShelfFilter" id="AudioEffectLowShelfFilter_n8wo2"]
+cutoff_hz = 200.0
+gain = 1.7
+
+[sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_5t1r3"]
+cutoff_hz = 5200.0
+
+[sub_resource type="AudioEffectLowShelfFilter" id="AudioEffectLowShelfFilter_cenje"]
+cutoff_hz = 220.0
+gain = 1.8
+
+[sub_resource type="AudioEffectReverb" id="AudioEffectReverb_dqt2m"]
+room_size = 0.18
+wet = 0.12
+
+[sub_resource type="AudioEffectHighPassFilter" id="AudioEffectHighPassFilter_7kkex"]
+cutoff_hz = 180.0
+
+[sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_k2ilm"]
+cutoff_hz = 5200.0
+
+[sub_resource type="AudioEffectDistortion" id="AudioEffectDistortion_2g6t7"]
+mode = 3
+drive = 0.12
+
+[sub_resource type="AudioEffectReverb" id="AudioEffectReverb_y2dp7"]
+resource_name = "Tunnel"
+predelay_msec = 40.0
+predelay_feedback = 0.2
+room_size = 0.72
+damping = 0.35
+hipass = 0.15
+wet = 0.0
+
+[sub_resource type="AudioEffectReverb" id="AudioEffectReverb_dapn3"]
+resource_name = "Tunnel"
+predelay_msec = 40.0
+predelay_feedback = 0.2
+room_size = 0.72
+damping = 0.35
+hipass = 0.15
+wet = 0.0
+
+[sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_e2wrs"]
+cutoff_hz = 6000.0
+
+[sub_resource type="AudioEffectHighPassFilter" id="AudioEffectHighPassFilter_ro4dx"]
+cutoff_hz = 700.0
+
+[sub_resource type="AudioEffectDistortion" id="AudioEffectDistortion_51bpa"]
+mode = 3
+drive = 0.35
+
 [resource]
 bus/0/volume_db = -1.0
 bus/1/name = &"Music"
@@ -20,12 +81,16 @@ bus/3/mute = false
 bus/3/bypass_fx = false
 bus/3/volume_db = -5.5
 bus/3/send = &"SFX"
+bus/3/effect/0/effect = SubResource("AudioEffectReverb_y2dp7")
+bus/3/effect/0/enabled = false
 bus/4/name = &"Combat"
 bus/4/solo = false
 bus/4/mute = false
 bus/4/bypass_fx = false
 bus/4/volume_db = 0.0
 bus/4/send = &"SFX"
+bus/4/effect/0/effect = SubResource("AudioEffectReverb_dapn3")
+bus/4/effect/0/enabled = false
 bus/5/name = &"Player"
 bus/5/solo = false
 bus/5/mute = false
@@ -44,3 +109,75 @@ bus/7/mute = false
 bus/7/bypass_fx = false
 bus/7/volume_db = 0.0
 bus/7/send = &"SFX"
+bus/8/name = &"Skate"
+bus/8/solo = false
+bus/8/mute = false
+bus/8/bypass_fx = false
+bus/8/volume_db = 0.0
+bus/8/send = &"Flight"
+bus/8/effect/0/effect = SubResource("AudioEffectLowPassFilter_e2wrs")
+bus/8/effect/0/enabled = true
+bus/9/name = &"Grind"
+bus/9/solo = false
+bus/9/mute = false
+bus/9/bypass_fx = false
+bus/9/volume_db = 0.0
+bus/9/send = &"Flight"
+bus/9/effect/0/effect = SubResource("AudioEffectHighPassFilter_ro4dx")
+bus/9/effect/0/enabled = true
+bus/9/effect/1/effect = SubResource("AudioEffectDistortion_51bpa")
+bus/9/effect/1/enabled = true
+bus/10/name = &"Midband"
+bus/10/solo = false
+bus/10/mute = false
+bus/10/bypass_fx = false
+bus/10/volume_db = 0.0
+bus/10/send = &"Flight"
+bus/10/effect/0/effect = SubResource("AudioEffectBandPassFilter_j3pel")
+bus/10/effect/0/enabled = true
+bus/11/name = &"Rumble"
+bus/11/solo = false
+bus/11/mute = false
+bus/11/bypass_fx = false
+bus/11/volume_db = 0.0
+bus/11/send = &"Flight"
+bus/11/effect/0/effect = SubResource("AudioEffectLowPassFilter_g28q7")
+bus/11/effect/0/enabled = true
+bus/12/name = &"Blast"
+bus/12/solo = false
+bus/12/mute = false
+bus/12/bypass_fx = false
+bus/12/volume_db = 8.0
+bus/12/send = &"Flight"
+bus/12/effect/0/effect = SubResource("AudioEffectLowShelfFilter_n8wo2")
+bus/12/effect/0/enabled = true
+bus/13/name = &"Rivals"
+bus/13/solo = false
+bus/13/mute = false
+bus/13/bypass_fx = false
+bus/13/volume_db = 6.0
+bus/13/send = &"Flight"
+bus/13/effect/0/effect = SubResource("AudioEffectLowPassFilter_5t1r3")
+bus/13/effect/0/enabled = true
+bus/14/name = &"Impact"
+bus/14/solo = false
+bus/14/mute = false
+bus/14/bypass_fx = false
+bus/14/volume_db = 0.0
+bus/14/send = &"Combat"
+bus/14/effect/0/effect = SubResource("AudioEffectLowShelfFilter_cenje")
+bus/14/effect/0/enabled = true
+bus/14/effect/1/effect = SubResource("AudioEffectReverb_dqt2m")
+bus/14/effect/1/enabled = true
+bus/15/name = &"Cockpit"
+bus/15/solo = false
+bus/15/mute = false
+bus/15/bypass_fx = false
+bus/15/volume_db = 0.0
+bus/15/send = &"Player"
+bus/15/effect/0/effect = SubResource("AudioEffectHighPassFilter_7kkex")
+bus/15/effect/0/enabled = true
+bus/15/effect/1/effect = SubResource("AudioEffectLowPassFilter_k2ilm")
+bus/15/effect/1/enabled = true
+bus/15/effect/2/effect = SubResource("AudioEffectDistortion_2g6t7")
+bus/15/effect/2/enabled = true

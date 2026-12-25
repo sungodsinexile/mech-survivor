@@ -118,8 +118,13 @@ func _rebuild() -> void:
 				files = (e.stream as AudioStreamRandomizer).streams_count
 			var tip := "%s\nfiles: %s_NN (%d)   bus: %s%s%s" % [e.notes, e.key, files, e.bus,
 				"   positional" if e.positional else "", "   loop" if e.loop else ""]
+			var synth := files > 0 and SoundFiles.is_synth(e.stream)
+			if e.stand_in:
+				tip += "\nStand-in: borrowing %s_NN at pitch %.2f until this has files of its own." % [e.borrow, e.pitch_scale]
+			elif synth:
+				tip += "\nStand-in: made by code (scripts/audio/sound_synth.gd) until this has files of its own."
 			var ee := e
-			_row(n + ("" if files > 0 else "  (no files)"), tip, e.volume_db,
+			_row(n + ("  (no files)" if files == 0 else ("  · stand-in" if e.stand_in or synth else "")), tip, e.volume_db,
 				func(v): ee.volume_db = v,
 				func(): Sfx.preview(n), Callable(), false, files == 0)
 

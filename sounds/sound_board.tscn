@@ -26,28 +26,42 @@
 [ext_resource type="AudioStream" path="res://sounds/clang_01.wav" id="17_y7wa0"]
 [ext_resource type="AudioStream" path="res://sounds/clang_02.wav" id="18_64m1q"]
 [ext_resource type="AudioStream" path="res://sounds/machine_gun_loop_01.wav" id="19_2dup2"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/engine_decel_01.wav" id="20_31sqn"]
 [ext_resource type="AudioStream" path="res://sounds/small_explosion_01.wav" id="20_mbwhl"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/engine_decel_02.wav" id="21_5esgc"]
 [ext_resource type="AudioStream" path="res://sounds/small_explosion_02.wav" id="21_o4rqf"]
 [ext_resource type="AudioStream" path="res://sounds/small_explosion_03.wav" id="22_k0u58"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/skate_cruise_01.wav" id="22_m3tiq"]
 [ext_resource type="AudioStream" path="res://sounds/punch_05.wav" id="22_svleb"]
 [ext_resource type="AudioStream" path="res://sounds/small_explosion_04.wav" id="23_1qqth"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/skate_concrete_01.wav" id="23_ioqwc"]
 [ext_resource type="AudioStream" path="res://sounds/player_hit_01.wav" id="24_5wuav"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/skate_steel_01.wav" id="24_s7126"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/gravel_01.wav" id="25_m0y4g"]
 [ext_resource type="AudioStream" path="res://sounds/hard_punch_03.wav" id="25_sdavg"]
 [ext_resource type="AudioStream" path="res://sounds/huge_impact_01.mp3" id="25_xu1q1"]
 [ext_resource type="AudioStream" path="res://sounds/huge_impact_02.wav" id="26_arwmd"]
 [ext_resource type="AudioStream" path="res://sounds/hard_punch_04.wav" id="26_u8xrl"]
 [ext_resource type="AudioStream" path="res://sounds/witch_time_01.wav" id="27_22a2x"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/grip_recover_01.wav" id="27_qiwnx"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/grip_recover_02.wav" id="28_tic2g"]
 [ext_resource type="AudioStream" path="res://sounds/dodge_alarm_01.wav" id="28_uls0y"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/grip_recover_03.wav" id="29_htu5k"]
 [ext_resource type="AudioStream" path="res://sounds/cutter_atmos_01.wav" id="29_ovf78"]
 [ext_resource type="AudioStream" path="res://sounds/cutter_grinding_01.wav" id="30_2m4ln"]
 [ext_resource type="AudioStream" path="res://sounds/flame_01.wav" id="31_8n4wx"]
 [ext_resource type="AudioStream" path="res://sounds/vent_01.ogg" id="32_pxwgo"]
 [ext_resource type="AudioStream" path="res://sounds/wall_fall_01.wav" id="33_ehtra"]
 [ext_resource type="AudioStream" path="res://sounds/confirm_target_01.wav" id="34_tthgt"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/boost_end_01.wav" id="35_1wins"]
 [ext_resource type="AudioStream" path="res://sounds/explosion_flames_01.wav" id="35_svleb"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/boost_end_02.wav" id="36_as07y"]
 [ext_resource type="AudioStream" path="res://sounds/mouth_open_01.wav" id="36_sdavg"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/jump_01.wav" id="37_6dwk2"]
 [ext_resource type="AudioStream" path="res://sounds/big_attack_warning_01.wav" id="37_u8xrl"]
 [ext_resource type="AudioStream" path="res://sounds/big_attack_02.wav" id="38_8oix6"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/jump_02.wav" id="38_nyetx"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/jump_03.wav" id="39_6vg16"]
 [ext_resource type="AudioStream" path="res://sounds/dodge_alarm_02.wav" id="39_8oix6"]
 [ext_resource type="AudioStream" path="res://sounds/ambient_music_01.wav" id="39_so4bq"]
 [ext_resource type="AudioStream" path="res://sounds/ambient_music_02.wav" id="40_4tiwm"]
@@ -62,8 +76,11 @@
 [ext_resource type="AudioStream" path="res://sounds/boost_kick_02.wav" id="60_ldk1h"]
 [ext_resource type="AudioStream" path="res://sounds/drift_01.wav" id="61_3okhc"]
 [ext_resource type="AudioStream" path="res://sounds/drift_boost_01.wav" id="62_7chmj"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/attack_denied_01.wav" id="62_sxtkn"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/blade_deploy_01.wav" id="63_r41y8"]
 [ext_resource type="AudioStream" path="res://sounds/flare_blast_01.wav" id="63_vchh3"]
 [ext_resource type="AudioStream" path="res://sounds/flare_dump_01.wav" id="64_ota03"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/blade_deploy_02.wav" id="64_vm5bs"]
 [ext_resource type="AudioStream" path="res://sounds/flyby_01.wav" id="65_17wbt"]
 [ext_resource type="AudioStream" path="res://sounds/flyby_02.wav" id="66_bxpfr"]
 [ext_resource type="AudioStream" path="res://sounds/overdrive_01.wav" id="67_fqigh"]
@@ -73,25 +90,49 @@
 [ext_resource type="AudioStream" path="res://sounds/player_death_01.wav" id="71_3ax00"]
 [ext_resource type="AudioStream" path="res://sounds/spin_01.wav" id="72_qt0uw"]
 [ext_resource type="AudioStream" path="res://sounds/spin_02.wav" id="73_lcq26"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/energy_low_01.wav" id="74_hjuqr"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/energy_empty_01.wav" id="75_s73ur"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/energy_empty_02.wav" id="76_nlwiv"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/action_denied_01.wav" id="77_0cr4i"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/action_denied_02.wav" id="78_6p7jd"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/energy_recharge_01.wav" id="79_8oqmu"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/energy_full_01.wav" id="80_o2jm8"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/shunt_ready_01.wav" id="81_r4yre"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/shunt_ready_02.wav" id="82_iotm5"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/armor_low_01.wav" id="83_x02iw"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/armor_recharge_01.wav" id="84_kh5mq"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/respawn_01.wav" id="85_xu5f5"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/countdown_01.wav" id="86_24ll2"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/go_01.wav" id="87_ihw5y"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/checkpoint_01.wav" id="88_y22ig"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/lap_01.wav" id="89_xy6nm"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/best_lap_01.wav" id="90_r4i22"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/final_lap_01.wav" id="91_5m1h2"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/race_finish_01.wav" id="92_b3p5h"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/wrong_way_01.wav" id="93_wrpvu"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/race_reset_01.wav" id="94_nqybo"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/ui_move_01.wav" id="95_c5233"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/ui_move_02.wav" id="96_14f12"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/ui_select_01.wav" id="97_8sgm3"]
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_uls0y"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_6i0qv"]
 streams_count = 2
 stream_0/stream = ExtResource("2_05r60")
 stream_1/stream = ExtResource("3_s1ks3")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_ovf78"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_agte4"]
 streams_count = 1
 stream_0/stream = ExtResource("5_oougf")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_2m4ln"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_6yxpo"]
 streams_count = 1
 stream_0/stream = ExtResource("6_k22ro")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_8n4wx"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_n25ix"]
 streams_count = 1
 stream_0/stream = ExtResource("7_b80oj")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_pxwgo"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_7qli7"]
 random_pitch = 1.08
 streams_count = 5
 stream_0/stream = ExtResource("8_x8soq")
@@ -100,41 +141,121 @@ stream_2/stream = ExtResource("10_ovf78")
 stream_3/stream = ExtResource("11_2m4ln")
 stream_4/stream = ExtResource("12_8n4wx")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_ehtra"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_u1c4w"]
 random_pitch = 1.06
 streams_count = 1
 stream_0/stream = ExtResource("9_jt4iv")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_tthgt"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_tfn32"]
 random_pitch = 1.05
 streams_count = 2
 stream_0/stream = ExtResource("59_4tiwm")
 stream_1/stream = ExtResource("60_ldk1h")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_svleb"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_510wr"]
 streams_count = 1
 stream_0/stream = ExtResource("61_3okhc")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_sdavg"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_j6hhr"]
 random_pitch = 1.05
 streams_count = 1
 stream_0/stream = ExtResource("62_7chmj")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_u8xrl"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_70721"]
 random_pitch = 1.08
 streams_count = 2
 stream_0/stream = ExtResource("65_17wbt")
 stream_1/stream = ExtResource("66_bxpfr")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_8oix6"]
-random_pitch = 1.1
-streams_count = 4
-stream_0/stream = ExtResource("10_tv3nj")
-stream_1/stream = ExtResource("15_pxwgo")
-stream_2/stream = ExtResource("16_ehtra")
-stream_3/stream = ExtResource("17_tthgt")
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_x3tmq"]
+streams_count = 1
+stream_0/stream = ExtResource("2_05r60")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_so4bq"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_w4mgt"]
+streams_count = 2
+stream_0/stream = ExtResource("2_05r60")
+stream_1/stream = ExtResource("3_s1ks3")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_m7nk2"]
+streams_count = 2
+stream_0/stream = ExtResource("20_31sqn")
+stream_1/stream = ExtResource("21_5esgc")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_vvfn6"]
+streams_count = 1
+stream_0/stream = ExtResource("22_m3tiq")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_fudhs"]
+streams_count = 1
+stream_0/stream = ExtResource("23_ioqwc")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_sdlog"]
+streams_count = 1
+stream_0/stream = ExtResource("24_s7126")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_jfqfj"]
+streams_count = 1
+stream_0/stream = ExtResource("25_m0y4g")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_q26go"]
+streams_count = 1
+stream_0/stream = ExtResource("19_2dup2")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_wwee0"]
+random_pitch = 1.05
+streams_count = 3
+stream_0/stream = ExtResource("27_qiwnx")
+stream_1/stream = ExtResource("28_tic2g")
+stream_2/stream = ExtResource("29_htu5k")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_4p238"]
+streams_count = 1
+stream_0/stream = ExtResource("30_2m4ln")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_ins8l"]
+random_pitch = 1.05
+streams_count = 4
+stream_0/stream = ExtResource("20_mbwhl")
+stream_1/stream = ExtResource("21_o4rqf")
+stream_2/stream = ExtResource("22_k0u58")
+stream_3/stream = ExtResource("23_1qqth")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_wjqsy"]
+random_pitch = 1.04
+streams_count = 2
+stream_0/stream = ExtResource("35_1wins")
+stream_1/stream = ExtResource("36_as07y")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_ggt8b"]
+random_pitch = 1.08
+streams_count = 5
+stream_0/stream = ExtResource("8_x8soq")
+stream_1/stream = ExtResource("9_uls0y")
+stream_2/stream = ExtResource("10_ovf78")
+stream_3/stream = ExtResource("11_2m4ln")
+stream_4/stream = ExtResource("12_8n4wx")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_4yw55"]
+random_pitch = 1.05
+streams_count = 3
+stream_0/stream = ExtResource("37_6dwk2")
+stream_1/stream = ExtResource("38_nyetx")
+stream_2/stream = ExtResource("39_6vg16")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_lg76m"]
+random_pitch = 1.05
+streams_count = 5
+stream_0/stream = ExtResource("8_x8soq")
+stream_1/stream = ExtResource("9_uls0y")
+stream_2/stream = ExtResource("10_ovf78")
+stream_3/stream = ExtResource("11_2m4ln")
+stream_4/stream = ExtResource("12_8n4wx")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_gtiqc"]
+streams_count = 1
+stream_0/stream = ExtResource("5_oougf")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_ms463"]
 random_pitch = 1.07
 streams_count = 5
 stream_0/stream = ExtResource("11_iyhs8")
@@ -143,7 +264,7 @@ stream_2/stream = ExtResource("13_crk3r")
 stream_3/stream = ExtResource("14_4ilii")
 stream_4/stream = ExtResource("22_svleb")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_4tiwm"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_n0mbm"]
 random_pitch = 1.05
 streams_count = 4
 stream_0/stream = ExtResource("15_oofxs")
@@ -151,17 +272,48 @@ stream_1/stream = ExtResource("16_3ikyo")
 stream_2/stream = ExtResource("25_sdavg")
 stream_3/stream = ExtResource("26_u8xrl")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_ldk1h"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_rjsfd"]
+random_pitch = 1.08
+streams_count = 2
+stream_0/stream = ExtResource("65_17wbt")
+stream_1/stream = ExtResource("66_bxpfr")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_wg1vm"]
+random_pitch = 1.1
+streams_count = 4
+stream_0/stream = ExtResource("10_tv3nj")
+stream_1/stream = ExtResource("15_pxwgo")
+stream_2/stream = ExtResource("16_ehtra")
+stream_3/stream = ExtResource("17_tthgt")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_cvseb"]
+random_pitch = 1.07
+streams_count = 5
+stream_0/stream = ExtResource("11_iyhs8")
+stream_1/stream = ExtResource("12_wgvn4")
+stream_2/stream = ExtResource("13_crk3r")
+stream_3/stream = ExtResource("14_4ilii")
+stream_4/stream = ExtResource("22_svleb")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_vq374"]
+random_pitch = 1.05
+streams_count = 4
+stream_0/stream = ExtResource("15_oofxs")
+stream_1/stream = ExtResource("16_3ikyo")
+stream_2/stream = ExtResource("25_sdavg")
+stream_3/stream = ExtResource("26_u8xrl")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_6xu4o"]
 random_pitch = 1.08
 streams_count = 2
 stream_0/stream = ExtResource("17_y7wa0")
 stream_1/stream = ExtResource("18_64m1q")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_3okhc"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_aiayn"]
 streams_count = 1
 stream_0/stream = ExtResource("19_2dup2")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_7chmj"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_eleii"]
 random_pitch = 1.08
 streams_count = 4
 stream_0/stream = ExtResource("20_mbwhl")
@@ -169,98 +321,323 @@ stream_1/stream = ExtResource("21_o4rqf")
 stream_2/stream = ExtResource("22_k0u58")
 stream_3/stream = ExtResource("23_1qqth")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_vchh3"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_86i1q"]
 random_pitch = 1.06
 streams_count = 2
 stream_0/stream = ExtResource("72_qt0uw")
 stream_1/stream = ExtResource("73_lcq26")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_ota03"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_svhk8"]
 streams_count = 4
 stream_0/stream = ExtResource("67_fqigh")
 stream_1/stream = ExtResource("68_b8ai1")
 stream_2/stream = ExtResource("69_c8l3d")
 stream_3/stream = ExtResource("70_g3p3y")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_17wbt"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_xuynu"]
+streams_count = 1
+stream_0/stream = ExtResource("34_tthgt")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_swybo"]
+streams_count = 1
+stream_0/stream = ExtResource("62_sxtkn")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_7o6si"]
+random_pitch = 1.07
+streams_count = 4
+stream_0/stream = ExtResource("10_tv3nj")
+stream_1/stream = ExtResource("15_pxwgo")
+stream_2/stream = ExtResource("16_ehtra")
+stream_3/stream = ExtResource("17_tthgt")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_k74yq"]
+random_pitch = 1.06
+streams_count = 4
+stream_0/stream = ExtResource("15_oofxs")
+stream_1/stream = ExtResource("16_3ikyo")
+stream_2/stream = ExtResource("25_sdavg")
+stream_3/stream = ExtResource("26_u8xrl")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_vdrjn"]
+random_pitch = 1.05
+streams_count = 2
+stream_0/stream = ExtResource("63_r41y8")
+stream_1/stream = ExtResource("64_vm5bs")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_fppag"]
+random_pitch = 1.07
+streams_count = 2
+stream_0/stream = ExtResource("72_qt0uw")
+stream_1/stream = ExtResource("73_lcq26")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_iu0nx"]
+random_pitch = 1.06
+streams_count = 1
+stream_0/stream = ExtResource("18_64m1q")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_r40fq"]
 random_pitch = 1.05
 streams_count = 1
 stream_0/stream = ExtResource("24_5wuav")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_bxpfr"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_64gga"]
 random_pitch = 1.03
 streams_count = 2
 stream_0/stream = ExtResource("25_xu1q1")
 stream_1/stream = ExtResource("26_arwmd")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_fqigh"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_4abg8"]
 streams_count = 1
 stream_0/stream = ExtResource("27_22a2x")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_b8ai1"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_0b60c"]
 streams_count = 1
 stream_0/stream = ExtResource("71_3ax00")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_c8l3d"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_tin2a"]
 streams_count = 2
 stream_0/stream = ExtResource("28_uls0y")
 stream_1/stream = ExtResource("39_8oix6")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_g3p3y"]
-streams_count = 1
-stream_0/stream = ExtResource("29_ovf78")
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_2g0e5"]
+random_pitch = 1.08
+streams_count = 5
+stream_0/stream = ExtResource("11_iyhs8")
+stream_1/stream = ExtResource("12_wgvn4")
+stream_2/stream = ExtResource("13_crk3r")
+stream_3/stream = ExtResource("14_4ilii")
+stream_4/stream = ExtResource("22_svleb")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_3ax00"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_yliop"]
+random_pitch = 1.06
+streams_count = 4
+stream_0/stream = ExtResource("15_oofxs")
+stream_1/stream = ExtResource("16_3ikyo")
+stream_2/stream = ExtResource("25_sdavg")
+stream_3/stream = ExtResource("26_u8xrl")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_04loq"]
+random_pitch = 1.04
+streams_count = 2
+stream_0/stream = ExtResource("25_xu1q1")
+stream_1/stream = ExtResource("26_arwmd")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_tdgjp"]
+random_pitch = 1.1
+streams_count = 1
+stream_0/stream = ExtResource("18_64m1q")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_c1ugu"]
+random_pitch = 1.1
 streams_count = 1
 stream_0/stream = ExtResource("30_2m4ln")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_qt0uw"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_j0jye"]
 streams_count = 1
-stream_0/stream = ExtResource("31_8n4wx")
+stream_0/stream = ExtResource("30_2m4ln")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_lcq26"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_m455h"]
 random_pitch = 1.06
-streams_count = 1
-stream_0/stream = ExtResource("32_pxwgo")
-
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_2ywt4"]
 streams_count = 1
 stream_0/stream = ExtResource("33_ehtra")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_ljx03"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_oem2y"]
+random_pitch = 1.12
 streams_count = 1
-stream_0/stream = ExtResource("34_tthgt")
+stream_0/stream = ExtResource("18_64m1q")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_xckdb"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_qkrdd"]
 random_pitch = 1.05
 streams_count = 1
 stream_0/stream = ExtResource("35_svleb")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_5hsn8"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_vt50e"]
+streams_count = 1
+stream_0/stream = ExtResource("71_3ax00")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_vocad"]
+streams_count = 1
+stream_0/stream = ExtResource("74_hjuqr")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_jsdbg"]
+streams_count = 2
+stream_0/stream = ExtResource("75_s73ur")
+stream_1/stream = ExtResource("76_nlwiv")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_o3h2r"]
+random_pitch = 1.04
+streams_count = 2
+stream_0/stream = ExtResource("77_0cr4i")
+stream_1/stream = ExtResource("78_6p7jd")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_6bx66"]
+streams_count = 1
+stream_0/stream = ExtResource("79_8oqmu")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_qli34"]
+streams_count = 1
+stream_0/stream = ExtResource("80_o2jm8")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_cu5cn"]
+random_pitch = 1.04
+streams_count = 2
+stream_0/stream = ExtResource("81_r4yre")
+stream_1/stream = ExtResource("82_iotm5")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_6tkap"]
+streams_count = 1
+stream_0/stream = ExtResource("83_x02iw")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_6ujhc"]
+streams_count = 1
+stream_0/stream = ExtResource("84_kh5mq")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_t3v3e"]
+streams_count = 1
+stream_0/stream = ExtResource("85_xu5f5")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_jkttp"]
+streams_count = 1
+stream_0/stream = ExtResource("2_05r60")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_n12x6"]
+streams_count = 1
+stream_0/stream = ExtResource("30_2m4ln")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_ycix8"]
+random_pitch = 1.08
+streams_count = 5
+stream_0/stream = ExtResource("8_x8soq")
+stream_1/stream = ExtResource("9_uls0y")
+stream_2/stream = ExtResource("10_ovf78")
+stream_3/stream = ExtResource("11_2m4ln")
+stream_4/stream = ExtResource("12_8n4wx")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_2wt46"]
+random_pitch = 1.08
+streams_count = 5
+stream_0/stream = ExtResource("8_x8soq")
+stream_1/stream = ExtResource("9_uls0y")
+stream_2/stream = ExtResource("10_ovf78")
+stream_3/stream = ExtResource("11_2m4ln")
+stream_4/stream = ExtResource("12_8n4wx")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_pm0i0"]
+random_pitch = 1.08
+streams_count = 2
+stream_0/stream = ExtResource("65_17wbt")
+stream_1/stream = ExtResource("66_bxpfr")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_x0qau"]
+random_pitch = 1.06
+streams_count = 1
+stream_0/stream = ExtResource("9_jt4iv")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_wi83o"]
+streams_count = 1
+stream_0/stream = ExtResource("2_05r60")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_p3mas"]
+streams_count = 1
+stream_0/stream = ExtResource("86_24ll2")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_7fvgb"]
+streams_count = 1
+stream_0/stream = ExtResource("87_ihw5y")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_wa2kq"]
+streams_count = 1
+stream_0/stream = ExtResource("88_y22ig")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_64map"]
+streams_count = 1
+stream_0/stream = ExtResource("89_xy6nm")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_jorxy"]
+streams_count = 1
+stream_0/stream = ExtResource("90_r4i22")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_bq481"]
+streams_count = 1
+stream_0/stream = ExtResource("91_5m1h2")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_bs6ky"]
+streams_count = 1
+stream_0/stream = ExtResource("92_b3p5h")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_b84es"]
+streams_count = 1
+stream_0/stream = ExtResource("93_wrpvu")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_kdg03"]
+streams_count = 1
+stream_0/stream = ExtResource("94_nqybo")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_pkbwu"]
+random_pitch = 1.04
+streams_count = 2
+stream_0/stream = ExtResource("95_c5233")
+stream_1/stream = ExtResource("96_14f12")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_22mlj"]
+streams_count = 1
+stream_0/stream = ExtResource("97_8sgm3")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_evgt8"]
+streams_count = 1
+stream_0/stream = ExtResource("29_ovf78")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_euph4"]
+streams_count = 1
+stream_0/stream = ExtResource("30_2m4ln")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_51fbh"]
+streams_count = 1
+stream_0/stream = ExtResource("31_8n4wx")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_0cfr2"]
+random_pitch = 1.06
+streams_count = 1
+stream_0/stream = ExtResource("32_pxwgo")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_4elb1"]
+streams_count = 1
+stream_0/stream = ExtResource("33_ehtra")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_p68ye"]
+streams_count = 1
+stream_0/stream = ExtResource("34_tthgt")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_cmnh2"]
+random_pitch = 1.05
+streams_count = 1
+stream_0/stream = ExtResource("35_svleb")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_8mmrh"]
 streams_count = 1
 stream_0/stream = ExtResource("36_sdavg")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_yyqxb"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_aw06p"]
 streams_count = 1
 stream_0/stream = ExtResource("37_u8xrl")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_yd2g8"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_b2yur"]
 streams_count = 1
 stream_0/stream = ExtResource("38_8oix6")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_shtkj"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_sclkj"]
 streams_count = 1
 stream_0/stream = ExtResource("50_so4bq")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_ue0mw"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_mkwwy"]
 streams_count = 1
 stream_0/stream = ExtResource("64_ota03")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_rvx32"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_77j7l"]
 streams_count = 1
 stream_0/stream = ExtResource("63_vchh3")
 
-[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_fyoye"]
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_nn2q3"]
 streams_count = 8
 stream_0/stream = ExtResource("39_so4bq")
 stream_1/stream = ExtResource("40_4tiwm")
@@ -277,7 +654,7 @@ script = ExtResource("1_riqr2")
 [node name="Flight" type="Node" parent="." unique_id=646672496]
 
 [node name="engine_cruise" type="AudioStreamPlayer" parent="Flight" unique_id=554112469]
-stream = SubResource("AudioStreamRandomizer_uls0y")
+stream = SubResource("AudioStreamRandomizer_6i0qv")
 volume_db = -28.0
 bus = &"Flight"
 script = ExtResource("4_056b5")
@@ -285,9 +662,10 @@ key = "engine_cruise"
 range_m = 10.0
 loop = true
 notes = "Loop. Always on while flying; its pitch climbs with speed."
+also = PackedStringArray()
 
 [node name="engine_boost" type="AudioStreamPlayer" parent="Flight" unique_id=1496268824]
-stream = SubResource("AudioStreamRandomizer_ovf78")
+stream = SubResource("AudioStreamRandomizer_agte4")
 volume_db = -25.5
 bus = &"Flight"
 script = ExtResource("4_056b5")
@@ -295,9 +673,10 @@ key = "engine_boost"
 range_m = 10.0
 loop = true
 notes = "Loop. Fades in above cruise speed (the auto-boost)."
+also = PackedStringArray()
 
 [node name="wind" type="AudioStreamPlayer" parent="Flight" unique_id=858023041]
-stream = SubResource("AudioStreamRandomizer_2m4ln")
+stream = SubResource("AudioStreamRandomizer_6yxpo")
 volume_db = -10.5
 bus = &"Flight"
 script = ExtResource("4_056b5")
@@ -305,9 +684,10 @@ key = "wind_rush"
 range_m = 10.0
 loop = true
 notes = "Loop. Volume follows speed."
+also = PackedStringArray()
 
 [node name="cockpit" type="AudioStreamPlayer" parent="Flight" unique_id=1406226079]
-stream = SubResource("AudioStreamRandomizer_8n4wx")
+stream = SubResource("AudioStreamRandomizer_n25ix")
 volume_db = -21.5
 bus = &"Flight"
 script = ExtResource("4_056b5")
@@ -315,9 +695,10 @@ key = "cockpit_atmos"
 range_m = 10.0
 loop = true
 notes = "Loop. Cockpit bed, always on, quiet."
+also = PackedStringArray()
 
 [node name="dodge" type="AudioStreamPlayer" parent="Flight" unique_id=465571601]
-stream = SubResource("AudioStreamRandomizer_pxwgo")
+stream = SubResource("AudioStreamRandomizer_7qli7")
 volume_db = 4.5
 max_polyphony = 3
 bus = &"Flight"
@@ -327,9 +708,12 @@ range_m = 10.0
 pitch_jitter = 0.08
 min_gap = 0.05
 notes = "Quick boost (L2 tap)."
+cut = 1.2
+release = 0.2
+also = PackedStringArray()
 
 [node name="crash" type="AudioStreamPlayer" parent="Flight" unique_id=1852786122]
-stream = SubResource("AudioStreamRandomizer_ehtra")
+stream = SubResource("AudioStreamRandomizer_u1c4w")
 volume_db = 2.0
 max_polyphony = 2
 bus = &"Flight"
@@ -339,9 +723,10 @@ range_m = 10.0
 pitch_jitter = 0.06
 min_gap = 0.25
 notes = "Hitting a wall, the ground or a ceiling hard."
+also = PackedStringArray()
 
 [node name="boost_kick" type="AudioStreamPlayer" parent="Flight" unique_id=1947103769]
-stream = SubResource("AudioStreamRandomizer_tthgt")
+stream = SubResource("AudioStreamRandomizer_tfn32")
 volume_db = -10.0
 bus = &"Flight"
 script = ExtResource("4_056b5")
@@ -350,9 +735,10 @@ range_m = 10.0
 pitch_jitter = 0.05
 min_gap = 0.4
 notes = "The moment you cross into boost (the burner lighting)."
+also = PackedStringArray()
 
 [node name="drift" type="AudioStreamPlayer" parent="Flight" unique_id=954612305]
-stream = SubResource("AudioStreamRandomizer_svleb")
+stream = SubResource("AudioStreamRandomizer_510wr")
 volume_db = -2.0
 bus = &"Flight"
 script = ExtResource("4_056b5")
@@ -360,9 +746,10 @@ key = "drift"
 range_m = 10.0
 loop = true
 notes = "Loop while drifting (L2 held with the stick)."
+also = PackedStringArray()
 
 [node name="drift_boost" type="AudioStreamPlayer" parent="Flight" unique_id=554870649]
-stream = SubResource("AudioStreamRandomizer_sdavg")
+stream = SubResource("AudioStreamRandomizer_j6hhr")
 volume_db = -10.0
 max_polyphony = 2
 bus = &"Flight"
@@ -372,9 +759,10 @@ range_m = 10.0
 pitch_jitter = 0.05
 min_gap = 0.2
 notes = "Letting go of a drift that turned you: DRIFT BOOST."
+also = PackedStringArray()
 
 [node name="flyby" type="AudioStreamPlayer" parent="Flight" unique_id=685200617]
-stream = SubResource("AudioStreamRandomizer_u8xrl")
+stream = SubResource("AudioStreamRandomizer_70721")
 volume_db = 1.0
 max_polyphony = 2
 bus = &"Flight"
@@ -384,11 +772,294 @@ range_m = 10.0
 pitch_jitter = 0.08
 min_gap = 0.25
 notes = "CLOSE CALL / THREAD THE NEEDLE: passing close to rock or a shot."
+also = PackedStringArray()
+
+[node name="engine_idle" type="AudioStreamPlayer" parent="Flight" unique_id=399893921]
+stream = SubResource("AudioStreamRandomizer_x3tmq")
+volume_db = -25.0
+pitch_scale = 0.45
+bus = &"Rumble"
+script = ExtResource("4_056b5")
+key = "engine_idle"
+range_m = 10.0
+loop = true
+notes = "Loop. The turbine ticking over; fades out as you pick up speed."
+borrow = "engine_cruise_01"
+stand_in = true
+home_bus = &"Flight"
+also = PackedStringArray()
+
+[node name="engine_accel" type="AudioStreamPlayer" parent="Flight" unique_id=931781202]
+stream = SubResource("AudioStreamRandomizer_w4mgt")
+volume_db = -22.5
+pitch_scale = 1.4
+bus = &"Midband"
+script = ExtResource("4_056b5")
+key = "engine_accel"
+range_m = 10.0
+loop = true
+notes = "Loop. A higher spool over the cruise loop while you are actually gaining speed."
+borrow = "engine_cruise"
+stand_in = true
+home_bus = &"Flight"
+also = PackedStringArray()
+
+[node name="engine_decel" type="AudioStreamPlayer" parent="Flight" unique_id=1063763702]
+stream = SubResource("AudioStreamRandomizer_m7nk2")
+volume_db = -19.0
+bus = &"Flight"
+script = ExtResource("4_056b5")
+key = "engine_decel"
+range_m = 10.0
+min_gap = 0.6
+notes = "Letting go of the throttle at speed."
+home_bus = &"Flight"
+also = PackedStringArray()
+
+[node name="skate_cruise" type="AudioStreamPlayer" parent="Flight" unique_id=1271477260]
+stream = SubResource("AudioStreamRandomizer_vvfn6")
+volume_db = -16.0
+bus = &"Skate"
+script = ExtResource("4_056b5")
+key = "skate_cruise"
+range_m = 10.0
+loop = true
+notes = "Loop. Skates on the ground. Cuts out in the air."
+home_bus = &"Flight"
+also = PackedStringArray()
+
+[node name="skate_concrete" type="AudioStreamPlayer" parent="Flight" unique_id=151188292]
+stream = SubResource("AudioStreamRandomizer_fudhs")
+volume_db = -17.5
+bus = &"Skate"
+script = ExtResource("4_056b5")
+key = "skate_concrete"
+range_m = 10.0
+loop = true
+notes = "Loop. On top of skate_cruise over concrete; quieter on plain road."
+home_bus = &"Flight"
+also = PackedStringArray()
+
+[node name="skate_steel" type="AudioStreamPlayer" parent="Flight" unique_id=1330318670]
+stream = SubResource("AudioStreamRandomizer_sdlog")
+volume_db = -15.0
+bus = &"Skate"
+script = ExtResource("4_056b5")
+key = "skate_steel"
+range_m = 10.0
+loop = true
+notes = "Loop. On top of skate_cruise over steel kit pieces."
+home_bus = &"Flight"
+also = PackedStringArray()
+
+[node name="gravel" type="AudioStreamPlayer" parent="Flight" unique_id=196878961]
+stream = SubResource("AudioStreamRandomizer_jfqfj")
+volume_db = -16.0
+bus = &"Skate"
+script = ExtResource("4_056b5")
+key = "gravel"
+range_m = 10.0
+loop = true
+notes = "Loop. Grit under the skates on plain road, more when sliding."
+home_bus = &"Flight"
+also = PackedStringArray()
+
+[node name="grip_loss" type="AudioStreamPlayer" parent="Flight" unique_id=456255852]
+stream = SubResource("AudioStreamRandomizer_q26go")
+volume_db = 12.0
+pitch_scale = 0.75
+bus = &"Midband"
+script = ExtResource("4_056b5")
+key = "grip_loss"
+range_m = 10.0
+loop = true
+notes = "Loop. Contact chatter as the slide angle opens up."
+borrow = "machine_gun_loop"
+stand_in = true
+home_bus = &"Flight"
+also = PackedStringArray()
+
+[node name="grip_recover" type="AudioStreamPlayer" parent="Flight" unique_id=1809423522]
+stream = SubResource("AudioStreamRandomizer_wwee0")
+volume_db = -9.0
+bus = &"Flight"
+script = ExtResource("4_056b5")
+key = "grip_recover"
+range_m = 10.0
+pitch_jitter = 0.05
+min_gap = 0.4
+notes = "The skates bite again after a slide."
+home_bus = &"Flight"
+also = PackedStringArray()
+
+[node name="brake" type="AudioStreamPlayer" parent="Flight" unique_id=724290902]
+stream = SubResource("AudioStreamRandomizer_4p238")
+volume_db = -9.5
+pitch_scale = 1.5
+bus = &"Midband"
+script = ExtResource("4_056b5")
+key = "brake"
+range_m = 10.0
+loop = true
+notes = "Loop. Follows the brake trigger and your speed. Silent in a drift."
+borrow = "cutter_grinding"
+stand_in = true
+home_bus = &"Flight"
+start_between = Vector2(40, 52)
+also = PackedStringArray()
+
+[node name="quick_boost" type="AudioStreamPlayer" parent="Flight" unique_id=64610125]
+stream = SubResource("AudioStreamRandomizer_ins8l")
+volume_db = 0.5
+pitch_scale = 1.35
+max_polyphony = 2
+bus = &"Flight"
+script = ExtResource("4_056b5")
+key = "quick_boost"
+range_m = 10.0
+pitch_jitter = 0.05
+min_gap = 0.12
+notes = "Forward boost lights: a combustion cough over the dodge blast."
+borrow = "small_explosion"
+stand_in = true
+home_bus = &"Flight"
+cut = 0.45
+release = 0.35
+also = PackedStringArray("dodge")
+
+[node name="boost_end" type="AudioStreamPlayer" parent="Flight" unique_id=2131770934]
+stream = SubResource("AudioStreamRandomizer_wjqsy")
+volume_db = -10.5
+bus = &"Flight"
+script = ExtResource("4_056b5")
+key = "boost_end"
+range_m = 10.0
+pitch_jitter = 0.04
+min_gap = 0.2
+notes = "A real burn (over a third of a second) shuts off."
+home_bus = &"Flight"
+also = PackedStringArray()
+
+[node name="lateral_thrust" type="AudioStreamPlayer" parent="Flight" unique_id=2009235991]
+stream = SubResource("AudioStreamRandomizer_ggt8b")
+volume_db = 1.0
+pitch_scale = 1.3
+max_polyphony = 3
+bus = &"Blast"
+script = ExtResource("4_056b5")
+key = "lateral_thrust"
+positional = true
+range_m = 120.0
+pitch_jitter = 0.08
+min_gap = 0.05
+notes = "Sideways or backward thrust. Pans to the nozzle that fired."
+borrow = "boost_start"
+stand_in = true
+home_bus = &"Flight"
+cut = 0.28
+release = 0.18
+also = PackedStringArray()
+
+[node name="jump" type="AudioStreamPlayer" parent="Flight" unique_id=1150658934]
+stream = SubResource("AudioStreamRandomizer_4yw55")
+volume_db = -5.5
+bus = &"Flight"
+script = ExtResource("4_056b5")
+key = "jump"
+range_m = 10.0
+pitch_jitter = 0.05
+min_gap = 0.1
+notes = "Hop."
+home_bus = &"Flight"
+also = PackedStringArray()
+
+[node name="jet_start" type="AudioStreamPlayer" parent="Flight" unique_id=1752854485]
+stream = SubResource("AudioStreamRandomizer_lg76m")
+volume_db = 4.5
+pitch_scale = 0.62
+bus = &"Flight"
+script = ExtResource("4_056b5")
+key = "jet_start"
+range_m = 10.0
+pitch_jitter = 0.05
+min_gap = 0.25
+notes = "The jump jets light."
+borrow = "boost_start"
+stand_in = true
+home_bus = &"Flight"
+cut = 0.7
+release = 0.3
+also = PackedStringArray()
+
+[node name="jets" type="AudioStreamPlayer" parent="Flight" unique_id=1490482702]
+stream = SubResource("AudioStreamRandomizer_gtiqc")
+volume_db = -14.0
+pitch_scale = 0.62
+bus = &"Rumble"
+script = ExtResource("4_056b5")
+key = "jets"
+range_m = 10.0
+loop = true
+notes = "Loop. While the jump jets burn."
+borrow = "engine_boost"
+stand_in = true
+home_bus = &"Flight"
+also = PackedStringArray()
+
+[node name="land" type="AudioStreamPlayer" parent="Flight" unique_id=415248259]
+stream = SubResource("AudioStreamRandomizer_ms463")
+volume_db = -6.5
+pitch_scale = 0.72
+max_polyphony = 2
+bus = &"Impact"
+script = ExtResource("4_056b5")
+key = "land"
+range_m = 10.0
+pitch_jitter = 0.07
+min_gap = 0.15
+notes = "A clean landing."
+borrow = "punch"
+stand_in = true
+home_bus = &"Flight"
+also = PackedStringArray()
+
+[node name="land_hard" type="AudioStreamPlayer" parent="Flight" unique_id=1836803247]
+stream = SubResource("AudioStreamRandomizer_n0mbm")
+pitch_scale = 0.66
+max_polyphony = 2
+bus = &"Impact"
+script = ExtResource("4_056b5")
+key = "land_hard"
+range_m = 10.0
+pitch_jitter = 0.05
+min_gap = 0.2
+notes = "A landing that costs you speed."
+borrow = "hard_punch"
+stand_in = true
+home_bus = &"Flight"
+also = PackedStringArray("damaged_rattle")
+
+[node name="structure_pass" type="AudioStreamPlayer" parent="Flight" unique_id=1727636770]
+stream = SubResource("AudioStreamRandomizer_rjsfd")
+volume_db = -3.0
+pitch_scale = 0.7
+max_polyphony = 2
+bus = &"Flight"
+script = ExtResource("4_056b5")
+key = "structure_pass"
+range_m = 10.0
+pitch_jitter = 0.08
+min_gap = 0.35
+notes = "Passing under a bridge, gantry or roof at speed."
+borrow = "flyby"
+stand_in = true
+home_bus = &"Flight"
+also = PackedStringArray()
 
 [node name="Combat" type="Node" parent="." unique_id=322024422]
 
 [node name="dash" type="AudioStreamPlayer" parent="Combat" unique_id=1973013397]
-stream = SubResource("AudioStreamRandomizer_8oix6")
+stream = SubResource("AudioStreamRandomizer_wg1vm")
 volume_db = -6.5
 max_polyphony = 3
 bus = &"Combat"
@@ -398,9 +1069,10 @@ range_m = 10.0
 pitch_jitter = 0.1
 min_gap = 0.04
 notes = "The attack dash (✕). Sits under the impact."
+also = PackedStringArray()
 
 [node name="punch" type="AudioStreamPlayer" parent="Combat" unique_id=501811108]
-stream = SubResource("AudioStreamRandomizer_so4bq")
+stream = SubResource("AudioStreamRandomizer_cvseb")
 volume_db = -3.5
 max_polyphony = 4
 bus = &"Combat"
@@ -410,9 +1082,10 @@ range_m = 10.0
 pitch_jitter = 0.07
 min_gap = 0.03
 notes = "Light hits land (punch, spin)."
+also = PackedStringArray()
 
 [node name="heavy" type="AudioStreamPlayer" parent="Combat" unique_id=1286292173]
-stream = SubResource("AudioStreamRandomizer_4tiwm")
+stream = SubResource("AudioStreamRandomizer_vq374")
 volume_db = -4.5
 max_polyphony = 3
 bus = &"Combat"
@@ -422,9 +1095,10 @@ range_m = 10.0
 pitch_jitter = 0.05
 min_gap = 0.05
 notes = "Heavy hits land (ram, slam, uppercut, counter, meteor, vanish)."
+also = PackedStringArray()
 
 [node name="clang" type="AudioStreamPlayer" parent="Combat" unique_id=649862632]
-stream = SubResource("AudioStreamRandomizer_ldk1h")
+stream = SubResource("AudioStreamRandomizer_6xu4o")
 volume_db = 3.5
 max_polyphony = 3
 bus = &"Combat"
@@ -435,9 +1109,10 @@ range_m = 400.0
 pitch_jitter = 0.08
 min_gap = 0.06
 notes = "A hit that does no damage: armour, a shield's front, a shut weak point."
+also = PackedStringArray()
 
 [node name="gun" type="AudioStreamPlayer" parent="Combat" unique_id=202574290]
-stream = SubResource("AudioStreamRandomizer_3okhc")
+stream = SubResource("AudioStreamRandomizer_aiayn")
 volume_db = -13.5
 bus = &"Combat"
 script = ExtResource("4_056b5")
@@ -445,9 +1120,10 @@ key = "machine_gun_loop"
 range_m = 10.0
 loop = true
 notes = "Loop. While R2 is held."
+also = PackedStringArray()
 
 [node name="enemy_explode" type="AudioStreamPlayer" parent="Combat" unique_id=691053799]
-stream = SubResource("AudioStreamRandomizer_7chmj")
+stream = SubResource("AudioStreamRandomizer_eleii")
 volume_db = 1.0
 max_polyphony = 6
 bus = &"Combat"
@@ -458,9 +1134,10 @@ range_m = 400.0
 pitch_jitter = 0.08
 min_gap = 0.03
 notes = "An enemy dies."
+also = PackedStringArray()
 
 [node name="spin" type="AudioStreamPlayer" parent="Combat" unique_id=50059681]
-stream = SubResource("AudioStreamRandomizer_vchh3")
+stream = SubResource("AudioStreamRandomizer_86i1q")
 volume_db = -10.0
 max_polyphony = 2
 bus = &"Combat"
@@ -470,9 +1147,10 @@ range_m = 10.0
 pitch_jitter = 0.06
 min_gap = 0.1
 notes = "The SPIN attack (attacking out of a drift)."
+also = PackedStringArray()
 
 [node name="overdrive" type="AudioStreamPlayer" parent="Combat" unique_id=1493068739]
-stream = SubResource("AudioStreamRandomizer_ota03")
+stream = SubResource("AudioStreamRandomizer_svhk8")
 volume_db = 3.0
 bus = &"Combat"
 script = ExtResource("4_056b5")
@@ -480,6 +1158,7 @@ key = "overdrive"
 range_m = 10.0
 min_gap = 0.5
 notes = "Overdrive fires (L3): the blink-chain."
+also = PackedStringArray()
 
 [node name="heavy_charge" type="AudioStreamPlayer" parent="Combat" unique_id=1460682926]
 volume_db = -6.0
@@ -489,6 +1168,7 @@ key = "heavy_charge"
 range_m = 0.0
 min_gap = 0.3
 notes = "Holding ✕ past the tap: the HEAVY starts charging."
+also = PackedStringArray()
 
 [node name="grab" type="AudioStreamPlayer" parent="Combat" unique_id=318780926]
 volume_db = -6.0
@@ -499,6 +1179,7 @@ range_m = 0.0
 pitch_jitter = 0.05
 min_gap = 0.2
 notes = "△ GRAB catches its target. Falls back to the heavy impact."
+also = PackedStringArray()
 
 [node name="throw" type="AudioStreamPlayer" parent="Combat" unique_id=1790270333]
 volume_db = -6.0
@@ -509,11 +1190,132 @@ range_m = 0.0
 pitch_jitter = 0.05
 min_gap = 0.2
 notes = "The GRAB's throw. Falls back to the dash whoosh."
+also = PackedStringArray()
+
+[node name="attack_ready" type="AudioStreamPlayer" parent="Combat" unique_id=1627127459]
+stream = SubResource("AudioStreamRandomizer_xuynu")
+volume_db = 3.5
+pitch_scale = 0.8
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "attack_ready"
+range_m = 10.0
+min_gap = 0.8
+notes = "The BLADE or SHOVE marker appears."
+borrow = "confirm_target"
+stand_in = true
+home_bus = &"Player"
+cut = 0.3
+release = 0.2
+also = PackedStringArray()
+
+[node name="attack_denied" type="AudioStreamPlayer" parent="Combat" unique_id=1351549867]
+stream = SubResource("AudioStreamRandomizer_swybo")
+volume_db = -7.5
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "attack_denied"
+range_m = 10.0
+min_gap = 0.3
+notes = "Attack pressed with nobody in reach."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="shove_start" type="AudioStreamPlayer" parent="Combat" unique_id=1638206169]
+stream = SubResource("AudioStreamRandomizer_7o6si")
+volume_db = -1.0
+pitch_scale = 0.8
+max_polyphony = 2
+bus = &"Combat"
+script = ExtResource("4_056b5")
+key = "shove_start"
+positional = true
+range_m = 110.0
+pitch_jitter = 0.07
+min_gap = 0.1
+notes = "The arm swings out."
+borrow = "attack_boost"
+stand_in = true
+home_bus = &"Combat"
+cut = 0.45
+release = 0.25
+also = PackedStringArray()
+
+[node name="shove_hit" type="AudioStreamPlayer" parent="Combat" unique_id=1816567892]
+stream = SubResource("AudioStreamRandomizer_k74yq")
+volume_db = 0.5
+pitch_scale = 0.95
+max_polyphony = 2
+bus = &"Impact"
+script = ExtResource("4_056b5")
+key = "shove_hit"
+positional = true
+range_m = 160.0
+pitch_jitter = 0.06
+min_gap = 0.05
+notes = "A shove lands."
+borrow = "hard_punch"
+stand_in = true
+home_bus = &"Combat"
+also = PackedStringArray()
+
+[node name="blade_deploy" type="AudioStreamPlayer" parent="Combat" unique_id=541043222]
+stream = SubResource("AudioStreamRandomizer_vdrjn")
+volume_db = -7.0
+max_polyphony = 2
+bus = &"Combat"
+script = ExtResource("4_056b5")
+key = "blade_deploy"
+positional = true
+range_m = 110.0
+pitch_jitter = 0.05
+min_gap = 0.1
+notes = "The blade snaps out. Plays with blade_swing."
+home_bus = &"Combat"
+also = PackedStringArray()
+
+[node name="blade_swing" type="AudioStreamPlayer" parent="Combat" unique_id=2031511554]
+stream = SubResource("AudioStreamRandomizer_fppag")
+volume_db = -1.5
+pitch_scale = 1.5
+max_polyphony = 2
+bus = &"Combat"
+script = ExtResource("4_056b5")
+key = "blade_swing"
+positional = true
+range_m = 110.0
+pitch_jitter = 0.07
+min_gap = 0.1
+notes = "The blade cuts across. No impact after it means a miss."
+borrow = "spin"
+stand_in = true
+home_bus = &"Combat"
+cut = 0.4
+release = 0.25
+also = PackedStringArray("blade_deploy")
+
+[node name="blade_hit" type="AudioStreamPlayer" parent="Combat" unique_id=1958530335]
+stream = SubResource("AudioStreamRandomizer_iu0nx")
+volume_db = -9.0
+pitch_scale = 1.15
+max_polyphony = 2
+bus = &"Impact"
+script = ExtResource("4_056b5")
+key = "blade_hit"
+positional = true
+range_m = 160.0
+pitch_jitter = 0.06
+min_gap = 0.05
+notes = "The blade connects: a strike and a rasp of sparks."
+borrow = "clang_02"
+stand_in = true
+home_bus = &"Combat"
+also = PackedStringArray("scrape")
 
 [node name="Player" type="Node" parent="." unique_id=602808112]
 
 [node name="player_hit" type="AudioStreamPlayer" parent="Player" unique_id=1207750336]
-stream = SubResource("AudioStreamRandomizer_17wbt")
+stream = SubResource("AudioStreamRandomizer_r40fq")
 volume_db = 9.5
 max_polyphony = 2
 bus = &"Player"
@@ -523,9 +1325,10 @@ range_m = 10.0
 pitch_jitter = 0.05
 min_gap = 0.12
 notes = "You take damage."
+also = PackedStringArray()
 
 [node name="big_hit" type="AudioStreamPlayer" parent="Player" unique_id=2107846870]
-stream = SubResource("AudioStreamRandomizer_bxpfr")
+stream = SubResource("AudioStreamRandomizer_64gga")
 volume_db = 8.0
 max_polyphony = 2
 bus = &"Player"
@@ -535,9 +1338,10 @@ range_m = 10.0
 pitch_jitter = 0.03
 min_gap = 0.3
 notes = "You take 200+ damage at once (the slam)."
+also = PackedStringArray()
 
 [node name="perfect_dodge" type="AudioStreamPlayer" parent="Player" unique_id=650668905]
-stream = SubResource("AudioStreamRandomizer_fqigh")
+stream = SubResource("AudioStreamRandomizer_4abg8")
 volume_db = -3.0
 bus = &"Player"
 script = ExtResource("4_056b5")
@@ -545,9 +1349,10 @@ key = "witch_time"
 range_m = 10.0
 min_gap = 0.3
 notes = "PERFECT DODGE, into witch time."
+also = PackedStringArray()
 
 [node name="player_death" type="AudioStreamPlayer" parent="Player" unique_id=1195094391]
-stream = SubResource("AudioStreamRandomizer_b8ai1")
+stream = SubResource("AudioStreamRandomizer_0b60c")
 volume_db = -10.0
 bus = &"Player"
 script = ExtResource("4_056b5")
@@ -555,11 +1360,12 @@ key = "player_death"
 range_m = 10.0
 min_gap = 1.0
 notes = "MECH DOWN."
+also = PackedStringArray()
 
 [node name="Enemies" type="Node" parent="." unique_id=1956568310]
 
 [node name="tell" type="AudioStreamPlayer" parent="Enemies" unique_id=1636909511]
-stream = SubResource("AudioStreamRandomizer_c8l3d")
+stream = SubResource("AudioStreamRandomizer_tin2a")
 volume_db = 5.5
 max_polyphony = 2
 bus = &"Enemies"
@@ -568,11 +1374,573 @@ key = "dodge_alarm"
 range_m = 300.0
 min_gap = 0.35
 notes = "A dangerous wind-up (ace lunge/burst, lancer charge, shield bash, brute orb, turret). Plays flat from your cockpit."
+also = PackedStringArray()
+
+[node name="Contact" type="Node" parent="." unique_id=1652314547]
+
+[node name="racer_contact_light" type="AudioStreamPlayer" parent="Contact" unique_id=194963926]
+stream = SubResource("AudioStreamRandomizer_2g0e5")
+volume_db = -2.5
+pitch_scale = 1.2
+max_polyphony = 3
+bus = &"Impact"
+script = ExtResource("4_056b5")
+key = "racer_contact_light"
+positional = true
+range_m = 140.0
+pitch_jitter = 0.08
+min_gap = 0.05
+notes = "Two machines brush. Louder the faster they close."
+borrow = "punch"
+stand_in = true
+home_bus = &"Combat"
+also = PackedStringArray()
+
+[node name="racer_contact_heavy" type="AudioStreamPlayer" parent="Contact" unique_id=75213341]
+stream = SubResource("AudioStreamRandomizer_yliop")
+volume_db = 3.5
+pitch_scale = 0.85
+max_polyphony = 3
+bus = &"Impact"
+script = ExtResource("4_056b5")
+key = "racer_contact_heavy"
+positional = true
+range_m = 160.0
+pitch_jitter = 0.06
+min_gap = 0.05
+notes = "Two machines hit hard (closing faster than 9 m/s)."
+borrow = "hard_punch"
+stand_in = true
+home_bus = &"Combat"
+also = PackedStringArray("racer_contact_light")
+
+[node name="body_check" type="AudioStreamPlayer" parent="Contact" unique_id=711326786]
+stream = SubResource("AudioStreamRandomizer_04loq")
+volume_db = -21.5
+pitch_scale = 1.35
+max_polyphony = 2
+bus = &"Impact"
+script = ExtResource("4_056b5")
+key = "body_check"
+positional = true
+range_m = 180.0
+pitch_jitter = 0.04
+min_gap = 0.15
+notes = "A contact made with thrust behind it."
+borrow = "huge_impact"
+stand_in = true
+home_bus = &"Combat"
+cut = 0.5
+release = 0.4
+also = PackedStringArray()
+
+[node name="wall_contact" type="AudioStreamPlayer" parent="Contact" unique_id=1933087170]
+stream = SubResource("AudioStreamRandomizer_tdgjp")
+volume_db = -12.0
+pitch_scale = 0.72
+max_polyphony = 2
+bus = &"Impact"
+script = ExtResource("4_056b5")
+key = "wall_contact"
+positional = true
+range_m = 140.0
+pitch_jitter = 0.1
+min_gap = 0.12
+notes = "First touch of a barrier."
+borrow = "clang_02"
+stand_in = true
+home_bus = &"Combat"
+cut = 0.35
+release = 0.2
+also = PackedStringArray()
+
+[node name="scrape" type="AudioStreamPlayer" parent="Contact" unique_id=1523658626]
+stream = SubResource("AudioStreamRandomizer_c1ugu")
+volume_db = -1.5
+pitch_scale = 1.3
+max_polyphony = 2
+bus = &"Grind"
+script = ExtResource("4_056b5")
+key = "scrape"
+positional = true
+range_m = 140.0
+pitch_jitter = 0.1
+min_gap = 0.1
+notes = "The short rasp as you first scrape."
+borrow = "cutter_grinding"
+stand_in = true
+home_bus = &"Combat"
+cut = 0.22
+release = 0.18
+start_between = Vector2(40, 52)
+also = PackedStringArray()
+
+[node name="wall_grind" type="AudioStreamPlayer" parent="Contact" unique_id=1439224728]
+stream = SubResource("AudioStreamRandomizer_j0jye")
+volume_db = -8.5
+pitch_scale = 1.15
+bus = &"Grind"
+script = ExtResource("4_056b5")
+key = "wall_grind"
+range_m = 10.0
+loop = true
+notes = "Loop. While you stay on the wall."
+borrow = "cutter_grinding"
+stand_in = true
+home_bus = &"Combat"
+start_between = Vector2(40, 52)
+also = PackedStringArray()
+
+[node name="chassis_damage" type="AudioStreamPlayer" parent="Contact" unique_id=1602602083]
+stream = SubResource("AudioStreamRandomizer_m455h")
+volume_db = -15.5
+pitch_scale = 1.5
+bus = &"Impact"
+script = ExtResource("4_056b5")
+key = "chassis_damage"
+positional = true
+range_m = 160.0
+pitch_jitter = 0.06
+min_gap = 0.4
+notes = "One hit takes more than a fifth of your armor."
+borrow = "wall_fall"
+stand_in = true
+home_bus = &"Combat"
+cut = 0.9
+release = 0.6
+also = PackedStringArray()
+
+[node name="damaged_rattle" type="AudioStreamPlayer" parent="Contact" unique_id=500178267]
+stream = SubResource("AudioStreamRandomizer_oem2y")
+volume_db = -22.5
+pitch_scale = 1.35
+max_polyphony = 2
+bus = &"Combat"
+script = ExtResource("4_056b5")
+key = "damaged_rattle"
+range_m = 10.0
+pitch_jitter = 0.12
+min_gap = 0.08
+notes = "A loose plate knocks. More often as armor runs down."
+borrow = "clang_02"
+stand_in = true
+home_bus = &"Combat"
+cut = 0.1
+release = 0.1
+also = PackedStringArray()
+
+[node name="frame_lost" type="AudioStreamPlayer" parent="Contact" unique_id=445469360]
+stream = SubResource("AudioStreamRandomizer_qkrdd")
+volume_db = -17.0
+pitch_scale = 0.85
+max_polyphony = 3
+bus = &"Impact"
+script = ExtResource("4_056b5")
+key = "frame_lost"
+positional = true
+range_m = 260.0
+pitch_jitter = 0.05
+min_gap = 0.1
+notes = "Armor gone: a machine, yours or a rival's, is destroyed."
+borrow = "explosion_flames"
+stand_in = true
+home_bus = &"Combat"
+cut = 1.6
+release = 0.9
+also = PackedStringArray()
+
+[node name="fall" type="AudioStreamPlayer" parent="Contact" unique_id=1783642788]
+stream = SubResource("AudioStreamRandomizer_vt50e")
+volume_db = -3.5
+pitch_scale = 1.35
+bus = &"Player"
+script = ExtResource("4_056b5")
+key = "fall"
+range_m = 10.0
+min_gap = 0.5
+notes = "Off the course, or reset by hand: back to the checkpoint."
+borrow = "player_death"
+stand_in = true
+home_bus = &"Combat"
+cut = 1.1
+release = 0.7
+also = PackedStringArray()
+
+[node name="Cockpit" type="Node" parent="." unique_id=1276797864]
+
+[node name="energy_low" type="AudioStreamPlayer" parent="Cockpit" unique_id=1926995351]
+stream = SubResource("AudioStreamRandomizer_vocad")
+volume_db = -6.0
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "energy_low"
+range_m = 10.0
+min_gap = 1.5
+notes = "Not enough energy left for another ignition (when the HUD bar turns red)."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="energy_empty" type="AudioStreamPlayer" parent="Cockpit" unique_id=851105645]
+stream = SubResource("AudioStreamRandomizer_jsdbg")
+volume_db = -2.5
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "energy_empty"
+range_m = 10.0
+min_gap = 1.0
+notes = "Energy hits zero. Boosting now burns armor."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="action_denied" type="AudioStreamPlayer" parent="Cockpit" unique_id=1703034363]
+stream = SubResource("AudioStreamRandomizer_o3h2r")
+volume_db = 6.0
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "action_denied"
+range_m = 10.0
+pitch_jitter = 0.04
+min_gap = 0.3
+notes = "You asked for thrust, jets or an attack and can't pay for it."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="energy_recharge" type="AudioStreamPlayer" parent="Cockpit" unique_id=887599003]
+stream = SubResource("AudioStreamRandomizer_6bx66")
+volume_db = -15.0
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "energy_recharge"
+range_m = 10.0
+min_gap = 2.0
+notes = "Energy starts to come back after a pause."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="energy_full" type="AudioStreamPlayer" parent="Cockpit" unique_id=251408084]
+stream = SubResource("AudioStreamRandomizer_qli34")
+volume_db = -18.5
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "energy_full"
+range_m = 10.0
+min_gap = 2.0
+notes = "Energy full again, after having been under half."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="shunt_ready" type="AudioStreamPlayer" parent="Cockpit" unique_id=1196206043]
+stream = SubResource("AudioStreamRandomizer_cu5cn")
+volume_db = -11.5
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "shunt_ready"
+range_m = 10.0
+pitch_jitter = 0.04
+min_gap = 0.2
+notes = "Thrust cooldown over. Deliberately tiny."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="armor_low" type="AudioStreamPlayer" parent="Cockpit" unique_id=1067707789]
+stream = SubResource("AudioStreamRandomizer_6tkap")
+volume_db = -5.5
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "armor_low"
+range_m = 10.0
+min_gap = 2.0
+notes = "One more solid hit could finish you (when the HUD bar turns red)."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="armor_recharge" type="AudioStreamPlayer" parent="Cockpit" unique_id=798114895]
+stream = SubResource("AudioStreamRandomizer_6ujhc")
+volume_db = -11.0
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "armor_recharge"
+range_m = 10.0
+min_gap = 3.0
+notes = "Armor starts to come back after a pause."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="respawn" type="AudioStreamPlayer" parent="Cockpit" unique_id=805211764]
+stream = SubResource("AudioStreamRandomizer_t3v3e")
+volume_db = -6.0
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "respawn"
+range_m = 10.0
+min_gap = 0.5
+notes = "A new frame powers up after you were destroyed."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="Rivals" type="Node" parent="." unique_id=607182726]
+
+[node name="rival_engine" type="AudioStreamPlayer" parent="Rivals" unique_id=318001836]
+stream = SubResource("AudioStreamRandomizer_jkttp")
+volume_db = -13.0
+bus = &"Rivals"
+script = ExtResource("4_056b5")
+key = "rival_engine"
+positional = true
+range_m = 90.0
+loop = true
+notes = "Loop. The three nearest rivals, placed in the world, with Doppler."
+borrow = "engine_cruise_01"
+stand_in = true
+home_bus = &"Flight"
+start_between = Vector2(0, 15)
+also = PackedStringArray()
+
+[node name="rival_drift" type="AudioStreamPlayer" parent="Rivals" unique_id=165036766]
+stream = SubResource("AudioStreamRandomizer_n12x6")
+volume_db = -5.0
+pitch_scale = 0.85
+bus = &"Rivals"
+script = ExtResource("4_056b5")
+key = "rival_drift"
+positional = true
+range_m = 80.0
+loop = true
+notes = "Loop. A nearby rival drifting."
+borrow = "cutter_grinding"
+stand_in = true
+home_bus = &"Flight"
+start_between = Vector2(40, 52)
+also = PackedStringArray()
+
+[node name="rival_boost" type="AudioStreamPlayer" parent="Rivals" unique_id=692221750]
+stream = SubResource("AudioStreamRandomizer_ycix8")
+volume_db = 4.0
+pitch_scale = 0.85
+max_polyphony = 3
+bus = &"Rivals"
+script = ExtResource("4_056b5")
+key = "rival_boost"
+positional = true
+range_m = 110.0
+pitch_jitter = 0.08
+min_gap = 0.08
+notes = "A rival lights its boost."
+borrow = "boost_start"
+stand_in = true
+home_bus = &"Flight"
+cut = 1.0
+release = 0.3
+also = PackedStringArray()
+
+[node name="rival_thrust" type="AudioStreamPlayer" parent="Rivals" unique_id=2090516552]
+stream = SubResource("AudioStreamRandomizer_2wt46")
+volume_db = 4.0
+pitch_scale = 1.3
+max_polyphony = 3
+bus = &"Rivals"
+script = ExtResource("4_056b5")
+key = "rival_thrust"
+positional = true
+range_m = 110.0
+pitch_jitter = 0.08
+min_gap = 0.08
+notes = "A rival is about to change line."
+borrow = "boost_start"
+stand_in = true
+home_bus = &"Flight"
+cut = 0.28
+release = 0.18
+also = PackedStringArray()
+
+[node name="rival_pass" type="AudioStreamPlayer" parent="Rivals" unique_id=593512467]
+stream = SubResource("AudioStreamRandomizer_pm0i0")
+max_polyphony = 2
+bus = &"Rivals"
+script = ExtResource("4_056b5")
+key = "rival_pass"
+positional = true
+range_m = 90.0
+pitch_jitter = 0.08
+min_gap = 0.35
+notes = "Someone goes by, either way, close and fast."
+borrow = "flyby"
+stand_in = true
+home_bus = &"Flight"
+also = PackedStringArray()
+
+[node name="rival_crash" type="AudioStreamPlayer" parent="Rivals" unique_id=1909864849]
+stream = SubResource("AudioStreamRandomizer_x0qau")
+volume_db = -9.0
+max_polyphony = 2
+bus = &"Rivals"
+script = ExtResource("4_056b5")
+key = "rival_crash"
+positional = true
+range_m = 240.0
+pitch_jitter = 0.06
+min_gap = 0.15
+notes = "A rival crashes. Carries further than other contact."
+borrow = "crash"
+stand_in = true
+home_bus = &"Flight"
+also = PackedStringArray()
+
+[node name="pack_atmos" type="AudioStreamPlayer" parent="Rivals" unique_id=2073003331]
+stream = SubResource("AudioStreamRandomizer_wi83o")
+volume_db = -24.0
+pitch_scale = 0.6
+bus = &"Rumble"
+script = ExtResource("4_056b5")
+key = "pack_atmos"
+range_m = 10.0
+loop = true
+notes = "Loop. Everyone further off, as one low roar."
+borrow = "engine_cruise_01"
+stand_in = true
+home_bus = &"Rivals"
+start_between = Vector2(0, 15)
+also = PackedStringArray()
+
+[node name="Race" type="Node" parent="." unique_id=634199571]
+
+[node name="countdown" type="AudioStreamPlayer" parent="Race" unique_id=1295978595]
+stream = SubResource("AudioStreamRandomizer_p3mas")
+volume_db = -5.0
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "countdown"
+range_m = 10.0
+min_gap = 0.3
+notes = "3, 2, 1."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="go" type="AudioStreamPlayer" parent="Race" unique_id=503237784]
+stream = SubResource("AudioStreamRandomizer_7fvgb")
+volume_db = -0.5
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "go"
+range_m = 10.0
+min_gap = 1.0
+notes = "The start."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="checkpoint" type="AudioStreamPlayer" parent="Race" unique_id=1297721458]
+stream = SubResource("AudioStreamRandomizer_wa2kq")
+volume_db = -10.5
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "checkpoint"
+range_m = 10.0
+min_gap = 0.3
+notes = "A timing gate."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="lap" type="AudioStreamPlayer" parent="Race" unique_id=122714042]
+stream = SubResource("AudioStreamRandomizer_64map")
+volume_db = -11.5
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "lap"
+range_m = 10.0
+min_gap = 1.0
+notes = "A lap that wasn't your best."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="best_lap" type="AudioStreamPlayer" parent="Race" unique_id=2132573839]
+stream = SubResource("AudioStreamRandomizer_jorxy")
+volume_db = -8.5
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "best_lap"
+range_m = 10.0
+min_gap = 1.0
+notes = "Your best lap so far."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="final_lap" type="AudioStreamPlayer" parent="Race" unique_id=1810341441]
+stream = SubResource("AudioStreamRandomizer_bq481")
+volume_db = -8.5
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "final_lap"
+range_m = 10.0
+min_gap = 2.0
+notes = "Last lap of a pack race, just after the lap chime."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="race_finish" type="AudioStreamPlayer" parent="Race" unique_id=72847094]
+stream = SubResource("AudioStreamRandomizer_bs6ky")
+volume_db = -4.5
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "race_finish"
+range_m = 10.0
+min_gap = 2.0
+notes = "Across the line for good."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="wrong_way" type="AudioStreamPlayer" parent="Race" unique_id=1199156845]
+stream = SubResource("AudioStreamRandomizer_b84es")
+volume_db = -7.0
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "wrong_way"
+range_m = 10.0
+min_gap = 1.4
+notes = "Repeats (at Min Gap) while you drive the wrong way."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="race_reset" type="AudioStreamPlayer" parent="Race" unique_id=274054515]
+stream = SubResource("AudioStreamRandomizer_kdg03")
+volume_db = -12.0
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "race_reset"
+range_m = 10.0
+min_gap = 0.5
+notes = "Restart."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="ui_move" type="AudioStreamPlayer" parent="Race" unique_id=625593689]
+stream = SubResource("AudioStreamRandomizer_pkbwu")
+volume_db = -2.0
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "ui_move"
+range_m = 10.0
+pitch_jitter = 0.04
+min_gap = 0.03
+notes = "Menu: moving between controls."
+home_bus = &"Player"
+also = PackedStringArray()
+
+[node name="ui_select" type="AudioStreamPlayer" parent="Race" unique_id=1459460149]
+stream = SubResource("AudioStreamRandomizer_22mlj")
+volume_db = -2.5
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "ui_select"
+range_m = 10.0
+min_gap = 0.05
+notes = "Menu: pressing one."
+home_bus = &"Player"
+also = PackedStringArray()
 
 [node name="Boss" type="Node" parent="." unique_id=631043219]
 
 [node name="cutter_body" type="AudioStreamPlayer" parent="Boss" unique_id=1068906539]
-stream = SubResource("AudioStreamRandomizer_g3p3y")
+stream = SubResource("AudioStreamRandomizer_evgt8")
 volume_db = -3.5
 bus = &"Boss"
 script = ExtResource("4_056b5")
@@ -581,9 +1949,10 @@ positional = true
 range_m = 1400.0
 loop = true
 notes = "Loop at the Cutter. You should hear it before you see it."
+also = PackedStringArray()
 
 [node name="drilling" type="AudioStreamPlayer" parent="Boss" unique_id=294240603]
-stream = SubResource("AudioStreamRandomizer_3ax00")
+stream = SubResource("AudioStreamRandomizer_euph4")
 volume_db = -6.0
 bus = &"Boss"
 script = ExtResource("4_056b5")
@@ -592,9 +1961,10 @@ positional = true
 range_m = 1400.0
 loop = true
 notes = "Loop at its head while it drills."
+also = PackedStringArray()
 
 [node name="flame" type="AudioStreamPlayer" parent="Boss" unique_id=107439933]
-stream = SubResource("AudioStreamRandomizer_qt0uw")
+stream = SubResource("AudioStreamRandomizer_51fbh")
 volume_db = -2.5
 bus = &"Boss"
 script = ExtResource("4_056b5")
@@ -603,9 +1973,10 @@ positional = true
 range_m = 600.0
 loop = true
 notes = "Loop at whichever valve is venting."
+also = PackedStringArray()
 
 [node name="vent_warn" type="AudioStreamPlayer" parent="Boss" unique_id=1288933625]
-stream = SubResource("AudioStreamRandomizer_lcq26")
+stream = SubResource("AudioStreamRandomizer_0cfr2")
 volume_db = -4.0
 max_polyphony = 4
 bus = &"Boss"
@@ -616,9 +1987,10 @@ range_m = 300.0
 pitch_jitter = 0.06
 min_gap = 0.2
 notes = "A valve is about to vent."
+also = PackedStringArray()
 
 [node name="breakthrough" type="AudioStreamPlayer" parent="Boss" unique_id=1471918536]
-stream = SubResource("AudioStreamRandomizer_2ywt4")
+stream = SubResource("AudioStreamRandomizer_4elb1")
 volume_db = 7.0
 bus = &"Boss"
 script = ExtResource("4_056b5")
@@ -627,9 +1999,10 @@ positional = true
 range_m = 1200.0
 min_gap = 1.0
 notes = "It breaks through a drill wall."
+also = PackedStringArray()
 
 [node name="weak_open" type="AudioStreamPlayer" parent="Boss" unique_id=466784004]
-stream = SubResource("AudioStreamRandomizer_ljx03")
+stream = SubResource("AudioStreamRandomizer_p68ye")
 volume_db = 3.0
 max_polyphony = 3
 bus = &"Boss"
@@ -639,9 +2012,10 @@ positional = true
 range_m = 400.0
 min_gap = 0.08
 notes = "A weak point becomes attackable."
+also = PackedStringArray()
 
 [node name="weak_destroyed" type="AudioStreamPlayer" parent="Boss" unique_id=1478839882]
-stream = SubResource("AudioStreamRandomizer_xckdb")
+stream = SubResource("AudioStreamRandomizer_cmnh2")
 volume_db = 2.0
 max_polyphony = 3
 bus = &"Boss"
@@ -652,9 +2026,10 @@ range_m = 600.0
 pitch_jitter = 0.05
 min_gap = 0.1
 notes = "A valve, shoulder or the siphon is destroyed."
+also = PackedStringArray()
 
 [node name="mouth_open" type="AudioStreamPlayer" parent="Boss" unique_id=418866267]
-stream = SubResource("AudioStreamRandomizer_5hsn8")
+stream = SubResource("AudioStreamRandomizer_8mmrh")
 volume_db = 2.0
 bus = &"Boss"
 script = ExtResource("4_056b5")
@@ -663,9 +2038,10 @@ positional = true
 range_m = 900.0
 min_gap = 1.0
 notes = "THE MOUTH IS OPEN."
+also = PackedStringArray()
 
 [node name="slam_warning" type="AudioStreamPlayer" parent="Boss" unique_id=1376867574]
-stream = SubResource("AudioStreamRandomizer_yyqxb")
+stream = SubResource("AudioStreamRandomizer_aw06p")
 volume_db = 2.5
 bus = &"Boss"
 script = ExtResource("4_056b5")
@@ -673,9 +2049,10 @@ key = "big_attack_warning"
 range_m = 10.0
 min_gap = 0.5
 notes = "The arm rears up. Never positional: you must always hear this."
+also = PackedStringArray()
 
 [node name="slam_impact" type="AudioStreamPlayer" parent="Boss" unique_id=996668903]
-stream = SubResource("AudioStreamRandomizer_yd2g8")
+stream = SubResource("AudioStreamRandomizer_b2yur")
 volume_db = 4.5
 max_polyphony = 2
 bus = &"Boss"
@@ -685,9 +2062,10 @@ positional = true
 range_m = 700.0
 min_gap = 0.3
 notes = "The slam lands."
+also = PackedStringArray()
 
 [node name="chomp" type="AudioStreamPlayer" parent="Boss" unique_id=2013811701]
-stream = SubResource("AudioStreamRandomizer_shtkj")
+stream = SubResource("AudioStreamRandomizer_sclkj")
 bus = &"Boss"
 script = ExtResource("4_056b5")
 key = "chomp"
@@ -695,9 +2073,10 @@ positional = true
 range_m = 900.0
 min_gap = 0.5
 notes = "The mouth SNAPS shut (CHOMPED if you're in it). Falls back to slam_impact."
+also = PackedStringArray()
 
 [node name="flare_dump" type="AudioStreamPlayer" parent="Boss" unique_id=1929668669]
-stream = SubResource("AudioStreamRandomizer_ue0mw")
+stream = SubResource("AudioStreamRandomizer_mkwwy")
 volume_db = -10.0
 bus = &"Boss"
 script = ExtResource("4_056b5")
@@ -706,9 +2085,10 @@ positional = true
 range_m = 800.0
 min_gap = 0.5
 notes = "The BURST: the flare stacks erupt after their tell."
+also = PackedStringArray()
 
 [node name="flare_blast" type="AudioStreamPlayer" parent="Boss" unique_id=218103290]
-stream = SubResource("AudioStreamRandomizer_rvx32")
+stream = SubResource("AudioStreamRandomizer_77j7l")
 volume_db = -10.0
 bus = &"Boss"
 script = ExtResource("4_056b5")
@@ -717,14 +2097,16 @@ positional = true
 range_m = 900.0
 min_gap = 0.5
 notes = "The BLAST: the siphon fires its jet along the locked line."
+also = PackedStringArray()
 
 [node name="Music" type="Node" parent="." unique_id=332971202]
 
 [node name="music" type="AudioStreamPlayer" parent="Music" unique_id=871236037]
-stream = SubResource("AudioStreamRandomizer_fyoye")
+stream = SubResource("AudioStreamRandomizer_nn2q3")
 volume_db = -12.0
 bus = &"Music"
 script = ExtResource("4_056b5")
 key = "ambient_music"
 range_m = 10.0
 notes = "Background music: every track shuffles and crossfades."
+also = PackedStringArray()

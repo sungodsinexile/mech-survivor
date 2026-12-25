@@ -676,8 +676,7 @@ func _ground(dt: float) -> void:
 		hold_t = 0.0
 		top_air = 0.0
 		hopped = true
-		if not is_rival:
-			Sfx.play("jump")
+		Sfx.race_audio.body(self, "jump")
 	jetting = false
 
 
@@ -732,8 +731,8 @@ func _sustain_boost(dt: float, was_boosting := false) -> void:
 		return
 	velocity += dir * t.sustain_accel * paid / t.sustain_burn
 	boosting = true
-	if not was_boosting and not is_rival:
-		Sfx.play("quick_boost")
+	if not was_boosting:
+		Sfx.race_audio.thrust(self, Vector2.UP, dir, true)
 
 
 ## Effective alignment budget, shared by physics and the telemetry readout.
@@ -763,6 +762,8 @@ func _start_side(side: float) -> bool:
 func _start_vector(direction: Vector2) -> bool:
 	if locked or spin_t > 0.0 or side_cd > 0.0 or side_remaining > 0.0:
 		return false
+	if _propulsion_available() < tuning.side_cost and not is_rival:
+		Sfx.play("action_denied")
 	if tuning.side_delta_v <= 0.0 or tuning.side_duration <= 0.0 or _propulsion_available() < tuning.side_cost or direction.is_zero_approx():
 		return false
 	var impulse := _world_vector(direction)
@@ -774,8 +775,8 @@ func _start_vector(direction: Vector2) -> bool:
 	side_accel = tuning.side_delta_v / tuning.side_duration
 	side_cd = maxf(tuning.side_cooldown, tuning.side_duration)
 	side_count += 1
+	Sfx.race_audio.thrust(self, direction, side_direction)
 	if not is_rival:
-		Sfx.play("quick_boost")
 		var label := "SHUNT LEFT" if direction.x < 0.0 else "SHUNT RIGHT"
 		if not is_zero_approx(direction.y):
 			label = "VECTOR " + ("FORWARD" if direction.y < 0.0 else "BACK")
@@ -811,6 +812,8 @@ func _try_hybrid_ignition(direction: Vector2) -> bool:
 	var t := tuning
 	if locked or spin_t > 0.0 or side_cd > 0.0 or hybrid_kick_remaining > 0.0:
 		return false
+	if _propulsion_available() < t.hybrid_ignition_cost and not is_rival:
+		Sfx.play("action_denied")
 	if t.hybrid_kick_accel <= 0.0 or t.hybrid_falloff <= 0.0 or _propulsion_available() < t.hybrid_ignition_cost:
 		return false
 	var dir := _world_vector(direction)
@@ -823,8 +826,8 @@ func _try_hybrid_ignition(direction: Vector2) -> bool:
 	side_cd = maxf(t.hybrid_ignition_cooldown, hybrid_kick_duration)
 	side_count += 1
 	side_spent += _pay_propulsion(t.hybrid_ignition_cost, "VECTOR IGNITION")
+	Sfx.race_audio.thrust(self, direction, dir)
 	if not is_rival:
-		Sfx.play("quick_boost")
 		Game.style_event.emit("VECTOR IGNITION", 0.0)
 	MachineFx.of(self).blast(global_position + Vector3.UP * 2.4 - dir * 1.4, -dir, model.mat_glow.albedo_color, 1.25, velocity * 0.85)
 	return true
@@ -1030,6 +1033,7 @@ func _after_move(pre_v: Vector3, dt: float) -> void:
 				var loss := t.scrape_loss * severity * (1.0 - t.armor_cushion * covered)
 				velocity *= 1.0 - loss
 				scrapes += 1
+				Sfx.race_audio.wall(self, c.get_position(contact), severity)
 				if rig != null:
 					rig.add_shake(0.12 + severity * 0.18, -wn * into * 0.5)
 			elif not charged_contact:
@@ -1074,6 +1078,7 @@ func _racer_contact(other: RacerMech, normal: Vector3, pre_v: Vector3) -> void:
 	var normal_after := pre_v.dot(n) + impulse * inv_a
 	velocity += n * (normal_after - velocity.dot(n))
 	other.velocity -= n * impulse * inv_b
+	Sfx.race_audio.contact(self, other, closing, self_shunt or other_shunt)
 	for mech in [self, other]:
 		mech.contact_hits += 1
 		var shunting: bool = self_shunt if mech == self else other_shunt
@@ -1222,10 +1227,14 @@ func _try_melee() -> bool:
 	var move: String = candidate.move
 	if target == null:
 		_melee_feedback("NO MELEE TARGET")
+		if not is_rival:
+			Sfx.play("attack_denied")
 		return false
 	var cost := _melee_cost(move)
 	if fuel < cost:
 		_melee_feedback("MELEE ENERGY LOW")
+		if not is_rival:
+			Sfx.play("action_denied")
 		return false
 	var right := heading.cross(floor_n).normalized()
 	var offset := target.global_position - global_position
@@ -1240,6 +1249,7 @@ func _try_melee() -> bool:
 		blade_attempts += 1
 	melee_spent += _pay_boost(cost, "MELEE")
 	melee_cd = tuning.melee_cooldown
+	Sfx.race_audio.body(self, "blade_swing" if move == "blade" else "shove_start")
 	_melee_feedback("BLADE INTERCEPT" if move == "blade" else "SHOVE")
 	return true
 
@@ -1285,7 +1295,7 @@ func _on_melee_struck(move: String, side: String, point: Vector3) -> void:
 	if target.rig != null:
 		target.rig.add_shake(0.45, n * impulse * inv_b)
 	MachineFx.of(self).hit(nearest if blade else point, n, clampf(impulse * inv_b / 12.0, 0.3, 1.0), Color(0.4, 0.85, 1.0) if blade else model.mat_glow.albedo_color, global_position.y)
-	Sfx.play("hard_punch", nearest if blade else point)
+	Sfx.play("blade_hit" if blade else "shove_hit", nearest if blade else point)
 
 
 func _cancel_melee() -> void:
@@ -1313,13 +1323,12 @@ func _landed(pre_v: Vector3) -> void:
 		if not is_rival:
 			Game.style_event.emit("STOMP" if heavy else "HARD LANDING", 0.0)
 		model.land_dust(floor_n, pre_v, clampf(down / maxf(t.hard_land, 1.0) * sqrt(t.mass) * 0.8, 0.6, 1.8))
-		if not is_rival:
-			Sfx.play("land_hard")
+		Sfx.race_audio.body(self, "land_hard")
 	elif air_t > 0.5:
 		model.land_dust(floor_n, pre_v, 0.35)
 		if not is_rival:
 			Game.style_event.emit("CLEAN LANDING", 0.0)
-			Sfx.play("land")
+		Sfx.race_audio.body(self, "land")
 	# Landing badly sideways spins you out.
 	var flat := pre_v - floor_n * pre_v.dot(floor_n)
 	if flat.length() > 30.0 and rad_to_deg(flat.normalized().angle_to(heading)) > 70.0:
@@ -1352,6 +1361,8 @@ func _crash(at: Vector3, wn: Vector3, pre_v: Vector3, wall := false) -> void:
 	if not is_rival:
 		Game.style_event.emit("CRASH", 0.0)
 		Sfx.play("crash", at)
+	else:
+		Sfx.play("rival_crash", at)
 	crashed.emit()
 
 

@@ -5,6 +5,8 @@ class_name SoundFiles
 ## "punch". Folders with a .gdignore (like _originals) and tests/docs/tools are
 ## skipped.
 
+## Sounds made by code (see SoundSynth). They only count while a key has nothing better.
+const SYNTH_DIR := "res://sounds/provisional"
 const EXTS := ["wav", "ogg", "mp3"]
 const SKIP_DIRS := ["tests", "docs", "tools", "addons", "scripts", "scenes", "shaders", "materials", "data"]
 
@@ -45,6 +47,30 @@ static func _scan_dir(path: String, out: Dictionary) -> void:
 				if not full in out[key]:
 					out[key].append(full)
 		f = d.get_next()
+
+
+## Real recordings replace synthesised ones: drop the code-made files of any key that has both.
+static func prefer_recorded(found: Dictionary) -> Dictionary:
+	for k in found:
+		var real: Array = (found[k] as Array).filter(func(p): return not String(p).begins_with(SYNTH_DIR))
+		if not real.is_empty():
+			found[k] = real
+	return found
+
+
+## Every variant of a key ("clang"), or the one file with that name ("clang_02").
+static func named(found: Dictionary, what: String) -> Array:
+	if found.has(what):
+		return found[what]
+	return found.get(key_of(what), []).filter(func(p): return String(p).get_file().get_basename() == what)
+
+
+## Is this stream one of the code-made ones?
+static func is_synth(st: AudioStream) -> bool:
+	if st is AudioStreamRandomizer:
+		var r := st as AudioStreamRandomizer
+		return r.streams_count > 0 and is_synth(r.get_stream(0))
+	return st != null and st.resource_path.begins_with(SYNTH_DIR)
 
 
 ## An AudioStreamRandomizer holding every variant of a key (no repeats).

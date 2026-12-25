@@ -252,6 +252,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if Game.ui_open:
 		return
 	if event.is_action_pressed("restart"):
+		Sfx.play("race_reset")
 		get_tree().reload_current_scene()
 	elif event.is_action_pressed("frame_next") or event.is_action_pressed("frame_prev"):
 		switch_frame(RigFrames.next(Game.frame_id, 1 if event.is_action_pressed("frame_next") else -1))
@@ -408,16 +409,20 @@ func _finish_lap() -> void:
 	arrival_first = best_lap <= 0.0
 	arrival_delta = lap_t - best_lap
 	var best := best_lap <= 0.0 or lap_t < best_lap
+	# The finish has its own signal (RaceAudio), so the last lap doesn't also chime.
+	var final := course.finish_s >= 0.0 or (pack != null and laps_done >= RacePack.LAPS)
 	if best:
 		best_lap = lap_t
 		best_splits = splits.duplicate()
 		_ghost = _rec.duplicate()
 		_save_best()
 		Game.style_event.emit("NEW BEST  %s" % fmt_time(lap_t), 0.0)
-		Sfx.play("best_lap")
+		if not final:
+			Sfx.play("best_lap")
 	else:
 		Game.style_event.emit("LAP  %s  (%s)" % [fmt_time(lap_t), fmt_delta(lap_t - best_lap)], 0.0)
-		Sfx.play("lap")
+		if not final:
+			Sfx.play("lap")
 	print("[lap] %d  %s  best %s  crashes %d falls %d" % [lap, fmt_time(lap_t), fmt_time(best_lap), player.crashes - lap_crashes, player.falls - lap_falls])
 	if course.finish_s >= 0.0:
 		state = "arrived"
@@ -492,7 +497,7 @@ func _respawn_destroyed_player() -> void:
 	if player.bot!=null and player.bot.has_method("reset_plan"): player.bot.reset_plan()
 	_previous_s = player.progress_s
 	Game.style_event.emit("BACK ON TRACK", 0.0)
-	Sfx.play("fall")
+	Sfx.play("respawn")
 
 
 func _on_fell() -> void:
