@@ -141,7 +141,7 @@ func _draw_gauges(size: Vector2, unit: float) -> void:
 	_gauge(right, energy, ENERGY, unit)
 	# The mark is the price of a ready dodge/ignition. Hybrid also requires neutral rearm.
 	var ready := player.hybrid_ignition_ready() if Game.boost_input_mode == "hybrid" else player.side_cd <= 0.0
-	if ready:
+	if ready or (Game.armor_active_only and not player.propulsion_committed):
 		var price := clampf(_ignition_price() / maxf(player.tuning.fuel_max, 0.01), 0.0, 1.0)
 		var mark := PAPER if energy.low else INK
 		mark.a = lerpf(Game.hud_opacity, 1.0, energy.alert)

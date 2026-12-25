@@ -114,6 +114,10 @@ var fuel := 0.0
 const resource_mode := "separate"
 var armor_charge := 0.0
 var armor_overboost := false
+# A paid directional propulsion session stays committed until neutral input.
+var propulsion_committed := false
+var _opening_charge_pending := false
+var propulsion_active_tick := false
 var armor_boost_spent := 0.0
 var deaths := 0
 var race_recovering := false
@@ -202,6 +206,9 @@ func _refill_resources() -> void:
 	fuel = tuning.fuel_max
 	armor_charge = tuning.armor_max
 	armor_overboost = false
+	propulsion_committed = false
+	_opening_charge_pending = false
+	propulsion_active_tick = false
 	_destroyed = false
 	_propulsion_release_required = false
 	resource_event = ""
@@ -245,12 +252,30 @@ func _pay_boost(amount: float, label: String) -> float:
 
 ## Directional propulsion consumes energy first, then armor at 1:1.
 ## Prepaid impulses must be affordable in full; sustained burns may pay partially.
+func propulsion_threshold() -> float:
+	return tuning.hybrid_ignition_cost if Game.boost_input_mode == "hybrid" else tuning.side_cost
+
+
+func can_begin_propulsion() -> bool:
+	return is_alive() and (not Game.armor_active_only or fuel >= propulsion_threshold())
+
+
 func _propulsion_available() -> float:
-	return fuel + armor_charge if is_alive() else 0.0
+	if not is_alive() or (Game.armor_active_only and not propulsion_committed and not can_begin_propulsion()):
+		return 0.0
+	return fuel + armor_charge
+
+
+## Only initial grid/lab entry, never ordinary checkpoint or death recovery.
+func prepare_opening_charge() -> void:
+	if Game.start_energy_empty:
+		fuel = 0.0
+		_opening_charge_pending = true
+		propulsion_committed = false
 
 
 func _pay_propulsion(amount: float, label: String) -> float:
-	if amount <= 0.0 or not is_alive():
+	if amount <= 0.0 or _propulsion_available() <= 0.0:
 		return 0.0
 	var energy_paid := _pay_boost(amount, label)
 	var armor_paid := minf(armor_charge, maxf(0.0, amount - energy_paid))
@@ -262,7 +287,11 @@ func _pay_propulsion(amount: float, label: String) -> float:
 		boost_spent += armor_paid
 		boost_event = label
 		boost_event_t = 0.8
-	return energy_paid + armor_paid
+	var total := energy_paid + armor_paid
+	if total > 0.0:
+		propulsion_committed = true
+		propulsion_active_tick = true
+	return total
 
 
 func _boost_requested() -> bool:
@@ -335,13 +364,23 @@ func _recharge_resources(dt: float) -> void:
 	var wants_boost := _boost_requested()
 	if not wants_boost:
 		armor_overboost = false
+		propulsion_committed = false
+	if _opening_charge_pending:
+		if locked:
+			return # countdown never precharges an empty grid
+		_opening_charge_pending = false
 	impact_recharge_delay = maxf(0.0, impact_recharge_delay - dt)
 	if impact_recharge_delay > 0.0:
 		return
 	# No trickle-fed thrust: once empty, hold at zero until propulsion is released.
 	# Armor-backed boosting spends armor only, even if thrust is temporarily capped.
-	if not armor_overboost and not (fuel <= 0.0 and (wants_boost or jump_held)):
-		var amount := minf(tuning.energy_recharge_rate, 0.9) * dt
+	# A denied, uncommitted request must be able to recharge even when held.
+	var empty_held := fuel <= 0.0 and (wants_boost or jump_held)
+	var denied := Game.armor_active_only and not propulsion_committed and not can_begin_propulsion()
+	if not armor_overboost and (not empty_held or denied):
+		var active := (wants_boost and propulsion_committed) or propulsion_active_tick
+		var rate_scale := Game.boost_recharge_scale if active else 1.0
+		var amount := minf(tuning.energy_recharge_rate, 0.9) * dt * rate_scale
 		var before := fuel
 		fuel = minf(tuning.fuel_max, fuel + amount)
 		fuel_regained += fuel - before
@@ -377,6 +416,10 @@ func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
 	drifting = false
 	jetting = false
 	boosting = false
+	propulsion_committed = false
+	propulsion_active_tick = false
+	armor_overboost = false
+	_opening_charge_pending = false
 	if refill:
 		_refill_resources()
 	_cancel_side()
@@ -496,6 +539,9 @@ func _physics_process(dt: float) -> void:
 	var profiling := Game.ai_profile
 	var tick := Time.get_ticks_usec() if profiling else 0
 	_read_input()
+	propulsion_active_tick = false
+	if not _boost_requested() or locked or spin_t > 0.0:
+		propulsion_committed = false
 	if profiling:
 		Game.race_profile.add("inputs",Time.get_ticks_usec()-tick)
 		tick=Time.get_ticks_usec()
@@ -762,6 +808,8 @@ func _start_side(side: float) -> bool:
 func _start_vector(direction: Vector2) -> bool:
 	if locked or spin_t > 0.0 or side_cd > 0.0 or side_remaining > 0.0:
 		return false
+	if Game.armor_active_only and fuel < tuning.side_cost:
+		return false # discrete impulse is a new ignition, not sustained reserve
 	if _propulsion_available() < tuning.side_cost and not is_rival:
 		Sfx.play("action_denied")
 	if tuning.side_delta_v <= 0.0 or tuning.side_duration <= 0.0 or _propulsion_available() < tuning.side_cost or direction.is_zero_approx():
@@ -812,6 +860,8 @@ func _try_hybrid_ignition(direction: Vector2) -> bool:
 	var t := tuning
 	if locked or spin_t > 0.0 or side_cd > 0.0 or hybrid_kick_remaining > 0.0:
 		return false
+	if Game.armor_active_only and not can_begin_propulsion():
+		return false
 	if _propulsion_available() < t.hybrid_ignition_cost and not is_rival:
 		Sfx.play("action_denied")
 	if t.hybrid_kick_accel <= 0.0 or t.hybrid_falloff <= 0.0 or _propulsion_available() < t.hybrid_ignition_cost:
@@ -857,6 +907,7 @@ func _apply_hybrid(dt: float) -> void:
 	# The prepaid kick finishes even after a flick. Its direction cannot be redirected
 	# by sector changes; only the sustained thrust follows the current stick.
 	if hybrid_kick_remaining > 0.0:
+		propulsion_active_tick = true
 		var burn := minf(dt, hybrid_kick_remaining)
 		var end := hybrid_kick_remaining - burn
 		var dv := hybrid_kick_peak * burn * (hybrid_kick_remaining + end) / (2.0 * hybrid_kick_duration)
@@ -898,6 +949,7 @@ func hybrid_visual_direction() -> Vector3:
 func _apply_side(dt: float) -> void:
 	if side_remaining <= 0.0:
 		return
+	propulsion_active_tick = true
 	var burn := minf(dt, side_remaining)
 	velocity += side_direction * side_accel * burn
 	side_remaining -= burn
