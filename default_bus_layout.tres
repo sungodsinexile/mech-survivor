@@ -52,7 +52,7 @@ hipass = 0.15
 wet = 0.0
 
 [sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_e2wrs"]
-cutoff_hz = 6000.0
+cutoff_hz = 9000.0
 
 [sub_resource type="AudioEffectHighPassFilter" id="AudioEffectHighPassFilter_ro4dx"]
 cutoff_hz = 700.0
@@ -67,7 +67,7 @@ bus/1/name = &"Music"
 bus/1/solo = false
 bus/1/mute = false
 bus/1/bypass_fx = false
-bus/1/volume_db = -5.0
+bus/1/volume_db = -2.5
 bus/1/send = &"Master"
 bus/2/name = &"SFX"
 bus/2/solo = false
@@ -101,7 +101,7 @@ bus/6/name = &"Enemies"
 bus/6/solo = false
 bus/6/mute = false
 bus/6/bypass_fx = false
-bus/6/volume_db = 0.0
+bus/6/volume_db = 2.0
 bus/6/send = &"SFX"
 bus/7/name = &"Boss"
 bus/7/solo = false
@@ -131,7 +131,7 @@ bus/10/name = &"Midband"
 bus/10/solo = false
 bus/10/mute = false
 bus/10/bypass_fx = false
-bus/10/volume_db = 0.0
+bus/10/volume_db = -2.0
 bus/10/send = &"Flight"
 bus/10/effect/0/effect = SubResource("AudioEffectBandPassFilter_j3pel")
 bus/10/effect/0/enabled = true
@@ -139,7 +139,7 @@ bus/11/name = &"Rumble"
 bus/11/solo = false
 bus/11/mute = false
 bus/11/bypass_fx = false
-bus/11/volume_db = 0.0
+bus/11/volume_db = 3.0
 bus/11/send = &"Flight"
 bus/11/effect/0/effect = SubResource("AudioEffectLowPassFilter_g28q7")
 bus/11/effect/0/enabled = true

@@ -666,7 +666,7 @@ also = PackedStringArray()
 
 [node name="engine_boost" type="AudioStreamPlayer" parent="Flight" unique_id=1496268824]
 stream = SubResource("AudioStreamRandomizer_agte4")
-volume_db = -25.5
+volume_db = -9.5
 bus = &"Flight"
 script = ExtResource("4_056b5")
 key = "engine_boost"
@@ -727,7 +727,7 @@ also = PackedStringArray()
 
 [node name="boost_kick" type="AudioStreamPlayer" parent="Flight" unique_id=1947103769]
 stream = SubResource("AudioStreamRandomizer_tfn32")
-volume_db = -10.0
+volume_db = 2.0
 bus = &"Flight"
 script = ExtResource("4_056b5")
 key = "boost_kick"
@@ -750,7 +750,7 @@ also = PackedStringArray()
 
 [node name="drift_boost" type="AudioStreamPlayer" parent="Flight" unique_id=554870649]
 stream = SubResource("AudioStreamRandomizer_j6hhr")
-volume_db = -10.0
+volume_db = -5.5
 max_polyphony = 2
 bus = &"Flight"
 script = ExtResource("4_056b5")
@@ -763,7 +763,7 @@ also = PackedStringArray()
 
 [node name="flyby" type="AudioStreamPlayer" parent="Flight" unique_id=685200617]
 stream = SubResource("AudioStreamRandomizer_70721")
-volume_db = 1.0
+volume_db = 3.0
 max_polyphony = 2
 bus = &"Flight"
 script = ExtResource("4_056b5")
@@ -791,7 +791,7 @@ also = PackedStringArray()
 
 [node name="engine_accel" type="AudioStreamPlayer" parent="Flight" unique_id=931781202]
 stream = SubResource("AudioStreamRandomizer_w4mgt")
-volume_db = -22.5
+volume_db = 4.0
 pitch_scale = 1.4
 bus = &"Midband"
 script = ExtResource("4_056b5")
@@ -806,7 +806,7 @@ also = PackedStringArray()
 
 [node name="engine_decel" type="AudioStreamPlayer" parent="Flight" unique_id=1063763702]
 stream = SubResource("AudioStreamRandomizer_m7nk2")
-volume_db = -19.0
+volume_db = -23.0
 bus = &"Flight"
 script = ExtResource("4_056b5")
 key = "engine_decel"
@@ -818,7 +818,7 @@ also = PackedStringArray()
 
 [node name="skate_cruise" type="AudioStreamPlayer" parent="Flight" unique_id=1271477260]
 stream = SubResource("AudioStreamRandomizer_vvfn6")
-volume_db = -16.0
+volume_db = -32.0
 bus = &"Skate"
 script = ExtResource("4_056b5")
 key = "skate_cruise"
@@ -830,7 +830,7 @@ also = PackedStringArray()
 
 [node name="skate_concrete" type="AudioStreamPlayer" parent="Flight" unique_id=151188292]
 stream = SubResource("AudioStreamRandomizer_fudhs")
-volume_db = -17.5
+volume_db = -32.0
 bus = &"Skate"
 script = ExtResource("4_056b5")
 key = "skate_concrete"
@@ -842,7 +842,7 @@ also = PackedStringArray()
 
 [node name="skate_steel" type="AudioStreamPlayer" parent="Flight" unique_id=1330318670]
 stream = SubResource("AudioStreamRandomizer_sdlog")
-volume_db = -15.0
+volume_db = -32.5
 bus = &"Skate"
 script = ExtResource("4_056b5")
 key = "skate_steel"
@@ -854,7 +854,7 @@ also = PackedStringArray()
 
 [node name="gravel" type="AudioStreamPlayer" parent="Flight" unique_id=196878961]
 stream = SubResource("AudioStreamRandomizer_jfqfj")
-volume_db = -16.0
+volume_db = -32.0
 bus = &"Skate"
 script = ExtResource("4_056b5")
 key = "gravel"
@@ -866,7 +866,7 @@ also = PackedStringArray()
 
 [node name="grip_loss" type="AudioStreamPlayer" parent="Flight" unique_id=456255852]
 stream = SubResource("AudioStreamRandomizer_q26go")
-volume_db = 12.0
+volume_db = 7.5
 pitch_scale = 0.75
 bus = &"Midband"
 script = ExtResource("4_056b5")
@@ -894,7 +894,7 @@ also = PackedStringArray()
 
 [node name="brake" type="AudioStreamPlayer" parent="Flight" unique_id=724290902]
 stream = SubResource("AudioStreamRandomizer_4p238")
-volume_db = -9.5
+volume_db = -5.5
 pitch_scale = 1.5
 bus = &"Midband"
 script = ExtResource("4_056b5")
@@ -910,7 +910,7 @@ also = PackedStringArray()
 
 [node name="quick_boost" type="AudioStreamPlayer" parent="Flight" unique_id=64610125]
 stream = SubResource("AudioStreamRandomizer_ins8l")
-volume_db = 0.5
+volume_db = 4.0
 pitch_scale = 1.35
 max_polyphony = 2
 bus = &"Flight"
@@ -929,7 +929,7 @@ also = PackedStringArray("dodge")
 
 [node name="boost_end" type="AudioStreamPlayer" parent="Flight" unique_id=2131770934]
 stream = SubResource("AudioStreamRandomizer_wjqsy")
-volume_db = -10.5
+volume_db = -2.0
 bus = &"Flight"
 script = ExtResource("4_056b5")
 key = "boost_end"
@@ -993,7 +993,7 @@ also = PackedStringArray()
 
 [node name="jets" type="AudioStreamPlayer" parent="Flight" unique_id=1490482702]
 stream = SubResource("AudioStreamRandomizer_gtiqc")
-volume_db = -14.0
+volume_db = 4.5
 pitch_scale = 0.62
 bus = &"Rumble"
 script = ExtResource("4_056b5")
@@ -1041,7 +1041,7 @@ also = PackedStringArray("damaged_rattle")
 
 [node name="structure_pass" type="AudioStreamPlayer" parent="Flight" unique_id=1727636770]
 stream = SubResource("AudioStreamRandomizer_rjsfd")
-volume_db = -3.0
+volume_db = 7.5
 pitch_scale = 0.7
 max_polyphony = 2
 bus = &"Flight"
@@ -1631,7 +1631,7 @@ also = PackedStringArray()
 
 [node name="shunt_ready" type="AudioStreamPlayer" parent="Cockpit" unique_id=1196206043]
 stream = SubResource("AudioStreamRandomizer_cu5cn")
-volume_db = -11.5
+volume_db = -36.5
 bus = &"Cockpit"
 script = ExtResource("4_056b5")
 key = "shunt_ready"
@@ -1682,7 +1682,7 @@ also = PackedStringArray()
 
 [node name="rival_engine" type="AudioStreamPlayer" parent="Rivals" unique_id=318001836]
 stream = SubResource("AudioStreamRandomizer_jkttp")
-volume_db = -13.0
+volume_db = -2.5
 bus = &"Rivals"
 script = ExtResource("4_056b5")
 key = "rival_engine"
@@ -1788,7 +1788,7 @@ also = PackedStringArray()
 
 [node name="pack_atmos" type="AudioStreamPlayer" parent="Rivals" unique_id=2073003331]
 stream = SubResource("AudioStreamRandomizer_wi83o")
-volume_db = -24.0
+volume_db = -17.5
 pitch_scale = 0.6
 bus = &"Rumble"
 script = ExtResource("4_056b5")
@@ -1806,7 +1806,7 @@ also = PackedStringArray()
 
 [node name="countdown" type="AudioStreamPlayer" parent="Race" unique_id=1295978595]
 stream = SubResource("AudioStreamRandomizer_p3mas")
-volume_db = -5.0
+volume_db = -22.0
 bus = &"Cockpit"
 script = ExtResource("4_056b5")
 key = "countdown"
@@ -1818,7 +1818,7 @@ also = PackedStringArray()
 
 [node name="go" type="AudioStreamPlayer" parent="Race" unique_id=503237784]
 stream = SubResource("AudioStreamRandomizer_7fvgb")
-volume_db = -0.5
+volume_db = -15.5
 bus = &"Cockpit"
 script = ExtResource("4_056b5")
 key = "go"
@@ -1830,7 +1830,7 @@ also = PackedStringArray()
 
 [node name="checkpoint" type="AudioStreamPlayer" parent="Race" unique_id=1297721458]
 stream = SubResource("AudioStreamRandomizer_wa2kq")
-volume_db = -10.5
+volume_db = -15.5
 bus = &"Cockpit"
 script = ExtResource("4_056b5")
 key = "checkpoint"
@@ -1842,7 +1842,7 @@ also = PackedStringArray()
 
 [node name="lap" type="AudioStreamPlayer" parent="Race" unique_id=122714042]
 stream = SubResource("AudioStreamRandomizer_64map")
-volume_db = -11.5
+volume_db = -15.0
 bus = &"Cockpit"
 script = ExtResource("4_056b5")
 key = "lap"
@@ -1854,7 +1854,7 @@ also = PackedStringArray()
 
 [node name="best_lap" type="AudioStreamPlayer" parent="Race" unique_id=2132573839]
 stream = SubResource("AudioStreamRandomizer_jorxy")
-volume_db = -8.5
+volume_db = -15.0
 bus = &"Cockpit"
 script = ExtResource("4_056b5")
 key = "best_lap"
@@ -1914,7 +1914,7 @@ also = PackedStringArray()
 
 [node name="ui_move" type="AudioStreamPlayer" parent="Race" unique_id=625593689]
 stream = SubResource("AudioStreamRandomizer_pkbwu")
-volume_db = -2.0
+volume_db = -12.0
 bus = &"Cockpit"
 script = ExtResource("4_056b5")
 key = "ui_move"
@@ -1927,7 +1927,7 @@ also = PackedStringArray()
 
 [node name="ui_select" type="AudioStreamPlayer" parent="Race" unique_id=1459460149]
 stream = SubResource("AudioStreamRandomizer_22mlj")
-volume_db = -2.5
+volume_db = -12.5
 bus = &"Cockpit"
 script = ExtResource("4_056b5")
 key = "ui_select"
