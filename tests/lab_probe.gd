@@ -279,6 +279,68 @@ func _run() -> void:
 	var spent := m.boost_spent
 	await frames(10)
 	check("releasing stops boost spending immediately", not m.boosting and is_equal_approx(m.boost_spent, spent))
+	# Resource comparisons: use actual input and the same payment path as AI.
+	Game.start_energy_empty = true
+	Game.armor_active_only = true
+	Game.boost_recharge_scale = 0.0
+	Game.boost_input_mode = "hybrid"
+	lab.reset_trial()
+	check("empty trial has full armor and zero energy", m.fuel == 0.0 and m.armor_charge == m.tuning.armor_max)
+	await frames(45)
+	check("countdown cannot recharge empty start", m.fuel == 0.0)
+	await frames(50)
+	check("charge begins after GO", m.fuel > 0.0 and m.fuel < m.propulsion_threshold())
+	var start_armor := m.armor_charge
+	Input.action_press("vector_forward")
+	await frames(5)
+	check("held denied boost recharges without spending armor", m.fuel > 0.0 and m.armor_charge == start_armor and not m.propulsion_committed and m.boost_spent == 0.0)
+	Input.action_release("vector_forward")
+	await frames(2)
+	m.velocity = Vector3.ZERO
+	m.fuel = m.propulsion_threshold()
+	m.boost_held = true
+	m.vector_in = Vector2.UP
+	check("ignition threshold authorizes energy-funded session", m._try_hybrid_ignition(Vector2.UP) and m.propulsion_committed)
+	m.fuel = 0.0
+	var reserve_before := m.armor_charge
+	m._apply_hybrid(0.05)
+	check("active hold extends into armor", m.armor_charge < reserve_before and m.armor_overboost)
+	m.vector_in = Vector2.ZERO
+	m.boost_held = false
+	m._recharge_resources(0.05)
+	check("release ends armor permission", not m.propulsion_committed and not m.armor_overboost and m.fuel < m.propulsion_threshold())
+	m.vector_in = Vector2.UP
+	m.boost_held = true
+	reserve_before = m.armor_charge
+	var spent_before := m.boost_spent
+	m._apply_hybrid(0.05)
+	check("fresh below-threshold request cannot spend armor", is_equal_approx(m.armor_charge, reserve_before) and m.boost_spent == spent_before)
+	m.propulsion_active_tick = false
+	m.fuel = m.tuning.fuel_max * 0.8
+	m.propulsion_committed = true
+	m.armor_overboost = false
+	m.impact_recharge_delay = 0.0
+	var charge_before := m.fuel
+	m._recharge_resources(0.1)
+	check("zero recharge while committed", is_equal_approx(m.fuel, charge_before))
+	Game.boost_recharge_scale = 0.5
+	m._recharge_resources(0.1)
+	check("half recharge while committed", is_equal_approx(m.fuel - charge_before, m.tuning.energy_recharge_rate * 0.05))
+	m.vector_in = Vector2.ZERO
+	m.boost_held = false
+	m.propulsion_active_tick = false
+	charge_before = m.fuel
+	m._recharge_resources(0.1)
+	check("full recharge with boost released", is_equal_approx(m.fuel - charge_before, m.tuning.energy_recharge_rate * 0.1))
+	m.place_at(Transform3D.IDENTITY, 0.0, true)
+	check("destruction replacement retains full reserve policy", m.fuel == m.tuning.fuel_max and not m.propulsion_committed)
+	var experimental_ghost := Race.ghost_path_for("technical", "light")
+	Game.start_energy_empty = false
+	Game.armor_active_only = false
+	Game.boost_recharge_scale = 1.0
+	Game.boost_input_mode = "buttons"
+	check("resource comparisons isolate ghost records", experimental_ghost != Race.ghost_path_for("technical", "light"))
+	lab.reset_trial()
 	for contact_scenario in [7, 8]:
 		lab.scenario = contact_scenario
 		lab.reset_trial()

@@ -23,6 +23,8 @@ var pack: RacePack
 var pack_grid: Array[Vector2] = []
 
 var state := "countdown"
+var _initial_recharge_scale := 1.0
+var _mixed_resource_run := false
 var count_t := COUNTDOWN
 var lap := 1
 var lap_t := 0.0
@@ -136,11 +138,17 @@ func _ready() -> void:
 		pack.name = "RacePack"
 		add_child(pack)
 		pack.setup(self)
+	if not section_test:
+		player.prepare_opening_charge()
+		if pack != null:
+			for rival in pack.rivals:
+				rival.prepare_opening_charge()
 	_previous_s = player.progress_s
 	ghost_model = RacerModel.new()
 	ghost_model.setup(Game.frame_id, true)
 	ghost_model.visible = false
 	add_child(ghost_model)
+	_initial_recharge_scale = Game.boost_recharge_scale
 	_load_best()
 	hud = RaceHud.new()
 	hud.race = self
@@ -217,6 +225,9 @@ static func ghost_path_for(course_id: String, frame_id: String, revision := "") 
 			if data != null: revision = data.fingerprint
 		if not revision.is_empty(): course_id += "_" + revision
 	var suffix := "_" + Game.boost_input_mode if Game.boost_input_mode != "buttons" else ""
+	if Game.start_energy_empty: suffix += "_empty"
+	if Game.armor_active_only: suffix += "_committed"
+	if not is_equal_approx(Game.boost_recharge_scale, 1.0): suffix += "_charge%d" % roundi(Game.boost_recharge_scale * 100.0)
 	return "user://best_momentum_%s_%s_separate_sustained%s.dat" % [course_id, frame_id, suffix]
 
 
@@ -234,7 +245,7 @@ func _load_best() -> void:
 
 
 func _save_best() -> void:
-	if section_test or pack != null or _testing():
+	if section_test or pack != null or _testing() or _mixed_resource_run:
 		return
 	var f := FileAccess.open(_ghost_path(), FileAccess.WRITE)
 	if f != null:
@@ -295,6 +306,8 @@ func _process(dt: float) -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if not is_equal_approx(Game.boost_recharge_scale, _initial_recharge_scale):
+		_mixed_resource_run = true
 	player.set_physics_process(not Game.ui_open and state != "finished" and not player.race_recovering)
 	if pack != null:
 		pack.set_running(not Game.ui_open and state != "finished", state == "run")

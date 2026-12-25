@@ -153,6 +153,9 @@ func _run() -> void:
 	Game.road_mode = "snap"
 	Game.lab_active_recovery = false
 	Game.lab_air_alignment = false
+	Game.start_energy_empty = true
+	Game.armor_active_only = true
+	Game.boost_recharge_scale = 0.35
 	var experiment_snapshot := Game.experiment_snapshot()
 	DevMenu.open()
 	check("experiment menu reports unsaved choices without writing", DevMenu._experiment_status.text.begins_with("Unsaved") and not FileAccess.file_exists(experiment_shared))
@@ -165,6 +168,9 @@ func _run() -> void:
 	Game.road_mode = "hold"
 	Game.lab_active_recovery = true
 	Game.lab_air_alignment = true
+	Game.start_energy_empty = false
+	Game.armor_active_only = false
+	Game.boost_recharge_scale = 1.0
 	Game.load_experiment_defaults(true)
 	check("all experiment choices reload", Game.experiment_snapshot() == experiment_snapshot)
 	check("experiment save is deterministic", Game.save_experiment_defaults() == OK and FileAccess.get_file_as_string(experiment_shared) == experiment_bytes)
@@ -184,6 +190,7 @@ func _run() -> void:
 	check("shared-only probes ignore local experiment overrides", Game.experiment_snapshot() == experiment_snapshot)
 	DevMenu.open()
 	check("menu reflects restored experiment choices", DevMenu._selectors["boost_input"].selected == 2 and DevMenu._selectors["road"].selected == 1 and DevMenu._selectors["contact"].selected == 1)
+	check("menu reflects resource experiments", DevMenu._selectors["starting_energy"].selected == 1 and DevMenu._selectors["armor_propulsion"].selected == 1 and is_equal_approx(DevMenu._boost_recharge.value, 0.35))
 	check("lab preferences do not change race player flags", player.active_recovery and player.air_alignment_rate > 0.0)
 	DevMenu.close()
 	# Visuals use the same storage policy but do not modify camera or frame settings.

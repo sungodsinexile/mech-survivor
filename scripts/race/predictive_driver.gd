@@ -190,7 +190,10 @@ func _pace(path: Dictionary, s: float) -> float:
 
 # Pilot policy only: the physics still charges both pools and kills at zero.
 # Keep a configurable armor reserve, plus a small buffer for a prepaid ignition.
-func _budget(m: RacerMech, fuel: float, armor: float) -> float:
+func _budget(m: RacerMech, fuel: float, armor: float, simulated_commitment: int = -1) -> float:
+	var committed := m.propulsion_committed if simulated_commitment < 0 else simulated_commitment == 1
+	if Game.armor_active_only and not committed and fuel < m.propulsion_threshold():
+		return 0.0
 	if Game.boost_input_mode!="hybrid": return fuel
 	var floor := m.tuning.armor_max*settings.armor_reserve
 	return fuel+maxf(0.0,armor-floor)
@@ -506,6 +509,7 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 	var disruption := m.disruption_remaining
 	var recharge_delay := m.impact_recharge_delay
 	var overboost := m.armor_overboost
+	var committed := m.propulsion_committed
 	var drift_ticks := 0
 	var vector_ticks := 0
 	var full_ticks := 0
@@ -518,7 +522,7 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 		var n := course.lateral_dir(s).cross(course.forward(s)).normalized()
 		if i==0: n=m.floor_n
 		if n.y<0: n = -n
-		var budget := _budget(m,fuel,armor)
+		var budget := _budget(m,fuel,armor,int(committed))
 		var cmd := _controls(path,m,p,v,h,s,budget,brake,drifting,held)
 		var sector := _sector(cmd,path,m,p,v,h,s,budget,side if i==0 else 0.0)
 		if float(cmd.throttle)>=0.99: full_ticks+=1
@@ -574,13 +578,15 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 		if hybrid:
 			cooldown=maxf(0.0,cooldown-SIM_DT)
 			if sector==Vector2.ZERO:
+				committed=false
 				held=false
 				neutral+=SIM_DT
 			else:
 				var direction := (h.cross(n).normalized()*sector.x-h*sector.y).normalized()
-				if not held and neutral>=t.hybrid_rearm_time and cooldown<=0.0 and kick_left<=0.0 and budget>=t.hybrid_ignition_cost and _hybrid_room(v,direction,t)>0.0001:
+				if not held and neutral>=t.hybrid_rearm_time and cooldown<=0.0 and kick_left<=0.0 and budget>=t.hybrid_ignition_cost and (not Game.armor_active_only or fuel>=t.hybrid_ignition_cost) and _hybrid_room(v,direction,t)>0.0001:
 					var pay := minf(fuel,t.hybrid_ignition_cost)
 					fuel-=pay
+					committed=true
 					armor-=t.hybrid_ignition_cost-pay
 					if pay<t.hybrid_ignition_cost: overboost=true
 					kick_left=t.hybrid_falloff
@@ -598,7 +604,8 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 			if sector!=Vector2.ZERO and t.hybrid_sustain_accel>0.0 and t.hybrid_sustain_burn>0.0:
 				var direction := (h.cross(n).normalized()*sector.x-h*sector.y).normalized()
 				var burn := minf(SIM_DT,_hybrid_room(v,direction,t)/t.hybrid_sustain_accel)
-				var cost := minf(_budget(m,fuel,armor),burn*t.hybrid_sustain_burn)
+				var cost := minf(_budget(m,fuel,armor,int(committed)),burn*t.hybrid_sustain_burn)
+				if cost>0.0: committed=true
 				var paid := minf(fuel,cost)
 				fuel-=paid
 				armor-=cost-paid
@@ -609,6 +616,7 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 			var burn := minf(SIM_DT,minf(fuel/maxf(t.sustain_burn,0.001),maxf(0.0,t.top_speed*t.sustain_speed_factor-v.dot(h))/maxf(t.sustain_accel,0.001)))
 			v+=h*t.sustain_accel*burn
 			fuel-=t.sustain_burn*burn
+			if burn>0.0: committed=true
 			if drifting and burn>0.0: vector_ticks += 1
 		if side_left>0.0:
 			var burn := minf(SIM_DT,side_left)
@@ -616,9 +624,12 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 			side_left-=burn
 		recharge_delay=maxf(0.0,recharge_delay-SIM_DT)
 		if sector==Vector2.ZERO and hybrid: overboost=false
+		if not hybrid and not bool(cmd.boost): committed=false
 		if recharge_delay<=0.0 and not overboost:
-			if not hybrid or sector==Vector2.ZERO or fuel>0.0:
-				fuel=minf(t.fuel_max,fuel+minf(t.energy_recharge_rate,0.9)*SIM_DT)
+			if not hybrid or sector==Vector2.ZERO or fuel>0.0 or (Game.armor_active_only and not committed):
+				var active := (committed and (sector!=Vector2.ZERO if hybrid else bool(cmd.boost))) or kick_left>0.0 or side_left>0.0
+				var scale := Game.boost_recharge_scale if active else 1.0
+				fuel=minf(t.fuel_max,fuel+minf(t.energy_recharge_rate,0.9)*SIM_DT*scale)
 			armor=minf(t.armor_max,armor+minf(t.armor_recharge_rate,0.9)*SIM_DT)
 		var next := p+v*SIM_DT
 		var ns := corridor.project_step(next,s)

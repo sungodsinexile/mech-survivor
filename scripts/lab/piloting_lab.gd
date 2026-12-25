@@ -180,6 +180,9 @@ func reset_trial() -> void:
 		contact_peer.reset_lab_state(Transform3D(Basis.IDENTITY, STARTS[scenario] + (Vector3(0, 0, -25.0) if scenario >= 9 else Vector3(3.6, 0, 0))), 55.0, true)
 		contact_peer.model.mat_trim.albedo_color = Color(1.0, 0.45, 0.2)
 		contact_peer.model.mat_glow.albedo_color = Color(1.0, 0.45, 0.2)
+	player.prepare_opening_charge()
+	if is_instance_valid(contact_peer):
+		contact_peer.prepare_opening_charge()
 	telemetry.peer = contact_peer
 	countdown = COUNTDOWN
 	trial_started = false

@@ -21,7 +21,7 @@ const COLUMNS := [
 	"ai_throttle_reason", "ai_brake_reason", "ai_plan_mode", "ai_plans", "ai_rollouts", "ai_lift_reason_seconds",
 	"ai_preview_hazard", "ai_preview_lane_m", "ai_familiarity_laps", "ai_landing_target_m",
 	"ai_landing_hazard", "ai_preview_updates", "ai_landing_plans", "race_recovering",
-	"ai_escape_state", "ai_escape_attempts", "ai_retry_lane_m", "ai_retry_lane_count"
+	"ai_escape_state", "ai_escape_attempts", "ai_retry_lane_m", "ai_retry_lane_count", "propulsion_active_s", "energy_empty_s", "propulsion_committed", "propulsion_ready"
 ]
 
 var metadata := {}
@@ -101,7 +101,7 @@ func _window() -> Dictionary:
 		"brake": 0.0, "full": 0.0, "ground": 0.0, "ground_full": 0.0, "ground_coast": 0.0, "brake_time": 0.0,
 		"braking": 0.0, "drift": 0.0, "boost_req": 0.0, "boost": 0.0,
 		"jet": 0.0, "vector": 0.0, "side_ticks": 0, "jump_ticks": 0,
-		"lift_reasons": {}, "min_speed": INF, "max_speed": 0.0}
+		"propulsion": 0.0, "empty": 0.0, "lift_reasons": {}, "min_speed": INF, "max_speed": 0.0}
 
 func _progress(r, m: RacerMech) -> Dictionary:
 	if m == r.player:
@@ -158,6 +158,8 @@ func capture(r, dt: float) -> void:
 		if m.drifting: w.drift += dt
 		if m.boost_held: w.boost_req += dt
 		if m.boosting: w.boost += dt
+		if m.propulsion_active_tick and not m.race_recovering: w.propulsion += dt
+		if m.fuel <= 0.0: w.empty += dt
 		if m.jetting: w.jet += dt
 		if m.vector_in != Vector2.ZERO: w.vector += dt
 		if absf(m.side_in)>0.5: w.side_ticks += 1
@@ -216,7 +218,8 @@ func _row(r, e: Dictionary) -> Array:
 		str(ai.landing_hint.get("hazard", "")) if predictive else "",
 		ai.preview_updates if predictive else null, ai.landing_plans if predictive else null, m.race_recovering,
 		ai.escape_state if predictive else "", ai.escape_attempts if predictive else null,
-		ai.last_retry_lane if predictive and not ai.retry_lanes.is_empty() else null, ai.retry_lanes.size() if predictive else null
+		ai.last_retry_lane if predictive and not ai.retry_lanes.is_empty() else null, ai.retry_lanes.size() if predictive else null,
+		_q(w.propulsion), _q(w.empty), m.propulsion_committed, m.can_begin_propulsion()
 	]
 
 func _emit_row(r, e: Dictionary) -> void:

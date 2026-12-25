@@ -71,6 +71,9 @@ const boost_mode := "sustained"
 # A/B comparator; does not change the bot input contract.
 const BOOST_INPUT_MODES := ["buttons", "vector", "hybrid"]
 var boost_input_mode := "buttons"
+var start_energy_empty := false
+var armor_active_only := false
+var boost_recharge_scale := 1.0
 var race_recovery_delay := 2.0 # seconds after destruction; same for all racers
 # Momentum handling is the standard.
 const handling_mode := "momentum"
@@ -142,6 +145,9 @@ func _ready() -> void:
 func experiment_snapshot() -> Dictionary:
 	return {
 		"boost_input_mode": boost_input_mode,
+		"start_energy_empty": start_energy_empty,
+		"armor_active_only": armor_active_only,
+		"boost_recharge_scale": boost_recharge_scale,
 		"race_recovery_delay": race_recovery_delay,
 		"road_mode": road_mode,
 		"contact_mode": contact_mode,
@@ -164,6 +170,9 @@ func save_experiment_defaults() -> Error:
 
 func load_experiment_defaults(dev: bool, shared_only := false) -> void:
 	boost_input_mode = "buttons"
+	start_energy_empty = false
+	armor_active_only = false
+	boost_recharge_scale = 1.0
 	race_recovery_delay = 2.0
 	road_mode = "hold"
 	contact_mode = "enhanced"
@@ -189,7 +198,10 @@ func _apply_experiment_defaults(path: String) -> bool:
 		if value is String and value in modes[key]:
 			set(key, value)
 	race_recovery_delay=clampf(float(cfg.get_value("experiments","race_recovery_delay",race_recovery_delay)),0.0,5.0)
-	for key in ["lab_active_recovery", "lab_air_alignment"]:
+	var recharge: Variant = cfg.get_value("experiments", "boost_recharge_scale", null)
+	if recharge is float or recharge is int:
+		boost_recharge_scale = clampf(float(recharge), 0.0, 1.0)
+	for key in ["lab_active_recovery", "lab_air_alignment", "start_energy_empty", "armor_active_only"]:
 		var value: Variant = cfg.get_value("experiments", key, null)
 		if value is bool:
 			set(key, value)

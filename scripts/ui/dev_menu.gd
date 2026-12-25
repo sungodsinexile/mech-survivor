@@ -39,6 +39,8 @@ var _visual_status: Label
 var _experiment_status: Label
 var _experiment_saved: Dictionary
 var _experiment_save: Button
+var _boost_recharge: HSlider
+var _boost_recharge_label: Label
 var _recovery_delay: HSlider
 var _recovery_delay_label: Label
 var _fx_rows := {}      # setting key -> [slider, value label]
@@ -169,6 +171,28 @@ func _ready() -> void:
 		_restart())
 	_help(experiments, "Vectoring: right stick up = sustained boost; other seven sectors = directional impulses (hold to repeat after cooldown). Left stick up or R2 = throttle. No camera look or Square/L1/R1 thrust in this mode. Uses existing Frame physics → Lateral thrust values.")
 	_help(experiments, "Hybrid: flick for a prepaid decaying kick; hold for sustained thrust in any sector. No new kick until you return to neutral and the shared ignition cooldown expires. Tune under Frame physics → Hybrid vectoring.")
+	_select(experiments, "starting_energy", "Starting energy", ["Full (baseline)", "Empty"], func(i):
+		Game.start_energy_empty = i == 1
+		_restart())
+	_select(experiments, "armor_propulsion", "Armor-backed propulsion", ["Unrestricted (baseline)", "Active boost only"], func(i):
+		Game.armor_active_only = i == 1
+		_restart())
+	_help(experiments, "Empty + Active boost only gives a charge-up opening. Full armor; no recharge during countdown. Release to end armor-backed commitment; next start requires the ignition-cost mark. Authored section entry charge is unchanged.")
+	var recharge_row := HBoxContainer.new()
+	experiments.add_child(recharge_row)
+	_boost_recharge_label = Label.new()
+	recharge_row.add_child(_boost_recharge_label)
+	_boost_recharge = HSlider.new()
+	_boost_recharge.min_value = 0.0
+	_boost_recharge.max_value = 1.0
+	_boost_recharge.step = 0.05
+	_boost_recharge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	recharge_row.add_child(_boost_recharge)
+	_boost_recharge.value_changed.connect(func(value: float):
+		Game.boost_recharge_scale = value
+		_boost_recharge_label.text = "Recharge while boosting: %d%%" % roundi(value * 100.0)
+		_sync_experiment_status())
+	_help(experiments, "100% preserves current energy recharge; 0% stops recharge during a committed boost. Armor recharge and impact delay unchanged. Restart the race for a clean comparison.")
 	_select(experiments, "road", "Road contact", ["Road hold (crests can throw you)", "Floor snap (old: stuck to the road)"], func(i):
 		Game.road_mode = Game.ROAD_MODES[i]
 		_restart())
@@ -366,6 +390,10 @@ func _sync(sync_session := true) -> void:
 	_visual_controls.visible = not in_lab
 	_visual_controls.get_parent().get_node("LabNotice").visible = in_lab
 	_selectors["boost_input"].select(Game.BOOST_INPUT_MODES.find(Game.boost_input_mode))
+	_selectors["starting_energy"].select(int(Game.start_energy_empty))
+	_selectors["armor_propulsion"].select(int(Game.armor_active_only))
+	_boost_recharge.set_value_no_signal(Game.boost_recharge_scale)
+	_boost_recharge_label.text = "Recharge while boosting: %d%%" % roundi(Game.boost_recharge_scale * 100.0)
 	_selectors["contact"].select(Game.CONTACT_MODES.find(Game.contact_mode))
 	_selectors["road"].select(Game.ROAD_MODES.find(Game.road_mode))
 	_selectors["style"].select(Game.style)
