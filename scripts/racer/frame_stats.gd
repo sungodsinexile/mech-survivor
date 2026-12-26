@@ -256,7 +256,11 @@ func ground_overspeed_drag(v: Vector3, n: Vector3) -> float:
 
 ## The passive downhill equilibrium bonus from the same drag law, not a
 ## rolling target based on current speed. Flat/uphill/air retain the old cap.
+const RESOURCE_SAFETY_FACTOR := 2.0 # generous experimental paid-thrust ceiling, not cruise speed
+
 func boost_speed_ceiling(travel: Vector3, n: Vector3) -> float:
+	if Game.boost_speed_mode == "resource":
+		return top_speed * RESOURCE_SAFETY_FACTOR
 	var cap := top_speed * sustain_speed_factor
 	var dir := travel.slide(n).normalized()
 	var downhill := slope_acceleration(n).dot(dir)

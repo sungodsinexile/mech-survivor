@@ -159,6 +159,7 @@ func drive(m: RacerMech) -> Dictionary:
 		_decision_timer=0.18+phase_offset
 		_decide(m,s,lateral,speed)
 	_lane_extra=move_toward(_lane_extra,_lane_goal,18.0*dt)
+	var momentum := driver_kind == "momentum"
 	var look := clampf(speed*0.48,12.0,50.0)
 	var gap := {}
 	if course is AuthoredCourse:
@@ -198,8 +199,47 @@ func drive(m: RacerMech) -> Dictionary:
 		if charged and Game.boost_input_mode=="hybrid" and absf(demand)>0.12 and desired.dot(travel)>0.35:
 			var right := h.cross(Vector3.UP)
 			vector=Vector2(signf(desired.dot(right)-travel.dot(right)),0.0)
-		elif charged and absf(angle)<0.18 and absf(demand)<0.14 and speed<minf(top-2.0,goal):
+		elif charged and absf(angle)<0.18 and absf(demand)<0.14 and speed<minf(top-2.0,top if momentum else goal):
 			vector=Vector2.UP
+	elif momentum:
+		# Advisory speed, not a hard limiter: actual trajectory and available
+		# road decide the response. An ordinary uphill/downhill never brakes by itself.
+		var limit := maxf(0.0,policy_route.corridor.limit(s))
+		var outward_speed := signf(lateral)*v.dot(_flat(course.lateral_dir(s)).normalized())
+		var edge_risk := outward_speed > 6.0 and limit-absf(lateral) < maxf(2.0,outward_speed*0.22)
+		var bad_heading := absf(demand)>1.05 and speed>t.drift_min_speed
+		var traffic_risk := is_finite(_traffic_cap) and speed>_traffic_cap+5.0
+		var lead := clampf(demand*0.55,-0.30,0.30)
+		var turn_steer := clampf(-(angle+lead)*2.8,-1.0,1.0)
+		var enter := not m.drifting and m.brake_in<0.5 and absf(turn_steer)>0.56 and absf(demand)>0.12
+		var keep := m.drifting and absf(turn_steer)>0.30 and absf(demand)>0.06
+		var uphill := m.floor_n.y < 0.998 and m.velocity.y > 1.0
+		var advisory := corner*1.14
+		var turning := absf(demand)>0.10 or absf(angle)>0.18
+		if _blocked or traffic_risk or edge_risk or bad_heading:
+			# Genuine recovery/obstacle/traffic emergency, not a table-speed error.
+			mode="blocked" if _blocked else ("traffic" if traffic_risk else "recovery brake")
+			throttle=0.0
+			brake=clampf((speed-_traffic_cap)/12.0,0.0,1.0) if traffic_risk and not _blocked and not edge_risk and not bad_heading else 0.85
+			if m.drifting: brake=0.0
+			elif absf(steer)>0.49: steer=signf(steer)*0.49
+		elif speed>t.drift_min_speed+2.0 and (enter or keep):
+			# Drift is a technique for carrying excess speed through a corner.
+			steer=turn_steer
+			brake=1.0
+			mode="drift"
+		elif speed>advisory and turning and not uphill:
+			throttle=0.0
+			mode="coast"
+		if not _blocked and not traffic_risk and charged:
+			var correct := absf(demand)>0.15 and (mode=="drift" or edge_risk or bad_heading or absf(lateral-policy_route.offset_at(s)-_lane_extra)>4.0)
+			if correct and Game.boost_input_mode=="hybrid" and desired.dot(travel)>0.1:
+				var right := h.cross(Vector3.UP)
+				var sign_x := signf(desired.dot(right)-travel.dot(right))
+				vector=Vector2(sign_x,-1.0 if speed<advisory and absf(angle)<0.5 and not edge_risk else 0.0)
+			elif not edge_risk and not bad_heading and mode!="coast" and absf(angle)<0.22 and absf(demand)<0.17 and speed<minf(top-1.0,advisory):
+				vector=Vector2.UP
+		goal=minf(top,advisory)
 	else:
 		var edge := absf(lateral)>maxf(2.0,policy_route.corridor.limit(s)-3.0)
 		var recover := absf(angle)>0.85 or edge

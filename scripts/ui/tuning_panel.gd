@@ -185,7 +185,7 @@ const DESCRIPTIONS := {
 	"air_turn": "Steering in the air, as a fraction of on the ground.",
 	"sustain_accel": "Extra forward acceleration applied while the boost button is held (m/s²).",
 	"sustain_burn": "Seconds-of-jet capacity burned per second of full boost.",
-	"sustain_speed_factor": "Upper forward speed while using sustained thrust, relative to base top speed.",
+	"sustain_speed_factor": "Upper forward speed in the capped comparator, relative to base top speed. Resource-limited mode uses a separate experimental 2x safety ceiling.",
 	"side_delta_v": "Total sideways velocity added by a full shunt (m/s), before grip acts.",
 	"side_duration": "Duration over which the impulse is delivered.",
 	"side_cost": "Energy units paid on activation; no refund if interrupted.",
@@ -485,11 +485,11 @@ func _refresh() -> void:
 
 func _refresh_performance() -> void:
 	var reserve: float = Game.pilot_settings.armor_reserve
-	var lines := PackedStringArray(["HYBRID PROPULSION — live drafts", "Theoretical flat-road limits; no impacts, steering or terrain. Armor reserve: %d%% (AI policy only). Other boost modes are not modeled." % roundi(reserve * 100.0)])
+	var lines := PackedStringArray(["HYBRID PROPULSION — live drafts", "Theoretical flat-road limits; no impacts, steering or terrain. Armor reserve: %d%% (AI policy only). Capped-mode hybrid estimates; resource-limited acceleration is not modeled." % roundi(reserve * 100.0)])
 	for id in RigFrames.ORDER:
 		var d := FramePerformance.metrics(_working[id], reserve)
 		lines.append("\n%s%s" % [id.capitalize(), " (editing)" if id == _target.frame_id else ""])
-		lines.append("Base / boosted ceiling: %.0f / %.0f km/h" % [d.base_kmh, d.ceiling_kmh])
+		lines.append("Capped-mode base / boosted ceiling: %.0f / %.0f km/h" % [d.base_kmh, d.ceiling_kmh])
 		lines.append("Kick: %.1f m/s · %.1f /charge | Held: %.1f m/s per charge" % [d.kick_dv, d.kick_efficiency, d.sustain_efficiency])
 		lines.append("Full-power endurance: %.2fs energy + %.2fs armor" % [d.energy_seconds, d.armor_seconds])
 		lines.append("Refill from empty: %.1fs energy / %.1fs armor" % [d.energy_refill_seconds, d.armor_refill_seconds])

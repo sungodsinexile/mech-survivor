@@ -225,6 +225,7 @@ static func ghost_path_for(course_id: String, frame_id: String, revision := "") 
 			if data != null: revision = data.fingerprint
 		if not revision.is_empty(): course_id += "_" + revision
 	var suffix := "_" + Game.boost_input_mode if Game.boost_input_mode != "buttons" else ""
+	if Game.boost_speed_mode == "resource": suffix += "_resource_speed"
 	if Game.start_energy_empty: suffix += "_empty"
 	if Game.armor_active_only: suffix += "_committed"
 	if not is_equal_approx(Game.boost_recharge_scale, 1.0): suffix += "_charge%d" % roundi(Game.boost_recharge_scale * 100.0)

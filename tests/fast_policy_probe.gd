@@ -1,6 +1,6 @@
 extends "res://tests/probe_base.gd"
-## Identical saved physics, grid and cheap steering-only player in A and B.
-## Run --shared-tuning --pack --racers=5 --profile-ai --ai=predictive|fast.
+## Identical saved physics, grid and cheap steering-only player across driver modes.
+## Run --shared-tuning --pack --racers=5 --profile-ai --ai=predictive|fast|momentum.
 const Driver = preload("res://scripts/race/course_driver.gd")
 var sample_count := 2400
 func _run() -> void:
@@ -11,17 +11,17 @@ func _run() -> void:
 	if race.pack==null:
 		get_tree().quit(1)
 		return
-	var fast := Game.ai_skill=="fast" and race.course.gap1<=race.course.gap0
+	var fast := Game.ai_skill in ["fast","momentum"] and race.course.gap1<=race.course.gap0
 	if fast:
 		check("shared static route is linked",race.pack.fast_route!=null and race.pack.fast_route.linked)
-		check("actual policy B spawned",race.pack.rivals.all(func(m):return "policy_route" in m.bot and m.bot.policy_route==race.pack.fast_route))
+		check("actual requested reactive policy spawned",race.pack.rivals.all(func(m):return "policy_route" in m.bot and m.bot.policy_route==race.pack.fast_route and m.bot.driver_kind==Game.ai_skill))
 	player.bot=Driver.new(race.course)
 	player.bot.use_jets=false
 	race.count_t=0.05
 	await _frames(4)
 	Game.race_profile.reset()
 	var history := {}
-	for m in race.pack.rivals: history[m]={"speed":0.0,"air":0,"full":0,"ground":0,"max_s":0.0,"previous_resets":0}
+	for m in race.pack.rivals: history[m]={"speed":0.0,"air":0,"full":0,"ground":0,"max_s":0.0,"previous_resets":0,"nondrift_brake":0,"boost":0}
 	var tick := Time.get_ticks_usec()
 	var wall := []
 	var plans := []
@@ -37,8 +37,10 @@ func _run() -> void:
 			q.max_s=maxf(q.max_s,m.progress_s)
 			if m.grounded:
 				q.ground+=1
+				if m.brake_in>0.05 and not m.drifting: q.nondrift_brake+=1
 				if m.throttle_in>=0.99: q.full+=1
 			else: q.air+=1
+			if m.boosting: q.boost+=1
 			if race.pack.records[m].resets!=q.previous_resets:
 				print("[reset detail] ",m.name," tick=",i," last_station=",q.get("last_s",0)," kmh=",q.get("last_v",0)," lat=",q.get("last_lat",0)," air=",q.get("last_air",false))
 				q.previous_resets=race.pack.records[m].resets
@@ -56,11 +58,11 @@ func _run() -> void:
 	for m in race.pack.rivals:
 		var q: Dictionary=history[m]
 		var rec: Dictionary=race.pack.records[m]
-		print("[AB rival] ",m.name," frame=",m.tuning.frame_id," s=",m.progress_s," laps=",rec.laps," cp=",rec.cp," resets=",rec.resets," falls=",m.falls," avg_kmh=",q.speed/sample_count," air_s=",q.air/60.0," full_ground_pct=",100.0*q.full/maxi(1,q.ground)," rollouts=",m.bot.simulations)
+		print("[AB rival] ",m.name," frame=",m.tuning.frame_id," s=",m.progress_s," laps=",rec.laps," cp=",rec.cp," resets=",rec.resets," falls=",m.falls," avg_kmh=",q.speed/sample_count," air_s=",q.air/60.0," full_ground_pct=",100.0*q.full/maxi(1,q.ground)," non_drift_brake_pct=",100.0*q.nondrift_brake/maxi(1,q.ground)," boost_s=",q.boost/60.0," rollouts=",m.bot.simulations)
 	if fast:
 		check("no online rollouts",race.pack.rivals.all(func(m):return m.bot.simulations==0))
 		check("rivals make validated race progress",race.pack.rivals.all(func(m):return race.pack.records[m].cp>0 or race.pack.records[m].laps>0))
 		if race.course is AuthoredCourse and not race.course.data.gaps.is_empty() and sample_count>=2400:
 			check("all rivals clear first authored gap",race.pack.rivals.all(func(m):return history[m].max_s>race.course.data.gaps[0].s1+30.0))
-		check("metadata identifies actual driver",race.telemetry.racers[1].info.ai_policy=="fast")
+		check("metadata identifies actual driver",race.telemetry.racers[1].info.ai_policy==Game.ai_skill)
 	get_tree().quit(1 if fails else 0)

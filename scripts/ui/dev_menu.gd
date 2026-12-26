@@ -136,7 +136,7 @@ func _ready() -> void:
 	_select(_race_controls, "course", "Course", ["Original proving ground", "Speedway (high speed)", "Ridgeline (mixed)", "Technical circuit", "Mountain descent (A to B)"], func(i): _select_course(_course_ids[i]))
 	_section_button = _button(_race_controls, "Section test", _toggle_section)
 	_select(_race_controls, "race", "Race format", ["Solo time trial", "Pack race / 3 laps"], func(i): _select_race_mode(RACE_MODES[i]))
-	_select(_race_controls, "ai", "Opponent driver", ["Predictive (A)", "Fast policy (B)"], func(_i): _refresh_session())
+	_select(_race_controls, "ai", "Opponent driver", ["Predictive (A)", "Fast policy (B)", "Momentum-first (C)"], func(_i): _refresh_session())
 	var counts := []
 	for count in range(Game.MIN_RACERS,Game.MAX_RACERS+1):
 		counts.append("%d racers (%d AI)" % [count,count-1])
@@ -173,6 +173,10 @@ func _ready() -> void:
 		_restart())
 	_help(experiments, "Vectoring: right stick up = sustained boost; other seven sectors = directional impulses (hold to repeat after cooldown). Left stick up or R2 = throttle. No camera look or Square/L1/R1 thrust in this mode. Uses existing Frame physics → Lateral thrust values.")
 	_help(experiments, "Hybrid: flick for a prepaid decaying kick; hold for sustained thrust in any sector. No new kick until you return to neutral and the shared ignition cooldown expires. Tune under Frame physics → Hybrid vectoring.")
+	_select(experiments, "boost_speed", "Boost speed regulation", ["Capped thrust (baseline)", "Resource-limited acceleration"], func(i):
+		Game.boost_speed_mode = Game.BOOST_SPEED_MODES[i]
+		_restart())
+	_help(experiments, "Resource-limited: paid forward thrust bypasses overspeed drag and can exceed the old boost cap. A generous 2x cruise-speed thrust ceiling remains for testing; ordinary drag resumes on release. Applies equally to rivals.")
 	_select(experiments, "starting_energy", "Starting energy", ["Full (baseline)", "Empty"], func(i):
 		Game.start_energy_empty = i == 1
 		_restart())
@@ -406,6 +410,7 @@ func _sync(sync_session := true) -> void:
 	_visual_controls.visible = not in_lab
 	_visual_controls.get_parent().get_node("LabNotice").visible = in_lab
 	_selectors["boost_input"].select(Game.BOOST_INPUT_MODES.find(Game.boost_input_mode))
+	_selectors["boost_speed"].select(Game.BOOST_SPEED_MODES.find(Game.boost_speed_mode))
 	_selectors["starting_energy"].select(int(Game.start_energy_empty))
 	_selectors["armor_propulsion"].select(int(Game.armor_active_only))
 	_boost_recharge.set_value_no_signal(Game.boost_recharge_scale)
@@ -706,7 +711,7 @@ func _refresh_session() -> void:
 	if known and capacity < Game.MIN_RACERS and pack:
 		_grid_notice.text += " Pack unavailable; launch will use solo."
 	if pack and id=="original" and _selectors["ai"].selected==1:
-		_grid_notice.text += " Original proving ground uses the legacy flight driver for both policies."
+		_grid_notice.text += " Original proving ground uses the legacy flight driver for all policies."
 	var same_setup: bool = not in_lab and race != null and id == Game.course_id and RigFrames.ORDER[_selectors["frame"].selected] == Game.frame_id and not pack and not _pending_section
 	_clear_ghost.disabled = not same_setup or Game.race_mode != "trial" or Game.section_test
 

@@ -40,6 +40,7 @@ var jump_pressed := false
 var boost_held := false
 const boost_mode := "sustained"
 var boosting := false
+var _forward_boost_applied := false # actual delivered forward impulse, not merely the input
 var side_in := 0.0
 # Quantized racer-relative direction (stick Y down = reverse).
 var vector_in := Vector2.ZERO
@@ -630,6 +631,7 @@ func _physics_process(dt: float) -> void:
 		_air(dt)
 	var was_boosting := boosting
 	boosting = false
+	_forward_boost_applied = false
 	_shunt_contact_direction = hybrid_kick_direction if hybrid_kick_remaining > 0.0 else (side_direction if side_remaining > 0.0 else Vector3.ZERO)
 	_shunt_contact_tick = Engine.get_physics_frames()
 	if spin_t <= 0.0 and not locked:
@@ -638,6 +640,8 @@ func _physics_process(dt: float) -> void:
 		elif boost_held and (vector_in == Vector2.ZERO or side_remaining <= 0.0):
 			_sustain_boost(dt, was_boosting)
 	_apply_side(dt)
+	if Game.boost_speed_mode == "resource" and grounded and spin_t <= 0.0:
+		_apply_resource_overspeed_drag(dt)
 	if not is_alive():
 		_finish_destruction()
 		return
@@ -726,7 +730,7 @@ func _ground(dt: float) -> void:
 	if throttle_in > 0.01 and f < t.top_speed:
 		var a := t.accel * maxf(0.0, 1.0 - pow(maxf(f, 0.0) / t.top_speed, t.accel_falloff))
 		vt += heading * a * throttle_in * dt
-	if spd > t.top_speed:
+	if spd > t.top_speed and Game.boost_speed_mode != "resource":
 		vt = vt.move_toward(vt.normalized() * t.top_speed, t.ground_overspeed_drag(vt, n) * dt)
 	if throttle_in < 0.05:
 		vt = vt.move_toward(Vector3.ZERO, t.coast_drag * dt)
@@ -816,6 +820,17 @@ func _air(dt: float) -> void:
 		top_air = maxf(top_air, global_position.y - course.center(progress_s).y)
 
 
+## In resource mode, defer overspeed resistance until the actual paid thrust
+## is known. Empty/blocked boost cannot bypass it; lateral/reverse thrust
+## still has normal drag. Preserve the floor-normal component.
+func _apply_resource_overspeed_drag(dt: float) -> void:
+	if _forward_boost_applied: return
+	var tangent := velocity.slide(floor_n)
+	if tangent.length() <= tuning.top_speed: return
+	var slowed := tangent.move_toward(tangent.normalized()*tuning.top_speed, tuning.ground_overspeed_drag(tangent,floor_n)*dt)
+	velocity += slowed-tangent
+
+
 ## Continuous forward thrust, not autorepeated dash impulses. Pay for exactly the
 ## amount of thrust that fits both the speed limit and the remaining reserve.
 func _sustain_boost(dt: float, was_boosting := false) -> void:
@@ -826,7 +841,7 @@ func _sustain_boost(dt: float, was_boosting := false) -> void:
 	var n := floor_n if grounded else Vector3.UP
 	var travel := velocity.slide(n)
 	var cap := t.boost_speed_ceiling(travel if not travel.is_zero_approx() else dir, n)
-	var room := maxf(0.0, cap - velocity.dot(dir))
+	var room := t.hybrid_speed_room(velocity, dir, n) if Game.boost_speed_mode == "resource" else maxf(0.0, cap - velocity.dot(dir))
 	if room <= 0.0001: # avoid float32 phantom burn at the cap
 		return
 	var burn_time := minf(dt, room / t.sustain_accel)
@@ -837,6 +852,7 @@ func _sustain_boost(dt: float, was_boosting := false) -> void:
 		return
 	velocity += dir * t.sustain_accel * paid / t.sustain_burn
 	boosting = true
+	_forward_boost_applied = true
 	if not was_boosting:
 		Sfx.race_audio.thrust(self, Vector2.UP, dir, true)
 
@@ -964,6 +980,7 @@ func _apply_hybrid(dt: float) -> void:
 		dv = minf(dv, _hybrid_speed_room(dir))
 		velocity += dir * dv
 		boosting = dv > 0.0
+		_forward_boost_applied = dv > 0.0 and dir.dot(heading) > 0.25
 		hybrid_kick_remaining = end
 		if end <= 0.000001:
 			hybrid_kick_remaining = 0.0
@@ -979,6 +996,7 @@ func _apply_hybrid(dt: float) -> void:
 	hybrid_sustain_spent += paid
 	hybrid_sustain_direction = direction
 	boosting = true
+	_forward_boost_applied = _forward_boost_applied or direction.dot(heading) > 0.25
 
 
 func _cancel_hybrid() -> void:

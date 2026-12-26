@@ -4,7 +4,7 @@ extends "res://tests/probe_base.gd"
 func _run() -> void:
 	await _frames(4)
 	var c := race.course as AuthoredCourse
-	check("Shipyard policy B pack",c!=null and race.pack!=null and race.pack.fast_route!=null)
+	check("Shipyard reactive policy pack",c!=null and race.pack!=null and race.pack.fast_route!=null)
 	if fails>0:
 		get_tree().quit(1)
 		return
@@ -40,4 +40,27 @@ func _run() -> void:
 	print("[crest] station=",station," command=",cmd," target=",m.bot.target_speed)
 	check("open crest keeps throttle and requests no brake",float(cmd.throttle)>0.99 and float(cmd.brake)<0.05)
 	check("open crest is not an authored jump",not cmd.jump)
+	if Game.ai_skill=="momentum":
+		# Same approach and tuning as the observed uphill overspeed complaint.
+		var ascent:=2812.0
+		var approach:=c.respawn_xform(ascent)
+		approach.origin+=c.lateral_dir(ascent)*route.offset_at(ascent)
+		var commands: Dictionary={}
+		for kind in ["fast","momentum"]:
+			m.reset_lab_state(approach,95.0,true)
+			m.progress_s=ascent
+			m.locked=false
+			m.grounded=true
+			m.floor_n=c.surface_normal(ascent)
+			m.bot.driver_kind=kind
+			m.bot.reset_plan()
+			m._read_input()
+			var input: Dictionary={"throttle":m.throttle_in,"brake":m.brake_in,"steer":m.steer_in}
+			m._ground(1.0/60.0)
+			input["drifting"]=m.drifting
+			input["speed"]=m.velocity.slide(m.floor_n).length()
+			commands[kind]=input
+			print("[ascent] ",kind," input=",input," mode=",m.bot.selected.mode," target=",m.bot.target_speed)
+		check("old policy brakes before climb at 342 km/h",commands.fast.brake>0.05 and not commands.fast.drifting)
+		check("momentum policy carries throttle into same climb",commands.momentum.throttle>0.99 and (commands.momentum.brake<0.05 or commands.momentum.drifting) and commands.momentum.speed>commands.fast.speed)
 	get_tree().quit(1 if fails else 0)

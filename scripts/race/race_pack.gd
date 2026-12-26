@@ -79,7 +79,7 @@ func setup(r: Race) -> void:
 	race.player.place_at(_grid_transform(player_s, player_slot.y))
 	race.last_cp_s = player_s
 	shared_line = Line.new(c) if c.gap1 <= c.gap0 else null
-	if Game.ai_skill=="fast" and shared_line!=null:
+	if Game.ai_skill in ["fast","momentum"] and shared_line!=null:
 		var start := Time.get_ticks_msec()
 		fast_route=FastRoute.new(c,shared_line)
 		print("[fast route] linked=",fast_route.linked," build_ms=",Time.get_ticks_msec()-start)
@@ -95,8 +95,9 @@ func setup(r: Race) -> void:
 		m.tuning = TuningStore.runtime_preset(frame_id)
 		m.course = c
 		var driver: RefCounted
-		if Game.ai_skill=="fast" and fast_route!=null:
+		if Game.ai_skill in ["fast","momentum"] and fast_route!=null:
 			driver=Fast.new(c)
+			driver.driver_kind=Game.ai_skill
 			driver.configure(fast_route,m.tuning)
 		else:
 			driver=Predictive.new(c)

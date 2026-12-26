@@ -11,11 +11,11 @@ in itself a failure; braking merely to remain grounded is not a racing goal.
 ## Playtest workflow
 
 - Esc / Select → **Session** → choose course, Pack race, grid and frame.
-- **Opponent driver**: Predictive (A) or Fast policy (B).
+- **Opponent driver**: Predictive (A), Fast policy (B), or Momentum-first (C). See [Momentum-first](MOMENTUM_FIRST.md) for the new comparator.
 - Launch / restart. The choice is session-local; Resume discards pending setup.
 - Default is A. A's tuning and behavior are unchanged; predictive settings and
   trajectory debug overlay apply only to A.
-- The original proving ground uses its existing legacy flight driver for both
+- The original proving ground uses its existing legacy flight driver for all
   options (the menu and telemetry identify this exception).
 - **AI & Racecraft → Race CPU profiling overlay** records inputs, planning,
   collision, rig and tracking time. Toggle off/on for a fresh window.

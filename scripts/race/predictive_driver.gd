@@ -569,7 +569,8 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 		h = h.rotated(n,yaw*SIM_DT).normalized()
 		if float(cmd.throttle)>0.01 and f<t.top_speed:
 			v += h*t.accel*maxf(0.0,1.0-pow(maxf(f,0.0)/t.top_speed,t.accel_falloff))*float(cmd.throttle)*SIM_DT
-		if speed>t.top_speed: v = v.move_toward(v.normalized()*t.top_speed,t.ground_overspeed_drag(v,n)*SIM_DT)
+		var forward_paid := false
+		if speed>t.top_speed and Game.boost_speed_mode != "resource": v = v.move_toward(v.normalized()*t.top_speed,t.ground_overspeed_drag(v,n)*SIM_DT)
 		if float(cmd.throttle)<0.05: v = v.move_toward(Vector3.ZERO,t.coast_drag*SIM_DT)
 		if not drifting and float(cmd.brake)>0.05: v = v.move_toward(Vector3.ZERO,t.brake*float(cmd.brake)*SIM_DT)
 		v += t.slope_acceleration(n)*SIM_DT
@@ -607,7 +608,9 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 				var end := kick_left-burn
 				var direction := kick_dir.slide(n).normalized()
 				var dv := t.hybrid_kick_accel*burn*(kick_left+end)/(2.0*t.hybrid_falloff)
-				v+=direction*minf(dv,t.hybrid_speed_room(v,direction,n))
+				var delivered := minf(dv,t.hybrid_speed_room(v,direction,n))
+				v+=direction*delivered
+				forward_paid = delivered > 0.0 and direction.dot(h) > 0.25
 				kick_left=end
 			if sector!=Vector2.ZERO and t.hybrid_sustain_accel>0.0 and t.hybrid_sustain_burn>0.0:
 				var direction := (h.cross(n).normalized()*sector.x-h*sector.y).normalized()
@@ -619,17 +622,22 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 				armor-=cost-paid
 				if paid<cost: overboost=true
 				v+=direction*t.hybrid_sustain_accel*cost/t.hybrid_sustain_burn
+				forward_paid = forward_paid or (cost > 0.0 and direction.dot(h) > 0.25)
 				if drifting and cost>0.0: vector_ticks+=1
 		elif bool(cmd.boost):
-			var burn := minf(SIM_DT,minf(fuel/maxf(t.sustain_burn,0.001),maxf(0.0,t.boost_speed_ceiling(v if not v.is_zero_approx() else h,n)-v.dot(h))/maxf(t.sustain_accel,0.001)))
+			var room := t.hybrid_speed_room(v,h,n) if Game.boost_speed_mode == "resource" else maxf(0.0,t.boost_speed_ceiling(v if not v.is_zero_approx() else h,n)-v.dot(h))
+			var burn := minf(SIM_DT,minf(fuel/maxf(t.sustain_burn,0.001),room/maxf(t.sustain_accel,0.001)))
 			v+=h*t.sustain_accel*burn
 			fuel-=t.sustain_burn*burn
 			if burn>0.0: committed=true
+			forward_paid = burn > 0.0
 			if drifting and burn>0.0: vector_ticks += 1
 		if side_left>0.0:
 			var burn := minf(SIM_DT,side_left)
 			v+=thrust_dir*side_accel*burn
 			side_left-=burn
+		if Game.boost_speed_mode == "resource" and not forward_paid and v.length() > t.top_speed:
+			v=v.move_toward(v.normalized()*t.top_speed,t.ground_overspeed_drag(v,n)*SIM_DT)
 		recharge_delay=maxf(0.0,recharge_delay-SIM_DT)
 		if sector==Vector2.ZERO and hybrid: overboost=false
 		if not hybrid and not bool(cmd.boost): committed=false

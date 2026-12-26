@@ -57,7 +57,7 @@ resource and impact counters are the existing mech counters. Schema 6 appends
 `slope_speed_gained_mps`, `slope_speed_lost_mps`, `landing_speed_retained_mps`
 (cumulative contributions, not net speed change), and `floor_normal_y`. Compare
 checkpoint/lap and raw station together on closed circuits, where station
-wraps. World position and heading can be used to reconstruct lines. Schema 7 leaves the sample columns unchanged: Fast policy uses the same target-speed, mode, throttle/brake reason, plan-count and rollout-count columns (zero rollouts), while Predictive-only preview/escape fields remain empty. The original proving ground reports its actual legacy flight driver even when Fast was requested.
+wraps. World position and heading can be used to reconstruct lines. Schema 7 leaves the sample columns unchanged: Fast and Momentum-first policies use the same target-speed, mode, throttle/brake reason, plan-count and rollout-count columns (zero rollouts), while Predictive-only preview/escape fields remain empty. The original proving ground reports its actual legacy flight driver even when Fast or Momentum-first was requested. Momentum-first target speed is advisory; mode distinguishes coast, drift, recovery brake, blocked and traffic. The settings history includes boost_speed_mode (capped or resource); older exports without that key use the capped model.
 
 State samples occur at 10 Hz (and at GO, finish and the unsampled tail of a
 manual export). Interval aggregates use the preceding real physics-tick

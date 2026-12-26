@@ -7,7 +7,7 @@ func _run() -> void:
 	if Game.has_meta("menu_launch_probe"):
 		var heavy_accel: float = Game.get_meta("menu_launch_probe")
 		check("one launch applies frame, course, mode and field", Game.frame_id == "heavy" and Game.course_id == "technical" and Game.race_mode == "pack" and Game.racer_count == 4 and race.pack.rivals.size() == 3)
-		check("staged policy B applied on launch", Game.ai_skill=="fast" and race.pack.rivals.all(func(m):return "policy_route" in m.bot))
+		check("staged Momentum-first policy applied on launch", Game.ai_skill=="momentum" and race.pack.rivals.all(func(m):return "policy_route" in m.bot and m.bot.driver_kind=="momentum"))
 		check("unsaved heavy edit survives launch", player.tuning.accel == heavy_accel)
 		check("new same-frame rivals load draft", race.pack.rivals.any(func(m): return m.tuning.frame_id == "heavy" and m.tuning.accel == heavy_accel))
 		var panel := get_tree().get_first_node_in_group("tuning_panel") as TuningPanel
@@ -29,7 +29,7 @@ func _run() -> void:
 	DevMenu.open()
 	check("menu opens and blocks gameplay", DevMenu.visible and Game.ui_open)
 	check("five main tabs including AI", DevMenu._tabs.get_tab_count() == 5)
-	check("Predictive default with selectable fast comparison", Game.ai_skill == "predictive" and DevMenu._selectors.has("ai") and DevMenu._selectors["ai"].item_count == 2)
+	check("Predictive default with both reactive comparisons", Game.ai_skill == "predictive" and DevMenu._selectors.has("ai") and DevMenu._selectors["ai"].item_count == 3)
 	check("race context and current selections", DevMenu._race_controls.visible and not DevMenu._lab_controls.visible and DevMenu._selectors["frame"].selected == 0)
 	check("racer count is disabled in solo", DevMenu._selectors["racer_count"].disabled)
 	for retired in ["handling", "resource", "boost", "charge_hud"]:
@@ -167,7 +167,7 @@ func _run() -> void:
 	DevMenu._tabs.current_tab = 0
 	DevMenu._selectors["course"].item_selected.emit(3)
 	DevMenu._selectors["race"].item_selected.emit(1)
-	DevMenu._selectors["ai"].item_selected.emit(1)
+	DevMenu._selectors["ai"].item_selected.emit(2)
 	DevMenu._selectors["racer_count"].item_selected.emit(4 - Game.MIN_RACERS)
 	DevMenu._selectors["frame"].item_selected.emit(2)
 	check("all race selections stage without restart", DevMenu.visible and Game.ui_open and Game.course_id == "original" and Game.race_mode == "trial" and Game.frame_id == "light" and Game.ai_skill=="predictive")
@@ -176,7 +176,7 @@ func _run() -> void:
 	check("resume cancels pending setup", DevMenu._selectors["frame"].selected == 0 and DevMenu._selectors["race"].selected == 0 and DevMenu._selectors["ai"].selected == 0)
 	DevMenu._selectors["course"].item_selected.emit(3)
 	DevMenu._selectors["race"].item_selected.emit(1)
-	DevMenu._selectors["ai"].item_selected.emit(1)
+	DevMenu._selectors["ai"].item_selected.emit(2)
 	DevMenu._selectors["racer_count"].item_selected.emit(4 - Game.MIN_RACERS)
 	DevMenu._selectors["frame"].item_selected.emit(2)
 	if fails:

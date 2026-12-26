@@ -75,6 +75,8 @@ const boost_mode := "sustained"
 # A/B comparator; does not change the bot input contract.
 const BOOST_INPUT_MODES := ["buttons", "vector", "hybrid"]
 var boost_input_mode := "buttons"
+const BOOST_SPEED_MODES := ["capped", "resource"]
+var boost_speed_mode := "capped"
 var start_energy_empty := false
 var armor_active_only := false
 var boost_recharge_scale := 1.0
@@ -98,7 +100,7 @@ var racer_count := 5
 var section_test := false
 # Track Lab's "Drive from here": {course, s, speed_kmh}. Empty means the section markers decide.
 var drive_from := {}
-const AI_POLICIES := ["predictive", "fast"]
+const AI_POLICIES := ["predictive", "fast", "momentum"]
 var ai_skill := "predictive"
 var ai_debug := false
 var ai_profile := false
@@ -139,6 +141,8 @@ func _ready() -> void:
 				racer_count = clampi(value.to_int(),MIN_RACERS,MAX_RACERS)
 		elif arg.begins_with("--ai=") and arg.trim_prefix("--ai=") in AI_POLICIES:
 			ai_skill = arg.trim_prefix("--ai=")
+		elif arg.begins_with("--boost-speed=") and arg.trim_prefix("--boost-speed=") in BOOST_SPEED_MODES:
+			boost_speed_mode = arg.trim_prefix("--boost-speed=")
 		elif arg.begins_with("--road=") and arg.trim_prefix("--road=") in ROAD_MODES:
 			road_mode = arg.trim_prefix("--road=")
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -158,6 +162,7 @@ func _ready() -> void:
 func experiment_snapshot() -> Dictionary:
 	return {
 		"boost_input_mode": boost_input_mode,
+		"boost_speed_mode": boost_speed_mode,
 		"start_energy_empty": start_energy_empty,
 		"armor_active_only": armor_active_only,
 		"boost_recharge_scale": boost_recharge_scale,
@@ -186,6 +191,7 @@ func save_experiment_defaults() -> Error:
 
 func load_experiment_defaults(dev: bool, shared_only := false) -> void:
 	boost_input_mode = "buttons"
+	boost_speed_mode = "capped"
 	start_energy_empty = true
 	armor_active_only = true
 	boost_recharge_scale = 0.5
@@ -211,8 +217,9 @@ func _apply_experiment_defaults(path: String) -> bool:
 		push_warning("Unable to read experiment defaults: " + path)
 		return false
 	# Names are stable even if menu options are reordered. Ignore invalid or retired modes.
-	var modes := {"boost_input_mode": BOOST_INPUT_MODES, "road_mode": ROAD_MODES, "contact_mode": CONTACT_MODES, "ranged_mode": RANGED_MODES}
+	var modes := {"boost_input_mode": BOOST_INPUT_MODES, "boost_speed_mode": BOOST_SPEED_MODES, "road_mode": ROAD_MODES, "contact_mode": CONTACT_MODES, "ranged_mode": RANGED_MODES}
 	for key in modes:
+		if not cfg.has_section_key("experiments", key): continue
 		var value: Variant = cfg.get_value("experiments", key, null)
 		if value is String and value in modes[key]:
 			set(key, value)
