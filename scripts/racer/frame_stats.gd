@@ -252,3 +252,32 @@ func ground_overspeed_drag(v: Vector3, n: Vector3) -> float:
 		return overspeed_drag
 	var friction := maxf(overspeed_drag, downhill + 1.0)
 	return friction * clampf((speed - top_speed) / band, 0.0, 1.0)
+
+
+## The passive downhill equilibrium bonus from the same drag law, not a
+## rolling target based on current speed. Flat/uphill/air retain the old cap.
+func boost_speed_ceiling(travel: Vector3, n: Vector3) -> float:
+	var cap := top_speed * sustain_speed_factor
+	var dir := travel.slide(n).normalized()
+	var downhill := slope_acceleration(n).dot(dir)
+	if downhill <= 0.0 or slope_speed_band <= 0.0 or gravity <= 0.0:
+		return cap
+	var grade := clampf(-dir.y, 0.0, 1.0)
+	var band := top_speed * slope_speed_band * minf(1.0, grade * 5.0)
+	if band < 0.001:
+		return cap
+	return cap + band * downhill / maxf(overspeed_drag, downhill + 1.0)
+
+
+## Directional room for paid vector thrust. Never erase earned overspeed;
+## braking/correction remains available above the local ceiling.
+func hybrid_speed_room(velocity: Vector3, direction: Vector3, n: Vector3) -> float:
+	var v := velocity.slide(n)
+	var d := direction.slide(n).normalized()
+	if d.is_zero_approx():
+		return 0.0
+	var cap := maxf(boost_speed_ceiling(v if not v.is_zero_approx() else d, n), v.length())
+	var along := v.dot(d)
+	var room := maxf(0.0, -along + sqrt(maxf(0.0, along * along + cap * cap - v.length_squared())))
+	# Avoid phantom burn from float32 rounding at a ceiling.
+	return room if room > 0.0001 else 0.0

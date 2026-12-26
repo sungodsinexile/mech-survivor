@@ -18,8 +18,8 @@ Slope momentum spends neither energy nor armor.
   downhill travel. When already grounded, transport the existing tangent
   velocity onto the new floor normal at equal magnitude, only on floor-only
   contact. Wall/racer impulses, collisions and takeoffs still resolve normally.
-- Base engine thrust still falls away at the same top speed, and the boost cap
-  is unchanged. Downhill, overspeed drag increases gradually through a
+- Base engine thrust still falls away at the same top speed. The flat-road
+  boost cap is unchanged; the local downhill ceiling is described below. Downhill, overspeed drag increases gradually through a
   grade-dependent band instead of immediately fighting gravity at full strength.
   On level ground the existing overspeed drag returns; speed is not snapped to
   the base cap. Above the band drag is at least the downhill acceleration plus
@@ -122,7 +122,7 @@ and FOV system remain in place.
 
 The owner also found the speed effect too subtle. The default slope strength is
 now 0.80, the overspeed band 0.35; the band reaches full value at a grade of
-about 11.5 degrees instead of 14.5. Flat drag and thrust ceilings are unchanged.
+about 11.5 degrees instead of 14.5. Flat drag and flat thrust ceilings are unchanged.
 If a previous tune explicitly saved slope properties, it retains them: use
 Frame physics → Slope momentum to set the new values.
 
@@ -136,3 +136,30 @@ settling and 150 ticks, with no ground detachments or per-tick speed losses.
 Peak chase target height change relative to the chassis was 0.017 m and peak
 camera aim angle step was 0.042°. This is a focused automated result; the
 owner's visual playtest and race-feel assessment remain the deciding evidence.
+
+
+## Hybrid thrust on descents
+
+The earlier fixed boosted-speed ceiling could be lower than the speed already
+earned by coasting/skating downhill, refusing both hybrid ignition and paid
+sustain (and limiting conventional boost). The local boost ceiling is now the
+original flat boosted speed plus the passive downhill equilibrium speed bonus:
+the local overspeed band multiplied by downhill acceleration / end-of-band
+drag. It depends on the actual direction of travel and floor, not current
+speed, so repeated boost cannot ratchet the ceiling upward. Uphill, flat,
+airborne and zero-slope-gravity cases retain their old propulsion limits;
+existing overspeed is not clamped when leaving a descent.
+
+Both the body controller and predictive AI use the same hybrid speed-room
+calculation. The AI path speed envelope also uses the terrain-aware ceiling;
+corner and crest limits still apply. Ignition cost, sustain burn, cooldown,
+armor policy, passive downhill acceleration and camera settings are unchanged.
+
+Run:
+`godot --headless --fixed-fps 60 --path . -- --course=descent --test=res://tests/slope_boost_probe.gd --shared-tuning`
+
+The live Light test on the actual 20-degree descent accelerated from 356 to
+448 km/h in 30 physics ticks with one paid ignition and paid sustain (old
+boost ceiling: 353 km/h). All three frames pass the isolated ignition,
+sustain, conventional boost, correction, no-free-thrust and ceiling checks.
+The revised top speed is a testable design choice, not a balanced race target.

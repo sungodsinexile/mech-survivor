@@ -80,11 +80,11 @@ func configure(shared_line: Line = null) -> void:
 		corridor = Corridor.new(course,line)
 		corridor.margin = settings.margin
 
-func _normal_limit(t: FrameStats, k: float, confidence: float) -> float:
+func _normal_limit(t: FrameStats, k: float, confidence: float, top: float) -> float:
 	if k < 0.00012:
-		return t.top_speed * t.sustain_speed_factor
+		return top
 	var radius := 1.0 / k
-	var v := minf(t.top_speed * t.sustain_speed_factor, sqrt(t.grip * confidence * radius))
+	var v := minf(top, sqrt(t.grip * confidence * radius))
 	for i in 24:
 		var turn := lerpf(t.turn_low, t.turn_high, clampf(v / t.top_speed, 0.0, 1.0))
 		if v * k <= turn * confidence or v < 10.0:
@@ -122,13 +122,17 @@ func _envelope(path: Dictionary, m: RacerMech, advanced := false) -> PackedFloat
 	var pts: PackedVector3Array = path.points
 	var speeds := PackedFloat32Array()
 	var labels := PackedStringArray()
-	var top := t.top_speed * t.sustain_speed_factor
 	# The actual road-hold mode applies gravity plus road_hold. Budget only
 	# a fraction of that extra acceleration in the advanced candidate.
 	var crest_accel := t.gravity
 	if advanced and Game.road_mode=="hold":
 		crest_accel+=t.road_hold*settings.crest_hold_fraction
 	for i in pts.size():
+		var station := float(path.start)+i*Corridor.STEP
+		var n := course.lateral_dir(station).cross(course.forward(station)).normalized()
+		if n.y < 0.0: n = -n
+		var travel := pts[mini(i+1, pts.size()-1)]-pts[maxi(i-1, 0)]
+		var top := t.boost_speed_ceiling(travel, n)
 		var cap := top
 		var limiter := "speed ceiling"
 		if i > 0 and i < pts.size()-1:
@@ -138,7 +142,7 @@ func _envelope(path: Dictionary, m: RacerMech, advanced := false) -> PackedFloat
 			var bf := Vector3(b.x,0,b.z)
 			var k := af.angle_to(bf)/maxf(1.0,(af.length()+bf.length())*0.5)
 			var confidence := lerpf(settings.confidence, 1.0, 0.8) if advanced else settings.confidence
-			cap = minf(cap,_normal_limit(t,k,confidence))
+			cap = minf(cap,_normal_limit(t,k,confidence,top))
 			# A thrust-assisted candidate may attempt a faster entry. The rollout,
 			# not this heuristic, must prove it can remain within the corridor.
 			if advanced and _budget(m,m.fuel,m.armor_charge) > t.fuel_max * settings.reserve and k > 0.00012:
@@ -146,7 +150,6 @@ func _envelope(path: Dictionary, m: RacerMech, advanced := false) -> PackedFloat
 			if cap<top: limiter="corner"
 			# Conservative crest speed, not an assumption of glued ground contact.
 			var vertical := (asin(clampf(a.normalized().y,-1,1))-asin(clampf(b.normalized().y,-1,1)))/maxf(1.0,(a.length()+b.length())*0.5)
-			var station := float(path.start)+i*Corridor.STEP
 			# Samples step to the far side's level at an authored hole.
 			# Treat that discontinuity as a jump, not a road crest that can
 			# be traversed safely at walking speed.
@@ -207,10 +210,6 @@ func _budget(m: RacerMech, fuel: float, armor: float, simulated_commitment: int 
 	return fuel+maxf(0.0,armor-floor)
 
 
-func _hybrid_room(v: Vector3, d: Vector3, t: FrameStats) -> float:
-	var cap := maxf(t.top_speed*t.sustain_speed_factor,v.length())
-	var along := v.dot(d)
-	return maxf(0.0,-along+sqrt(maxf(0.0,along*along+cap*cap-v.length_squared())))
 
 
 # Held forward/diagonal sectors are evaluated in both live control and rollout.
@@ -400,7 +399,7 @@ func _air_control(m: RacerMech, dt: float) -> Dictionary:
 
 
 ## Pure control law used by both the predictor and the live controller.
-func _controls(path: Dictionary, m: RacerMech, p: Vector3, v: Vector3, h: Vector3, s: float, fuel: float, braking: bool, drifting: bool, holding: bool = false) -> Dictionary:
+func _controls(path: Dictionary, m: RacerMech, p: Vector3, v: Vector3, h: Vector3, s: float, fuel: float, braking: bool, drifting: bool, holding: bool = false, road_n: Vector3 = Vector3.UP) -> Dictionary:
 	var speed := v.length()
 	var look := clampf(speed*0.40,10.0,36.0)
 	var to := corridor.path_at(path,s+look)-p
@@ -450,7 +449,7 @@ func _controls(path: Dictionary, m: RacerMech, p: Vector3, v: Vector3, h: Vector
 			var vector_boost := enough_charge and not lift and absf(demand)>0.10
 			return {"throttle":0.0 if lift else 1.0,"steer":steer_vector,"brake":1.0,"jump":false,"boost":vector_boost,"side":0.0,"goal":goal,"limit_reason":"drift rotation"}
 		# Release drift for the powered exit, rather than coasting by default.
-	var top := m.tuning.top_speed*m.tuning.sustain_speed_factor
+	var top := m.tuning.boost_speed_ceiling(v if not v.is_zero_approx() else h, road_n)
 	# The chassis already limits its own thrust at top speed. A clear road's
 	# speed ceiling is NOT a reason to lift or brake, even in the fallback.
 	var unrestricted: bool = not emergency and path.complete and not hard_crest and not recovering and float(path.pace)>=0.99 and (racing or goal>=top*0.999)
@@ -531,7 +530,7 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 		if i==0: n=m.floor_n
 		if n.y<0: n = -n
 		var budget := _budget(m,fuel,armor,int(committed))
-		var cmd := _controls(path,m,p,v,h,s,budget,brake,drifting,held)
+		var cmd := _controls(path,m,p,v,h,s,budget,brake,drifting,held,n)
 		var sector := _sector(cmd,path,m,p,v,h,s,budget,side if i==0 else 0.0)
 		if float(cmd.throttle)>=0.99: full_ticks+=1
 		max_steer=maxf(max_steer,absf(float(cmd.steer)))
@@ -592,7 +591,7 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 				neutral+=SIM_DT
 			else:
 				var direction := (h.cross(n).normalized()*sector.x-h*sector.y).normalized()
-				if not held and neutral>=t.hybrid_rearm_time and cooldown<=0.0 and kick_left<=0.0 and budget>=t.hybrid_ignition_cost and (not Game.armor_active_only or fuel>=t.hybrid_ignition_cost) and _hybrid_room(v,direction,t)>0.0001:
+				if not held and neutral>=t.hybrid_rearm_time and cooldown<=0.0 and kick_left<=0.0 and budget>=t.hybrid_ignition_cost and (not Game.armor_active_only or fuel>=t.hybrid_ignition_cost) and t.hybrid_speed_room(v,direction,n)>0.0001:
 					var pay := minf(fuel,t.hybrid_ignition_cost)
 					fuel-=pay
 					committed=true
@@ -608,11 +607,11 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 				var end := kick_left-burn
 				var direction := kick_dir.slide(n).normalized()
 				var dv := t.hybrid_kick_accel*burn*(kick_left+end)/(2.0*t.hybrid_falloff)
-				v+=direction*minf(dv,_hybrid_room(v,direction,t))
+				v+=direction*minf(dv,t.hybrid_speed_room(v,direction,n))
 				kick_left=end
 			if sector!=Vector2.ZERO and t.hybrid_sustain_accel>0.0 and t.hybrid_sustain_burn>0.0:
 				var direction := (h.cross(n).normalized()*sector.x-h*sector.y).normalized()
-				var burn := minf(SIM_DT,_hybrid_room(v,direction,t)/t.hybrid_sustain_accel)
+				var burn := minf(SIM_DT,t.hybrid_speed_room(v,direction,n)/t.hybrid_sustain_accel)
 				var cost := minf(_budget(m,fuel,armor,int(committed)),burn*t.hybrid_sustain_burn)
 				if cost>0.0: committed=true
 				var paid := minf(fuel,cost)
@@ -622,7 +621,7 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 				v+=direction*t.hybrid_sustain_accel*cost/t.hybrid_sustain_burn
 				if drifting and cost>0.0: vector_ticks+=1
 		elif bool(cmd.boost):
-			var burn := minf(SIM_DT,minf(fuel/maxf(t.sustain_burn,0.001),maxf(0.0,t.top_speed*t.sustain_speed_factor-v.dot(h))/maxf(t.sustain_accel,0.001)))
+			var burn := minf(SIM_DT,minf(fuel/maxf(t.sustain_burn,0.001),maxf(0.0,t.boost_speed_ceiling(v if not v.is_zero_approx() else h,n)-v.dot(h))/maxf(t.sustain_accel,0.001)))
 			v+=h*t.sustain_accel*burn
 			fuel-=t.sustain_burn*burn
 			if burn>0.0: committed=true
@@ -857,7 +856,7 @@ func _launch(m: RacerMech, dt: float) -> Dictionary:
 			return {}
 		_launch_path["speeds"] = _envelope(_launch_path,m)
 		_launch_path["pace"] = 1.0
-	var cmd := _controls(_launch_path,m,m.global_position,m.velocity,m.heading,_relative(s,float(_launch_path.start)),_budget(m,m.fuel,m.armor_charge),m.brake_in>0.5,m.drifting,m._hybrid_held)
+	var cmd := _controls(_launch_path,m,m.global_position,m.velocity,m.heading,_relative(s,float(_launch_path.start)),_budget(m,m.fuel,m.armor_charge),m.brake_in>0.5,m.drifting,m._hybrid_held,m.floor_n if m.grounded else Vector3.UP)
 	# A stationary grid is not a stationary obstacle field. React to measured
 	# closing speed instead of pre-emptively braking for all other starters.
 	for peer in peers:
@@ -950,7 +949,7 @@ func drive(m: RacerMech) -> Dictionary:
 			_plan_wait+=dt
 			deferred_ticks+=1
 	var s := _relative(corridor.racer_station(m),float(selected.start))
-	var cmd := _controls(selected,m,m.global_position,m.velocity,m.heading,s,_budget(m,m.fuel,m.armor_charge),m.brake_in>0.5,m.drifting,m._hybrid_held)
+	var cmd := _controls(selected,m,m.global_position,m.velocity,m.heading,s,_budget(m,m.fuel,m.armor_charge),m.brake_in>0.5,m.drifting,m._hybrid_held,m.floor_n if m.grounded else Vector3.UP)
 	target_speed = float(cmd.goal)
 	_record_command(cmd,dt,true)
 	cmd["side"] = _side_request

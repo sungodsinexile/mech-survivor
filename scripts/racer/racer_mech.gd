@@ -816,7 +816,10 @@ func _sustain_boost(dt: float, was_boosting := false) -> void:
 	if t.sustain_accel <= 0.0 or dt <= 0.0:
 		return
 	var dir := heading if grounded else Vector3(heading.x, 0, heading.z).normalized()
-	var room := maxf(0.0, t.top_speed * t.sustain_speed_factor - velocity.dot(dir))
+	var n := floor_n if grounded else Vector3.UP
+	var travel := velocity.slide(n)
+	var cap := t.boost_speed_ceiling(travel if not travel.is_zero_approx() else dir, n)
+	var room := maxf(0.0, cap - velocity.dot(dir))
 	if room <= 0.0001: # avoid float32 phantom burn at the cap
 		return
 	var burn_time := minf(dt, room / t.sustain_accel)
@@ -933,20 +936,9 @@ func _try_hybrid_ignition(direction: Vector2) -> bool:
 	return true
 
 
-## Max added speed without raising planar speed above the boosted limit.
-## Already-overspeed frames may still turn or brake; thrust cannot add speed.
+## The shared terrain-relative paid-thrust ceiling.
 func _hybrid_speed_room(dir: Vector3) -> float:
-	var n := floor_n if grounded else Vector3.UP
-	var v := velocity.slide(n)
-	var d := dir.slide(n).normalized()
-	if d.is_zero_approx():
-		return 0.0
-	var cap := maxf(tuning.top_speed * tuning.sustain_speed_factor, v.length())
-	var along := v.dot(d)
-	var room := maxf(0.0, -along + sqrt(maxf(0.0, along * along + cap * cap - v.length_squared())))
-	# Avoid a phantom burn caused by float32 vector rounding at the ceiling.
-	return room if room > 0.0001 else 0.0
-
+	return tuning.hybrid_speed_room(velocity, dir, floor_n if grounded else Vector3.UP)
 
 func _apply_hybrid(dt: float) -> void:
 	hybrid_sustain_direction = Vector3.ZERO

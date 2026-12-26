@@ -22,6 +22,11 @@ func _run() -> void:
 	var m := player
 	m.set_physics_process(false)
 	Game.boost_input_mode = "hybrid"
+	# This probe covers the original separate-pool hybrid semantics. Do not
+	# inherit the saved race-opening/committed-armor experiment defaults.
+	Game.start_energy_empty = false
+	Game.armor_active_only = false
+	Game.boost_recharge_scale = 1.0
 	check("hybrid ghost is isolated", race._ghost_path().ends_with("_hybrid.dat"))
 	var t := m.tuning
 	var xf := Transform3D(Basis.IDENTITY, race.course.respawn_xform(race.course.start_s + 20.0).origin)
