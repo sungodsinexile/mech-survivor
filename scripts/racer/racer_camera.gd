@@ -20,6 +20,13 @@ var feedback_pivot: Node3D
 var _spring_velocity := Vector3.ZERO
 var _last_target := Vector3.ZERO
 var _initialized := false
+# Presentation-only road pitch/height. The collision solver may discard
+# velocity.y or make tiny contact corrections while the road is continuous.
+var _slope_pitch := 0.0
+var _visual_y := 0.0
+const SLOPE_RESPONSE := 10.0
+const HEIGHT_RESPONSE := 16.0
+const MAX_HEIGHT_CORRECTION := 0.35
 var _phase := 0.0
 var _roll := 0.0
 var _impact_rumble := 0.0
@@ -94,6 +101,12 @@ static func spring_step(pos: Vector3, vel: Vector3, from: Vector3, to: Vector3,
 	return [pos, vel]
 
 
+## Reconstruct rise from horizontal travel and the support plane. Do not use
+## the solver's vertical velocity: it is zeroed on some grounded contacts.
+static func road_rise(flat: Vector3, normal: Vector3) -> float:
+	return -flat.dot(normal) / normal.y if normal.y > 0.6 else 0.0
+
+
 func _process(dt: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
@@ -125,11 +138,33 @@ func _process(dt: float) -> void:
 	look_yaw = lerpf(look_yaw, -look.x * deg_to_rad(settings.number("look_yaw_range")), 1.0 - exp(-settings.number("look_response") * dt))
 	look_pitch = lerpf(look_pitch, -look.y, 1.0 - exp(-settings.number("look_response") * dt))
 	var d := _dir.rotated(Vector3.UP, look_yaw)
-	# Height follows the road's pitch a little (climbs and descents read).
-	var vy := clampf(vel.y / maxf(spd, 1.0), -0.5, 0.5) if player.grounded else 0.0
-	if not player.grounded and vel.y < 0.0:
+	# Use the support plane rather than transient collision velocity for
+	# slope framing. A rendered camera must not alternate between level
+	# and downhill aim on adjoining triangles or on a one-tick contact loss.
+	var rise := vel.y
+	var pitch_target := 0.0
+	if player.grounded:
+		var n := player.floor_n
+		# The center ray avoids capsule edge normals on mesh seams.
+		if player.ride_n.y > 0.6 and player.ride_n.dot(n) > 0.94:
+			n = player.ride_n
+		rise = road_rise(flat_v, n)
+		pitch_target = clampf(rise / maxf(Vector2(flat_v.length(), rise).length(), 1.0), -0.5, 0.5)
+	elif vel.y < 0.0:
 		# A hop keeps the view level. A long fall tips it down, so you can see where you land.
-		vy = clampf(vel.y / maxf(spd, 1.0), -0.7, 0.0) * smoothstep(0.8, 2.0, player.air_t)
+		pitch_target = clampf(vel.y / maxf(spd, 1.0), -0.7, 0.0) * smoothstep(0.8, 2.0, player.air_t)
+	if not _initialized or dt > 0.25:
+		_slope_pitch = pitch_target
+		_visual_y = p.y
+	else:
+		_slope_pitch = lerpf(_slope_pitch, pitch_target, 1.0 - exp(-SLOPE_RESPONSE * dt))
+		# Follow continuous vertical travel without adding the usual lag of a
+		# position low-pass on a fast descent. Filter only collision residuals,
+		# bounded to 35 cm, a small fraction of the chassis height.
+		var predicted_y := _visual_y + rise * dt
+		_visual_y = clampf(lerpf(predicted_y, p.y, 1.0 - exp(-HEIGHT_RESPONSE * dt)), p.y - MAX_HEIGHT_CORRECTION, p.y + MAX_HEIGHT_CORRECTION)
+	p.y = _visual_y
+	var vy := _slope_pitch
 	var framing_ratio := minf(k, 1.0) * settings.number("speed_framing")
 	var dist := lerpf(settings.number("distance_low"), settings.number("distance_high"), framing_ratio)
 	var height := lerpf(settings.number("height_low"), settings.number("height_high"), framing_ratio) + look_pitch * settings.number("look_pitch_range")
@@ -284,6 +319,8 @@ func reset_lab_camera() -> void:
 	_phase = 0.0
 	_roll = 0.0
 	_initialized = false
+	_slope_pitch = 0.0
+	_visual_y = player.global_position.y
 	_spring_velocity = Vector3.ZERO
 	feedback_pivot.transform = Transform3D.IDENTITY
 	_stop_rumble()

@@ -53,9 +53,9 @@ extends Resource
 
 @export_group("Slope momentum")
 ## Fraction of air gravity applied tangentially to the road. Zero restores legacy ground handling.
-@export_range(0, 1, 0.05) var slope_gravity_scale := 0.55
+@export_range(0, 1, 0.05) var slope_gravity_scale := 0.80
 ## Downhill overspeed drag ramps up across this fraction of base speed (scaled by grade).
-@export_range(0, 0.5, 0.01) var slope_speed_band := 0.25
+@export_range(0, 0.5, 0.01) var slope_speed_band := 0.35
 ## Preserve the incoming tangent velocity when matching a descending landing. Zero restores legacy landing.
 @export_range(0, 1, 0.05) var slope_landing_transfer := 1.0
 
@@ -247,7 +247,7 @@ func ground_overspeed_drag(v: Vector3, n: Vector3) -> float:
 	if downhill <= 0.0 or slope_speed_band <= 0.0 or gravity <= 0.0:
 		return overspeed_drag
 	var grade := clampf(-v.y / speed, 0.0, 1.0)
-	var band := top_speed * slope_speed_band * minf(1.0, grade * 4.0)
+	var band := top_speed * slope_speed_band * minf(1.0, grade * 5.0)
 	if band < 0.001:
 		return overspeed_drag
 	var friction := maxf(overspeed_drag, downhill + 1.0)

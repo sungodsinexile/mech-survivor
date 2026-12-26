@@ -39,8 +39,8 @@ new fields; Save Frame or Save All writes them as usual.
 
 | Slider | Initial value | Goal |
 |---|---:|---|
-| Slope gravity fraction | 0.55 | Moderate ground gravity, independent of air gravity/road hold. |
-| Downhill overspeed band | 0.25 | Up to 25% base-speed range for gradual drag, proportional to grade; not a new hard top-speed cap. |
+| Slope gravity fraction | 0.80 | Moderate ground gravity, independent of air gravity/road hold. |
+| Downhill overspeed band | 0.35 | Up to 35% base-speed range for gradual drag, proportional to grade; not a new hard top-speed cap. |
 | Downhill landing retention | 1.0 | Preserve the incoming tangent on matched, non-hard landings. |
 
 Set all three to zero for the legacy comparator. Do not use old solo ghosts as
@@ -76,8 +76,9 @@ net speed gains after braking, grip, drag and boost.
 `godot --headless --path . --fixed-fps 60 -- --test=res://tests/slope_momentum_probe.gd --shared-tuning`
 
 Controlled Light-frame collision planes, three seconds at full throttle from
-83 m/s, no boost: level stayed 83.00 m/s, 15° uphill settled to 76.36 m/s,
-15° downhill reached 92.57 m/s and maintained contact for all 180 ticks. The
+83 m/s, no boost: level stayed 83.00 m/s, 15° uphill settled to 73.30 m/s,
+15° downhill reached 99.01 m/s and maintained contact for all 180 ticks.
+The first pass (0.55/0.25) reached 92.57 m/s downhill; the owner found it too subtle. The
 legacy slope comparator repeatedly lost ground contact on this isolated plane;
 its final speed is therefore not a like-for-like grounded speed baseline.
 A matched 15° downhill landing retained 71.50 m/s of 73.20 m/s incoming speed,
@@ -98,3 +99,40 @@ crashes or dead stops. Handling, telemetry export and Speedway predictive
 checks passed. The Phase 2 opening-acceleration assertion failed both with the
 new sliders enabled and all three set to zero; separate launch tuning is
 outside the scope of this experiment.
+
+## Downhill camera and collision follow-up
+
+Playtesting exposed harsh vertical camera jitter and too little noticeable
+momentum. The original isolated box plane did not reproduce the real mesh
+failure: a single collision can report both a valid road face and its
+oppositely oriented back face, even though the frame is separating from the
+latter. The strict floor-only condition then skipped tangent transport, the
+solver zeroed vertical velocity, and the following tick projected the shortened
+vector back onto the plane. On a 20° descent this could repeatedly waste speed
+and change camera slope pitch by ~0.34 in a tick.
+
+The fix treats a near-opposite separating contact as benign only when the same
+collider also has a support face. Genuine approaching ceilings, walls, and
+racer contacts still block restoration. No collision layer, road geometry or
+frame-specific stats are changed. The camera uses the supported travel angle
+instead of the raw solver Y velocity, smooths pitch transitions, and filters
+only the residual between predicted vertical motion and interpolated chassis
+height (bounded to 35 cm). The original spring, impact shake, camera settings
+and FOV system remain in place.
+
+The owner also found the speed effect too subtle. The default slope strength is
+now 0.80, the overspeed band 0.35; the band reaches full value at a grade of
+about 11.5 degrees instead of 14.5. Flat drag and thrust ceilings are unchanged.
+If a previous tune explicitly saved slope properties, it retains them: use
+Frame physics → Slope momentum to set the new values.
+
+Real-course regression:
+`godot --headless --fixed-fps 60 --path . -- --course=descent --test=res://tests/slope_camera_probe.gd --shared-tuning`
+checks sustained road contact, speed loss at mesh seams, camera pitch and
+height changes and meaningful downhill speed gain on the actual stock mountain
+mesh, using the saved player camera settings. In the controlled straight 20°
+segment, the revised Light reached 368 km/h from a 299 km/h base speed after
+settling and 150 ticks, with no ground detachments or per-tick speed losses.
+Peak chase target height change relative to the chassis was 0.017 m and peak
+camera aim angle step was 0.042°. This is a focused automated result; the
+owner's visual playtest and race-feel assessment remain the deciding evidence.

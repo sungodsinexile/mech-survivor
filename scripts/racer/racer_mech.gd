@@ -1092,7 +1092,7 @@ func _after_move(pre_v: Vector3, dt: float) -> void:
 		# part of downhill travel, not a collision loss. Transport the old
 		# tangent to the new floor without increasing its magnitude, but never
 		# undo a real wall/racer impact or a takeoff.
-		if was and t.slope_gravity_scale > 0.0 and (previous_floor.y < 0.99999 or floor_n.y < 0.99999) and _floor_only_landing():
+		if was and t.slope_gravity_scale > 0.0 and (previous_floor.y < 0.99999 or floor_n.y < 0.99999) and _floor_only_landing(pre_v):
 			var tangent := pre_v.slide(previous_floor)
 			var axis := previous_floor.cross(floor_n)
 			if axis.length_squared() > 0.00000001:
@@ -1672,13 +1672,33 @@ func _cancel_melee() -> void:
 		model.moves.reset()
 
 
-func _floor_only_landing() -> bool:
+func _floor_only_landing(pre_v: Vector3) -> bool:
+	var floor_threshold := cos(floor_max_angle)
 	for i in get_slide_collision_count():
 		var collision := get_slide_collision(i)
 		for j in collision.get_collision_count():
-			if collision.get_collider(j) is RacerMech or collision.get_normal(j).dot(Vector3.UP) < cos(floor_max_angle):
+			var normal := collision.get_normal(j)
+			if collision.get_collider(j) is RacerMech:
 				return false
+			if normal.y >= floor_threshold:
+				continue
+			# Trimesh edges sometimes report the back face of the SAME road
+			# alongside its floor face, even while moving away from it. It
+			# is not a ceiling impact and must not zero downhill momentum.
+			# Search only for a suspicious back face, not on every ground tick.
+			if normal.dot(floor_n) < -0.99 and pre_v.dot(normal) >= -0.02 and _has_support_contact(collision.get_collider_id(j), floor_threshold):
+				continue
+			return false
 	return true
+
+
+func _has_support_contact(collider_id: int, floor_threshold: float) -> bool:
+	for i in get_slide_collision_count():
+		var collision := get_slide_collision(i)
+		for j in collision.get_collision_count():
+			if collision.get_collider_id(j) == collider_id and collision.get_normal(j).y >= floor_threshold:
+				return true
+	return false
 
 
 func _landed(pre_v: Vector3) -> void:
@@ -1691,7 +1711,7 @@ func _landed(pre_v: Vector3) -> void:
 	if t.slope_landing_transfer > 0.0 and down >= 0.0 and down <= t.hard_land:
 		var tangent := pre_v.slide(floor_n)
 		var flat := Vector3(pre_v.x, 0.0, pre_v.z)
-		if flat.length() > 1.0 and tangent.y < -0.1 and pre_v.y < 0.0 and tangent.dot(flat) > 0.0 and _floor_only_landing():
+		if flat.length() > 1.0 and tangent.y < -0.1 and pre_v.y < 0.0 and tangent.dot(flat) > 0.0 and _floor_only_landing(pre_v):
 			var old := velocity.slide(floor_n)
 			if tangent.length() > old.length():
 				velocity = old.lerp(tangent, t.slope_landing_transfer)
