@@ -8,6 +8,7 @@ signal changed
 
 ## key, menu title. Each group is an on/off switch with its sliders under it.
 const GROUPS := [
+	["lines", "Speed lines"],
 	["dust", "Dust"],
 	["marks", "Skate marks"],
 	["flames", "Engine flames"],
@@ -16,6 +17,11 @@ const GROUPS := [
 ]
 ## key, group, label, default, min, max, step, unit ("%" shows 1.0 as 100%), tooltip
 const FIELDS := [
+	["lines_amount", "lines", "Amount", 1.0, 0.1, 3.0, 0.05, "%", "How many strokes at the edge of the view."],
+	["lines_opacity", "lines", "Opacity", 0.45, 0.05, 1.0, 0.05, "%", "At full speed. They fade in on the way up."],
+	["lines_length", "lines", "Length", 1.0, 0.2, 3.0, 0.05, "%", ""],
+	["lines_width", "lines", "Thickness", 1.0, 0.3, 4.0, 0.1, "%", ""],
+	["lines_start", "lines", "Start at", 0.75, 0.2, 1.05, 0.05, "%", "Share of this machine's top speed where they begin."],
 	["dust_amount", "dust", "Amount", 0.5, 0.0, 2.0, 0.05, "%", "How many puffs a machine raises while skating."],
 	["dust_rivals", "dust", "From rivals", 0.6, 0.0, 1.0, 0.05, "%", "Rivals' share of the amount above. Most dust you see is theirs, because they are ahead of you."],
 	["dust_slide", "dust", "Extra when sliding", 1.0, 0.0, 2.0, 0.05, "%", "Added dust while drifting or braking."],

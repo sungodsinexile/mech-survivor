@@ -154,7 +154,7 @@ func _refresh_dependencies() -> void:
 		_rows[key][1].text = _rows[key][2] if reason.is_empty() else reason
 	match Game.camera_settings.GROUPS[_category.selected]:
 		"Comfort":
-			_summary.text = "FOV: %.0f° at rest → %.0f° at full effect. Set speed FOV change, pullback, inertia & effects and HUD speed lines to zero for reduced motion." % [settings.fov_target(0.0), settings.fov_target(1000.0)]
+			_summary.text = "FOV: %.0f° at rest → %.0f° at full effect. Set speed FOV change, pullback, and inertia & effects to zero for reduced motion. Speed lines and boost shake are in Visuals." % [settings.fov_target(0.0), settings.fov_target(1000.0)]
 		"FOV timing":
 			_summary.text = "FOV ramp: %.0f–%.0f km/h." % [settings.number("fov_start_kmh"), settings.number("fov_start_kmh") + settings.number("fov_ramp_kmh")]
 		"Position spring":

@@ -215,6 +215,9 @@ func _ready() -> void:
 		rig = RacerCamera.new()
 		rig.player = self
 		add_child(rig)
+		var lines := SpeedLines.new()
+		lines.player = self
+		add_child(lines)
 		var marker := preload("res://scripts/ui/attack_target_marker.gd").new()
 		marker.player = self
 		add_child(marker)

@@ -45,7 +45,7 @@ their values; new settings receive defaults.
 
 **Comfort:** base vertical FOV (40–110°), signed speed FOV change (0 = fixed),
 speed-based pullback (0 = fixed distance/height) and camera inertia & effects
-(0 = direct positional follow with no impact spring kick, visual shake, roll or boost outline shake).
+(0 = direct positional follow with no impact spring kick, visual shake or roll).
 For reduced motion, these can each go to zero independently. Automatic direction
 tracking, manual looking and slope tracking still work; vibration is independent.
 
