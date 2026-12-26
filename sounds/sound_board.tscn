@@ -677,7 +677,7 @@ also = PackedStringArray()
 
 [node name="wind" type="AudioStreamPlayer" parent="Flight" unique_id=858023041]
 stream = SubResource("AudioStreamRandomizer_6yxpo")
-volume_db = -0.5
+volume_db = -3.5
 bus = &"Flight"
 script = ExtResource("4_056b5")
 key = "wind_rush"
