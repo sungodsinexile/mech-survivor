@@ -46,6 +46,23 @@ var _rest: Dictionary[String, Vector3] = {}         # name -> origin as modelled
 var _now: Dictionary[String, Transform3D] = {}      # name -> Transform3D this tick
 var _spr := {}             # name -> [value, velocity]
 var _seg := {}             # limb -> [upper length, lower length, two rest frames]
+var _limb_cache: Dictionary[String, LimbIK.Pose] = {}
+var _cache_enabled := false
+var _exact_limbs := false
+var ik_cache_hits := 0
+var ik_solves := 0
+# Distant pose LOD: two completed poses, blended at the physics tick rate.
+const POSE_LOD_RANGE := 90.0
+const HIDDEN_POSE_INTERVAL := 6  # 10 Hz at 60 physics ticks; camera reentry is immediate.
+var _lod_pose: Dictionary[String, Transform3D] = {}
+var _lod_targets: RigTargets
+var _lod_ground_y := {}
+var _lod_ground_n := {}
+var _lod_stance := ""
+var _lod_sample_due := true
+var ik_pose_skipped := false
+var _hidden_ticks := 0
+var _hidden_stance := ""
 var _own := 0.0            # 0..1, different for every racer, so a pack never strides in step
 static var _made := 0
 var _ground_y := {"L": 0.0, "R": 0.0}
@@ -99,6 +116,8 @@ func setup(id: String, as_ghost := false) -> void:
 
 ## Poses and springs are read every tick. These are the few numbers that are not.
 func _refresh_looks() -> void:
+	_limb_cache.clear()
+	_invalidate_pose_lod()
 	moves.time_scale = cfg["move_time"]
 	for f in _main_flames:
 		f.set_meta("radius", float(cfg["flame"]) * float(f.get_meta("size")))
@@ -197,6 +216,7 @@ func do_move(move: String, target: Node3D = null, side := "") -> bool:
 
 ## A hard landing (RacerMech calls this).
 func impact_land() -> void:
+	_invalidate_pose_lod()
 	_kick("hips", Vector3(0, -float(cfg["body"]["land_hard"]), 0))
 	moves.cancel()
 
@@ -257,7 +277,9 @@ func _physics_process(dt: float) -> void:
 	var move_dt := 0.0 if mech is RacerMech and (Game.ui_open or not mech.is_physics_processing()) else dt
 	moves.apply(tg, self, move_dt)
 	_ground(tg, dt)
-	_solve(tg, st)
+	var pose_start := Time.get_ticks_usec() if profiling else 0
+	_pose(tg, st)
+	if profiling: Game.race_profile.add("pose", Time.get_ticks_usec() - pose_start)
 	_update_blade()
 	targets = tg
 	_effects(st)
@@ -506,11 +528,118 @@ func _ray(a: Vector3, b: Vector3) -> Dictionary:
 
 
 # ------------------------------------------------------------------ 5. placing parts
-func _solve(tg: RigTargets, st: Dictionary) -> void:
+func _invalidate_pose_lod() -> void:
+	_hidden_ticks = 0
+	_hidden_stance = ""
+	if _lod_targets == null:
+		return
+	_lod_pose.clear()
+	_lod_targets = null
+	_lod_sample_due = true
+
+
+func _pose(tg: RigTargets, st: Dictionary) -> void:
+	var far := false
+	var hidden := false
+	if Game.rig_pose_cache and mech is RacerMech and mech.is_rival and not ghost and not still and moves.current == "" and st["name"] != "spin":
+		var cam := get_viewport().get_camera_3d()
+		if cam != null:
+			var offset := global_position - cam.global_position
+			far = offset.length_squared() > POSE_LOD_RANGE * POSE_LOD_RANGE
+			# The whole rig is behind the camera plane, with more than a
+			# machine's length of margin. Never classify a near-plane edge as hidden.
+			hidden = cam.global_basis.z.dot(offset) > 8.0
+	if hidden:
+		_sample_hidden_pose(tg, st)
+		return
+	# Re-entry must use current targets, not interpolate from a hidden pose.
+	if _hidden_stance != "":
+		_invalidate_pose_lod()
+		_solve(tg, st)
+		return
+	# A gameplay strike is evaluated separately every tick; never delay its visual
+	# limb or recovery. Nearby visible racers stay full rate.
+	if not far:
+		_invalidate_pose_lod()
+		_solve(tg, st)
+		return
+	_sample_distant_pose(tg, st)
+
+
+func _sample_hidden_pose(tg: RigTargets, st: Dictionary) -> void:
+	if _hidden_stance != st["name"] or _hidden_ticks >= HIDDEN_POSE_INTERVAL - 1:
+		_invalidate_pose_lod()
+		_solve(tg, st)
+		_hidden_stance = st["name"]
+		return
+	# No node writes or limb solving on invisible ticks. Stance springs, weapon
+	# clocks and world contact queries still run; the next visible pose is fresh.
+	_hidden_ticks += 1
+	ik_pose_skipped = true
+	ik_solves = 0
+	ik_cache_hits = 0
+
+
+func _sample_distant_pose(tg: RigTargets, st: Dictionary) -> void:
+	ik_pose_skipped = false
+	# Only interpolate across small target changes. An abrupt pose or road change
+	# is solved immediately. Ground queries themselves are unaffected.
+	var stable: bool = _lod_targets != null and _lod_stance == st["name"]
+	if stable:
+		stable = tg.hips.distance_squared_to(_lod_targets.hips) < 0.12 * 0.12
+		stable = stable and absf(tg.pitch - _lod_targets.pitch) < 0.10 and absf(tg.roll - _lod_targets.roll) < 0.10
+		stable = stable and absf(tg.twist - _lod_targets.twist) < 0.10 and absf(tg.yaw - _lod_targets.yaw) < 0.10
+		for side in SIDES:
+			stable = stable and (tg.foot[side] as Vector3).distance_squared_to(_lod_targets.foot[side]) < 0.10 * 0.10
+			stable = stable and (tg.hand[side] as Vector3).distance_squared_to(_lod_targets.hand[side]) < 0.18 * 0.18
+			stable = stable and absf(tg.planted[side] - _lod_targets.planted[side]) < 0.05
+			stable = stable and absf(_ground_y[side] - _lod_ground_y[side]) < 0.025
+			stable = stable and (_ground_n[side] as Vector3).distance_squared_to(_lod_ground_n[side]) < 0.04 * 0.04
+	if stable and not _lod_sample_due:
+		# Finish the interpolation started last tick, without solving any limbs.
+		_apply_pose(_lod_pose, _lod_targets.yaw)
+		_lod_sample_due = true
+		ik_pose_skipped = true
+		ik_solves = 0
+		ik_cache_hits = 0
+		return
+	_solve(tg, st, false)
+	if stable:
+		# Sample at 30 Hz, display intermediate poses at 60 Hz. Interpolate the
+		# full transform (including telescoping links), not the world chassis.
+		var turn := Transform3D(Basis(Vector3.UP, tg.yaw), Vector3.ZERO)
+		for key: String in _now:
+			_part[key].transform = turn * _lod_pose[key].interpolate_with(_now[key], 0.5)
+	else:
+		_apply_pose(_now, tg.yaw)
+	_lod_pose = _now.duplicate()
+	_lod_targets = tg
+	_lod_stance = st["name"]
+	_lod_ground_y = _ground_y.duplicate()
+	_lod_ground_n = _ground_n.duplicate()
+	_lod_sample_due = false
+
+
+func _apply_pose(pose: Dictionary[String, Transform3D], yaw: float) -> void:
+	var turn := Transform3D(Basis(Vector3.UP, yaw), Vector3.ZERO)
+	for key: String in pose:
+		_part[key].transform = turn * pose[key]
+
+
+func _solve(tg: RigTargets, st: Dictionary, apply := true) -> void:
+	# Keep all attack and recovery ticks exact; movement and contact logic never change.
+	if _cache_enabled != Game.rig_pose_cache:
+		_limb_cache.clear()
+	_cache_enabled = Game.rig_pose_cache
+	_exact_limbs = moves.current != "" or st["name"] == "spin"
+	ik_cache_hits = 0
+	ik_solves = 0
+	ik_pose_skipped = false
 	_place_core(tg)
 	debug = {"foot_miss": 0.0, "pilot_foot_miss": 0.0, "pilot_hand_miss": 0.0, "shock_min": 9.0, "shock_max": 0.0, "strut_max": 0.0}
 	var pelvis: Transform3D = _now["pelvis"]
 	var chest: Transform3D = _now["chest"]
+	var chest_inverse := chest.affine_inverse()
 	var elbow: Vector3 = cfg["follow"]["elbow"]
 	var body_set: Dictionary = cfg["body"]
 	var knee: Vector3 = body_set["knee"]
@@ -568,8 +697,9 @@ func _solve(tg: RigTargets, st: Dictionary) -> void:
 		var top := _on(thigh_k, "shock_top_" + s)
 		var bot := _on(skate_k, "shock_bottom_" + s)
 		var r: Vector3 = _rest["shock_bottom_" + s] - _rest["shock_top_" + s]
-		_now["shock_body_" + s] = Transform3D(LimbIK.stretch(r, bot - top, false), top)
-		_now["shock_rod_" + s] = Transform3D(LimbIK.stretch(r, bot - top, false), bot)
+		var shock_basis := LimbIK.stretch(r, bot - top, false)
+		_now["shock_body_" + s] = Transform3D(shock_basis, top)
+		_now["shock_rod_" + s] = Transform3D(shock_basis, bot)
 		if _part.has("shock_coil_" + s):
 			_now["shock_coil_" + s] = Transform3D(LimbIK.stretch(r, bot - top, true), top)
 		var ratio := top.distance_to(bot) / r.length()
@@ -597,7 +727,7 @@ func _solve(tg: RigTargets, st: Dictionary) -> void:
 		# assist, so the pilot can always hold on however far the machine reaches.
 		var lever := _on(forearm_k, "lever_at_" + s)
 		var rest_lever: Vector3 = _rest["lever_at_" + s]
-		var pull := chest.affine_inverse() * lever - (rest_lever - _rest["chest"])
+		var pull := chest_inverse * lever - (rest_lever - _rest["chest"])
 		var grip: Vector3 = _rest[pilot_hand_k] - _rest["chest"] + pull * float(body_set["pilot_grip"])
 		grip.x = sx * maxf(sx * grip.x, 0.34)
 		var psh := chest * (_rest["pilot_upperarm_" + s] - _rest["chest"])
@@ -608,9 +738,8 @@ func _solve(tg: RigTargets, st: Dictionary) -> void:
 		var hold := _now[pilot_hand_k].origin
 		_now["link_" + s] = Transform3D(LimbIK.stretch(rest_lever - _rest[pilot_hand_k], lever - hold, true), hold)
 
-	var turn := Transform3D(Basis(Vector3.UP, tg.yaw), Vector3.ZERO)
-	for key: String in _now:
-		_part[key].transform = turn * _now[key]
+	if apply:
+		_apply_pose(_now, tg.yaw)
 
 
 func _thruster(level: Vector3, give: Vector3, at: Vector3) -> Transform3D:
@@ -629,6 +758,24 @@ func _limb(parts: Array, root: Vector3, target: Vector3, pole: Vector3) -> void:
 		_seg[key] = [r0.distance_to(r1), r1.distance_to(r2),
 			LimbIK._frame(r1 - r0, rest_axis).transposed(), LimbIK._frame(r2 - r1, rest_axis).transposed()]
 	var g: Array = _seg[key]
+	if _cache_enabled:
+		var pose: LimbIK.Pose = _limb_cache.get(key)
+		if pose == null:
+			pose = LimbIK.Pose.new()
+			_limb_cache[key] = pose
+		# Relative targets make chassis translation free. The tiny deadband bounds
+		# final socket error; the existing stance springs interpolate pose goals.
+		var offset := target - root
+		if not _exact_limbs and pose.matches(offset, pole):
+			ik_cache_hits += 1
+		else:
+			pose.update(offset, pole, g[0], g[1], g[2], g[3])
+			ik_solves += 1
+		_now[key] = Transform3D(pose.upper, root)
+		_now[parts[1]] = Transform3D(pose.lower, root + pose.joint)
+		_now[parts[2]] = Transform3D(Basis.IDENTITY, root + pose.end)
+		return
+	ik_solves += 1
 	var res := LimbIK.solve(root, target, pole, g[0], g[1])
 	var axis := LimbIK.hinge(root, res[1], pole)
 	_now[key] = Transform3D(LimbIK._frame(res[0] - root, axis) * (g[2] as Basis), root)

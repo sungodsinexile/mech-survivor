@@ -107,3 +107,76 @@ Rivals still alternate Light and Heavy (`race_pack.gd`).
 
 `godot --headless --fixed-fps 60 --path . -- --test=res://tests/rig_probe.gd`
 `godot --headless --fixed-fps 60 --path . -- --pack --racers=4 --course=speedway --test=res://tests/rig_settings_probe.gd`
+
+## IK optimization comparison
+
+**Esc → AI & Racecraft → Cached / distant blended poses (IK A/B)** compares the
+existing full-rate analytic solve with the optimized visual path. It is an opt-in session
+setting and is independent of **Distant rival foot IK optimization** (the older
+ray sampling switch). Use `--optimized-ik` to start with it enabled, or `--baseline-ik` for the original route.
+
+- Each machine has eight two-link chains: its arms/legs and the pilot's arms/legs.
+  The optimized chain stores its last solved root-relative joint/end offsets and
+  both hinge rotations. Translating its root does not invalidate the solution.
+  Reuse requires the current offset and pole to stay within 2 mm / 0.002 vector
+  units of the last **solved** inputs; near pole singularities, solve every tick.
+  No cumulative drift from comparing adjacent ticks. A changed target goes through
+  a fused analytic solve with a shared hinge axis rather than a second IK system.
+- The stance springs still interpolate the authored pose targets every tick.
+  This retains steering, boost, thruster articulation, stride, balance and
+  suspension tuning. Linkages and pilot grips are rebuilt from current sockets.
+- Only rivals beyond 90 m from the active camera can use the distant scheduler.
+  On stable terrain/stance it alternates complete pose samples and blended display
+  transforms (30 Hz solves at a 60 Hz physics rate; one tick of visual latency).
+  Stance, attack clocks, ground sampling and FX continue every tick as before.
+  A meaningful change in the body, hand/foot goals, planted weight, or sampled
+  road height/normal forces a fresh pose. Attacks, recovery spin, proximity,
+  hard landings, respawns and live rig settings invalidate the distant sample.
+  Rivals safely behind the camera plane (8 m margin) instead hold their invisible
+  pose for up to five ticks, with a fresh pose every sixth tick and on stance
+  changes. Reappearance and attack/recovery always force a fresh pose immediately.
+  The player, tuning bench and ghosts do not use distant or hidden pose LOD.
+- `Race CPU profiling overlay` now reports **Pose solving / applying** separately
+  from **Rig / visual FX** (the latter includes the former). Compare both with
+  the same course, field size, visual options and foot-ray setting.
+
+The original stance data in `RigFrames` is already a small reusable pose library,
+but its targets are animated by springs and affected by acceleration, ground,
+weapons, and pilot-interface constraints. This experiment does not replace them
+with authored clips or bake a bank of complete mesh transforms. A future bake
+should sample the existing per-frame stances (including steering and thrust
+variants), invalidate on tuning changes, blend root-relative joint rotations,
+and correct only the contacting feet / active limbs. First establish from the
+A/B timings whether the remaining cost is in springs, solving, node application
+or FX; baking a cheap two-link solve alone may not be the largest win.
+
+```sh
+godot --headless --fixed-fps 60 --path . -- --course=speedway --test=res://tests/rig_cache_probe.gd
+godot --headless --fixed-fps 60 --path . -- --pack --racers=16 --course=speedway --profile-ai --baseline-ik --test=res://tests/ai_stress_probe.gd
+godot --headless --fixed-fps 60 --path . -- --pack --racers=16 --course=speedway --profile-ai --optimized-ik --test=res://tests/ai_stress_probe.gd
+godot --headless --fixed-fps 60 --path . -- --pack --racers=16 --course=speedway --ik-ab --test=res://tests/ai_stress_probe.gd
+```
+
+The cache probe replays identical captured stance inputs for each frame, rather
+than inferring savings from race results. Its timings are CPU microbenchmarks,
+not rendered FPS. The distant interpolation is intentionally more approximate
+than close-up IK; verify it from the chase camera in a real pack race.
+
+### Initial headless results (Godot 4.8)
+
+On Speedway, 16 racers, alternating 30-tick A/B windows within the same
+720-tick race: baseline pose work averaged 3.512 ms/tick; the final experimental
+path averaged 3.063 ms/tick (12.8% lower). Total rig/FX averaged 7.914 vs 7.502
+ms/tick (5.2% lower). Of 5,400 rival pose opportunities in the enabled windows,
+1,562 skipped a complete solve. The earlier cache + distant-only version was
+slightly slower in the same comparison; the behind-camera hold is the main
+additional win. These are host-specific measurements, not laptop FPS estimates.
+
+Replaying 240 identical moving pose inputs per frame passed all three machines:
+near contact origins differed by at most 3.6 mm, distant displayed origins by at
+most 9.9 cm, and settled targets reused all eight chains. Terrain steps, attack
+bypass, hidden refresh, visible reentry and baseline restoration passed. The
+existing rig probe's Heavy drive-end comparison failed identically in both modes
+(0.452 m difference); the planted-skate, pilot-hand/foot, shock-travel and joint
+step checks passed. The existing rig-settings probe passed. Keep the new path
+opt-in until visual and performance testing on the actual laptop confirms it.

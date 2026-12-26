@@ -467,6 +467,7 @@ func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
 		progress_s = course.nearest_s(xf.origin)
 	reset_physics_interpolation()
 	if model != null:
+		model._invalidate_pose_lod()
 		model.reset_physics_interpolation()
 	if rig != null:
 		rig.reset_lab_camera()

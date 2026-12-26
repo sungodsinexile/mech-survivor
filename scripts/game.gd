@@ -104,6 +104,8 @@ var ai_debug := false
 var ai_profile := false
 # Visual-only far racer foot IK sampling; never changes movement or attack timing.
 var rig_ray_lod := true
+# A/B: cached analytic limb poses (visual only; independent of foot ray sampling).
+var rig_pose_cache := false
 var race_profile := preload("res://scripts/race/race_profiler.gd").new()
 
 func set_ai_profile(on: bool) -> void:
@@ -127,7 +129,11 @@ func _ready() -> void:
 	# Startup override for reproducible probes; subsequent menu changes survive
 	# scene restarts rather than being overwritten by the command-line value.
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--racers="):
+		if arg == "--optimized-ik":
+			rig_pose_cache = true
+		elif arg == "--baseline-ik":
+			rig_pose_cache = false
+		elif arg.begins_with("--racers="):
 			var value := arg.trim_prefix("--racers=")
 			if value.is_valid_int():
 				racer_count = clampi(value.to_int(),MIN_RACERS,MAX_RACERS)

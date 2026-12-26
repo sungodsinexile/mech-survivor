@@ -26,6 +26,7 @@ var _race_controls: VBoxContainer
 var _profile_check: CheckBox
 var _ai_debug_check: CheckBox
 var _rig_lod_check: CheckBox
+var _rig_pose_check: CheckBox
 var _visual_controls: VBoxContainer
 var _ink_controls: VBoxContainer
 var _ink_notice: Label
@@ -248,6 +249,7 @@ func _ready() -> void:
 	_help(pilot, "Predictive AI sliders affect policy A only. Select A/B in Session before launching.")
 	_profile_check = _check(pilot,"Race CPU profiling overlay",Game.set_ai_profile)
 	_rig_lod_check = _check(pilot,"Distant rival foot IK optimization",func(on): Game.rig_ray_lod=on)
+	_rig_pose_check = _check(pilot,"Cached / distant blended poses (IK A/B)",func(on): Game.rig_pose_cache=on)
 	_help(pilot,"Measures cumulative AI, physics queries and rig CPU time; input includes AI time. Reset by toggling off/on.")
 	_pilot_slider(pilot,"Prediction horizon (seconds)","horizon",1.5,4.0,0.1)
 	_pilot_slider(pilot,"Replan interval (seconds)","replan",0.15,0.8,0.05)
@@ -390,6 +392,7 @@ func _sync(sync_session := true) -> void:
 	_ai_debug_check.set_pressed_no_signal(Game.ai_debug)
 	_profile_check.set_pressed_no_signal(Game.ai_profile)
 	_rig_lod_check.set_pressed_no_signal(Game.rig_ray_lod)
+	_rig_pose_check.set_pressed_no_signal(Game.rig_pose_cache)
 	var lab := _lab()
 	var in_lab := lab != null
 	var race := get_tree().current_scene as Race

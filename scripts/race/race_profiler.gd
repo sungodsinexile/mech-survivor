@@ -27,7 +27,7 @@ func add(key: String, usec: int) -> void:
 func summary() -> String:
 	var ticks := maxi(1,frame-first+1)
 	var result := "CPU ms / physics tick (avg | peak)"
-	for entry in [["inputs","Inputs incl. AI"],["planning","  AI planning"],["collision","Move & slide"],["tracking","Track projection"],["rig","Rig / visual FX"],["body","Other body logic"]]:
+	for entry in [["inputs","Inputs incl. AI"],["planning","  AI planning"],["collision","Move & slide"],["tracking","Track projection"],["rig","Rig / visual FX"],["pose","  Pose solving / applying"],["body","Other body logic"]]:
 		var k: String = entry[0]
 		result += "\n%s  %.2f | %.2f" % [entry[1],float(totals.get(k,0))/ticks/1000.0,float(peaks.get(k,0))/1000.0]
 	return result

@@ -50,3 +50,40 @@ static func _frame(seg: Vector3, axis: Vector3) -> Basis:
 	var y := seg.normalized()
 	var x := (axis - y * axis.dot(y)).normalized()
 	return Basis(x, y, x.cross(y))
+
+
+## A solved limb in root-relative coordinates. Reuse only within a small absolute
+## tolerance of the last SOLVED inputs, never the previous tick (no creeping error).
+## Rotations remain rigid; sockets and dependent linkages are evaluated every tick.
+class Pose:
+	var offset := Vector3.ZERO
+	var pole := Vector3.ZERO
+	var joint := Vector3.ZERO
+	var end := Vector3.ZERO
+	var upper := Basis.IDENTITY
+	var lower := Basis.IDENTITY
+	var valid := false
+
+	func matches(target: Vector3, direction: Vector3) -> bool:
+		return valid and target.distance_squared_to(offset) <= 0.000004 and direction.distance_squared_to(pole) <= 0.000004
+
+	func update(target: Vector3, direction: Vector3, a: float, b: float, upper_rest: Basis, lower_rest: Basis) -> void:
+		offset = target
+		pole = direction
+		var length := target.length()
+		var dist := clampf(length, absf(a - b) + 0.03, (a + b) * 0.998)
+		var dir := target / length if length > 0.001 else Vector3.DOWN
+		var bend := LimbIK._perp(dir, direction)
+		var along := (a * a - b * b + dist * dist) / (2.0 * dist)
+		var out := sqrt(maxf(a * a - along * along, 0.0))
+		joint = dir * along + bend * out
+		end = dir * dist
+		# One shared hinge axis, not three independent frame constructions.
+		# The segments are already in its plane and have known lengths.
+		var axis := dir.cross(bend).normalized()
+		var u := joint.normalized()
+		var l := (end - joint).normalized()
+		upper = Basis(axis, u, axis.cross(u)) * upper_rest
+		lower = Basis(axis, l, axis.cross(l)) * lower_rest
+		# At singularities the pole fallback may jump sides. Do not cache those.
+		valid = length > 0.01 and (direction - dir * direction.dot(dir)).length_squared() > 0.0225
