@@ -33,7 +33,7 @@ No changes to AI, controls, frame stats or track physics are made by recording.
 The test is meant to find the bottlenecks, not to make a predetermined
 difficulty target pass.
 
-## File format (schema versions 1–3)
+## File format (schema versions 1–6)
 
 One JSON export contains:
 - `metadata`: course ID, custom course fingerprint (if available), start/finish,
@@ -53,7 +53,9 @@ One JSON export contains:
 Time is unpaused simulation time from GO, in seconds. Spatial measurements are
 metres, speed and velocity m/s, yaw and slip radians or radians/s. Energy and
 armor values are the live game resource units, not percentages. Cumulative
-resource and impact counters are the existing mech counters. Compare
+resource and impact counters are the existing mech counters. Schema 6 appends
+`slope_speed_gained_mps`, `slope_speed_lost_mps`, `landing_speed_retained_mps`
+(cumulative contributions, not net speed change), and `floor_normal_y`. Compare
 checkpoint/lap and raw station together on closed circuits, where station
 wraps. World position and heading can be used to reconstruct lines.
 

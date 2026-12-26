@@ -175,7 +175,11 @@ func _envelope(path: Dictionary, m: RacerMech, advanced := false) -> PackedFloat
 		labels[-1]="blocked corridor"
 	for i in range(speeds.size()-2,-1,-1):
 		var d := pts[i].distance_to(pts[i+1])
-		var cap := sqrt(speeds[i+1]*speeds[i+1]+2.0*t.brake*(0.90 if advanced else 0.72)*d)
+		# Downhill gravity eats into the braking budget. Keep the uphill
+		# case conservative rather than spending its bonus in the envelope.
+		var descent_accel := maxf(0.0, -t.gravity * t.slope_gravity_scale * (pts[i+1]-pts[i]).normalized().y)
+		var braking := maxf(1.0, t.brake*(0.90 if advanced else 0.72)-descent_accel)
+		var cap := sqrt(speeds[i+1]*speeds[i+1]+2.0*braking*d)
 		if cap<speeds[i]:
 			speeds[i]=cap
 			labels[i]=labels[i+1]
@@ -566,9 +570,10 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 		h = h.rotated(n,yaw*SIM_DT).normalized()
 		if float(cmd.throttle)>0.01 and f<t.top_speed:
 			v += h*t.accel*maxf(0.0,1.0-pow(maxf(f,0.0)/t.top_speed,t.accel_falloff))*float(cmd.throttle)*SIM_DT
-		if speed>t.top_speed: v = v.move_toward(v.normalized()*t.top_speed,t.overspeed_drag*SIM_DT)
+		if speed>t.top_speed: v = v.move_toward(v.normalized()*t.top_speed,t.ground_overspeed_drag(v,n)*SIM_DT)
 		if float(cmd.throttle)<0.05: v = v.move_toward(Vector3.ZERO,t.coast_drag*SIM_DT)
 		if not drifting and float(cmd.brake)>0.05: v = v.move_toward(Vector3.ZERO,t.brake*float(cmd.brake)*SIM_DT)
+		v += t.slope_acceleration(n)*SIM_DT
 		speed = v.length()
 		if speed>0.5:
 			var dir := v/speed

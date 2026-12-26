@@ -167,6 +167,9 @@ var wrong_way := false
 var _scrape_msg_t := 0.0
 var _on_wall := false
 var _land_vy := 0.0
+var slope_speed_gained := 0.0 # cumulative positive delta-v from ground gravity (m/s)
+var slope_speed_lost := 0.0
+var landing_speed_retained := 0.0 # cumulative extra tangent speed over legacy collision result
 var top_air := 0.0         # highest point above the road this airtime (tests)
 
 # Counters (HUD, tests).
@@ -664,6 +667,10 @@ func _ground(dt: float) -> void:
 	heading = (heading - n * heading.dot(n)).normalized()
 	var vn := n * velocity.dot(n)
 	var vt := velocity - vn
+	# Contact cancels inward normal motion; keep it out of next tick's
+	# tangent transport. Godot can leave it in velocity on uphill faces.
+	if t.slope_gravity_scale > 0.0:
+		vn = Vector3.ZERO
 	var spd := vt.length()
 	if spin_t > 0.0:
 		yaw_requested = 0.0
@@ -713,11 +720,19 @@ func _ground(dt: float) -> void:
 		var a := t.accel * maxf(0.0, 1.0 - pow(maxf(f, 0.0) / t.top_speed, t.accel_falloff))
 		vt += heading * a * throttle_in * dt
 	if spd > t.top_speed:
-		vt = vt.move_toward(vt.normalized() * t.top_speed, t.overspeed_drag * dt)
+		vt = vt.move_toward(vt.normalized() * t.top_speed, t.ground_overspeed_drag(vt, n) * dt)
 	if throttle_in < 0.05:
 		vt = vt.move_toward(Vector3.ZERO, t.coast_drag * dt)
 	if brake_in > 0.05 and not drifting:
 		vt = vt.move_toward(Vector3.ZERO, t.brake * brake_in * dt)
+	# Apply actual surface-tangent gravity, independent of steering, throttle and road hold.
+	# This affects uphill and across-slope travel too, before normal grip corrects the line.
+	var before_slope := vt.length()
+	if not locked:
+		vt += t.slope_acceleration(n) * dt
+	var slope_delta := vt.length() - before_slope
+	slope_speed_gained += maxf(slope_delta, 0.0)
+	slope_speed_lost += maxf(-slope_delta, 0.0)
 	# Grip: velocity turns toward where you face, but only so fast (a = v * omega).
 	spd = vt.length()
 	if spd > 0.5:
@@ -740,7 +755,10 @@ func _ground(dt: float) -> void:
 	else:
 		slip = 0.0
 	velocity = vt + vn
-	velocity += Vector3.DOWN * t.gravity * dt
+	# In the new model the tangent part was applied above; only the normal
+	# component is needed here for collision contact. Never count gravity twice.
+	var gravity_step := Vector3.DOWN * t.gravity * dt
+	velocity += gravity_step if t.slope_gravity_scale <= 0.0 else gravity_step - gravity_step.slide(n)
 	# Jump.
 	if jump_pressed:
 		if _holding():
@@ -1021,6 +1039,8 @@ func _past_lip() -> bool:
 ## Climb rate when travelling at the current level speed along a slope.
 func _rise_on(n: Vector3) -> float:
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	if tuning.slope_gravity_scale > 0.0 and n.y > 0.6:
+		return -flat.dot(n) / n.y
 	return flat.slide(n).normalized().y * flat.length()
 
 
@@ -1059,8 +1079,25 @@ func _after_move(pre_v: Vector3, dt: float) -> void:
 	var t := tuning
 	var was := grounded
 	grounded = is_on_floor()
+	# Godot refuses automatic floor snap while moving upward, even at a tiny
+	# crest. In hold mode let the suspension model decide whether a former
+	# ground contact really detaches; explicit hops have already cleared was.
+	if was and not grounded and t.slope_gravity_scale > 0.0 and _holding() and not hopped:
+		apply_floor_snap()
+		grounded = is_on_floor()
 	if grounded:
+		var previous_floor := floor_n
 		floor_n = get_floor_normal()
+		# Godot zeroes downward velocity on floor contact. The missing Y is
+		# part of downhill travel, not a collision loss. Transport the old
+		# tangent to the new floor without increasing its magnitude, but never
+		# undo a real wall/racer impact or a takeoff.
+		if was and t.slope_gravity_scale > 0.0 and (previous_floor.y < 0.99999 or floor_n.y < 0.99999) and _floor_only_landing():
+			var tangent := pre_v.slide(previous_floor)
+			var axis := previous_floor.cross(floor_n)
+			if axis.length_squared() > 0.00000001:
+				tangent = tangent.rotated(axis.normalized(), previous_floor.angle_to(floor_n))
+			velocity = tangent.slide(floor_n)
 		if not was:
 			_landed(pre_v)
 		var was_n := ride_n
@@ -1635,10 +1672,30 @@ func _cancel_melee() -> void:
 		model.moves.reset()
 
 
+func _floor_only_landing() -> bool:
+	for i in get_slide_collision_count():
+		var collision := get_slide_collision(i)
+		for j in collision.get_collision_count():
+			if collision.get_collider(j) is RacerMech or collision.get_normal(j).dot(Vector3.UP) < cos(floor_max_angle):
+				return false
+	return true
+
+
 func _landed(pre_v: Vector3) -> void:
 	var t := tuning
 	var down := -pre_v.dot(floor_n)
 	_land_vy = down
+	# A matched downhill landing is a continuation of the flight path, not
+	# a horizontal reset. Restore only the physical tangent component, never
+	# a normal impact or a wall/racer collision that happened on the same tick.
+	if t.slope_landing_transfer > 0.0 and down >= 0.0 and down <= t.hard_land:
+		var tangent := pre_v.slide(floor_n)
+		var flat := Vector3(pre_v.x, 0.0, pre_v.z)
+		if flat.length() > 1.0 and tangent.y < -0.1 and pre_v.y < 0.0 and tangent.dot(flat) > 0.0 and _floor_only_landing():
+			var old := velocity.slide(floor_n)
+			if tangent.length() > old.length():
+				velocity = old.lerp(tangent, t.slope_landing_transfer)
+				landing_speed_retained += maxf(0.0, velocity.length() - old.length())
 	jetting = false
 	hopped = false
 	if down > t.hard_land:
@@ -1753,6 +1810,9 @@ func reset_lab_state(xf: Transform3D, spd: float, on_ground: bool) -> void:
 	_on_wall = false
 	_scrape_msg_t = 0.0
 	_land_vy = 0.0
+	slope_speed_gained = 0.0
+	slope_speed_lost = 0.0
+	landing_speed_retained = 0.0
 	slip = 0.0
 	lean = 0.0
 	boost_spent = 0.0

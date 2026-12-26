@@ -51,6 +51,14 @@ extends Resource
 ## How much road load changes grip: 0 = never, 1 = fully (dips grip, crests slip).
 @export_range(0, 1, 0.05) var load_grip := 0.5
 
+@export_group("Slope momentum")
+## Fraction of air gravity applied tangentially to the road. Zero restores legacy ground handling.
+@export_range(0, 1, 0.05) var slope_gravity_scale := 0.55
+## Downhill overspeed drag ramps up across this fraction of base speed (scaled by grade).
+@export_range(0, 0.5, 0.01) var slope_speed_band := 0.25
+## Preserve the incoming tangent velocity when matching a descending landing. Zero restores legacy landing.
+@export_range(0, 1, 0.05) var slope_landing_transfer := 1.0
+
 @export_group("Drift")
 ## Hold L2 and steer: the body swings faster than you travel.
 @export_range(0.2, 6, 0.05) var drift_turn := 2.1
@@ -220,3 +228,27 @@ static func preset(id: String) -> FrameStats:
 
 func display_name() -> String:
 	return frame_id.to_upper()
+
+
+## Shared by real skating and the predictive pilots' approximate ground rollout.
+## This is gravity, not road hold: increasing adhesion cannot create downhill thrust.
+func slope_acceleration(n: Vector3) -> Vector3:
+	return (Vector3.DOWN * gravity * slope_gravity_scale).slide(n)
+
+
+## Keep the flat-road boost economy unchanged. On a downhill line only, ramp
+## overspeed drag in over a grade-dependent band, with enough drag at its end
+## to prevent steep slopes from providing unbounded passive acceleration.
+func ground_overspeed_drag(v: Vector3, n: Vector3) -> float:
+	var speed := v.length()
+	if speed <= top_speed:
+		return 0.0
+	var downhill := slope_acceleration(n).dot(v / speed)
+	if downhill <= 0.0 or slope_speed_band <= 0.0 or gravity <= 0.0:
+		return overspeed_drag
+	var grade := clampf(-v.y / speed, 0.0, 1.0)
+	var band := top_speed * slope_speed_band * minf(1.0, grade * 4.0)
+	if band < 0.001:
+		return overspeed_drag
+	var friction := maxf(overspeed_drag, downhill + 1.0)
+	return friction * clampf((speed - top_speed) / band, 0.0, 1.0)

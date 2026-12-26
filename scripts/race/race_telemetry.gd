@@ -23,7 +23,8 @@ const COLUMNS := [
 	"ai_landing_hazard", "ai_preview_updates", "ai_landing_plans", "race_recovering",
 	"ai_escape_state", "ai_escape_attempts", "ai_retry_lane_m", "ai_retry_lane_count", "propulsion_active_s", "energy_empty_s", "propulsion_committed", "propulsion_ready",
 	"melee_attempts", "attack_ready_windows", "attack_ready_seconds", "reflex_hits",
-	"ranged_presses", "ranged_shots", "ranged_hits", "ranged_spent", "ranged_ready_windows", "ranged_ready_seconds", "ranged_lock_acquisitions", "ranged_lateral_delta_v"
+	"ranged_presses", "ranged_shots", "ranged_hits", "ranged_spent", "ranged_ready_windows", "ranged_ready_seconds", "ranged_lock_acquisitions", "ranged_lateral_delta_v",
+	"slope_speed_gained_mps", "slope_speed_lost_mps", "landing_speed_retained_mps", "floor_normal_y"
 ]
 
 var metadata := {}
@@ -70,7 +71,7 @@ func note_settings(r) -> void:
 func begin(r) -> void:
 	_started = true
 	var c: Course = r.course
-	metadata = {"schema_version": 5, "course_id": Game.course_id,
+	metadata = {"schema_version": 6, "course_id": Game.course_id,
 		"course_title": Game.course_id.trim_prefix(TrackCatalog.PREFIX).uri_decode() if c is AuthoredCourse else Race.course_name(Game.course_id),
 		"track_revision": (c as AuthoredCourse).data.fingerprint if c is AuthoredCourse else "",
 		"length_m": c.length, "start_s_m": c.start_s, "finish_s_m": c.finish_s,
@@ -223,7 +224,8 @@ func _row(r, e: Dictionary) -> Array:
 		ai.last_retry_lane if predictive and not ai.retry_lanes.is_empty() else null, ai.retry_lanes.size() if predictive else null,
 		_q(w.propulsion), _q(w.empty), m.propulsion_committed, m.can_begin_propulsion(),
 		m.melee_attempts, m.attack_ready_windows, _q(m.attack_ready_seconds), m.reflex_hits,
-		m.ranged_presses, m.ranged_shots, m.ranged_hits, _q(m.ranged_spent), m.ranged_ready_windows, _q(m.ranged_ready_seconds), m.ranged_lock_acquisitions, _q(m.ranged_lateral_delta_v)
+		m.ranged_presses, m.ranged_shots, m.ranged_hits, _q(m.ranged_spent), m.ranged_ready_windows, _q(m.ranged_ready_seconds), m.ranged_lock_acquisitions, _q(m.ranged_lateral_delta_v),
+		_q(m.slope_speed_gained), _q(m.slope_speed_lost), _q(m.landing_speed_retained), _q(m.floor_n.y)
 	]
 
 func _emit_row(r, e: Dictionary) -> void:

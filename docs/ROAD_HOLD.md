@@ -36,7 +36,7 @@ Seconds in the air on each lane, full throttle, straight line:
 
 ## Not done yet
 
-- Landings still cancel all vertical speed. There is no rebound or loss of grip.
+- Matched downhill landings can now preserve tangent momentum; hard impacts still lose speed. There is no rebound or post-landing grip penalty. See [slope momentum](SLOPE_MOMENTUM.md).
 - Leaving the ground ends a drift, even for a short hop.
 - Rivals plan as if they never leave the ground. They finish the current hilly courses, but have not raced on rollers.
 - Solo bests and ghosts recorded with the floor snap are still shown. Clear them from the Session tab for a fair target.
