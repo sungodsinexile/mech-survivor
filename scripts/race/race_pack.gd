@@ -4,6 +4,8 @@ extends Node
 ## The time-trial ghost remains a separate mode: no mixed best-lap records.
 const LAPS := 3
 const Predictive := preload("res://scripts/race/predictive_driver.gd")
+const Fast := preload("res://scripts/race/fast_driver.gd")
+const FastRoute := preload("res://scripts/race/fast_route.gd")
 const Line := preload("res://scripts/race/racing_line.gd")
 const NAMES := ["MICA", "FERRITE", "KITE", "BASALT"]
 const COLORS := [Color(0.8, 0.3, 0.4), Color(0.8, 0.7, 0.2), Color(0.55, 0.45, 1.0), Color(0.25, 0.9, 0.5)]
@@ -17,6 +19,7 @@ var records := {}
 var finish_order: Array[RacerMech] = []
 var player_place := 0
 var shared_line: Line
+var fast_route: FastRoute
 
 static func _station(c: Course, s: float) -> float:
 	return clampf(s,0.0,c.length) if c.finish_s>=0.0 else fposmod(s,c.length)
@@ -76,6 +79,10 @@ func setup(r: Race) -> void:
 	race.player.place_at(_grid_transform(player_s, player_slot.y))
 	race.last_cp_s = player_s
 	shared_line = Line.new(c) if c.gap1 <= c.gap0 else null
+	if Game.ai_skill=="fast" and shared_line!=null:
+		var start := Time.get_ticks_msec()
+		fast_route=FastRoute.new(c,shared_line)
+		print("[fast route] linked=",fast_route.linked," build_ms=",Time.get_ticks_msec()-start)
 	# Each slot owns its frame ID; later a session roster can supply explicit
 	# choices instead of the original alternating defaults.
 	for i in range(total-1):
@@ -87,9 +94,14 @@ func setup(r: Race) -> void:
 		m.pack_contact = true
 		m.tuning = TuningStore.runtime_preset(frame_id)
 		m.course = c
-		var driver := Predictive.new(c)
-		driver.configure(shared_line)
-		driver.phase_offset = i*minf(0.065,Game.pilot_settings.replan/maxi(1,total-1))
+		var driver: RefCounted
+		if Game.ai_skill=="fast" and fast_route!=null:
+			driver=Fast.new(c)
+			driver.configure(fast_route,m.tuning)
+		else:
+			driver=Predictive.new(c)
+			driver.configure(shared_line)
+		driver.phase_offset = i*minf(0.065,(0.35 if fast_route!=null else Game.pilot_settings.replan)/maxi(1,total-1))
 		driver.route = "high"
 		driver.lane = slot.y
 		driver.aggression = [0.64, 0.58, 0.52, 0.68][i % 4]
@@ -146,7 +158,7 @@ func _respawn(m: RacerMech, reason := "fall/reset", destroyed := false) -> void:
 	m.place_at(_grid_transform(float(rec["last_s"]), reset_lane), 0.0, destroyed)
 	if m.bot.has_method("reset_plan"):
 		m.bot.reset_plan()
-		print("[predictive reset] ",m.name," ",reason," checkpoint=",rec["last_s"]," lane=",reset_lane)
+		print("[rival reset] ",m.name," ",reason," checkpoint=",rec["last_s"]," lane=",reset_lane)
 	rec["resets"] = int(rec.get("resets",0))+1
 	rec["stuck"] = 0.0
 	rec["off_t"] = 0.0

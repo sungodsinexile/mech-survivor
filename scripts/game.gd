@@ -98,7 +98,8 @@ var racer_count := 5
 var section_test := false
 # Track Lab's "Drive from here": {course, s, speed_kmh}. Empty means the section markers decide.
 var drive_from := {}
-const ai_skill := "predictive"
+const AI_POLICIES := ["predictive", "fast"]
+var ai_skill := "predictive"
 var ai_debug := false
 var ai_profile := false
 # Visual-only far racer foot IK sampling; never changes movement or attack timing.
@@ -130,6 +131,8 @@ func _ready() -> void:
 			var value := arg.trim_prefix("--racers=")
 			if value.is_valid_int():
 				racer_count = clampi(value.to_int(),MIN_RACERS,MAX_RACERS)
+		elif arg.begins_with("--ai=") and arg.trim_prefix("--ai=") in AI_POLICIES:
+			ai_skill = arg.trim_prefix("--ai=")
 		elif arg.begins_with("--road=") and arg.trim_prefix("--road=") in ROAD_MODES:
 			road_mode = arg.trim_prefix("--road=")
 	process_mode = Node.PROCESS_MODE_ALWAYS

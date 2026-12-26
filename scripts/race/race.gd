@@ -297,8 +297,8 @@ func _process(dt: float) -> void:
 			if d<distance:
 				distance=d
 				closest=m
-		info += "\nPlans %d | Routine %d | Rollouts %d" % [plans,routine,rolls]
-		if closest!=null and closest.bot.corridor!=null:
+		info += "\nDriver: %s | Plans %d | Routine %d | Rollouts %d" % ["legacy jump" if course.gap1>course.gap0 else Game.ai_skill,plans,routine,rolls]
+		if closest!=null and ("policy_route" in closest.bot or ("corridor" in closest.bot and closest.bot.corridor!=null)):
 			info += "\n%s: %d km/h | envelope %d" % [closest.name,roundi(closest.kmh()),roundi(closest.bot.target_speed*3.6)]
 			info += "\nThrottle %d%% | full %.0f%% (ground)" % [roundi(closest.throttle_in*100.0),100.0*closest.bot.full_throttle_seconds/maxf(0.001,closest.bot.grounded_input_seconds)]
 			info += "\n%s" % (closest.bot.throttle_reason if closest.bot.throttle_reason!="" else str(closest.bot.selected.get("mode","launch")))

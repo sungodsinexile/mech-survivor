@@ -33,17 +33,17 @@ No changes to AI, controls, frame stats or track physics are made by recording.
 The test is meant to find the bottlenecks, not to make a predetermined
 difficulty target pass.
 
-## File format (schema versions 1–6)
+## File format (schema versions 1–7)
 
 One JSON export contains:
 - `metadata`: course ID, custom course fingerprint (if available), start/finish,
-  checkpoint stations, race format, section geometry if applicable, UTC recording
+  checkpoint stations, race format, requested AI policy (schema 7), section geometry if applicable, UTC recording
   time, sampling rate and physics tick rate.
 - `settings_history`: full effective numeric tuning per individual racer,
   experiment controls and Predictive settings at GO, plus changes detected at
   menu resume or export. No personal system information or other files.
 - `columns`: the shared ordered sample header. Every racer has its identity,
-  frame, initial AI aggression/lane if applicable, and arrays of samples.
+  frame, initial AI aggression/lane if applicable, effective AI policy (schema 7), and arrays of samples.
 - `events`: checkpoint/lap/finish transitions, including resets and explicit
   reset reasons. Checkpoint times are the actual race system's validation
   times, not interpolated geometric gate crossings.
@@ -57,7 +57,7 @@ resource and impact counters are the existing mech counters. Schema 6 appends
 `slope_speed_gained_mps`, `slope_speed_lost_mps`, `landing_speed_retained_mps`
 (cumulative contributions, not net speed change), and `floor_normal_y`. Compare
 checkpoint/lap and raw station together on closed circuits, where station
-wraps. World position and heading can be used to reconstruct lines.
+wraps. World position and heading can be used to reconstruct lines. Schema 7 leaves the sample columns unchanged: Fast policy uses the same target-speed, mode, throttle/brake reason, plan-count and rollout-count columns (zero rollouts), while Predictive-only preview/escape fields remain empty. The original proving ground reports its actual legacy flight driver even when Fast was requested.
 
 State samples occur at 10 Hz (and at GO, finish and the unsampled tail of a
 manual export). Interval aggregates use the preceding real physics-tick

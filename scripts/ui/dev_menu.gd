@@ -135,6 +135,7 @@ func _ready() -> void:
 	_select(_race_controls, "course", "Course", ["Original proving ground", "Speedway (high speed)", "Ridgeline (mixed)", "Technical circuit", "Mountain descent (A to B)"], func(i): _select_course(_course_ids[i]))
 	_section_button = _button(_race_controls, "Section test", _toggle_section)
 	_select(_race_controls, "race", "Race format", ["Solo time trial", "Pack race / 3 laps"], func(i): _select_race_mode(RACE_MODES[i]))
+	_select(_race_controls, "ai", "Opponent driver", ["Predictive (A)", "Fast policy (B)"], func(_i): _refresh_session())
 	var counts := []
 	for count in range(Game.MIN_RACERS,Game.MAX_RACERS+1):
 		counts.append("%d racers (%d AI)" % [count,count-1])
@@ -244,7 +245,7 @@ func _ready() -> void:
 	_button(tuning, "Camera & vibration", _open_camera_panel)
 	_help(tuning, "Shared across frames: comfort, framing, tracking, position spring and controller feedback.")
 	var pilot := _tab("AI & Racecraft")
-	_help(pilot, "Predictive AI — changes affect the next decision.")
+	_help(pilot, "Predictive AI sliders affect policy A only. Select A/B in Session before launching.")
 	_profile_check = _check(pilot,"Race CPU profiling overlay",Game.set_ai_profile)
 	_rig_lod_check = _check(pilot,"Distant rival foot IK optimization",func(on): Game.rig_ray_lod=on)
 	_help(pilot,"Measures cumulative AI, physics queries and rig CPU time; input includes AI time. Reset by toggling off/on.")
@@ -644,6 +645,7 @@ func _sync_session() -> void:
 		option.add_item(TrackCatalog.menu_title(id) if id.begins_with(TrackCatalog.PREFIX) else Race.course_name(id))
 	option.select(maxi(0, _course_ids.find(Game.course_id)))
 	_selectors["race"].select(maxi(0, RACE_MODES.find(Game.race_mode)))
+	_selectors["ai"].select(maxi(0, Game.AI_POLICIES.find(Game.ai_skill)))
 	_selectors["racer_count"].select(Game.racer_count - Game.MIN_RACERS)
 	var scenario: int = lab.scenario if lab != null else Game.lab_scenario
 	_selectors["scenario"].select(scenario)
@@ -691,6 +693,7 @@ func _refresh_session() -> void:
 	var known := race != null and id == Game.course_id and not race.section_test
 	var capacity := race.pack_grid.size() if known else Game.MAX_RACERS
 	grid.disabled = not pack or capacity < Game.MIN_RACERS
+	_selectors["ai"].disabled = not pack
 	for i in grid.item_count:
 		grid.set_item_disabled(i, i + Game.MIN_RACERS > capacity)
 	if pack and known and capacity >= Game.MIN_RACERS and grid.selected + Game.MIN_RACERS > capacity:
@@ -699,6 +702,8 @@ func _refresh_session() -> void:
 	_grid_notice.text = ("Safe grid capacity: %d." % capacity) if known else "Safe grid capacity is checked on launch. Smaller grids may reduce the field."
 	if known and capacity < Game.MIN_RACERS and pack:
 		_grid_notice.text += " Pack unavailable; launch will use solo."
+	if pack and id=="original" and _selectors["ai"].selected==1:
+		_grid_notice.text += " Original proving ground uses the legacy flight driver for both policies."
 	var same_setup: bool = not in_lab and race != null and id == Game.course_id and RigFrames.ORDER[_selectors["frame"].selected] == Game.frame_id and not pack and not _pending_section
 	_clear_ghost.disabled = not same_setup or Game.race_mode != "trial" or Game.section_test
 
@@ -754,6 +759,7 @@ func _launch_session() -> void:
 		Game.race_startup_applied = true
 		Game.course_id = _course_ids[_selectors["course"].selected]
 		Game.race_mode = RACE_MODES[_selectors["race"].selected]
+		Game.ai_skill = Game.AI_POLICIES[_selectors["ai"].selected]
 		Game.racer_count = _selectors["racer_count"].selected + Game.MIN_RACERS
 		Game.section_test = _pending_section
 		if not _pending_section: Game.drive_from = {}

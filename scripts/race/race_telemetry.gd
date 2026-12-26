@@ -71,11 +71,11 @@ func note_settings(r) -> void:
 func begin(r) -> void:
 	_started = true
 	var c: Course = r.course
-	metadata = {"schema_version": 6, "course_id": Game.course_id,
+	metadata = {"schema_version": 7, "course_id": Game.course_id,
 		"course_title": Game.course_id.trim_prefix(TrackCatalog.PREFIX).uri_decode() if c is AuthoredCourse else Race.course_name(Game.course_id),
 		"track_revision": (c as AuthoredCourse).data.fingerprint if c is AuthoredCourse else "",
 		"length_m": c.length, "start_s_m": c.start_s, "finish_s_m": c.finish_s,
-		"checkpoints_m": Array(c.checkpoints), "race_mode": Game.race_mode,
+		"checkpoints_m": Array(c.checkpoints), "race_mode": Game.race_mode, "ai_policy_requested": Game.ai_skill,
 		"section_test": r.section_test, "sample_hz": 1.0/PERIOD,
 		"section_start_m": (c as AuthoredCourse).data.section_start if r.section_test and c is AuthoredCourse else null,
 		"section_end_m": (c as AuthoredCourse).data.section_end if r.section_test and c is AuthoredCourse else null,
@@ -89,6 +89,7 @@ func begin(r) -> void:
 		var info := {"id": "P1" if i == 0 else "AI%02d" % i, "name": str(m.name),
 			"frame": m.tuning.frame_id, "is_player": i == 0}
 		if m.is_rival and m.bot != null:
+			info["ai_policy"] = m.bot.driver_kind if "driver_kind" in m.bot else ("predictive" if r.course.gap1<=r.course.gap0 else "legacy_jump")
 			info["aggression"] = m.bot.aggression
 			info["initial_lane_m"] = m.bot.lane
 		var entry := {"id": info.id, "body": m, "info": info, "samples": [],
@@ -196,6 +197,7 @@ func _row(r, e: Dictionary) -> Array:
 	var lateral: float = (pos-r.course.center(s)).dot(r.course.lateral_dir(s))
 	var ai: Object = m.bot
 	var predictive: bool = ai != null and "corridor" in ai and ai.corridor != null
+	var has_stats: bool = predictive or (ai != null and "policy_route" in ai and ai.policy_route != null)
 	return [
 		_q(r.run_t), _q(dur), p.laps, p.cp, _q(s), _q(lateral),
 		_q(pos.x), _q(pos.y), _q(pos.z), _q(v.x), _q(v.y), _q(v.z),
@@ -212,9 +214,9 @@ func _row(r, e: Dictionary) -> Array:
 		m.side_count, _q(m.side_spent), _q(m.hybrid_sustain_spent),
 		m.crashes, m.scrapes, m.contact_hits, m.hard_landings, m.falls, m.deaths, p.resets,
 		m.melee_presses, m.melee_hits, m.wrong_way, p.finished,
-		_q(ai.target_speed) if predictive else null, ai.throttle_reason if predictive else "",
-		ai.brake_reason if predictive else "", str(ai.selected.get("mode", "")) if predictive else "",
-		ai.plans if predictive else null, ai.simulations if predictive else null, w.lift_reasons.duplicate(),
+		_q(ai.target_speed) if has_stats else null, ai.throttle_reason if has_stats else "",
+		ai.brake_reason if has_stats else "", str(ai.selected.get("mode", "")) if has_stats else "",
+		ai.plans if has_stats else null, ai.simulations if has_stats else null, w.lift_reasons.duplicate(),
 		str(ai.corridor.preview_hint.get("name", "")) if predictive else "",
 		ai.corridor.preview_hint.get("lane", null) if predictive else null,
 		ai.completed_laps if predictive else null, ai.landing_hint.get("lane", null) if predictive else null,
