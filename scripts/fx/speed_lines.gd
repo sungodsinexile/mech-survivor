@@ -8,7 +8,8 @@ const REDRAWS := 24.0        # new strokes per second, like a drawn film
 const FULL_AT := 1.1         # share of the machine's top speed where they are strongest
 
 var player: RacerMech
-var strength := 0.0          # 0 to 1, from speed alone
+var strength := 0.0          # 0 to 1, from speed plus boost
+var _boost := 0.0
 var _draw := Control.new()
 var _clock := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -27,6 +28,9 @@ func _process(dt: float) -> void:
 	var from := fx.number("lines_start")
 	var share := player.speed() / maxf(player.tuning.top_speed, 1.0)
 	strength = clampf((share - from) / maxf(FULL_AT - from, 0.05), 0.0, 1.0)
+	if not Game.ui_open and player.rig != null:
+		_boost = move_toward(_boost, maxf(player.rig.boost_kick, 0.4 if player.boosting else 0.0), dt * 6.0)
+	strength = minf(strength + _boost * fx.number("lines_boost"), 1.0)
 	_draw.visible = strength > 0.0 and fx.on("lines") and player.rig != null and player.rig.cam.current
 	if _draw.visible:
 		if not Game.ui_open:

@@ -104,3 +104,6 @@ Physical controller vibration and subjective motion comfort need human playtesti
 
 **Do not add a constant sway tied to speed.** One existed, rocked the horizon twice a second,
 ran on while paused and caused motion sickness. All camera and screen motion stops with the menu open.
+
+**Boost FOV kick** widens the view briefly when boost lights and is gone in half a second.
+It never tilts or shakes, and it cannot repeat until boost has been off for 0.35 s.

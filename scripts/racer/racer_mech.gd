@@ -218,6 +218,9 @@ func _ready() -> void:
 		var lines := SpeedLines.new()
 		lines.player = self
 		add_child(lines)
+		var edge := OverboostEdge.new()
+		edge.player = self
+		add_child(edge)
 		var marker := preload("res://scripts/ui/attack_target_marker.gd").new()
 		marker.player = self
 		add_child(marker)

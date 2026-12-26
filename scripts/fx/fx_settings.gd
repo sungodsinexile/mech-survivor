@@ -9,6 +9,7 @@ signal changed
 ## key, menu title. Each group is an on/off switch with its sliders under it.
 const GROUPS := [
 	["lines", "Speed lines"],
+	["overboost", "Burning armor"],
 	["dust", "Dust"],
 	["marks", "Skate marks"],
 	["flames", "Engine flames"],
@@ -22,6 +23,10 @@ const FIELDS := [
 	["lines_length", "lines", "Length", 1.0, 0.2, 3.0, 0.05, "%", ""],
 	["lines_width", "lines", "Thickness", 1.0, 0.3, 4.0, 0.1, "%", ""],
 	["lines_start", "lines", "Start at", 0.75, 0.2, 1.05, 0.05, "%", "Share of this machine's top speed where they begin."],
+	["lines_boost", "lines", "Extra on boost", 0.6, 0.0, 1.5, 0.05, "%", "A burst when boost lights, then a little more while it burns."],
+	["over_edge", "overboost", "Red edge", 1.0, 0.0, 2.0, 0.05, "%", "Closes in from the screen edges as armor runs out."],
+	["over_opacity", "overboost", "Red edge opacity", 0.4, 0.05, 1.0, 0.05, "%", ""],
+	["over_sparks", "overboost", "Sparks", 1.0, 0.0, 3.0, 0.1, "%", "Light spray from the sides of the screen."],
 	["dust_amount", "dust", "Amount", 0.5, 0.0, 2.0, 0.05, "%", "How many puffs a machine raises while skating."],
 	["dust_rivals", "dust", "From rivals", 0.6, 0.0, 1.0, 0.05, "%", "Rivals' share of the amount above. Most dust you see is theirs, because they are ahead of you."],
 	["dust_slide", "dust", "Extra when sliding", 1.0, 0.0, 2.0, 0.05, "%", "Added dust while drifting or braking."],

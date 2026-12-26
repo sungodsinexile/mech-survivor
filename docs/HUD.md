@@ -6,8 +6,9 @@ Code: `scripts/ui/race_hud.gd`. Test: `tests/hud_probe.gd`.
 
 ## Always on screen
 
-- **Armor**, left of the machine, off-white. Turns orange while feeding directional overboost and red when critically low. Zero armor destroys the frame.
+- **Armor**, left of the machine, off-white. While it feeds boost, the off-white part is what is left and the orange above it is what this burn has cost. Turns red with about a second of burn left, or when it will not cover a full hit. Zero armor destroys the frame.
 - **Boost energy**, right of the machine, cyan. The small mark is the price of one dodge. It disappears while the dodge cools down.
+- **Speed** bottom centre in km/h, read a dozen times a second so the digits can be followed.
 - **Position** top left and **lap** top right. Alone on the track, the running lap time replaces position.
 
 The gauges are as tall as the machine and stay at fixed screen positions so the eye learns where to look. The machine stays near the centre, so they read as attached to it. In tight corners and at walls it can swing across a gauge. They are placed beside it because the road ahead must stay clear and the space behind is full of dust and flame.
@@ -22,7 +23,7 @@ A gauge rests see-through (65%) and turns solid when something happens to it, th
 |---|---|
 | Boost, dodge, jets or attack | Boost turns solid |
 | Hit or scrape | Armor turns solid. The part just lost shows orange, then drains |
-| Held boost spending armor | Armor fill turns orange and stays solid; red at critical charge |
+| Held boost spending armor | Armor stays solid. Orange grows from the starting level as the off-white shrinks. Red with about a second left. A red edge closes in on the screen (**Esc → Visuals → Burning armor**) |
 | Boost below one dodge | Boost turns red and stays solid |
 | Armor below one full hit | Armor turns red and stays solid |
 
@@ -34,7 +35,7 @@ When contextual melee is on, a gold bracket labelled BLADE or SHOVE marks the ex
 
 ## Left out on purpose
 
-Speed number (the camera, flames and dust already show it and there are no gears), course title, race clock, checkpoint squares, frame and mode names, style feed, slip and melee text and rival name tags. The controls list is at the bottom of **Esc → Session**. Attack hits, actionable windows, ready time and input presses are in **Esc → Experiments** while contextual melee is on. Speed lines are an effect, not part of the HUD: **Esc → Visuals → Speed lines**.
+Course title, race clock, checkpoint squares, frame and mode names, style feed, slip and melee text and rival name tags. The controls list is at the bottom of **Esc → Session**. Attack hits, actionable windows, ready time and input presses are in **Esc → Experiments** while contextual melee is on. Speed lines are an effect, not part of the HUD: **Esc → Visuals → Speed lines**.
 
 Before adding something, ask what the pilot would do differently after reading it.
 

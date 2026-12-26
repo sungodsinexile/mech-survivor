@@ -10,6 +10,7 @@ const FOV_MAX := 120.0
 const FIELDS := [
 	["fov_low", "Base vertical FOV (°)", 70.0, 40.0, 110.0, 1.0, "Comfort", "Baseline view at rest. Changes the whole FOV range."],
 	["fov_boost", "Speed FOV change (°)", 24.0, -70.0, 80.0, 1.0, "Comfort", "Extra FOV at full effect. Zero = fixed FOV; negative narrows it. Final FOV stays 40–120°."],
+	["boost_kick", "Boost FOV kick (°)", 8.0, 0.0, 20.0, 1.0, "Comfort", "Brief widening when boost lights, gone in about half a second. Zero disables it."],
 	["speed_framing", "Speed-based pullback", 1.0, 0.0, 1.0, 0.05, "Comfort", "0 = fixed distance and height; 1 = full high-speed distance/height change."],
 	["motion_amount", "Camera inertia & effects", 1.0, 0.0, 1.0, 0.05, "Comfort", "0 = direct positional follow, no impact kick, shake or roll. Does not disable tracking or FOV."],
 	["fov_start_kmh", "FOV ramp start (km/h)", 90.0, 0.0, 450.0, 5.0, "FOV timing", "Speed where FOV starts changing."],

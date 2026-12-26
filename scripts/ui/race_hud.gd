@@ -23,6 +23,8 @@ const LOST_DRAIN := 1.2       # bar lengths per second
 const REST_FADE := 0.5        # seconds from solid back to resting
 const LAP_SHOWN := 3.0
 const MESSAGE_SHOWN := 4.0
+const SPEED_REFRESH := 0.08   # seconds between speed readings, so the digits can be read
+const BURN_WARNING := 1.0     # armor turns red with this many seconds of burn left
 
 
 ## One bar. `alert` runs 0 (resting, see-through) to 1 (solid).
@@ -60,6 +62,8 @@ var armor := Gauge.new(true)   # energy is spent on purpose, so only armor shows
 var energy := Gauge.new()
 var _lap_seen := 1
 var _lap_shown := 0.0
+var _speed := 0
+var _speed_t := 0.0
 var _message := ""
 var _message_color := PAPER
 var _message_t := 0.0
@@ -93,7 +97,10 @@ func _process(dt: float) -> void:
 	var cap := maxf(player.tuning.fuel_max, 0.01)
 	energy.update(player.fuel / cap, _ignition_price() / cap, dt)
 	var armor_cap := maxf(player.tuning.armor_max, 0.01)
-	armor.update(player.protection_charge() / armor_cap, player.tuning.impact_charge_cost / armor_cap, dt)
+	var warn := player.tuning.impact_charge_cost
+	if player.armor_overboost:
+		warn = maxf(warn, _burn_rate() * BURN_WARNING)
+	armor.update(player.protection_charge() / armor_cap, warn / armor_cap, dt)
 	if player.armor_overboost:
 		armor.alert = 1.0
 	if race.lap != _lap_seen:
@@ -101,6 +108,10 @@ func _process(dt: float) -> void:
 		_lap_shown = LAP_SHOWN
 	_lap_shown = maxf(0.0, _lap_shown - dt)
 	_message_t = maxf(0.0, _message_t - dt)
+	_speed_t -= dt
+	if _speed_t <= 0.0:
+		_speed_t = SPEED_REFRESH
+		_speed = roundi(player.kmh())
 	draw.queue_redraw()
 
 
@@ -118,14 +129,23 @@ func _on_draw() -> void:
 			_draw_result(size, unit)
 		_:
 			_draw_gauges(size, unit)
+			_draw_speed(size, unit)
 			_draw_standing(size, unit)
 			_draw_events(size, unit)
 	if _message_t > 0.0:
-		_text(Vector2(size.x * 0.5, size.y - 40 * unit), _message, 22 * unit, 0.5, _message_color)
+		_text(Vector2(size.x * 0.5, size.y - 110 * unit), _message, 22 * unit, 0.5, _message_color)
 
 
-func _armor_color() -> Color:
-	return LOST if player.armor_overboost else PAPER
+## Armor spent per second while it feeds boost.
+func _burn_rate() -> float:
+	return player.tuning.hybrid_sustain_burn if Game.boost_input_mode == "hybrid" else player.tuning.sustain_burn
+
+
+## Bottom centre, straight down from the machine. Right-aligned so the digits hold their place.
+func _draw_speed(size: Vector2, unit: float) -> void:
+	var at := Vector2(size.x * 0.5 + 34 * unit, size.y - 40 * unit)
+	_text(at, str(_speed), 54 * unit, 1.0)
+	_text(at + Vector2(6 * unit, 0), "km/h", 20 * unit)
 
 
 func _ignition_price() -> float:
@@ -136,7 +156,7 @@ func _draw_gauges(size: Vector2, unit: float) -> void:
 	var bar := Vector2(9.0 * unit, GAUGE_HEIGHT * size.y)
 	var top := GAUGE_TOP * size.y
 	var reach := GAUGE_OFFSET * size.y
-	_gauge(Rect2(Vector2(size.x * 0.5 - reach - bar.x, top), bar), armor, _armor_color(), unit)
+	_gauge(Rect2(Vector2(size.x * 0.5 - reach - bar.x, top), bar), armor, PAPER, unit)
 	var right := Rect2(Vector2(size.x * 0.5 + reach, top), bar)
 	_gauge(right, energy, ENERGY, unit)
 	# The mark is the price of a ready dodge/ignition. Hybrid also requires neutral rearm.

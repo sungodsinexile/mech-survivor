@@ -14,6 +14,13 @@ var shake := 0.0
 ## 0 to 1: boosting hard near the top of the FOV ramp. Drives the outline shake. Speed alone
 ## never raises it, because normal driving can already fill the ramp.
 var strain := 0.0
+## 1 the moment boost lights, then falling to 0. No tilt or shake, only a short push outward.
+var boost_kick := 0.0
+const KICK_FALL := 0.5       # seconds
+const KICK_REARM := 0.35     # boost must rest this long, so thrust flickering at top speed cannot pulse
+var _boost_rest := 1.0
+var _kick_shown := 0.0
+var _fov := 0.0              # eased FOV without the kick
 const STRAIN_FROM := 0.6   # begins at this share of the FOV ramp this machine can reach
 var _dir := Vector3.FORWARD
 var feedback_pivot: Node3D
@@ -59,6 +66,7 @@ func _ready() -> void:
 	cam.name = "ChaseCamera"
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	cam.fov = Game.camera_settings.fov_target(player.speed())
+	_fov = cam.fov
 	cam.near = 0.3
 	cam.far = 100000.0
 	feedback_pivot.add_child(cam)
@@ -194,9 +202,19 @@ func _process(dt: float) -> void:
 	look_at(target, Vector3.UP)
 	var desired_fov: float = settings.fov_target(spd)
 	if is_zero_approx(settings.number("fov_boost")):
-		cam.fov = desired_fov
+		_fov = desired_fov
 	else:
-		cam.fov = lerpf(cam.fov, desired_fov, 1.0 - exp(-settings.number("fov_response") * dt))
+		_fov = lerpf(_fov, desired_fov, 1.0 - exp(-settings.number("fov_response") * dt))
+	if not Game.ui_open:
+		if player.boosting:
+			if _boost_rest >= KICK_REARM:
+				boost_kick = 1.0
+			_boost_rest = 0.0
+		else:
+			_boost_rest += dt
+		_kick_shown = lerpf(_kick_shown, boost_kick * boost_kick, 1.0 - exp(-22.0 * dt))
+		boost_kick = maxf(0.0, boost_kick - dt / KICK_FALL)
+	cam.fov = minf(_fov + _kick_shown * settings.number("boost_kick"), settings.FOV_MAX)
 	var strain_target := smoothstep(STRAIN_FROM, 1.0, settings.speed_ramp(spd) / maxf(settings.speed_ramp(t.top_speed), 0.01)) if player.boosting else 0.0
 	strain = lerpf(strain, strain_target, 1.0 - exp(-settings.number("fov_response") * dt))
 	_update_feedback(dt, cam_pos)

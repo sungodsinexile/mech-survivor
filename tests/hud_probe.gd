@@ -31,6 +31,43 @@ func _run() -> void:
 	player.armor_charge = armor_cap
 	await _frames(120)
 	check("warnings clear on recovery", not hud.energy.low and not hud.armor.low and hud.energy.alert == 0.0 and hud.armor.alert == 0.0)
+	# Armor feeding boost: what is left and what it cost must both be readable.
+	player.fuel = 0.0
+	# The machine stands still; its camera and screen effects keep running.
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	for child in player.get_children():
+		if child is RacerCamera or child is OverboostEdge or child is SpeedLines:
+			child.process_mode = Node.PROCESS_MODE_ALWAYS
+	player.armor_overboost = true
+	for i in 9:
+		player.armor_charge -= hud._burn_rate() / 60.0
+		await get_tree().process_frame
+	check("burning armor shows what is left and what was spent", hud.armor.trail > 0.98 and hud.armor.value < 0.9 and not hud.armor.low, "%.2f of %.2f" % [hud.armor.value, hud.armor.trail])
+	var edge: OverboostEdge = player.find_children("*", "OverboostEdge", true, false)[0]
+	check("red edge shows while armor burns", edge._draw.visible and edge.level > 0.9)
+	player.armor_charge = hud._burn_rate() * 0.9
+	await _frames(3)
+	check("armor warns about a second before it is gone", hud.armor.low and player.armor_charge > player.tuning.impact_charge_cost)
+	player.armor_overboost = false
+	player.armor_charge = armor_cap
+	await _frames(60)
+	check("red edge clears", not edge._draw.visible)
+	# Boost kick: one short push, no repeat while thrust flickers.
+	var rig := player.rig
+	player.boosting = true
+	await _frames(4)
+	var top := rig.cam.fov
+	check("boost gives an FOV kick", top > rig._fov + 3.0, "+%.1f" % (top - rig._fov))
+	await _frames(60)
+	check("the kick is brief", rig.cam.fov < rig._fov + 0.2)
+	player.boosting = false
+	await _frames(3)
+	player.boosting = true
+	await _frames(4)
+	check("flickering thrust does not kick again", rig.cam.fov < rig._fov + 0.2)
+	player.boosting = false
+	player.process_mode = Node.PROCESS_MODE_INHERIT
+	check("speed reads in km/h", hud._speed == roundi(player.kmh()))
 	var tags := 0
 	for rival in race.pack.rivals:
 		tags += rival.model.find_children("*", "Label3D", true, false).size()
