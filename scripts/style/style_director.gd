@@ -99,8 +99,9 @@ func _process(dt: float) -> void:
 	if p == null or p.rig == null:
 		return
 	var m := _edges.material_override as ShaderMaterial
-	_shake_seed = fposmod(_shake_seed + dt * float(Game.ink_settings["boost_shake_rate"]), 1000.0)
-	m.set_shader_parameter("shake_pixels", p.rig.strain * float(Game.ink_settings["boost_shake"]) * Game.camera_settings.number("motion_amount"))
+	if not Game.ui_open:
+		_shake_seed = fposmod(_shake_seed + dt * float(Game.ink_settings["boost_shake_rate"]), 1000.0)
+	m.set_shader_parameter("shake_pixels", p.rig.strain * float(Game.ink_settings["boost_shake"]))
 	m.set_shader_parameter("shake_seed", floorf(_shake_seed))
 
 

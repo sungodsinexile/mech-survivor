@@ -34,7 +34,7 @@ When contextual melee is on, a gold bracket labelled BLADE or SHOVE marks the ex
 
 ## Left out on purpose
 
-Speed number (the camera, flames and dust already show it and there are no gears), course title, race clock, checkpoint squares, frame and mode names, style feed, slip and melee text, speed lines and rival name tags. The controls list is at the bottom of **Esc → Session**. Attack hits, actionable windows, ready time and input presses are in **Esc → Experiments** while contextual melee is on.
+Speed number (the camera, flames and dust already show it and there are no gears), course title, race clock, checkpoint squares, frame and mode names, style feed, slip and melee text and rival name tags. The controls list is at the bottom of **Esc → Session**. Attack hits, actionable windows, ready time and input presses are in **Esc → Experiments** while contextual melee is on. Speed lines are an effect, not part of the HUD: **Esc → Visuals → Speed lines**.
 
 Before adding something, ask what the pilot would do differently after reading it.
 

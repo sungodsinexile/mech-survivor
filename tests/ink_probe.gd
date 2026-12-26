@@ -52,12 +52,38 @@ func _run() -> void:
 	race.state = "run"
 	player.locked = false
 	var fast := player.tuning.top_speed
+	Game.ink_settings["boost_shake"] = 2.5
 	await _drive(hold, false, fast)
 	check("top speed without boost leaves outlines still", player.rig.strain < 0.02 and float(material.get_shader_parameter("shake_pixels")) < 0.05, "%.3f" % player.rig.strain)
 	await _drive(hold, true, fast * 0.35)
 	check("boosting while slow leaves outlines still", player.rig.strain < 0.05, "%.3f at %.0f km/h" % [player.rig.strain, player.kmh()])
 	await _drive(hold, true, fast)
 	check("boosting at top speed shakes them", player.boosting and player.rig.strain > 0.6 and float(material.get_shader_parameter("shake_pixels")) > 1.0, "%.3f" % player.rig.strain)
+	# Comfort and FOV tuning must not switch it off (they once did).
+	var cam_values: Dictionary = Game.camera_settings.values.duplicate()
+	Game.camera_settings.values["motion_amount"] = 0.0
+	Game.camera_settings.values["fov_ramp_kmh"] = 600.0
+	await _drive(hold, true, fast)
+	check("still shakes with low inertia and a long FOV ramp", float(material.get_shader_parameter("shake_pixels")) > 1.0, "%.2f px" % float(material.get_shader_parameter("shake_pixels")))
+	Game.camera_settings.values = cam_values
+	var lines: SpeedLines = player.find_children("*", "SpeedLines", true, false)[0]
+	check("speed lines show at top speed", lines._draw.visible and lines.strength > 0.5, "%.2f" % lines.strength)
+	Game.fx_settings.set_on("lines", false)
+	await _frames(2)
+	check("speed lines switch off", not lines._draw.visible)
+	Game.fx_settings.set_on("lines", true)
+	await _drive(hold, false, fast * 0.5)
+	check("no speed lines at half speed", not lines._draw.visible)
+	# Paused means still.
+	await _drive(hold, true, fast)
+	Game.ui_open = true
+	player.rig.shake = 1.0
+	await _frames(5)
+	var pose := [player.rig.feedback_pivot.transform, material.get_shader_parameter("shake_seed"), lines._clock, MachineFx.of(player).now]
+	await _frames(40)
+	check("camera, outlines, speed lines and effects stop while paused", pose == [player.rig.feedback_pivot.transform, material.get_shader_parameter("shake_seed"), lines._clock, MachineFx.of(player).now])
+	Game.ui_open = false
+	player.rig.shake = 0.0
 	Game.ink_settings["boost_shake"] = 0.0
 	await _frames(2)
 	check("zero turns boost shake off", is_zero_approx(float(material.get_shader_parameter("shake_pixels"))))

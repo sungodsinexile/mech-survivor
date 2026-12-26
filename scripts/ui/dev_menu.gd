@@ -502,7 +502,7 @@ func _ink_edited() -> void:
 ## One switch per effect with its sliders under it, built from FxSettings.
 func _build_effects(parent: Control) -> void:
 	var fx := Game.fx_settings
-	_help(parent, "MACHINE EFFECTS").modulate = Color(1.0, 0.85, 0.5)
+	_help(parent, "SPEED AND MACHINE EFFECTS").modulate = Color(1.0, 0.85, 0.5)
 	_help(parent, "Open this menu mid-drift: effects freeze on screen and change as you adjust them. Raised amounts and sliding extra show once you drive on.")
 	var actions := HBoxContainer.new()
 	parent.add_child(actions)
