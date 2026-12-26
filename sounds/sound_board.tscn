@@ -655,7 +655,7 @@ script = ExtResource("1_riqr2")
 
 [node name="engine_cruise" type="AudioStreamPlayer" parent="Flight" unique_id=554112469]
 stream = SubResource("AudioStreamRandomizer_6i0qv")
-volume_db = -28.0
+volume_db = -16.5
 bus = &"Flight"
 script = ExtResource("4_056b5")
 key = "engine_cruise"
@@ -688,7 +688,7 @@ also = PackedStringArray()
 
 [node name="cockpit" type="AudioStreamPlayer" parent="Flight" unique_id=1406226079]
 stream = SubResource("AudioStreamRandomizer_n25ix")
-volume_db = -11.5
+volume_db = -28.5
 bus = &"Flight"
 script = ExtResource("4_056b5")
 key = "cockpit_atmos"

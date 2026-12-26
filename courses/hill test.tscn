@@ -32,22 +32,22 @@ right_wall = 11.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 35.112778, -560)
 script = ExtResource("2_4obwk")
 road_width = 56.0
-bank_deg = 9.0
+bank_deg = 10.0
 left_wall = 10.0
 custom_grade = true
 grade_percent = 28.0
 
 [node name="Road05" type="Marker3D" parent="." unique_id=1358343943]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 123.82605, -700)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 102.27603, -700)
 script = ExtResource("2_4obwk")
-bank_deg = 15.0
+bank_deg = 20.0
 left_wall = 20.5
 
 [node name="Road06" type="Marker3D" parent="." unique_id=1295495101]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 280, 142.85147, -727.5984)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 280, 121.30145, -727.5984)
 script = ExtResource("2_4obwk")
 road_width = 96.0
-bank_deg = 15.0
+bank_deg = 20.0
 left_wall = 39.0
 custom_grade = true
 grade_percent = -24.0
