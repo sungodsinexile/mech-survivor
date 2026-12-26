@@ -125,7 +125,7 @@ transparent machine effects; it does not sample screen colour or normals or
 render a second camera. Full Ink falls back to Hand Drawn on non-Forward+
 renderers without overwriting the stored preference.
 
-**Boost shake** makes the outlines tremble under full boost near top speed. It needs both.
+**Boost shake** is off by default, because it can cause motion sickness. It makes the outlines tremble under full boost near top speed. It needs both.
 It follows the camera's FOV ramp, measured against how far up that ramp the current machine's
 top speed reaches, so retuning the FOV cannot switch it off. It begins at 60% of that
 (`STRAIN_FROM` in `racer_camera.gd`), is zero without boost, and fades at the camera's FOV

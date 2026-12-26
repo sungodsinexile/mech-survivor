@@ -41,7 +41,7 @@ const INK_FIELDS := [
 	["ink_alpha", "Opacity", 0.85, 0.0, 1.0, 0.05, "Strength of palette-coloured ink."],
 	["jitter_pixels", "Jitter (px)", 1.0, 0.0, 3.0, 0.05, "Irregular, centred displacement of the depth taps."],
 	["jitter_speed", "Jitter motion", 0.15, 0.0, 2.0, 0.05, "Zero freezes the noise pattern in screen space."],
-	["boost_shake", "Boost shake (px)", 2.5, 0.0, 6.0, 0.1, "Added while boosting near top speed, on top of the jitter above. Zero turns it off."],
+	["boost_shake", "Boost shake (px)", 0.0, 0.0, 6.0, 0.1, "Added while boosting near top speed, on top of the jitter above. Zero turns it off."],
 	["boost_shake_rate", "Boost shake rate (per s)", 14.0, 2.0, 30.0, 1.0, "How often the shaken lines are redrawn."],
 ]
 var ink_settings := {}

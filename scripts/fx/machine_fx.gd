@@ -18,7 +18,6 @@ const POOL := {"puff": 2400, "spark": 900, "star": 24, "track": 4800}
 
 var _set := Game.fx_settings
 var now := 0.0           ## stands still while a menu is open, so effects can be adjusted on screen
-var _flame_now := 0.0    # flames keep burning
 var born := {"puff": 0, "spark": 0, "star": 0, "track": 0}     ## totals, for tests
 var ground_color := Color(0.8, 0.74, 0.64)
 var pave_color := Color(0.62, 0.62, 0.58)
@@ -130,12 +129,11 @@ func _some(x: float) -> int:
 
 
 func _process(dt: float) -> void:
-	_flame_now += dt
 	if not Game.ui_open:
 		now += dt
 	for key: String in _mat:
 		(_mat[key] as ShaderMaterial).set_shader_parameter("now", now)
-	exhaust_material().set_shader_parameter("now", _flame_now)
+	exhaust_material().set_shader_parameter("now", now)
 	var look := Game.style * 100 + Game.palette
 	if look != _seen_look:
 		_seen_look = look

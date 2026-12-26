@@ -21,7 +21,7 @@ restores direct positional follow. This does not add a geometry collision solver
 
 Landing, walls and racer contact inject bounded world-space camera velocity in the
 incoming momentum direction, plus decaying smooth oscillation on the child pivot.
-Wobble is a small roll based on lateral spring error and speed. These effects do
+Bank is a small roll from lateral spring error, so only cornering tilts the view. These effects do
 not change the target, position solver or physics of the mech.
 
 Road vibration uses horizontal speed relative to chassis top speed; drift retains
@@ -72,12 +72,11 @@ tracking, manual looking and slope tracking still work; vibration is independent
   override height. The 80 m/s impact-impulse cap, 0.25 s hitch reset, 240 Hz
   integration cap, near/far planes and clearance guard are implementation safety
   limits, not hidden player preference controls. No geometry collision solver.
-- Impact inertia moves the root; shake is a local visual oscillation; wobble
-  rolls with lateral spring error and speed. They are additive but distinct.
+- Impact inertia moves the root; shake is a local visual oscillation; bank
+  tilts with lateral spring error. They are additive but distinct.
   Shake frequency affects visuals only. Setting the comfort master to zero
-  disables all three without disabling vibration. The bank portion naturally
-  vanishes with direct position follow; the speed portion remains at nonzero
-  master/roll settings.
+  disables all three without disabling vibration. Bank vanishes with direct
+  position follow.
 - Road vibration and impacts have separate strengths. Road motor blend chooses
   fine vs heavy motor; drift retained and airtime attenuation affect road feel
   only, not discrete impact pulses. No controller Hz control is promised. The
@@ -102,3 +101,6 @@ godot --headless --fixed-fps 60 --path . -- --test=res://tests/camera_probe.gd
 godot --headless --fixed-fps 60 --path . res://scenes/piloting_lab.tscn -- --lab-test
 ```
 Physical controller vibration and subjective motion comfort need human playtesting.
+
+**Do not add a constant sway tied to speed.** One existed, rocked the horizon twice a second,
+ran on while paused and caused motion sickness. All camera and screen motion stops with the menu open.

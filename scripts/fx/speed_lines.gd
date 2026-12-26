@@ -29,7 +29,8 @@ func _process(dt: float) -> void:
 	strength = clampf((share - from) / maxf(FULL_AT - from, 0.05), 0.0, 1.0)
 	_draw.visible = strength > 0.0 and fx.on("lines") and player.rig != null and player.rig.cam.current
 	if _draw.visible:
-		_clock = fposmod(_clock + dt * REDRAWS, 100000.0)
+		if not Game.ui_open:
+			_clock = fposmod(_clock + dt * REDRAWS, 100000.0)
 		_draw.queue_redraw()
 
 

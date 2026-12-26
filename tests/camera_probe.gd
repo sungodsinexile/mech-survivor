@@ -61,9 +61,11 @@ func _run() -> void:
 	var before := rig._spring_velocity
 	rig.add_shake(0.8, Vector3.DOWN * 30.0)
 	check("impact injects downward spring momentum", rig._spring_velocity.y < before.y and rig.shake >= 0.8)
+	Game.ui_open = false   # shake stands still behind a menu
 	await get_tree().process_frame
 	await get_tree().process_frame
 	check("shake is applied to child, not base", rig.feedback_pivot.position.length() > 0.001)
+	Game.ui_open = true
 	var old_pos := rig.global_position
 	var xf := race.course.respawn_xform(race.course.start_s + 350.0)
 	player.place_at(xf, 0.0)

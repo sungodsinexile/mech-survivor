@@ -36,7 +36,7 @@ const FIELDS := [
 	["shake_amount", "Impact shake intensity", 1.0, 0.0, 2.0, 0.05, "Impact & roll", "Strength of local translation and rotation after impact. Zero = no shake."],
 	["shake_decay", "Shake decay (1/s)", 5.0, 1.0, 15.0, 0.5, "Impact & roll", "Higher = shake disappears sooner."],
 	["shake_frequency", "Visual shake frequency (Hz)", 14.0, 4.0, 25.0, 1.0, "Impact & roll", "Oscillation speed of camera shake only; unrelated to controller motors."],
-	["wobble_amount", "Corner bank & speed roll (°)", 1.5, 0.0, 6.0, 0.25, "Impact & roll", "Maximum roll from lateral spring lag and subtle speed wobble. Zero = level horizon between impacts."],
+	["wobble_amount", "Corner bank (°)", 1.5, 0.0, 6.0, 0.25, "Impact & roll", "Maximum tilt while cornering. Zero = level horizon between impacts."],
 	["rumble_strength", "Road vibration strength", 0.55, 0.0, 1.0, 0.05, "Controller", "Speed-dependent road vibration; zero disables continuous rumble."],
 	["rumble_motor_blend", "Road motor blend (fine → heavy)", 0.0, 0.0, 1.0, 0.05, "Controller", "0 = small/fast motor only; 1 = large/slow motor only. Hardware determines actual frequency."],
 	["rumble_drift", "Drift vibration retained", 0.25, 0.0, 1.0, 0.05, "Controller", "Fraction of road vibration retained while drifting; 0 = none, 1 = no reduction."],

@@ -199,11 +199,13 @@ func _process(dt: float) -> void:
 		cam.fov = lerpf(cam.fov, desired_fov, 1.0 - exp(-settings.number("fov_response") * dt))
 	var strain_target := smoothstep(STRAIN_FROM, 1.0, settings.speed_ramp(spd) / maxf(settings.speed_ramp(t.top_speed), 0.01)) if player.boosting else 0.0
 	strain = lerpf(strain, strain_target, 1.0 - exp(-settings.number("fov_response") * dt))
-	_update_feedback(dt, minf(k, 1.0), cam_pos)
+	_update_feedback(dt, cam_pos)
 	_update_rumble(dt)
 
 
-func _update_feedback(dt: float, speed_ratio: float, equilibrium: Vector3) -> void:
+func _update_feedback(dt: float, equilibrium: Vector3) -> void:
+	if Game.ui_open:
+		return   # a paused picture holds still
 	var settings = Game.camera_settings
 	_phase += dt * TAU
 	var freq: float = settings.number("shake_frequency")
@@ -214,7 +216,8 @@ func _update_feedback(dt: float, speed_ratio: float, equilibrium: Vector3) -> vo
 	var lateral_lag := (global_position - equilibrium).dot(global_basis.x)
 	var bank := clampf(lateral_lag / 6.0, -1.0, 1.0)
 	var wobble: float = settings.number("wobble_amount") * settings.number("motion_amount")
-	var roll_target := deg_to_rad(wobble) * (bank * 0.8 + sin(_phase * 2.0) * speed_ratio * 0.2)
+	# Only cornering tilts the view. A constant sway at speed caused motion sickness.
+	var roll_target := deg_to_rad(wobble) * bank * 0.8
 	_roll = lerpf(_roll, roll_target, 1.0 - exp(-8.0 * dt)) if wobble > 0.0 else 0.0
 	feedback_pivot.rotation = Vector3(wave.y * 0.025 * amplitude, wave.x * 0.015 * amplitude,
 		_roll + wave.z * 0.035 * amplitude)

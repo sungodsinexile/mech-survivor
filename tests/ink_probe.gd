@@ -52,6 +52,7 @@ func _run() -> void:
 	race.state = "run"
 	player.locked = false
 	var fast := player.tuning.top_speed
+	Game.ink_settings["boost_shake"] = 2.5
 	await _drive(hold, false, fast)
 	check("top speed without boost leaves outlines still", player.rig.strain < 0.02 and float(material.get_shader_parameter("shake_pixels")) < 0.05, "%.3f" % player.rig.strain)
 	await _drive(hold, true, fast * 0.35)
@@ -73,6 +74,16 @@ func _run() -> void:
 	Game.fx_settings.set_on("lines", true)
 	await _drive(hold, false, fast * 0.5)
 	check("no speed lines at half speed", not lines._draw.visible)
+	# Paused means still.
+	await _drive(hold, true, fast)
+	Game.ui_open = true
+	player.rig.shake = 1.0
+	await _frames(5)
+	var pose := [player.rig.feedback_pivot.transform, material.get_shader_parameter("shake_seed"), lines._clock, MachineFx.of(player).now]
+	await _frames(40)
+	check("camera, outlines, speed lines and effects stop while paused", pose == [player.rig.feedback_pivot.transform, material.get_shader_parameter("shake_seed"), lines._clock, MachineFx.of(player).now])
+	Game.ui_open = false
+	player.rig.shake = 0.0
 	Game.ink_settings["boost_shake"] = 0.0
 	await _frames(2)
 	check("zero turns boost shake off", is_zero_approx(float(material.get_shader_parameter("shake_pixels"))))
