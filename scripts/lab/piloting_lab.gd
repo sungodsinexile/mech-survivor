@@ -329,13 +329,13 @@ func _physics_process(dt: float) -> void:
 		readout.text += "\nGates %d / %d | misses %d | %s" % [gate_index, 4 if scenario == 5 else SLALOM_GATES, missed_gates, "last %.2fs" % telemetry.sector_times[-1] if not telemetry.sector_times.is_empty() else ""]
 
 	if is_instance_valid(contact_peer):
-		readout.text += "\n" + ("Ranged pursuit — align the reticle, Circle / F to fire." if scenario == 11 else ("Closing peer — hold throttle, then pass." if scenario >= 9 else "Peer on right — position for contact; hold pace or change line.")) + "\nContacts %d | shunt contacts %d | closing %.1f m/s | impulse Δv %.1f m/s\nPeer %.0f km/h | energy %.0f%% | armor %.0f%% | lateral gap %+.1f m" % [
+		readout.text += "\n" + ("Ranged pursuit — cyan target, R1 / F to fire (Circle in buttons mode)." if scenario == 11 else ("Closing peer — hold throttle, then pass." if scenario >= 9 else "Peer on right — position for contact; hold pace or change line.")) + "\nContacts %d | shunt contacts %d | closing %.1f m/s | impulse Δv %.1f m/s\nPeer %.0f km/h | energy %.0f%% | armor %.0f%% | lateral gap %+.1f m" % [
 			player.contact_hits, player.shunt_contacts, player.last_contact_closing, player.last_contact_delta_v.length(),
 			contact_peer.kmh(), 100.0 * contact_peer.fuel / contact_peer.tuning.fuel_max, 100.0 * contact_peer.protection_charge() / contact_peer.tuning.armor_max,
 			contact_peer.global_position.x - player.global_position.x]
 		readout.text += "\n%s | melee %d/%d hit | %s | peer recovery %.2fs" % [Game.contact_mode.to_upper(), player.melee_hits, player.melee_attempts, player.melee_event if player.melee_event_t > 0.0 else ("%s READY" % player.attack_preview_move.to_upper()) if player.ready_attack_target() != null else "Circle / F: attack" if Game.contact_mode == "blade" else "", contact_peer.disruption_remaining]
 		if Game.ranged_enabled:
-			readout.text += "\nPulse hits %d/%d | ready %d (%.1fs) | energy spent %.2f" % [player.ranged_hits, player.ranged_shots, player.ranged_ready_windows, player.ranged_ready_seconds, player.ranged_spent]
+			readout.text += "\nWeapon hits %d/%d | ready %d (%.1fs) | energy spent %.2f" % [player.ranged_hits, player.ranged_shots, player.ranged_ready_windows, player.ranged_ready_seconds, player.ranged_spent]
 		if Game.contact_mode == "blade" and not Game.ranged_enabled:
 			var gap := contact_peer.global_position - player.global_position
 			readout.text += "\nForward gap %.1fm | blade %d/%d | ready %d (%.1fs) | presses %d" % [gap.dot(player.heading), player.blade_hits, player.blade_attempts, player.attack_ready_windows, player.attack_ready_seconds, player.melee_presses]

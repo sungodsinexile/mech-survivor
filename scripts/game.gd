@@ -66,6 +66,8 @@ const resource_mode := "separate"
 const charge_hud := "center"
 # Contact comparisons: body contact, manual contextual attacks, reflex shoves.
 const CONTACT_MODES := ["enhanced", "blade", "reflexive"]
+const RANGED_MODES := ["precision", "assisted", "concussive"]
+var ranged_mode := "precision"
 var ranged_enabled := false
 var ai_ranged_enabled := false
 var contact_mode := "enhanced"
@@ -154,6 +156,7 @@ func experiment_snapshot() -> Dictionary:
 		"road_mode": road_mode,
 		"contact_mode": contact_mode,
 		"ranged_enabled": ranged_enabled,
+		"ranged_mode": ranged_mode,
 		"ai_ranged_enabled": ai_ranged_enabled,
 		"lab_active_recovery": lab_active_recovery,
 		"lab_air_alignment": lab_air_alignment,
@@ -181,6 +184,7 @@ func load_experiment_defaults(dev: bool, shared_only := false) -> void:
 	road_mode = "hold"
 	contact_mode = "reflexive"
 	ranged_enabled = true
+	ranged_mode = "concussive"
 	ai_ranged_enabled = false
 	lab_active_recovery = true
 	lab_air_alignment = true
@@ -198,7 +202,7 @@ func _apply_experiment_defaults(path: String) -> bool:
 		push_warning("Unable to read experiment defaults: " + path)
 		return false
 	# Names are stable even if menu options are reordered. Ignore invalid or retired modes.
-	var modes := {"boost_input_mode": BOOST_INPUT_MODES, "road_mode": ROAD_MODES, "contact_mode": CONTACT_MODES}
+	var modes := {"boost_input_mode": BOOST_INPUT_MODES, "road_mode": ROAD_MODES, "contact_mode": CONTACT_MODES, "ranged_mode": RANGED_MODES}
 	for key in modes:
 		var value: Variant = cfg.get_value("experiments", key, null)
 		if value is String and value in modes[key]:
@@ -464,6 +468,7 @@ func _setup_input() -> void:
 	_add("jump", [_key(KEY_SPACE), _btn(JOY_BUTTON_A)])
 	_add("quick_boost", [_key(KEY_Q), _key(KEY_E), _btn(JOY_BUTTON_X)])
 	_add("melee", [_key(KEY_F), _btn(JOY_BUTTON_B)])
+	_add("fire", [_key(KEY_F), _btn(JOY_BUTTON_RIGHT_SHOULDER)])
 	_add("side_boost_left", [_key(KEY_Z), _btn(JOY_BUTTON_LEFT_SHOULDER)])
 	_add("side_boost_right", [_key(KEY_C), _btn(JOY_BUTTON_RIGHT_SHOULDER)])
 	_add("reset", [_key(KEY_R), _btn(JOY_BUTTON_Y)])

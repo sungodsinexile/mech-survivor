@@ -55,7 +55,7 @@ func marker_position() -> Variant:
 
 
 func _draw_marker() -> void:
-	if Game.ranged_enabled and player.pack_contact and not player.locked and not Game.ui_open and player.is_physics_processing():
+	if Game.ranged_enabled and Game.ranged_mode == "precision" and player.pack_contact and not player.locked and not Game.ui_open and player.is_physics_processing():
 		_draw_ranged_reticle()
 	var layout := marker_layout()
 	if layout.is_empty():
@@ -86,7 +86,7 @@ func _draw_marker() -> void:
 				overlay.draw_line(corner, vertical, outline, 5.0, true)
 				overlay.draw_line(corner, side, color, 2.5, true)
 				overlay.draw_line(corner, vertical, color, 2.5, true)
-	var label := "FIRE" if Game.ranged_enabled else ("BLADE" if player.attack_preview_move == "blade" else "SHOVE")
+	var label := ("FIRE" if Game.ranged_mode == "precision" else "LOCK") if Game.ranged_enabled else ("BLADE" if player.attack_preview_move == "blade" else "SHOVE")
 	var font := ThemeDB.fallback_font
 	var size := 13
 	var text_pos := center + Vector2(-font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 0.5, -25.0)

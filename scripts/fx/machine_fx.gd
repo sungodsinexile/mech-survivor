@@ -320,6 +320,17 @@ func hit(at: Vector3, n: Vector3, power: float, color: Color, ground: float) -> 
 		chips(at, n, 5, 14.0, ground, Color(0.4, 0.38, 0.38))
 
 
+## Prototype concussive shell: warm flash, expanding smoke and metal sparks.
+## Uses existing pooled visual effects only; no damage or physics in the FX node.
+func concussion_burst(at: Vector3, normal: Vector3, ground: float) -> void:
+	star(at, 5.0, Color(1.0, 0.63, 0.22), 0.20)
+	sparks(at, (normal * 0.35 + Vector3.UP * 0.4).normalized(), 42, 28.0, 0.8, ground, 0.09)
+	chips(at, normal, 8, 16.0, ground, Color(0.3, 0.28, 0.27))
+	for i in _some(18 * amount(BURST)):
+		var out := (Vector3(_rng.randfn(), absf(_rng.randfn()) * 0.7, _rng.randfn()) + normal * 0.3).normalized()
+		puff(at + out * 0.5, out * _rng.randf_range(7.0, 17.0), 1.8, 0.6 + _rng.randf() * 0.3, Color(0.38, 0.35, 0.32), BURST)
+
+
 ## Coming down. A skirt of dust thrown outward along the ground, not a floating hoop.
 func land(at: Vector3, normal: Vector3, velocity: Vector3, power: float, kind: String) -> void:
 	var u := normal.cross(Vector3.FORWARD if absf(normal.z) < 0.9 else Vector3.RIGHT).normalized()

@@ -9,7 +9,7 @@ const CONTROLS := [
 	["Throttle", "R2 / L-stick up (vector)", "W"], ["Brake", "L2", "S / Shift"], ["Steer", "Left stick", "A / D"],
 	["Drift", "steer hard, then L2", "steer hard, then S"], ["Boost (hold)", "Square / R-stick up*", "Q / E"],
 	["Directional thrust", "L1 / R1 or R-stick*", "Z / C (+ X*)"], ["Hop (tap), jump jets (hold in the air)", "Cross", "Space"],
-	["Attack / fire", "Circle", "F"], ["Back to the track (hold)", "Triangle", "R"],
+	["Attack / fire", "R1 (vector) / Circle (buttons or melee)", "F"], ["Back to the track (hold)", "Triangle", "R"],
 	["Look (buttons only)", "Right stick", "—"], ["Restart", "Start", "Enter"], ["Switch frame", "D-pad left / right", "1 / 2"],
 	["Menu", "Select", "Esc"],
 ]
@@ -204,10 +204,13 @@ func _ready() -> void:
 	_select(experiments, "ranged", "Forward ranged weapon", ["Off", "On"], func(i):
 		Game.ranged_enabled = i == 1
 		_restart())
+	_select(experiments, "ranged_mode", "Ranged weapon prototype", ["Precision pulse", "Lock-on pulse", "Lock-on concussion"], func(i):
+		Game.ranged_mode = Game.RANGED_MODES[i]
+		_restart())
 	_select(experiments, "ai_ranged", "Rivals use ranged weapon", ["Off", "On"], func(i):
 		Game.ai_ranged_enabled = i == 1
 		_restart())
-	_help(experiments, "Circle / F fires a non-homing pulse along your heading, whether or not a target is marked. A cyan FIRE cue predicts an intercept. Costs energy only; misses still cost. Rival fire is optional. Tune under Frame physics → Combat.")
+	_help(experiments, "R1 / F fires in vector or hybrid mode. Circle / F retains fire in legacy buttons mode (R1 is lateral thrust there). Lock-on: cyan target + alert means a shot is available; assisted shots require a valid target and lead once, then fly straight. Precision is the old free-fire comparator. Concussion throws rivals sideways. Tune in Frame physics → Combat.")
 	_blade_stats = _help(experiments, "")
 	var recovery_row := HBoxContainer.new()
 	experiments.add_child(recovery_row)
@@ -405,6 +408,7 @@ func _sync(sync_session := true) -> void:
 	_boost_recharge_label.text = "Recharge while boosting: %d%%" % roundi(Game.boost_recharge_scale * 100.0)
 	_selectors["contact"].select(Game.CONTACT_MODES.find(Game.contact_mode))
 	_selectors["ranged"].select(int(Game.ranged_enabled))
+	_selectors["ranged_mode"].select(Game.RANGED_MODES.find(Game.ranged_mode))
 	_selectors["ai_ranged"].select(int(Game.ai_ranged_enabled))
 	_selectors["road"].select(Game.ROAD_MODES.find(Game.road_mode))
 	_selectors["style"].select(Game.style)

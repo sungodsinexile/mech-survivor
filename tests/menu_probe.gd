@@ -23,6 +23,8 @@ func _run() -> void:
 		panel._revert()
 		get_tree().quit(1 if fails else 0)
 		return
+	# Exercise the legacy button baseline explicitly; shared defaults now use hybrid.
+	Game.boost_input_mode = "buttons"
 	DevMenu.open()
 	check("menu opens and blocks gameplay", DevMenu.visible and Game.ui_open)
 	check("five main tabs including AI", DevMenu._tabs.get_tab_count() == 5)
@@ -31,7 +33,7 @@ func _run() -> void:
 	check("racer count is disabled in solo", DevMenu._selectors["racer_count"].disabled)
 	for retired in ["handling", "resource", "boost", "charge_hud"]:
 		check("retired selector removed: " + retired, not DevMenu._selectors.has(retired))
-	check("three combat comparisons and separate shot options", DevMenu._selectors["contact"].item_count == 3 and DevMenu._selectors["ranged"].item_count == 2 and DevMenu._selectors["ai_ranged"].item_count == 2)
+	check("three combat comparisons and separate shot options", DevMenu._selectors["contact"].item_count == 3 and DevMenu._selectors["ranged"].item_count == 2 and DevMenu._selectors["ranged_mode"].item_count == 3 and DevMenu._selectors["ai_ranged"].item_count == 2)
 	check("selected physics", Game.handling_mode == "momentum" and Game.resource_mode == "separate" and Game.boost_mode == "sustained")
 	var shoulder := InputEventJoypadButton.new()
 	shoulder.button_index = JOY_BUTTON_RIGHT_SHOULDER

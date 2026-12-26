@@ -162,13 +162,17 @@ extends Resource
 @export_range(0, 1, 0.05) var blade_recoil := 0.25
 ## Reflex shove uses existing side reach, impulse and cooldown, with reduced recoil.
 @export_range(0, 1, 0.05) var reflex_recoil := 0.35
-## A fixed forward projectile. No homing, lock-on or armor-backed firing.
+## Forward projectile experiments. All spend energy only.
 @export_range(0.05, 2, 0.05) var ranged_cost := 0.55
 @export_range(20, 200, 5) var ranged_reach := 120.0
 @export_range(150, 600, 25) var ranged_speed := 350.0
 @export_range(0.3, 4, 0.1) var ranged_cooldown := 1.2
 @export_range(1, 30, 0.5) var ranged_disruption := 12.0
 @export_range(0, 1.5, 0.05) var ranged_damage := 0.35
+## Forward lock-on half-angle (degrees), with 5 degrees of retention hysteresis.
+@export_range(5, 45, 1) var ranged_lock_angle := 22.0
+## Actual lateral velocity imparted to a unit-mass frame, not the capped grip debuff.
+@export_range(0, 40, 0.5) var ranged_knockback := 20.0
 
 
 static func preset(id: String) -> FrameStats:
