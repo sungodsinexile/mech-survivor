@@ -24,7 +24,7 @@ func _process(_dt: float) -> void:
 ## A bracket for visible rivals, or a small directional edge cue for a
 ## valid but off-screen rival (especially important for close side shoves).
 func marker_layout() -> Dictionary:
-	var target := player.ready_attack_target()
+	var target := player.ready_ranged_target() if Game.ranged_enabled else player.ready_attack_target()
 	var camera := get_viewport().get_camera_3d()
 	if target == null or camera == null:
 		return {}
@@ -55,12 +55,14 @@ func marker_position() -> Variant:
 
 
 func _draw_marker() -> void:
+	if Game.ranged_enabled and player.pack_contact and not player.locked and not Game.ui_open and player.is_physics_processing():
+		_draw_ranged_reticle()
 	var layout := marker_layout()
 	if layout.is_empty():
 		return
 	var center: Vector2 = layout.position
 	var direction: Vector2 = layout.direction
-	var color := Color(1.0, 0.83, 0.32)
+	var color := Color(0.35, 0.9, 1.0) if Game.ranged_enabled else Color(1.0, 0.83, 0.32)
 	var outline := Color(0.07, 0.08, 0.1, 0.95)
 	if direction != Vector2.ZERO:
 		# Point toward the off-screen rival, rather than pretending a bracket
@@ -84,9 +86,25 @@ func _draw_marker() -> void:
 				overlay.draw_line(corner, vertical, outline, 5.0, true)
 				overlay.draw_line(corner, side, color, 2.5, true)
 				overlay.draw_line(corner, vertical, color, 2.5, true)
-	var label := "BLADE" if player.attack_preview_move == "blade" else "SHOVE"
+	var label := "FIRE" if Game.ranged_enabled else ("BLADE" if player.attack_preview_move == "blade" else "SHOVE")
 	var font := ThemeDB.fallback_font
 	var size := 13
 	var text_pos := center + Vector2(-font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 0.5, -25.0)
 	overlay.draw_string_outline(font, text_pos, label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, outline)
 	overlay.draw_string(font, text_pos, label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+
+# Project the actual forward line, rather than the camera center (the two
+# diverge precisely when the frame is drifting). Grey means no shot available.
+func _draw_ranged_reticle() -> void:
+	var camera := get_viewport().get_camera_3d()
+	var aim := player.ranged_origin() + player.ranged_direction() * player.tuning.ranged_reach
+	if camera == null or camera.is_position_behind(aim):
+		return
+	var center := camera.unproject_position(aim)
+	if not get_viewport().get_visible_rect().has_point(center):
+		return
+	var color := Color(0.35, 0.9, 1.0, 0.85) if player.ranged_can_fire() else Color(0.65, 0.65, 0.65, 0.55)
+	for direction: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		overlay.draw_line(center + direction * 4.0, center + direction * 10.0, Color(0.06, 0.08, 0.1, 0.9), 3.5, true)
+		overlay.draw_line(center + direction * 4.0, center + direction * 10.0, color, 1.5, true)

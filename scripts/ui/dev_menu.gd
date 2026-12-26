@@ -9,7 +9,7 @@ const CONTROLS := [
 	["Throttle", "R2 / L-stick up (vector)", "W"], ["Brake", "L2", "S / Shift"], ["Steer", "Left stick", "A / D"],
 	["Drift", "steer hard, then L2", "steer hard, then S"], ["Boost (hold)", "Square / R-stick up*", "Q / E"],
 	["Directional thrust", "L1 / R1 or R-stick*", "Z / C (+ X*)"], ["Hop (tap), jump jets (hold in the air)", "Cross", "Space"],
-	["Attack (contextual melee only)", "Circle", "F"], ["Back to the track (hold)", "Triangle", "R"],
+	["Attack / fire", "Circle", "F"], ["Back to the track (hold)", "Triangle", "R"],
 	["Look (buttons only)", "Right stick", "—"], ["Restart", "Start", "Enter"], ["Switch frame", "D-pad left / right", "1 / 2"],
 	["Menu", "Select", "Esc"],
 ]
@@ -197,10 +197,17 @@ func _ready() -> void:
 		Game.road_mode = Game.ROAD_MODES[i]
 		_restart())
 	_help(experiments, "Applies to you and every rival. Tune each frame under Frame physics → Road contact.")
-	_select(experiments, "contact", "Combat experiment", ["Enhanced contact", "Contextual melee (blade + shove)"], func(i):
+	_select(experiments, "contact", "Combat experiment", ["Enhanced contact", "Contextual melee (blade + shove)", "Reflexive shove"], func(i):
 		Game.contact_mode = Game.CONTACT_MODES[i]
 		_restart())
-	_help(experiments, "Circle / F: contextual attack. Attack the marked rival when the gold BLADE or SHOVE cue appears. Tune outgoing impact effects under Frame physics → Combat.")
+	_help(experiments, "Reflexive shove: position alongside a rival at speed. Free, once per encounter; mass and existing shove tuning apply. Manual melee remains available when ranged fire is off.")
+	_select(experiments, "ranged", "Forward ranged weapon", ["Off", "On"], func(i):
+		Game.ranged_enabled = i == 1
+		_restart())
+	_select(experiments, "ai_ranged", "Rivals use ranged weapon", ["Off", "On"], func(i):
+		Game.ai_ranged_enabled = i == 1
+		_restart())
+	_help(experiments, "Circle / F fires a non-homing pulse along your heading, whether or not a target is marked. A cyan FIRE cue predicts an intercept. Costs energy only; misses still cost. Rival fire is optional. Tune under Frame physics → Combat.")
 	_blade_stats = _help(experiments, "")
 	var recovery_row := HBoxContainer.new()
 	experiments.add_child(recovery_row)
@@ -247,6 +254,8 @@ func _ready() -> void:
 	var efficient := _check(pilot,"Efficient open-road propulsion",func(on): Game.pilot_settings.efficient_propulsion=on)
 	efficient.set_pressed_no_signal(Game.pilot_settings.efficient_propulsion)
 	_help(pilot,"Sustain useful thrust near the ceiling instead of repeatedly paying ignition costs. Disable for the Phase 5 comparison.")
+	_pilot_slider(pilot,"Extra energy before AI starts boost","boost_start_buffer",0.0,1.0,0.05)
+	_help(pilot,"Wait for a worthwhile fresh burst; already committed boost can still use armor. Zero restores the old start policy.")
 	var familiar := _check(pilot,"Extended preview after first lap",func(on): Game.pilot_settings.familiarity=on)
 	familiar.set_pressed_no_signal(Game.pilot_settings.familiarity)
 	var escape := _check(pilot,"Active blocked-corridor recovery",func(on): Game.pilot_settings.active_escape=on)
@@ -395,6 +404,8 @@ func _sync(sync_session := true) -> void:
 	_boost_recharge.set_value_no_signal(Game.boost_recharge_scale)
 	_boost_recharge_label.text = "Recharge while boosting: %d%%" % roundi(Game.boost_recharge_scale * 100.0)
 	_selectors["contact"].select(Game.CONTACT_MODES.find(Game.contact_mode))
+	_selectors["ranged"].select(int(Game.ranged_enabled))
+	_selectors["ai_ranged"].select(int(Game.ai_ranged_enabled))
 	_selectors["road"].select(Game.ROAD_MODES.find(Game.road_mode))
 	_selectors["style"].select(Game.style)
 	_selectors["palette"].select(Game.palette)
@@ -408,9 +419,9 @@ func _sync(sync_session := true) -> void:
 	_hud_opacity.set_value_no_signal(Game.hud_opacity)
 	_sync_hud_opacity()
 	_sync_effects()
-	_blade_stats.visible = race != null and Game.contact_mode == "blade"
+	_blade_stats.visible = race != null and (Game.contact_mode != "enhanced" or Game.ranged_enabled)
 	if _blade_stats.visible:
-		_blade_stats.text = "This run: attack hits %d of %d   •   ready windows %d (%.1fs total)   •   presses %d" % [race.player.melee_hits, race.player.melee_attempts, race.player.attack_ready_windows, race.player.attack_ready_seconds, race.player.melee_presses]
+		_blade_stats.text = "Melee %d/%d • Reflex %d • Shots %d/%d • Shot cues %.1fs" % [race.player.melee_hits, race.player.melee_attempts, race.player.reflex_hits, race.player.ranged_hits, race.player.ranged_shots, race.player.ranged_ready_seconds]
 	_sync_visual_status()
 	_recovery_delay.set_value_no_signal(Game.race_recovery_delay)
 	_recovery_delay_label.text="Destruction recovery: %.2fs" % Game.race_recovery_delay

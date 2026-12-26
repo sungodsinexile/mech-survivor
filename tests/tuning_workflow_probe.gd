@@ -150,6 +150,8 @@ func _run() -> void:
 	var experiment_local := TuningStore.local_file("experiments.cfg")
 	Game.boost_input_mode = "hybrid"
 	Game.contact_mode = "blade"
+	Game.ranged_enabled = true
+	Game.ai_ranged_enabled = true
 	Game.road_mode = "snap"
 	Game.lab_active_recovery = false
 	Game.lab_air_alignment = false
@@ -165,6 +167,8 @@ func _run() -> void:
 	var experiment_bytes := FileAccess.get_file_as_string(experiment_shared)
 	Game.boost_input_mode = "buttons"
 	Game.contact_mode = "enhanced"
+	Game.ranged_enabled = false
+	Game.ai_ranged_enabled = false
 	Game.road_mode = "hold"
 	Game.lab_active_recovery = true
 	Game.lab_air_alignment = true
@@ -190,6 +194,7 @@ func _run() -> void:
 	check("shared-only probes ignore local experiment overrides", Game.experiment_snapshot() == experiment_snapshot)
 	DevMenu.open()
 	check("menu reflects restored experiment choices", DevMenu._selectors["boost_input"].selected == 2 and DevMenu._selectors["road"].selected == 1 and DevMenu._selectors["contact"].selected == 1)
+	check("menu reflects ranged experiment choices", DevMenu._selectors["ranged"].selected == 1 and DevMenu._selectors["ai_ranged"].selected == 1)
 	check("menu reflects resource experiments", DevMenu._selectors["starting_energy"].selected == 1 and DevMenu._selectors["armor_propulsion"].selected == 1 and is_equal_approx(DevMenu._boost_recharge.value, 0.35))
 	check("lab preferences do not change race player flags", player.active_recovery and player.air_alignment_rate > 0.0)
 	DevMenu.close()

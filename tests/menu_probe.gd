@@ -31,7 +31,7 @@ func _run() -> void:
 	check("racer count is disabled in solo", DevMenu._selectors["racer_count"].disabled)
 	for retired in ["handling", "resource", "boost", "charge_hud"]:
 		check("retired selector removed: " + retired, not DevMenu._selectors.has(retired))
-	check("two combat comparisons remain", DevMenu._selectors["contact"].item_count == 2)
+	check("three combat comparisons and separate shot options", DevMenu._selectors["contact"].item_count == 3 and DevMenu._selectors["ranged"].item_count == 2 and DevMenu._selectors["ai_ranged"].item_count == 2)
 	check("selected physics", Game.handling_mode == "momentum" and Game.resource_mode == "separate" and Game.boost_mode == "sustained")
 	var shoulder := InputEventJoypadButton.new()
 	shoulder.button_index = JOY_BUTTON_RIGHT_SHOULDER

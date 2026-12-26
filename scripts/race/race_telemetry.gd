@@ -21,7 +21,9 @@ const COLUMNS := [
 	"ai_throttle_reason", "ai_brake_reason", "ai_plan_mode", "ai_plans", "ai_rollouts", "ai_lift_reason_seconds",
 	"ai_preview_hazard", "ai_preview_lane_m", "ai_familiarity_laps", "ai_landing_target_m",
 	"ai_landing_hazard", "ai_preview_updates", "ai_landing_plans", "race_recovering",
-	"ai_escape_state", "ai_escape_attempts", "ai_retry_lane_m", "ai_retry_lane_count", "propulsion_active_s", "energy_empty_s", "propulsion_committed", "propulsion_ready"
+	"ai_escape_state", "ai_escape_attempts", "ai_retry_lane_m", "ai_retry_lane_count", "propulsion_active_s", "energy_empty_s", "propulsion_committed", "propulsion_ready",
+	"melee_attempts", "attack_ready_windows", "attack_ready_seconds", "reflex_hits",
+	"ranged_presses", "ranged_shots", "ranged_hits", "ranged_spent", "ranged_ready_windows", "ranged_ready_seconds"
 ]
 
 var metadata := {}
@@ -56,7 +58,7 @@ func _settings(r) -> Dictionary:
 	var p = Game.pilot_settings
 	return {"experiments": Game.experiment_snapshot(), "frames": tuning,
 		"predictive": {"horizon": p.horizon, "replan": p.replan, "margin": p.margin,
-			"confidence": p.confidence, "reserve": p.reserve, "armor_reserve": p.armor_reserve, "efficient_propulsion": p.efficient_propulsion, "familiarity": p.familiarity, "active_escape": p.active_escape, "crest_hold_fraction": p.crest_hold_fraction}}
+			"confidence": p.confidence, "reserve": p.reserve, "armor_reserve": p.armor_reserve, "efficient_propulsion": p.efficient_propulsion, "boost_start_buffer": p.boost_start_buffer, "familiarity": p.familiarity, "active_escape": p.active_escape, "crest_hold_fraction": p.crest_hold_fraction}}
 
 func note_settings(r) -> void:
 	if not _started or truncated: return
@@ -68,7 +70,7 @@ func note_settings(r) -> void:
 func begin(r) -> void:
 	_started = true
 	var c: Course = r.course
-	metadata = {"schema_version": 3, "course_id": Game.course_id,
+	metadata = {"schema_version": 4, "course_id": Game.course_id,
 		"course_title": Game.course_id.trim_prefix(TrackCatalog.PREFIX).uri_decode() if c is AuthoredCourse else Race.course_name(Game.course_id),
 		"track_revision": (c as AuthoredCourse).data.fingerprint if c is AuthoredCourse else "",
 		"length_m": c.length, "start_s_m": c.start_s, "finish_s_m": c.finish_s,
@@ -219,7 +221,9 @@ func _row(r, e: Dictionary) -> Array:
 		ai.preview_updates if predictive else null, ai.landing_plans if predictive else null, m.race_recovering,
 		ai.escape_state if predictive else "", ai.escape_attempts if predictive else null,
 		ai.last_retry_lane if predictive and not ai.retry_lanes.is_empty() else null, ai.retry_lanes.size() if predictive else null,
-		_q(w.propulsion), _q(w.empty), m.propulsion_committed, m.can_begin_propulsion()
+		_q(w.propulsion), _q(w.empty), m.propulsion_committed, m.can_begin_propulsion(),
+		m.melee_attempts, m.attack_ready_windows, _q(m.attack_ready_seconds), m.reflex_hits,
+		m.ranged_presses, m.ranged_shots, m.ranged_hits, _q(m.ranged_spent), m.ranged_ready_windows, _q(m.ranged_ready_seconds)
 	]
 
 func _emit_row(r, e: Dictionary) -> void:

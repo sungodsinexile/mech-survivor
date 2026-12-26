@@ -160,6 +160,15 @@ extends Resource
 ## Equal-mass lateral transfer; blade actuator recoil is deliberately reduced.
 @export_range(1, 30, 0.5) var blade_impulse := 16.0
 @export_range(0, 1, 0.05) var blade_recoil := 0.25
+## Reflex shove uses existing side reach, impulse and cooldown, with reduced recoil.
+@export_range(0, 1, 0.05) var reflex_recoil := 0.35
+## A fixed forward projectile. No homing, lock-on or armor-backed firing.
+@export_range(0.05, 2, 0.05) var ranged_cost := 0.55
+@export_range(20, 200, 5) var ranged_reach := 120.0
+@export_range(150, 600, 25) var ranged_speed := 350.0
+@export_range(0.3, 4, 0.1) var ranged_cooldown := 1.2
+@export_range(1, 30, 0.5) var ranged_disruption := 12.0
+@export_range(0, 1.5, 0.05) var ranged_damage := 0.35
 
 
 static func preset(id: String) -> FrameStats:

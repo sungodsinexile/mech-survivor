@@ -192,8 +192,12 @@ func _pace(path: Dictionary, s: float) -> float:
 # Keep a configurable armor reserve, plus a small buffer for a prepaid ignition.
 func _budget(m: RacerMech, fuel: float, armor: float, simulated_commitment: int = -1) -> float:
 	var committed := m.propulsion_committed if simulated_commitment < 0 else simulated_commitment == 1
-	if Game.armor_active_only and not committed and fuel < m.propulsion_threshold():
-		return 0.0
+	if not committed:
+		var buffer: float = settings.boost_start_buffer if Game.boost_input_mode == "hybrid" else 0.0
+		if Game.armor_active_only or buffer > 0.0:
+			var threshold := m.propulsion_threshold()
+			if fuel < maxf(threshold, minf(m.tuning.fuel_max, threshold + buffer)):
+				return 0.0
 	if Game.boost_input_mode!="hybrid": return fuel
 	var floor := m.tuning.armor_max*settings.armor_reserve
 	return fuel+maxf(0.0,armor-floor)

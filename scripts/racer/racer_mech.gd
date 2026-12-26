@@ -73,6 +73,20 @@ var disruption_remaining := 0.0
 var disruption_duration := 0.0
 var disruption_floor := 1.0
 var melee_cd := 0.0
+var reflex_hits := 0
+var _reflex_peers: Array[RacerMech] = []
+var ranged_cd := 0.0
+var ranged_presses := 0
+var ranged_shots := 0
+var ranged_hits := 0
+var ranged_spent := 0.0
+var ranged_ready_seconds := 0.0
+var ranged_ready_windows := 0
+var ranged_preview_target: RacerMech
+var _ranged_was_ready := false
+var _ai_aim_time := 0.0
+var _ai_aim_peer: RacerMech
+var shot_generation := 0
 var melee_pressed := false
 var melee_target: RacerMech
 var melee_attempts := 0
@@ -428,6 +442,7 @@ func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
 	_hybrid_neutral_time = INF
 	_cancel_melee()
 	melee_cd = 0.0
+	ranged_cd = 0.0
 	disruption_remaining = 0.0
 	disruption_duration = 0.0
 	disruption_floor = 1.0
@@ -551,12 +566,27 @@ func _physics_process(dt: float) -> void:
 	if model.moves.current == "" and is_instance_valid(melee_target):
 		melee_target = null
 		_melee_feedback("ATTACK CANCELLED")
-	# Run the same selection for the HUD and the input; preview is not a lock-on.
+	# Reflex contact is resolved immediately; the animation expresses the hit.
+	# Manual blade and forward fire remain independent experiments.
+	ranged_cd = maxf(0.0, ranged_cd - dt)
+	if Game.contact_mode == "reflexive":
+		_try_reflex_shove()
 	if not is_rival:
 		_refresh_attack_preview(dt)
+	if Game.ranged_enabled and (not is_rival or Game.ai_ranged_enabled):
+		_update_ranged_preview(dt)
+	else:
+		ranged_preview_target = null
+		_ranged_was_ready = false
+		_ai_aim_time = 0.0
+		_ai_aim_peer = null
 	if melee_pressed:
-		melee_presses += 1
-		_try_melee()
+		if Game.ranged_enabled:
+			ranged_presses += 1
+			_try_ranged()
+		else:
+			melee_presses += 1
+			_try_melee()
 	side_cd = maxf(0.0, side_cd - dt)
 	var hybrid := Game.boost_input_mode == "hybrid"
 	if spin_t > 0.0 or locked:
@@ -1214,13 +1244,13 @@ func _melee_cost(move: String) -> float:
 	return tuning.blade_cost if move == "blade" else tuning.melee_cost
 
 
-func _shove_target() -> RacerMech:
+func _shove_target(exclude: Array[RacerMech] = []) -> RacerMech:
 	var target: RacerMech
 	var best := tuning.melee_range
 	var right := heading.cross(floor_n).normalized()
 	for node in get_tree().get_nodes_in_group("race_mech"):
 		var peer := node as RacerMech
-		if not _eligible_melee_peer(peer):
+		if not _eligible_melee_peer(peer) or peer in exclude:
 			continue
 		var offset := peer.global_position - global_position
 		var distance := offset.length()
@@ -1245,7 +1275,7 @@ func _select_melee_candidate() -> Dictionary:
 
 
 func _refresh_attack_preview(dt: float) -> void:
-	if _can_seek_melee():
+	if _can_seek_melee() and not Game.ranged_enabled:
 		var candidate := _select_melee_candidate()
 		attack_preview_target = candidate.target
 		attack_preview_move = candidate.move
@@ -1266,7 +1296,7 @@ func _refresh_attack_preview(dt: float) -> void:
 
 ## UI can check gating without running a physics-space query during rendering.
 func ready_attack_target() -> RacerMech:
-	if not _can_start_melee() or not _eligible_melee_peer(attack_preview_target) or fuel < _melee_cost(attack_preview_move):
+	if Game.ranged_enabled or not _can_start_melee() or not _eligible_melee_peer(attack_preview_target) or fuel < _melee_cost(attack_preview_move):
 		return null
 	return attack_preview_target
 
@@ -1329,10 +1359,13 @@ func _on_melee_struck(move: String, side: String, point: Vector3) -> void:
 		return
 	# Forward attack opens a lane, rather than braking an obstacle directly in front.
 	var n := right * sx if blade else Vector3(offset.x, 0.0, offset.z).normalized()
+	_apply_melee_impact(target, n, nearest if blade else point, blade, tuning.blade_recoil if blade else 1.0)
+
+
+func _apply_melee_impact(target: RacerMech, n: Vector3, point: Vector3, blade: bool, recoil: float) -> void:
 	var inv_a := 1.0 / tuning.mass
 	var inv_b := 1.0 / target.tuning.mass
 	var impulse := 2.0 * (tuning.blade_impulse if blade else tuning.melee_impulse) / (inv_a + inv_b)
-	var recoil := tuning.blade_recoil if blade else 1.0
 	velocity -= n * impulse * inv_a * recoil
 	target.velocity += n * impulse * inv_b
 	target._disrupt(impulse * inv_b, tuning)
@@ -1346,11 +1379,151 @@ func _on_melee_struck(move: String, side: String, point: Vector3) -> void:
 		rig.add_shake(0.35, -n * impulse * inv_a * recoil)
 	if target.rig != null:
 		target.rig.add_shake(0.45, n * impulse * inv_b)
-	MachineFx.of(self).hit(nearest if blade else point, n, clampf(impulse * inv_b / 12.0, 0.3, 1.0), Color(0.4, 0.85, 1.0) if blade else model.mat_glow.albedo_color, global_position.y)
-	Sfx.play("blade_hit" if blade else "shove_hit", nearest if blade else point)
+	MachineFx.of(self).hit(point, n, clampf(impulse * inv_b / 12.0, 0.3, 1.0), Color(0.4, 0.85, 1.0) if blade else model.mat_glow.albedo_color, global_position.y)
+	Sfx.play("blade_hit" if blade else "shove_hit", point)
+
+
+## Side-by-side contact is a positioning reward, not a hidden energy tax.
+## One shove per proximity encounter. The real impulse is immediate, even if
+## the reaching hand's expressive animation takes longer than the encounter.
+func _try_reflex_shove() -> bool:
+	if Game.contact_mode != "reflexive" or not is_alive() or not pack_contact or locked or spin_t > 0.0 or not grounded or Game.ui_open or not is_physics_processing():
+		return false
+	for i in range(_reflex_peers.size() - 1, -1, -1):
+		var prior := _reflex_peers[i]
+		if not _eligible_melee_peer(prior) or global_position.distance_to(prior.global_position) > tuning.melee_range + 1.5:
+			_reflex_peers.remove_at(i)
+	if melee_cd > 0.0 or model.moves.current != "" or speed() < 15.0:
+		return false
+	var target := _shove_target(_reflex_peers)
+	if target == null:
+		return false
+	var right := heading.cross(floor_n).normalized()
+	var sign_side := signf((target.global_position - global_position).dot(right))
+	if not model.do_move("shove", target, "R" if sign_side > 0.0 else "L"):
+		return false
+	_reflex_peers.append(target)
+	melee_cd = tuning.melee_cooldown
+	melee_attempts += 1
+	reflex_hits += 1
+	Sfx.race_audio.body(self, "shove_start")
+	_apply_melee_impact(target, right * sign_side, target.global_position + Vector3.UP * 2.2, false, tuning.reflex_recoil)
+	return true
+
+
+func ranged_origin() -> Vector3:
+	return global_position + Vector3.UP * 2.2
+
+
+func ranged_direction() -> Vector3:
+	return heading.normalized()
+
+
+func ranged_can_fire() -> bool:
+	return Game.ranged_enabled and (not is_rival or Game.ai_ranged_enabled) and is_alive() and pack_contact and not locked and spin_t <= 0.0 and not Game.ui_open and is_physics_processing() and ranged_cd <= 0.0 and fuel >= tuning.ranged_cost
+
+
+## Read-only prediction of a straight projectile intercept. No aim assist,
+## targeting changes, or guarantee of a hit on a moving opponent.
+func _ranged_candidate() -> RacerMech:
+	var origin := ranged_origin()
+	var dir := ranged_direction()
+	var best := tuning.ranged_reach / tuning.ranged_speed
+	var target: RacerMech
+	for node in get_tree().get_nodes_in_group("race_mech"):
+		var peer := node as RacerMech
+		if not _eligible_melee_peer(peer):
+			continue
+		var offset := peer.ranged_origin() - origin
+		if offset.dot(dir) <= 2.6 or offset.length() > tuning.ranged_reach * 1.5:
+			continue
+		var closing := tuning.ranged_speed - peer.velocity.dot(dir)
+		if closing <= 0.0:
+			continue
+		var flight := offset.dot(dir) / closing
+		if flight > best:
+			continue
+		var future := offset + peer.velocity * flight - dir * tuning.ranged_speed * flight
+		if future.length() > 1.3 or not _melee_clear(origin, origin + dir * tuning.ranged_speed * flight):
+			continue
+		best = flight
+		target = peer
+	return target
+
+
+func ready_ranged_target() -> RacerMech:
+	return ranged_preview_target if ranged_can_fire() and _eligible_melee_peer(ranged_preview_target) else null
+
+
+func _update_ranged_preview(dt: float) -> void:
+	# AI uses the same cue as a human, with a reaction time and a small energy
+	# reserve rather than perfect frame-by-frame trigger execution.
+	ranged_preview_target = _ranged_candidate() if ranged_can_fire() else null
+	var ready := ranged_preview_target != null
+	if ready:
+		ranged_ready_seconds += dt
+		if not _ranged_was_ready:
+			ranged_ready_windows += 1
+	_ranged_was_ready = ready
+	if not is_rival or not Game.ai_ranged_enabled:
+		return
+	if not ready or fuel < tuning.ranged_cost + propulsion_threshold() or brake_in > 0.05:
+		_ai_aim_time = 0.0
+		_ai_aim_peer = null
+		return
+	if ranged_preview_target != _ai_aim_peer:
+		_ai_aim_peer = ranged_preview_target
+		_ai_aim_time = 0.0
+	_ai_aim_time += dt
+	if _ai_aim_time >= 0.20:
+		_try_ranged()
+		_ai_aim_time = 0.0
+		_ai_aim_peer = null
+
+
+func _try_ranged() -> bool:
+	if not ranged_can_fire():
+		if not is_rival and Game.ranged_enabled and pack_contact and not locked and not Game.ui_open:
+			_melee_feedback("PULSE ENERGY LOW" if fuel < tuning.ranged_cost else "PULSE NOT READY")
+			Sfx.play("action_denied")
+		return false
+	ranged_spent += _pay_boost(tuning.ranged_cost, "RANGED")
+	ranged_shots += 1
+	ranged_cd = tuning.ranged_cooldown
+	var pulse := preload("res://scripts/racer/ranged_pulse.gd").new()
+	pulse.setup(self)
+	add_child(pulse)
+	pulse.global_position = ranged_origin()
+	MachineFx.of(self).blast(ranged_origin(), ranged_direction(), Color(0.35, 0.9, 1.0), 0.6, velocity)
+	Sfx.play("attack_boost", ranged_origin(), -5.0, 1.4) # provisional existing one-shot
+	_melee_feedback("PULSE FIRED")
+	return true
+
+
+func resolve_ranged_hit(target: RacerMech, at: Vector3, strength: float, damage: float) -> void:
+	if not _eligible_melee_peer(target):
+		return
+	var mass_factor := 1.0 / maxf(target.tuning.mass, 0.3)
+	# Scrub speed and temporarily compromise grip; never force a spin or
+	# accelerate a rival from behind. Tunable strength and damage are separate.
+	target._disrupt(strength * mass_factor, tuning)
+	target._pay_impact(damage * mass_factor)
+	ranged_hits += 1
+	_melee_feedback("PULSE HIT")
+	target._melee_feedback("PULSE IMPACT")
+	if target.rig != null:
+		target.rig.add_shake(0.45, -target.heading * strength * mass_factor)
+	MachineFx.of(self).hit(at, -target.heading, 0.75, Color(0.35, 0.9, 1.0), target.global_position.y)
+	Sfx.play("clang", at)
 
 
 func _cancel_melee() -> void:
+	shot_generation += 1
+	_reflex_peers.clear()
+	ranged_preview_target = null
+	_ranged_was_ready = false
+	_ai_aim_time = 0.0
+	_ai_aim_peer = null
 	melee_target = null
 	attack_preview_target = null
 	attack_preview_move = ""
@@ -1485,6 +1658,14 @@ func reset_lab_state(xf: Transform3D, spd: float, on_ground: bool) -> void:
 	_contact_ticks.clear()
 	contact_hits = 0
 	melee_attempts = 0
+	reflex_hits = 0
+	ranged_presses = 0
+	ranged_shots = 0
+	ranged_hits = 0
+	ranged_spent = 0.0
+	ranged_ready_seconds = 0.0
+	ranged_ready_windows = 0
+	ranged_cd = 0.0
 	melee_presses = 0
 	blade_attempts = 0
 	blade_hits = 0

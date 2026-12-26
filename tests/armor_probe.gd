@@ -130,7 +130,17 @@ func _run() -> void:
 	check("distinct factory armor reserves", light.armor_max < medium.armor_max and medium.armor_max < heavy.armor_max)
 	for frame in [light, medium, heavy]:
 		TuningStore.apply_file(frame, TuningStore.shared_path_for(frame))
-	check("shared armor reserves and equal recharge defaults", light.armor_max < medium.armor_max and medium.armor_max < heavy.armor_max and is_equal_approx(light.energy_recharge_rate, light.armor_recharge_rate) and is_equal_approx(medium.energy_recharge_rate, medium.armor_recharge_rate) and is_equal_approx(heavy.energy_recharge_rate, heavy.armor_recharge_rate))
+	check("shared armor reserves remain distinct", light.armor_max < medium.armor_max and medium.armor_max < heavy.armor_max)
+	# Shared tunes are user-editable; energy/armor rates need not be equal.
+	var saved_rates_match := true
+	for frame in [light, medium, heavy]:
+		var cfg := ConfigFile.new()
+		if cfg.load(TuningStore.shared_path_for(frame)) != OK:
+			continue
+		for key in ["energy_recharge_rate", "armor_recharge_rate"]:
+			if cfg.has_section_key("tuning", key):
+				saved_rates_match = saved_rates_match and is_equal_approx(float(frame.get(key)), float(cfg.get_value("tuning", key)))
+	check("shared energy and armor rates load independently", saved_rates_match)
 
 	# Model flame response must depend on delivered thrust, not held input.
 	m.boosting = true

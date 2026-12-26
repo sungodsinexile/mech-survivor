@@ -135,7 +135,7 @@ func _run() -> void:
 	m.set_physics_process(false)
 	m.bot = LegacyBot.new()
 	m._read_input()
-	check("legacy bot commands unchanged in hybrid mode", m.boost_held and m.side_in == -1.0 and m.vector_in == Vector2.ZERO)
+	check("legacy bot side commands map to paid hybrid vector input", m.boost_held and m.side_in == 0.0 and m.vector_in == Vector2.LEFT)
 	m.bot = null
 	Game.boost_input_mode = "buttons"
 	print("=== HYBRID DONE: %d failures ===" % fails)

@@ -64,8 +64,10 @@ var course_id := "original"
 const resource_mode := "separate"
 # Center energy and armor display.
 const charge_hud := "center"
-# Remaining comparison: enhanced contact vs enhanced contact + contextual attacks.
-const CONTACT_MODES := ["enhanced", "blade"]
+# Contact comparisons: body contact, manual contextual attacks, reflex shoves.
+const CONTACT_MODES := ["enhanced", "blade", "reflexive"]
+var ranged_enabled := false
+var ai_ranged_enabled := false
 var contact_mode := "enhanced"
 const boost_mode := "sustained"
 # A/B comparator; does not change the bot input contract.
@@ -151,6 +153,8 @@ func experiment_snapshot() -> Dictionary:
 		"race_recovery_delay": race_recovery_delay,
 		"road_mode": road_mode,
 		"contact_mode": contact_mode,
+		"ranged_enabled": ranged_enabled,
+		"ai_ranged_enabled": ai_ranged_enabled,
 		"lab_active_recovery": lab_active_recovery,
 		"lab_air_alignment": lab_air_alignment,
 	}
@@ -170,12 +174,14 @@ func save_experiment_defaults() -> Error:
 
 func load_experiment_defaults(dev: bool, shared_only := false) -> void:
 	boost_input_mode = "buttons"
-	start_energy_empty = false
-	armor_active_only = false
-	boost_recharge_scale = 1.0
+	start_energy_empty = true
+	armor_active_only = true
+	boost_recharge_scale = 0.5
 	race_recovery_delay = 2.0
 	road_mode = "hold"
-	contact_mode = "enhanced"
+	contact_mode = "reflexive"
+	ranged_enabled = true
+	ai_ranged_enabled = false
 	lab_active_recovery = true
 	lab_air_alignment = true
 	if _apply_experiment_defaults(TuningStore.shared_file("experiments.cfg")) and (dev or shared_only):
@@ -201,7 +207,7 @@ func _apply_experiment_defaults(path: String) -> bool:
 	var recharge: Variant = cfg.get_value("experiments", "boost_recharge_scale", null)
 	if recharge is float or recharge is int:
 		boost_recharge_scale = clampf(float(recharge), 0.0, 1.0)
-	for key in ["lab_active_recovery", "lab_air_alignment", "start_energy_empty", "armor_active_only"]:
+	for key in ["lab_active_recovery", "lab_air_alignment", "start_energy_empty", "armor_active_only", "ranged_enabled", "ai_ranged_enabled"]:
 		var value: Variant = cfg.get_value("experiments", key, null)
 		if value is bool:
 			set(key, value)
