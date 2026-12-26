@@ -1,6 +1,6 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bhgej3rnpew7v"]
 
-[ext_resource type="Shader" path="res://shaders/grid.gdshader" id="1_xcelk"]
+[ext_resource type="Shader" uid="uid://157c5h743knk" path="res://shaders/grid.gdshader" id="1_xcelk"]
 
 [resource]
 render_priority = 0
@@ -9,5 +9,5 @@ shader_parameter/base_color = Color(0.6, 0.38, 0.27, 1)
 shader_parameter/line_color = Color(0.48, 0.3, 0.21, 1)
 shader_parameter/cell = 4.0
 shader_parameter/major = 20.0
-shader_parameter/line_width = null
-shader_parameter/roughness_value = null
+shader_parameter/line_width = 0.035
+shader_parameter/roughness_value = 0.92

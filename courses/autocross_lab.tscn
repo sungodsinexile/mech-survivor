@@ -1,0 +1,81 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/track/track_layout.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/track/track_point.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/track/track_blocker.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/track/track_marker.gd" id="4"]
+
+[node name="AutocrossLab" type="Node3D"]
+script = ExtResource("1")
+display_name = "Autocross laboratory"
+
+[node name="Road01" type="Marker3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("2")
+
+[node name="Road02" type="Marker3D" parent="."]
+position = Vector3(0, 0, -170)
+script = ExtResource("2")
+
+[node name="Road03" type="Marker3D" parent="."]
+position = Vector3(0, 0, -340)
+script = ExtResource("2")
+road_width = 56.0
+
+[node name="Road04" type="Marker3D" parent="."]
+position = Vector3(0, 0, -560)
+script = ExtResource("2")
+road_width = 56.0
+
+[node name="Road05" type="Marker3D" parent="."]
+position = Vector3(100, 0, -700)
+script = ExtResource("2")
+
+[node name="Road06" type="Marker3D" parent="."]
+position = Vector3(280, 0, -720)
+script = ExtResource("2")
+
+[node name="Road07" type="Marker3D" parent="."]
+position = Vector3(400, 0, -580)
+script = ExtResource("2")
+
+[node name="Road08" type="Marker3D" parent="."]
+position = Vector3(400, 0, -350)
+script = ExtResource("2")
+left_wall = 0.0
+right_wall = 0.0
+
+[node name="Road09" type="Marker3D" parent="."]
+position = Vector3(400, 14, -170)
+script = ExtResource("2")
+left_wall = 0.0
+right_wall = 0.0
+
+[node name="Road10" type="Marker3D" parent="."]
+position = Vector3(400, 0, 20)
+script = ExtResource("2")
+left_wall = 0.0
+right_wall = 0.0
+
+[node name="Road11" type="Marker3D" parent="."]
+position = Vector3(280, 0, 160)
+script = ExtResource("2")
+
+[node name="Road12" type="Marker3D" parent="."]
+position = Vector3(100, 0, 160)
+script = ExtResource("2")
+
+[node name="Start" type="Marker3D" parent="."]
+position = Vector3(0, 0, -30)
+script = ExtResource("4")
+kind = 0
+
+[node name="SectionStart" type="Marker3D" parent="."]
+position = Vector3(0, 0, -200)
+script = ExtResource("4")
+kind = 2
+
+[node name="SectionEnd" type="Marker3D" parent="."]
+position = Vector3(0, 0, -515)
+script = ExtResource("4")
+kind = 3

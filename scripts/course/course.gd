@@ -60,6 +60,7 @@ var seg_s := PackedFloat32Array()     # s at each control point
 
 # Features (s ranges along the lap).
 var start_s := 0.0
+var finish_s := -1.0                  # 0 or more = point to point: one run that ends here
 var gap0 := 0.0
 var gap1 := 0.0
 var mesa0 := 0.0
@@ -88,11 +89,15 @@ func _ready() -> void:
 	_overpass()
 	_build_road()
 	_build_walls()
+	_build_extras()
+	_build_start_gate()
+	print("[course] %.0f m, %d samples, built in %d ms" % [length, n, Time.get_ticks_msec() - t0])
+
+
+func _build_extras() -> void:
 	_build_mesa()
 	_build_slalom()
 	_build_bridge_props()
-	_build_start_gate()
-	print("[course] %.0f m, %d samples, built in %d ms" % [length, n, Time.get_ticks_msec() - t0])
 
 
 # --- the spline ------------------------------------------------------------------
@@ -153,6 +158,10 @@ func _sample() -> void:
 		for d in range(-15, 16):
 			acc_w += w_raw[posmod(i + d, n)]
 		width[i] = acc_w / 31.0
+	_build_frames()
+
+
+func _build_frames() -> void:
 	# Frames, with banking into turns (up to ~9 degrees).
 	var bank := PackedFloat32Array()
 	bank.resize(n)
@@ -589,6 +598,21 @@ func respawn_xform(s: float) -> Transform3D:
 ## Below this you've fallen (into the chasm).
 func kill_y(s: float) -> float:
 	return pos[idx(s)].y - 15.0
+
+
+## Does the road between two distances touch a hole that has to be jumped?
+func crosses_gap(_from: float, _to: float) -> bool:
+	return false
+
+
+## Is progress measured from above, ignoring height? True where machines fly far over the road.
+func ignores_height() -> bool:
+	return false
+
+
+## Grounded somewhere that is not the course? Closed courses are walled in.
+func off_course(_p: Vector3, _s: float) -> bool:
+	return false
 
 
 ## Signed distance along the lap from a to b (shortest way round).

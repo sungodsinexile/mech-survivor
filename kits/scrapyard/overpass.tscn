@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://art/kits/scrapyard/ramp.glb" id="1"]
+[ext_resource type="PackedScene" path="res://art/kits/scrapyard/trestle.glb" id="2"]
+[ext_resource type="PackedScene" path="res://art/kits/scrapyard/deck.glb" id="3"]
+[ext_resource type="PackedScene" path="res://art/kits/scrapyard/tyre_wall.glb" id="4"]
+
+[node name="Overpass" type="Node3D"]
+
+[node name="Ramp" parent="." instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0, 36)
+obstacle = true
+
+[node name="Ramp2" parent="." instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 4, 12)
+obstacle = true
+
+[node name="Trestle" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0, 22)
+obstacle = true
+
+[node name="Trestle2" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0, 2)
+obstacle = true
+
+[node name="Deck" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 8, -8)
+
+[node name="Trestle3" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0, -15.5)
+
+[node name="Trestle4" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 4, -15.5)
+
+[node name="Deck2" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 8, -24)
+
+[node name="Trestle5" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0, -31.5)
+
+[node name="Trestle6" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 4, -31.5)
+
+[node name="Deck3" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 8, -40)
+
+[node name="Trestle7" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0, -47.5)
+
+[node name="Trestle8" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 4, -47.5)
+
+[node name="TyreWall" parent="." instance=ExtResource("4")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 7.6, 8, -6)
+
+[node name="TyreWall2" parent="." instance=ExtResource("4")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 7.6, 8, -22)
+
+[node name="TyreWall3" parent="." instance=ExtResource("4")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 7.6, 8, -38)

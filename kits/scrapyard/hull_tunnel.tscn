@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://art/kits/scrapyard/hull_side.glb" id="1"]
+[ext_resource type="PackedScene" path="res://art/kits/scrapyard/hull_torn.glb" id="2"]
+
+[node name="HullTunnel" type="Node3D"]
+
+[node name="HullSide" parent="." instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 24, 0, -20)
+
+[node name="HullSide2" parent="." instance=ExtResource("1")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -24, 0, -20)
+
+[node name="HullTorn" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 24, 0, -12)
+
+[node name="HullSide3" parent="." instance=ExtResource("1")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -24, 0, -12)
+
+[node name="HullSide4" parent="." instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 24, 0, -4)
+
+[node name="HullTorn2" parent="." instance=ExtResource("2")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -24, 0, -4)
+
+[node name="HullSide5" parent="." instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 24, 0, 4)
+
+[node name="HullSide6" parent="." instance=ExtResource("1")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -24, 0, 4)
+
+[node name="HullTorn3" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 24, 0, 12)
+
+[node name="HullTorn4" parent="." instance=ExtResource("2")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -24, 0, 12)
+
+[node name="HullSide7" parent="." instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 24, 0, 20)
+
+[node name="HullSide8" parent="." instance=ExtResource("1")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -24, 0, 20)

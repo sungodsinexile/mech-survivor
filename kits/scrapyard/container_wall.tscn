@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://art/kits/scrapyard/container.glb" id="1"]
+[ext_resource type="PackedScene" path="res://art/kits/scrapyard/creeper.glb" id="2"]
+
+[node name="ContainerWall" type="Node3D"]
+
+[node name="Container" parent="." instance=ExtResource("1")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 0, 0, -10)
+hull_paint = 2
+
+[node name="Container2" parent="." instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0, 10)
+hull_paint = 0
+
+[node name="Container3" parent="." instance=ExtResource("1")]
+transform = Transform3D(-0.99988, 0, -0.01573, 0, 1, 0, 0.01573, 0, -0.99988, 0, 4, -10)
+hull_paint = 0
+
+[node name="Container4" parent="." instance=ExtResource("1")]
+transform = Transform3D(-0.99993, 0, 0.01169, 0, 1, 0, -0.01169, 0, -0.99993, 0, 4, 10)
+hull_paint = 1
+
+[node name="Container5" parent="." instance=ExtResource("1")]
+transform = Transform3D(-0.99989, 0, 0.01495, 0, 1, 0, -0.01495, 0, -0.99989, 0, 8, -4)
+hull_paint = 0
+
+[node name="Creeper" parent="." instance=ExtResource("2")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 2, 8, -15)
+
+[node name="Creeper2" parent="." instance=ExtResource("2")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2, 8, -11)
+
+[node name="Creeper3" parent="." instance=ExtResource("2")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 2, 8, -3)
+
+[node name="Creeper4" parent="." instance=ExtResource("2")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2, 8, 1)
+
+[node name="Creeper5" parent="." instance=ExtResource("2")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 2, 8, 9)
+
+[node name="Creeper6" parent="." instance=ExtResource("2")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2, 8, 13)

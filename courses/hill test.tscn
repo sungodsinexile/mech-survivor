@@ -1,0 +1,134 @@
+[gd_scene format=3 uid="uid://7rwjqqi7b532"]
+
+[ext_resource type="Script" uid="uid://3bl5og1k3jxt" path="res://scripts/track/track_layout.gd" id="1_hhdla"]
+[ext_resource type="Script" uid="uid://c73ypy4ukqjbl" path="res://scripts/track/track_point.gd" id="2_4obwk"]
+[ext_resource type="Script" uid="uid://4ycjc2xvl4j0" path="res://scripts/track/track_marker.gd" id="3_b7omb"]
+[ext_resource type="Script" uid="uid://btoqpkf4p6cc3" path="res://scripts/track/track_blocker.gd" id="4_4obwk"]
+[ext_resource type="PackedScene" uid="uid://cnhuy75wyttg" path="res://art/kits/scrapyard/wall.glb" id="5_b7omb"]
+
+[node name="AutocrossLab" type="Node3D" unique_id=160832888]
+script = ExtResource("1_hhdla")
+display_name = "Hill Test"
+geometry_version = 2
+
+[node name="Road01" type="Marker3D" parent="." unique_id=836161024]
+script = ExtResource("2_4obwk")
+road_width = 113.0
+left_wall = 18.5
+
+[node name="Road02" type="Marker3D" parent="." unique_id=1425543607]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -170)
+script = ExtResource("2_4obwk")
+road_width = 110.0
+left_wall = 14.5
+
+[node name="Road03" type="Marker3D" parent="." unique_id=1249104302]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -340)
+script = ExtResource("2_4obwk")
+road_width = 56.0
+right_wall = 11.0
+
+[node name="Road04" type="Marker3D" parent="." unique_id=1906408543]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 35.112778, -560)
+script = ExtResource("2_4obwk")
+road_width = 56.0
+bank_deg = 10.0
+left_wall = 10.0
+custom_grade = true
+grade_percent = 28.0
+
+[node name="Road05" type="Marker3D" parent="." unique_id=1358343943]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 102.27603, -700)
+script = ExtResource("2_4obwk")
+bank_deg = 20.0
+left_wall = 20.5
+
+[node name="Road06" type="Marker3D" parent="." unique_id=1295495101]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 280, 121.30145, -727.5984)
+script = ExtResource("2_4obwk")
+road_width = 96.0
+bank_deg = 20.0
+left_wall = 39.0
+custom_grade = true
+grade_percent = -24.0
+
+[node name="Road07" type="Marker3D" parent="." unique_id=635428919]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 433.5735, 56.02191, -580)
+script = ExtResource("2_4obwk")
+left_wall = 30.0
+grade_percent = -200.0
+
+[node name="Road08" type="Marker3D" parent="." unique_id=997484704]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 400, 0, -350)
+script = ExtResource("2_4obwk")
+left_wall = 16.0
+right_wall = 16.0
+
+[node name="RoadPoint" type="Marker3D" parent="." unique_id=1412313250]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 380.2602, 3.5, -305)
+script = ExtResource("2_4obwk")
+road_width = 39.5
+left_wall = 12.0
+right_wall = 12.0
+
+[node name="RoadPoint2" type="Marker3D" parent="." unique_id=1826119063]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 402.52008, 7, -260)
+script = ExtResource("2_4obwk")
+road_width = 35.0
+left_wall = 8.0
+right_wall = 8.0
+
+[node name="RoadPoint3" type="Marker3D" parent="." unique_id=1932620661]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 424.721, 10.5, -215)
+script = ExtResource("2_4obwk")
+road_width = 30.5
+left_wall = 10.0
+right_wall = 4.0
+
+[node name="Road09" type="Marker3D" parent="." unique_id=291833820]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 400, 14, -170)
+script = ExtResource("2_4obwk")
+road_width = 26.0
+left_wall = 0.0
+right_wall = 9.0
+custom_grade = true
+grade_percent = -61.0
+
+[node name="Road10" type="Marker3D" parent="." unique_id=12962421]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 400, -65.11574, 20)
+script = ExtResource("2_4obwk")
+bank_deg = 6.5
+left_wall = 22.5
+right_wall = 0.0
+
+[node name="Road11" type="Marker3D" parent="." unique_id=341353846]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 280, -62.689163, 160)
+script = ExtResource("2_4obwk")
+bank_deg = 15.0
+left_wall = 14.5
+
+[node name="Road12" type="Marker3D" parent="." unique_id=1660209035]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, -46.682358, 160)
+script = ExtResource("2_4obwk")
+bank_deg = 11.0
+left_wall = 14.0
+
+[node name="Start" type="Marker3D" parent="." unique_id=288679336]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -30)
+script = ExtResource("3_b7omb")
+kind = 0
+
+[node name="Blocker" type="Marker3D" parent="." unique_id=29080242]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 416.78622, 19.62772, -468.47205)
+script = ExtResource("4_4obwk")
+
+[node name="Blocker2" type="Marker3D" parent="." unique_id=530746357]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 435.00418, 19.62772, -453.67603)
+script = ExtResource("4_4obwk")
+
+[node name="Blocker3" type="Marker3D" parent="." unique_id=933430520]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 439.25723, 39.69544, -526.1355)
+script = ExtResource("4_4obwk")
+
+[node name="Wall" parent="." unique_id=1940448486 instance=ExtResource("5_b7omb")]
+transform = Transform3D(8.237514, 0, 0, 0, 11.929202, 0, 0, 0, 1, 392.9615, 0.055419922, -59.52735)

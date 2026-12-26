@@ -1,0 +1,614 @@
+@tool
+class_name TrackGeometry
+extends RefCounted
+## Pure authoring compiler: identical samples, mesh and blocker transforms for editor and race.
+const STEP := 4.0
+const VERSION := 1 # V1 ghost namespace, never change for V2 edits
+const V2_COMPILER_REVISION := 2
+## Metres a machine needs to roll to a stop from top speed after the finish (Race brakes it at 32 m/s²).
+const STOPPING_DISTANCE := 160.0
+## For judging jumps: the strongest gravity and lowest top speed of the frames (FrameStats), and a
+## cautious average acceleration from a standstill.
+const JUMP_GRAVITY := 34.0
+const JUMP_TOP_SPEED := 94.0
+const JUMP_ACCELERATION := 10.0
+const LANDING_ROOM := 60.0
+var version := 1
+var closed := true
+## Kinked joins between stretches are rounded off instead of folding the road.
+var round_sharp_joins := false
+var section_speed := 0.0
+var section_charge := 1.0
+var solo_errors: Array[String] = []
+var pack_errors: Array[String] = []
+var section_errors: Array[String] = []
+var pos := PackedVector3Array()
+var tan := PackedVector3Array()
+var right := PackedVector3Array()
+var up := PackedVector3Array()
+var widths := PackedFloat32Array()
+var left_walls := PackedFloat32Array()
+var right_walls := PackedFloat32Array()
+var distances := PackedFloat32Array()
+var length := 0.0
+var n := 0
+var start_s := 0.0
+var checkpoints := PackedFloat32Array()
+## A to B races only: where the run ends, in metres along the road. -1 on every other track.
+var finish_s := -1.0
+var section_start := -1.0
+var section_end := -1.0
+var blockers: Array[Dictionary] = []
+var errors: Array[String] = []
+var warnings: Array[String] = []
+var fingerprint := ""
+## Course this was compiled from; AuthoredCourse reloads its scenery from here.
+var source_id := ""
+var kit_blocks: Array[Dictionary] = []
+## Holes in the road, in driving order: {point, s0, s1, lip_y, landing_y, slope, speed, run_up}.
+## `speed` is what a machine needs at the lip (m/s, INF if it cannot be cleared); `run_up` is the
+## road it needs to get there from a standstill.
+var gaps: Array[Dictionary] = []
+var over_gap := PackedByteArray()   # 1 for each sample over a hole; empty without gaps
+## Diagnostics identify authored nodes, not just anonymous resampled metres.
+var diagnostic_nodes := {}
+var source_names: Array[String] = []
+var source_segments := PackedInt32Array()
+
+func report(message: String, fatal: bool, nodes: Array = []) -> void:
+	if fatal:
+		errors.append(message)
+	else:
+		warnings.append(message)
+	if not nodes.is_empty():
+		diagnostic_nodes[message] = nodes.duplicate()
+
+func segment_nodes(sample: int) -> Array:
+	if source_segments.is_empty(): return []
+	var i := source_segments[posmod(sample,source_segments.size())]
+	return [source_names[i],source_names[(i+1)%source_names.size()]]
+
+func location(sample: int) -> String:
+	var names := segment_nodes(sample)
+	return "%s → %s (%.0f m)" % [names[0],names[1],distances[sample]]
+
+
+static func _curve(a: Vector3, b: Vector3, c: Vector3, d: Vector3, t: float) -> Vector3:
+	# Centripetal Catmull-Rom, including the closing segment.
+	var t1 := maxf(sqrt(a.distance_to(b)), 0.001)
+	var t2 := t1 + maxf(sqrt(b.distance_to(c)), 0.001)
+	var t3 := t2 + maxf(sqrt(c.distance_to(d)), 0.001)
+	var u := lerpf(t1, t2, t)
+	var a1 := a.lerp(b, u / t1)
+	var a2 := b.lerp(c, (u-t1)/(t2-t1))
+	var a3 := c.lerp(d, (u-t2)/(t3-t2))
+	return a1.lerp(a2, u/t2).lerp(a2.lerp(a3,(u-t1)/(t3-t1)),t)
+
+func compile(layout: Node) -> void:
+	var points: Array[TrackPoint] = []
+	var marks: Array[TrackMarker] = []
+	var bs: Array[TrackBlocker] = []
+	version = int(layout.get("geometry_version"))
+	closed = version==1 or bool(layout.get("closed_circuit"))
+	var is_race_to_finish := not closed and bool(layout.get("race_to_finish"))
+	round_sharp_joins = version==2 and bool(layout.get("round_sharp_joins"))
+	section_speed = float(layout.get("section_speed_kmh"))/3.6
+	section_charge = float(layout.get("section_charge_fraction"))
+	if version==2 and (not is_finite(section_speed) or section_speed<0.0 or not is_finite(section_charge) or section_charge<0 or section_charge>1):
+		section_errors.append("Invalid section entry speed or charge.")
+	var source := [VERSION, layout.get("checkpoint_spacing")]
+	if version==2: source.append([V2_COMPILER_REVISION,closed,section_speed,section_charge])
+	# Only added for A to B races, so every older track keeps its fingerprint and its ghosts.
+	if is_race_to_finish: source.append("race_to_finish")
+	if round_sharp_joins: source.append("round_sharp_joins")
+	for child in layout.get_children():
+		if child is TrackPoint:
+			points.append(child)
+			source_names.append(str(child.name))
+			source.append([child.position, child.road_width, child.bank_deg, child.left_wall, child.right_wall])
+			if version==2: source.append(child.v2_properties())
+		elif child is TrackBlocker:
+			bs.append(child)
+			source.append([child.transform, child.shape, child.size])
+		elif child is TrackMarker:
+			marks.append(child)
+			source.append([child.position, child.kind])
+		else:
+			# Kit pieces marked as obstacles, at any depth. Other scenery is ignored here.
+			for piece in KitPiece.all_under(child):
+				if piece.obstacle:
+					var block := piece.block_in(layout)
+					block["name"]=str(piece.name)
+					kit_blocks.append(block)
+					source.append([block.position,block.basis,block.size])
+	fingerprint = var_to_str(source).sha256_text().substr(0, 20)
+	if points.size() < (4 if version==1 else (3 if closed else 2)) or points.size() > (160 if version==1 else 512):
+		errors.append("Insufficient control points or compiler control-point budget exceeded.")
+		return
+	for i in points.size():
+		var p := points[i]
+		var next := points[(i+1)%points.size()]
+		if not p.position.is_finite():
+			report("%s: non-finite position." % p.name,true,[str(p.name)])
+		elif (closed or i<points.size()-1) and p.position.distance_to(next.position) < (12.0 if version==1 else 0.05):
+			report("%s → %s: adjacent points are too close for this compiler." % [p.name,next.name],true,[str(p.name),str(next.name)])
+		if not is_finite(p.road_width) or p.road_width < (18.0 if version==1 else 0.1) or p.road_width > (160.0 if version==1 else 1000.0) or not is_finite(p.bank_deg) or absf(p.bank_deg) > (15.0 if version==1 else 89.9) or not is_finite(p.left_wall) or not is_finite(p.right_wall) or minf(p.left_wall,p.right_wall) < 0.0 or maxf(p.left_wall,p.right_wall) > (40.0 if version==1 else 1000.0):
+			report("Invalid width/bank/wall at %s." % p.name,true,[str(p.name)])
+		if version==2 and (not p.outgoing_handle.is_finite() or not p.incoming_handle.is_finite() or not is_finite(p.grade_percent) or not is_finite(p.arc_angle_deg) or absf(p.arc_angle_deg)>=359.0 or p.segment_mode not in [0,1,2,3,4]):
+			report("Invalid V2 segment profile at %s." % p.name,true,[str(p.name)])
+	if not errors.is_empty():
+		return
+	if version==2:
+		TrackPathV2.compile(points,self)
+	else:
+		_sample_v1(points)
+	if not errors.is_empty(): return
+	_judge_gaps()
+	if not errors.is_empty(): return
+	_validate_road()
+	if not errors.is_empty(): return
+	if version==2 and not TrackRoadMesh.within_budget(self):
+		errors.append("Road mesh exceeds vertex budget; split the experiment.")
+		return
+	_compile_features(layout,marks,bs,is_race_to_finish)
+
+func _sample_v1(points: Array[TrackPoint]) -> void:
+	var dense := PackedVector3Array()
+	var props: Array[Vector4] = []
+	var dense_segments := PackedInt32Array()
+	var acc := PackedFloat32Array([0.0])
+	var m := points.size()
+	for i in m:
+		var p := points[i]
+		var q := points[(i+1)%m]
+		var steps := clampi(ceili(p.position.distance_to(q.position)/2.0), 12, 2000)
+		for j in steps:
+			var t := float(j)/steps
+			dense.append(_curve(points[posmod(i-1,m)].position,p.position,q.position,points[(i+2)%m].position,t))
+			dense_segments.append(i)
+			props.append(Vector4(p.road_width,p.bank_deg,p.left_wall,p.right_wall).lerp(Vector4(q.road_width,q.bank_deg,q.left_wall,q.right_wall),t))
+	for i in dense.size():
+		acc.append(acc[-1]+dense[i].distance_to(dense[(i+1)%dense.size()]))
+	length = acc[-1]
+	if length < 300.0 or length > 12000.0:
+		errors.append("Loop length must be 300–12000 m.")
+		return
+	n = ceili(length/STEP)
+	var j := 0
+	var banks := PackedFloat32Array()
+	for i in n:
+		var s := float(i)*length/n
+		while j < dense.size()-1 and acc[j+1] < s:
+			j += 1
+		var f := (s-acc[j])/maxf(0.001,acc[j+1]-acc[j])
+		var v := props[j].lerp(props[(j+1)%dense.size()],f)
+		pos.append(dense[j].lerp(dense[(j+1)%dense.size()],f))
+		distances.append(s)
+		source_segments.append(dense_segments[j])
+		widths.append(v.x)
+		banks.append(v.y)
+		left_walls.append(v.z)
+		right_walls.append(v.w)
+	for i in n:
+		var f := (pos[(i+1)%n]-pos[posmod(i-1,n)]).normalized()
+		var r := f.cross(Vector3.UP).normalized().rotated(f,deg_to_rad(banks[i]))
+		tan.append(f)
+		right.append(r)
+		up.append(r.cross(f).normalized())
+
+func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackBlocker], is_race_to_finish := false) -> void:
+	# Single start marker; otherwise start at the first point. Explicit checkpoints
+	# replace automatic spacing, and are ordered by forward distance from start.
+	var starts := 0
+	var finishes := 0
+	for mark in marks:
+		var s := nearest(mark.position)
+		if mark.position.distance_to(pos[idx(s)]) > widths[idx(s)]*0.5+5.0 or absf((mark.position-pos[idx(s)]).dot(up[idx(s)]))>8.0:
+			session_issue("%s is not on/near the road; closest %s." % [mark.name,location(idx(s))],solo_errors if mark.kind in [0,1,4] else section_errors,[str(mark.name)]+segment_nodes(idx(s)))
+		match mark.kind:
+			0:
+				start_s = s
+				starts += 1
+			1: checkpoints.append(s)
+			2:
+				if section_start >= 0.0: session_issue("Use one section start.",section_errors,[str(mark.name)])
+				section_start = s
+			3:
+				if section_end >= 0.0: session_issue("Use one section end.",section_errors,[str(mark.name)])
+				section_end = s
+			4:
+				finishes += 1
+				if is_race_to_finish: finish_s = s
+				else: report("%s is ignored: only an A to B race has a separate finish." % mark.name,false,[str(mark.name)])
+	if is_race_to_finish: _place_race_ends(starts>0,finishes>0)
+	if finishes > 1: session_issue("Use only one finish.",solo_errors,[])
+	if starts > 1: session_issue("Use only one start/finish marker.",solo_errors,[])
+	var is_race := finish_s>=0.0
+	var race_length := finish_s-start_s if is_race else length
+	if is_race and race_length<80.0:
+		session_issue("The finish must be at least 80 m after the start.",solo_errors,[])
+		return
+	var automatic := checkpoints.is_empty() and (closed or is_race)
+	if automatic:
+		var spacing := float(layout.get("checkpoint_spacing"))
+		if not is_finite(spacing) or spacing < 60.0 or spacing > 250.0:
+			errors.append("Checkpoint spacing must be 60–250 m.")
+			return
+		var count := maxi(2, ceili(race_length/spacing))
+		for i in range(1,count):
+			checkpoints.append(distances[idx(start_s+race_length*i/count)])
+	else:
+		var ordered := Array(checkpoints)
+		ordered.sort_custom(func(a,b): return distance_from_start(a)<distance_from_start(b))
+		checkpoints = PackedFloat32Array(ordered)
+	var prev := 0.0
+	var prev_s := start_s
+	if automatic and not gaps.is_empty():
+		# Move a checkpoint back to where a restart can still make the jump, or drop it.
+		var kept := PackedFloat32Array()
+		var last_kept := 0.0
+		for s in checkpoints:
+			var d := distance_from_start(s)
+			while d>last_kept+40.0 and near_gap(start_s+d): d-=4.0
+			if d<last_kept+40.0 or near_gap(start_s+d): continue
+			kept.append(distances[idx(start_s+d)])
+			last_kept=d
+		checkpoints=kept
+	elif not gaps.is_empty():
+		for s in checkpoints:
+			if near_gap(s): report("Checkpoint at %s is too close to a gap. A restart there may not reach the far side." % location(idx(s)),false,segment_nodes(idx(s)))
+	if not gaps.is_empty() and near_gap(start_s): report("The start is too close to a gap for a standing start to clear it.",false,segment_nodes(idx(start_s)))
+	for s in checkpoints:
+		var d := distance_from_start(s)
+		if d-prev < 40.0 or race_length-d < 40.0:
+			session_issue("Checkpoints must be ≥40 m apart and away from start: %s / %s." % [location(idx(prev_s)),location(idx(s))],solo_errors,segment_nodes(idx(prev_s))+segment_nodes(idx(s)))
+			break
+		if d-prev > 300.0:
+			report("Checkpoint gap exceeds 300 m: %s / %s." % [location(idx(prev_s)),location(idx(s))],false,segment_nodes(idx(prev_s))+segment_nodes(idx(s)))
+		prev = d
+		prev_s = s
+	var last_gate := finish_s if is_race else start_s
+	if (closed or is_race) and race_length-prev > 300.0:
+		report("Final checkpoint gap exceeds 300 m: %s / %s." % [location(idx(prev_s)),location(idx(last_gate))],false,segment_nodes(idx(prev_s))+segment_nodes(idx(last_gate)))
+	if not closed and not is_race:
+		if section_start<0: section_start=minf(6.0,length*0.1)
+		if section_end<0: section_end=length-minf(6.0,length*0.1)
+		solo_errors.append("Test road: it has no lap or finish, so it only runs as a section.")
+		pack_errors.append("Test road: rivals need a circuit or an A to B race.")
+	if section_start >= 0.0 and section_end < 0.0: section_end = fposmod(section_start+minf(250.0,length*0.5),length)
+	if section_start < 0.0 and section_end >= 0.0: session_issue("Section end needs a section start.",section_errors,[])
+	if section_start >= 0.0 and (fposmod(section_end-section_start,length) if closed else section_end-section_start)<(40.0 if version==1 else 2.0): session_issue("Section length/order is invalid.",section_errors,[])
+	for b in bs:
+		if not b.position.is_finite() or not b.size.is_finite() or b.size.x < 1.0 or b.size.y < 1.0 or b.size.z < 1.0 or b.size.length() > 80.0 or not b.scale.is_equal_approx(Vector3.ONE) or absf(b.rotation.x)>0.001 or absf(b.rotation.z)>0.001 or b.shape not in [0,1]:
+			report("%s: use finite positive Size (1–80 m overall), yaw only, no scale." % b.name,true,[str(b.name)])
+			continue
+		var s := nearest(b.position)
+		var q := idx(s)
+		var lateral := (b.position-pos[q]).dot(right[q])
+		var radius := maxf(b.size.x,b.size.z)*0.5 if b.shape == 1 else Vector2(b.size.x,b.size.z).length()*0.5
+		if absf(lateral) > widths[q]*0.5+radius or absf((b.position-pos[q]).dot(up[q])) > 4.0:
+			report("%s: bottom centre must be near road surface (%s)." % [b.name,location(q)],true,[str(b.name)]+segment_nodes(q))
+		blockers.append({"name":str(b.name),"position":b.position,"basis":b.basis,"size":b.size,"shape":b.shape,"s":s,"lat":lateral,"r":radius})
+		if widths[q]*0.5+absf(lateral)-radius < 9.0:
+			report("%s leaves no conservative 9 m passing lane at %s." % [b.name,location(q)],false,[str(b.name)]+segment_nodes(q))
+	for b in kit_blocks:
+		# Pieces off the road or up on a deck are scenery, not an error.
+		var s := nearest(b.position)
+		var q := idx(s)
+		var lateral: float = (b.position-pos[q]).dot(right[q])
+		var radius := Vector2(b.size.x,b.size.z).length()*0.5
+		if absf(lateral)<=widths[q]*0.5+radius and absf((b.position-pos[q]).dot(up[q]))<=4.0:
+			blockers.append({"name":b.name,"position":b.position,"basis":b.basis,"size":b.size,"shape":0,"s":s,"lat":lateral,"r":radius,"kit":true})
+	if automatic:
+		# Automatic suggestions move away from blockers/too-narrow reset sites.
+		# Explicit checkpoint markers never move silently.
+		# Each entry is [road width, clear space either side] a restart needs, best first. Tracks from
+		# the newer Track Lab look for room for a whole pack before settling for a solo restart, so one
+		# obstacle near a checkpoint does not rule out rivals. Older tracks keep their checkpoints.
+		var clearances := [[24.0,10.0]] if version==1 else [[4.0,2.0]]
+		if is_race or round_sharp_joins: clearances.push_front([24.0,10.0])
+		for i in checkpoints.size():
+			var nominal := checkpoints[i]
+			var before := start_s if i==0 else checkpoints[i-1]
+			var after := last_gate if i==checkpoints.size()-1 else checkpoints[i+1]
+			var found := false
+			for room in clearances:
+				for d in range(0,41,4):
+					for sign_i in [1.0,-1.0]:
+						var candidate := distances[idx(nominal+d*sign_i)]
+						if near_gap(candidate): continue
+						if fposmod(candidate-before,length)<40.0 or fposmod(after-candidate,length)<40.0 or absf(delta(nominal,candidate))>44.0: continue
+						if widths[idx(candidate)]>=room[0] and clear_spawn(candidate,room[1]):
+							checkpoints[i]=candidate
+							found=true
+							break
+					if found: break
+				if found: break
+	for b in blockers:
+		var s: float=b.s
+		if not offset_clear(s,safe_offset(s,0.0)):
+			report("Blockers obstruct all conservative AI lanes at %s." % location(idx(s)),false,[b.name]+segment_nodes(idx(s)))
+	if not closed or version==2:
+		if closed or is_race:
+			for s in [start_s+6.0]+Array(checkpoints)+[start_s]:
+				if widths[idx(s)]<4.0 or not clear_spawn(s,2.0):
+					session_issue("Solo reset/start lacks clearance at "+location(idx(s)),solo_errors,segment_nodes(idx(s)))
+		if section_start>=0 and (widths[idx(section_start)]<4.0 or not clear_spawn(section_start,2.0)):
+			session_issue("Section spawn lacks clearance at "+location(idx(section_start)),section_errors,segment_nodes(idx(section_start)))
+		if not closed and not is_race: return
+	# Validate standard full grid + every reset lane (rivals reset at +/-6 m).
+	for s in [start_s+6.0,start_s+16.0,start_s+26.0]+Array(checkpoints)+[start_s]:
+		if widths[idx(s)] < 24.0:
+			session_issue("Pack grid/reset needs 24 m width: %s." % location(idx(s)),pack_errors,segment_nodes(idx(s)))
+			break
+		if not clear_spawn(s, 10.0):
+			session_issue("Blocker too close to pack grid/reset at %s." % location(idx(s)),pack_errors,segment_nodes(idx(s)))
+			break
+	# Grid rows are staggered +/-6 m at 6,16,26 m. Tight bends or crests
+	# can put rows into each other despite a locally sufficient width.
+	var grid: Array[Vector3]=[]
+	for placement in [[6.0,-6.0],[6.0,6.0],[16.0,0.0],[26.0,-6.0],[26.0,6.0]]:
+		var q := idx(start_s+float(placement[0]))
+		grid.append(pos[q]+right[q]*float(placement[1]))
+	for i in grid.size():
+		for other in range(i+1,grid.size()):
+			if grid[i].distance_to(grid[other])<7.0:
+				session_issue("Pack grid rows overlap near %s." % location(idx(start_s)),pack_errors,segment_nodes(idx(start_s)))
+				break
+	if version==1 and section_start >= 0.0 and not clear_spawn(section_start,4.0):
+		report("Section start intersects a blocker at %s." % location(idx(section_start)),true,segment_nodes(idx(section_start)))
+
+## Start and finish of an A to B race. Without markers, both sit a little way in from the ends:
+## room for the grid's rear rows before the start, room to stop after the finish.
+func _place_race_ends(has_start: bool, has_finish: bool) -> void:
+	if not has_start: start_s = minf(40.0,length*0.1)
+	if not has_finish:
+		finish_s = length-minf(STOPPING_DISTANCE,length*0.2)
+		# Never over a hole or where machines come down.
+		for gap in gaps:
+			if finish_s>gap.s0-10.0 and finish_s<gap.s1+LANDING_ROOM: finish_s=minf(gap.s1+LANDING_ROOM,length-5.0)
+	for end: Array in [["start",start_s],["finish",finish_s]]:
+		if in_gap(end[1]): session_issue("The %s is over a gap." % end[0],solo_errors,segment_nodes(idx(end[1])))
+	if length-finish_s < STOPPING_DISTANCE-1.0:
+		report("Only %.0f m of road after the finish. A machine at top speed needs about %.0f m to stop." % [length-finish_s,STOPPING_DISTANCE],false,segment_nodes(idx(finish_s)))
+
+## "Drive from here": a section from any spot to the end of the course, whatever the markers say.
+func begin_section_at(s: float, entry_speed: float) -> void:
+	section_errors.clear()
+	section_start = s
+	section_speed = entry_speed
+	section_charge = 1.0
+	if closed: section_end = fposmod(s-minf(30.0,length*0.1),length)
+	elif finish_s>s+2.0: section_end = finish_s
+	else: section_end = length-minf(6.0,length*0.1)
+	if not closed and section_end-s<2.0:
+		section_errors.append("There is no road left to drive after this point.")
+	elif widths[idx(s)]<4.0 or not clear_spawn(s,2.0):
+		section_errors.append("There is no clear space to start at this point.")
+
+func is_gap_sample(i: int) -> bool:
+	return not over_gap.is_empty() and over_gap[i]==1
+
+func in_gap(s: float) -> bool:
+	return n>0 and is_gap_sample(idx(s))
+
+## Does the stretch from one distance to a later one touch a hole?
+func crosses_gap(from: float, to: float) -> bool:
+	for gap in gaps:
+		# Around the lap seam, compare with the nearest copy of the hole.
+		var start: float = from+delta(from,gap.s0)
+		if from<start+gap.s1-gap.s0 and to>=start: return true
+	return false
+
+## Too close to a hole to restart from a standstill: in its run-up, over it, or where others land.
+func near_gap(s: float) -> bool:
+	for gap in gaps:
+		var ahead := delta(s,gap.s0)
+		if ahead<gap.run_up and ahead>-(gap.s1-gap.s0+LANDING_ROOM): return true
+	return false
+
+## Unbroken stretches of road as [first sample, last sample]. The last can pass n on a circuit.
+func road_runs() -> Array[Vector2i]:
+	var runs: Array[Vector2i] = []
+	if gaps.is_empty():
+		runs.append(Vector2i(0,n if closed else n-1))
+		return runs
+	var first := 0
+	if closed:
+		while first<n and not is_gap_sample(first): first+=1
+	var i := first
+	var end := first+n if closed else n
+	while i<end:
+		while i<end and is_gap_sample(i%n): i+=1
+		var start := i
+		while i<end and not is_gap_sample(i%n): i+=1
+		if i-1>start: runs.append(Vector2i(start,i-1))
+	return runs
+
+## Speed at the lip that just reaches the far edge, from the ramp's slope and the height lost.
+static func jump_speed(width: float, drop: float, slope: float) -> float:
+	var height_to_spare := width*slope+drop
+	if height_to_spare<=0.01: return INF
+	return sqrt(JUMP_GRAVITY*width*width*(1.0+slope*slope)/(2.0*height_to_spare))
+
+func _judge_gaps() -> void:
+	for gap in gaps:
+		var names := [source_names[gap.point],source_names[(gap.point+1)%source_names.size()]]
+		gap["speed"]=jump_speed(gap.s1-gap.s0,gap.lip_y-gap.landing_y,gap.slope)
+		var speed := minf(gap.speed,JUMP_TOP_SPEED)
+		gap["run_up"]=maxf(40.0,speed*speed/(2.0*JUMP_ACCELERATION))
+		var where := "%s → %s" % names
+		if gap.speed>JUMP_TOP_SPEED*0.95:
+			report("Gap %s can't be cleared. Make it narrower, raise the ramp at the lip or lower the landing." % where,true,names)
+		elif gap.speed>JUMP_TOP_SPEED*0.75:
+			report("Gap %s needs %d km/h at the lip, close to top speed. A small mistake before it means a fall." % [where,roundi(gap.speed*3.6)],false,names)
+		if not closed and gap.s1>length-20.0: report("Gap %s has nowhere to land. Add road after it." % where,true,names)
+		if not closed and gap.s0<10.0: report("Gap %s is right at the start of the road. Add road before it." % where,true,names)
+
+func is_test_road() -> bool:
+	return not closed and finish_s<0.0
+
+## Metres driven since the start line. Circuits count round the lap.
+func distance_from_start(s: float) -> float:
+	return s-start_s if finish_s>=0.0 else fposmod(s-start_s,length)
+
+## First sample of the road leaving an authored point, or -1. The last point of an open road
+## has no road leaving it, so it answers with the final sample.
+func sample_at_point(point_index: int) -> int:
+	if n==0 or point_index<0 or point_index>=source_names.size(): return -1
+	if not closed and point_index==source_names.size()-1: return n-1
+	return source_segments.find(point_index)
+
+func session_issue(message: String, target: Array[String], nodes: Array) -> void:
+	if version==1: report(message,true,nodes)
+	else:
+		target.append(message)
+		diagnostic_nodes[message]=nodes
+
+func session_errors(section: bool, pack: bool) -> Array[String]:
+	if section: return section_errors if section_start>=0 else ["Add a section start marker."]
+	return solo_errors+pack_errors if pack else solo_errors
+
+func _validate_road() -> void:
+	# A steep slope is a playtest concern, not invalid geometry. Report
+	# the steepest sample per authored segment, rather than flooding the dock.
+	var steepest := {}
+	var tilted := {}
+	for i in n:
+		if is_gap_sample(i): continue
+		if not tan[i].is_finite() or not right[i].is_finite() or right[i].length_squared()<0.9:
+			report("Road frame is undefined at %s (vertical or degenerate tangent)." % location(i),true,segment_nodes(i))
+			return
+		if version==2 and up[i].dot(Vector3.UP)<cos(deg_to_rad(48.0)):
+			var segment:=source_segments[i]
+			if not tilted.has(segment) or up[i].y<up[tilted[segment]].y: tilted[segment]=i
+		if absf(tan[i].y)>0.36:
+			var segment := source_segments[i]
+			if not steepest.has(segment) or absf(tan[i].y)>absf(tan[steepest[segment]].y):
+				steepest[segment]=i
+	for sample in steepest.values():
+		var i: int = sample
+		var angle := rad_to_deg(asin(clampf(absf(tan[i].y),0.0,1.0)))
+		var grade := absf(tan[i].y)/maxf(Vector2(tan[i].x,tan[i].z).length(),0.0001)*100.0
+		report("Steep %s at %s: %.0f%% grade (%.1f°). Playtest traction and landing." % ["uphill" if tan[i].y>0 else "downhill",location(i),grade,angle],false,segment_nodes(i))
+	for sample in tilted.values():
+		var i:int=sample
+		report("Surface tilt %.1f° at %s exceeds current floor angle. Test contact; geometry is allowed." % [rad_to_deg(acos(clampf(up[i].y,-1,1))),location(i)],false,segment_nodes(i))
+	var buckets := {}
+	var overlap_reported := false
+	for i in (n if closed else n-1):
+		var q := (i+1)%n
+		if is_gap_sample(i) or is_gap_sample(q): continue
+		for side in [-1.0,1.0]:
+			if (edge(q,side)-edge(i,side)).dot(tan[i]) <= 0.05:
+				report("Road folds at %s: widen turn radius or narrow road." % location(i),true,segment_nodes(i))
+				return
+		if version==2 and (i%8!=0 or overlap_reported): continue
+		var key := Vector2i(floori(pos[i].x/64.0),floori(pos[i].z/64.0))
+		for x in range(-3,4):
+			for y in range(-3,4):
+				for k in buckets.get(key+Vector2i(x,y),[]):
+					var ds := absf(delta(distances[k],distances[i]))
+					var margin := (widths[k]+widths[i])*0.5
+					if ds > margin*1.7+16.0 and Vector2(pos[k].x-pos[i].x,pos[k].z-pos[i].z).length() < margin+3.0:
+						report("Road approaches/overlaps itself: %s / %s. Route projection may be ambiguous." % [location(k),location(i)],version==1,segment_nodes(k)+segment_nodes(i))
+						if version==1: return
+						overlap_reported=true
+						break
+		if not buckets.has(key): buckets[key]=[]
+		buckets[key].append(i)
+
+func idx(s: float) -> int:
+	return posmod(roundi(fposmod(s,length)/length*n),n) if closed else clampi(roundi(s/length*(n-1)),0,n-1)
+
+func nearest(p: Vector3) -> float:
+	var q := 0
+	var best := INF
+	for i in n:
+		var d := p.distance_squared_to(pos[i])
+		if d < best:
+			best = d
+			q = i
+	return distances[q]
+
+func delta(a: float,b: float) -> float:
+	return fposmod(b-a+length*0.5,length)-length*0.5 if closed else b-a
+
+func edge(i: int, side: float) -> Vector3:
+	return pos[i]+right[i]*widths[i]*0.5*side
+
+func clear_spawn(s: float, lateral_margin: float) -> bool:
+	for b in blockers:
+		if absf(delta(s,b.s)) < b.r+9.0 and absf(b.lat)<b.r+lateral_margin:
+			return false
+	return true
+
+func safe_offset(s: float, desired: float, margin := 4.0) -> float:
+	var cap := maxf(0.0,widths[idx(s)]*0.5-margin)
+	var best := clampf(desired,-cap,cap)
+	var best_cost := INF
+	if offset_clear(s,best,margin): return best
+	# Search the whole width; common obstacle data for all drivers.
+	for k in range(ceili(2*cap/1.0)+1):
+		var x := clampf(-cap+k,-cap,cap)
+		if offset_clear(s,x,margin):
+			var cost := absf(x-desired)
+			if cost < best_cost:
+				best=x
+				best_cost=cost
+	return best
+
+func offset_clear(s: float, lateral: float, margin := 4.0) -> bool:
+	for b in blockers:
+		if absf(delta(s,b.s)) < b.r+8.0 and absf(lateral-b.lat)<b.r+margin:
+			return false
+	return true
+
+func mesh_chunks() -> Array:
+	if version==2: return TrackRoadMesh.build(self)
+	var result := []
+	for c in range(0,n,50):
+		var road := KitMesh.new()
+		var walls := KitMesh.new()
+		var strip := KitMesh.new()
+		for i in range(c,mini(c+50,n)):
+			var j := (i+1)%n
+			var a := edge(i,-1)
+			var b := edge(i,1)
+			var d := edge(j,-1)
+			var e := edge(j,1)
+			road.quad(a,d,e,b,pos[i]-up[i]*10)
+			for side in [-1.0,1.0]:
+				var ei := edge(i,side)
+				var ej := edge(j,side)
+				var hi := left_walls[i] if side<0 else right_walls[i]
+				var hj := left_walls[j] if side<0 else right_walls[j]
+				if hi>0.01 or hj>0.01:
+					walls.quad(ei,ej,ej+Vector3.UP*hj,ei+Vector3.UP*hi,pos[i]-right[i]*side*10)
+					walls.quad(ei,ej,ej+Vector3.UP*hj,ei+Vector3.UP*hi,pos[i]+right[i]*side*100)
+				var ri: Vector3 = right[i]*side
+				var rj: Vector3 = right[j]*side
+				strip.quad(ei-ri*0.5+up[i]*0.06,ej-rj*0.5+up[j]*0.06,ej-rj*1.1+up[j]*0.06,ei-ri*1.1+up[i]*0.06,pos[i]-up[i]*5)
+		result.append([road.commit(),walls.commit(),strip.commit()])
+	return result
+
+static func blocker_mesh(b: Dictionary) -> PrimitiveMesh:
+	if b.shape == 1:
+		var m := CylinderMesh.new()
+		m.top_radius=maxf(b.size.x,b.size.z)*0.5
+		m.bottom_radius=m.top_radius
+		m.height=b.size.y
+		return m
+	var m := BoxMesh.new()
+	m.size=b.size
+	return m
+
+static func blocker_shape(b: Dictionary) -> Shape3D:
+	if b.shape == 1:
+		var s := CylinderShape3D.new()
+		s.radius=maxf(b.size.x,b.size.z)*0.5
+		s.height=b.size.y
+		return s
+	var s := BoxShape3D.new()
+	s.size=b.size
+	return s

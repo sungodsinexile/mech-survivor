@@ -13,27 +13,270 @@ signal style_event(label: String, gain: float)
 var rng := RandomNumberGenerator.new()
 ## True while a menu or panel is open (gameplay input is ignored).
 var ui_open := false
-## Look: 5 = HAZE INK (Tempo's decided look), palette 1 = Dusk desert, ink 1 = selective.
-var style := 5
-const STYLE_NAMES := ["PROTOTYPE", "COMIC", "REALISTIC", "PS2 HAZE", "NEON NIGHT", "HAZE INK"]
+# Unsaved frame drafts survive scene reloads, but never write to disk implicitly.
+# Each entry carries independent working and last-saved snapshots.
+var frame_drafts := {}
+var race_startup_applied := false
+const STYLE_PROTOTYPE := 0
+const STYLE_HAZE_INK := 1
+const STYLE_NAMES := ["PROTOTYPE", "HAZE INK"]
+var style := STYLE_HAZE_INK
 var palette := 1
-var ink_mode := 1
-const INK_NAMES := ["FULL INK", "SELECTIVE", "NO INK"]
-## Which frame you're driving ("light" / "heavy"); survives restarts.
+const INK_FULL := 0
+const INK_SELECTIVE := 1
+const INK_NONE := 2
+const INK_HAND_DRAWN := 3
+var ink_mode := INK_SELECTIVE
+## How solid the HUD gauges are while nothing is happening to them.
+const HUD_OPACITY := 0.65
+var hud_opacity := HUD_OPACITY
+const INK_NAMES := ["FULL INK", "SELECTIVE", "NO INK", "HAND DRAWN"]
+# key, label, default, minimum, maximum, step, tooltip
+const INK_FIELDS := [
+	["near_width", "Near width (px)", 1.5, 0.5, 4.0, 0.1, "Line weight close to the racer."],
+	["far_width", "Far width (px)", 0.7, 0.25, 3.0, 0.05, "Finer lines in the distance."],
+	["fade_distance", "Fade distance (m)", 350.0, 30.0, 1500.0, 10.0, "Fade starts halfway to this distance."],
+	["threshold", "Edge threshold", 0.025, 0.001, 0.15, 0.001, "Higher values ignore smaller depth changes."],
+	["softness", "Edge softness", 0.025, 0.001, 0.15, 0.001, "Width of the soft threshold transition."],
+	["ink_alpha", "Opacity", 0.85, 0.0, 1.0, 0.05, "Strength of palette-coloured ink."],
+	["jitter_pixels", "Jitter (px)", 1.0, 0.0, 3.0, 0.05, "Irregular, centred displacement of the depth taps."],
+	["jitter_speed", "Jitter motion", 0.15, 0.0, 2.0, 0.05, "Zero freezes the noise pattern in screen space."],
+	["boost_shake", "Boost shake (px)", 0.0, 0.0, 6.0, 0.1, "Added while boosting near top speed, on top of the jitter above. Zero turns it off."],
+	["boost_shake_rate", "Boost shake rate (per s)", 14.0, 2.0, 30.0, 1.0, "How often the shaken lines are redrawn."],
+]
+var ink_settings := {}
+
+func reset_ink_settings() -> void:
+	ink_settings.clear()
+	for row in INK_FIELDS:
+		ink_settings[row[0]] = row[2]
+
+func full_ink_supported() -> bool:
+	return RenderingServer.get_current_rendering_method() == "forward_plus"
+
+func effective_ink_mode() -> int:
+	return INK_HAND_DRAWN if ink_mode == INK_FULL and not full_ink_supported() else ink_mode
+
+## Which frame you're driving ("light" / "medium" / "heavy"); survives restarts.
 var frame_id := "light"
+var course_id := "original"
+## Selected rules (constant labels retained for telemetry).
+const resource_mode := "separate"
+# Center energy and armor display.
+const charge_hud := "center"
+# Contact comparisons: body contact, manual contextual attacks, reflex shoves.
+const CONTACT_MODES := ["enhanced", "blade", "reflexive"]
+const RANGED_MODES := ["precision", "assisted", "concussive"]
+var ranged_mode := "precision"
+var ranged_enabled := false
+var ai_ranged_enabled := false
+var contact_mode := "enhanced"
+const boost_mode := "sustained"
+# A/B comparator; does not change the bot input contract.
+const BOOST_INPUT_MODES := ["buttons", "vector", "hybrid"]
+var boost_input_mode := "buttons"
+var start_energy_empty := false
+var armor_active_only := false
+var boost_recharge_scale := 1.0
+var race_recovery_delay := 2.0 # seconds after destruction; same for all racers
+# Momentum handling is the standard.
+const handling_mode := "momentum"
+# Road contact: "hold" = each frame's road hold decides when a crest throws you;
+# "snap" = the old rule, stuck to any shape of road. Applies to every racer.
+const ROAD_MODES := ["hold", "snap"]
+var road_mode := "hold"
+# These two experiments apply to the laboratory player only.
+var lab_active_recovery := true
+var lab_air_alignment := true
+var lab_scenario := 0
+var lab_entry := 0   # jump wing entry speed: 0 as designed, 1 slow, 2 frame top speed
+var race_mode := "trial"
+# Total machines including the player. Session-local, like race format.
+const MIN_RACERS := 2
+const MAX_RACERS := 16
+var racer_count := 5
+var section_test := false
+# Track Lab's "Drive from here": {course, s, speed_kmh}. Empty means the section markers decide.
+var drive_from := {}
+const ai_skill := "predictive"
+var ai_debug := false
+var ai_profile := false
+# Visual-only far racer foot IK sampling; never changes movement or attack timing.
+var rig_ray_lod := true
+var race_profile := preload("res://scripts/race/race_profiler.gd").new()
+
+func set_ai_profile(on: bool) -> void:
+	if ai_profile != on:
+		race_profile.reset()
+	ai_profile = on
+
+var pilot_settings := preload("res://scripts/race/pilot_settings.gd").new()
+var rig_settings := preload("res://scripts/racer/rig/rig_settings.gd").new()
+var fx_settings := preload("res://scripts/fx/fx_settings.gd").new()
+var camera_settings := preload("res://scripts/racer/camera_settings.gd").new()
 
 var _flash_mesh: SphereMesh
 
 
 func _ready() -> void:
 	rng.randomize()
+	reset_ink_settings()
+	if not TuningStore.testing() or TuningStore.shared_test():
+		load_experiment_defaults(TuningStore.development_build(), TuningStore.shared_test())
+	# Startup override for reproducible probes; subsequent menu changes survive
+	# scene restarts rather than being overwritten by the command-line value.
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--racers="):
+			var value := arg.trim_prefix("--racers=")
+			if value.is_valid_int():
+				racer_count = clampi(value.to_int(),MIN_RACERS,MAX_RACERS)
+		elif arg.begins_with("--road=") and arg.trim_prefix("--road=") in ROAD_MODES:
+			road_mode = arg.trim_prefix("--road=")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
+	if not TuningStore.testing() or TuningStore.shared_test():
+		camera_settings.load_saved(TuningStore.shared_test())
+		load_visual_defaults(TuningStore.development_build(), TuningStore.shared_test())
+		rig_settings.load_saved(TuningStore.shared_test())
 	_flash_mesh = SphereMesh.new()
 	_flash_mesh.radius = 0.5
 	_flash_mesh.height = 1.0
 	_flash_mesh.radial_segments = 10
 	_flash_mesh.rings = 5
+
+
+# Experiment choices are explicit snapshots, independent of tuning and visuals.
+func experiment_snapshot() -> Dictionary:
+	return {
+		"boost_input_mode": boost_input_mode,
+		"start_energy_empty": start_energy_empty,
+		"armor_active_only": armor_active_only,
+		"boost_recharge_scale": boost_recharge_scale,
+		"race_recovery_delay": race_recovery_delay,
+		"road_mode": road_mode,
+		"contact_mode": contact_mode,
+		"ranged_enabled": ranged_enabled,
+		"ranged_mode": ranged_mode,
+		"ai_ranged_enabled": ai_ranged_enabled,
+		"lab_active_recovery": lab_active_recovery,
+		"lab_air_alignment": lab_air_alignment,
+	}
+
+
+func experiment_defaults_path() -> String:
+	return TuningStore.shared_file("experiments.cfg") if TuningStore.development_build() else TuningStore.local_file("experiments.cfg")
+
+
+func save_experiment_defaults() -> Error:
+	var cfg := ConfigFile.new()
+	var snapshot := experiment_snapshot()
+	for key in snapshot:
+		cfg.set_value("experiments", key, snapshot[key])
+	return TuningStore.write_config(cfg, experiment_defaults_path())
+
+
+func load_experiment_defaults(dev: bool, shared_only := false) -> void:
+	boost_input_mode = "buttons"
+	start_energy_empty = true
+	armor_active_only = true
+	boost_recharge_scale = 0.5
+	race_recovery_delay = 2.0
+	road_mode = "hold"
+	contact_mode = "reflexive"
+	ranged_enabled = true
+	ranged_mode = "concussive"
+	ai_ranged_enabled = false
+	lab_active_recovery = true
+	lab_air_alignment = true
+	if _apply_experiment_defaults(TuningStore.shared_file("experiments.cfg")) and (dev or shared_only):
+		return
+	if not shared_only:
+		_apply_experiment_defaults(TuningStore.local_file("experiments.cfg"))
+
+
+func _apply_experiment_defaults(path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var cfg := ConfigFile.new()
+	if cfg.load(path) != OK or not cfg.has_section("experiments"):
+		push_warning("Unable to read experiment defaults: " + path)
+		return false
+	# Names are stable even if menu options are reordered. Ignore invalid or retired modes.
+	var modes := {"boost_input_mode": BOOST_INPUT_MODES, "road_mode": ROAD_MODES, "contact_mode": CONTACT_MODES, "ranged_mode": RANGED_MODES}
+	for key in modes:
+		var value: Variant = cfg.get_value("experiments", key, null)
+		if value is String and value in modes[key]:
+			set(key, value)
+	race_recovery_delay=clampf(float(cfg.get_value("experiments","race_recovery_delay",race_recovery_delay)),0.0,5.0)
+	var recharge: Variant = cfg.get_value("experiments", "boost_recharge_scale", null)
+	if recharge is float or recharge is int:
+		boost_recharge_scale = clampf(float(recharge), 0.0, 1.0)
+	for key in ["lab_active_recovery", "lab_air_alignment", "start_energy_empty", "armor_active_only", "ranged_enabled", "ai_ranged_enabled"]:
+		var value: Variant = cfg.get_value("experiments", key, null)
+		if value is bool:
+			set(key, value)
+	return true
+
+
+# Visual preferences are explicit snapshots, independent of physics and camera tuning.
+func visual_defaults_path() -> String:
+	return TuningStore.shared_file("visuals.cfg") if TuningStore.development_build() else TuningStore.local_file("visuals.cfg")
+
+
+func save_visual_defaults() -> Error:
+	var cfg := ConfigFile.new()
+	cfg.set_value("visuals", "style", STYLE_NAMES[style])
+	cfg.set_value("visuals", "palette", StyleDirector.PALETTES[palette]["name"])
+	cfg.set_value("visuals", "ink", INK_NAMES[ink_mode])
+	cfg.set_value("visuals", "hud_opacity", hud_opacity)
+	for row in INK_FIELDS:
+		cfg.set_value("hand_drawn_ink", row[0], ink_settings[row[0]])
+	fx_settings.write(cfg)
+	return TuningStore.write_config(cfg, visual_defaults_path())
+
+
+func load_visual_defaults(dev: bool, shared_only := false) -> void:
+	style = STYLE_HAZE_INK
+	palette = 1
+	ink_mode = INK_SELECTIVE
+	hud_opacity = HUD_OPACITY
+	reset_ink_settings()
+	fx_settings.reset_defaults()
+	var shared := TuningStore.shared_file("visuals.cfg")
+	if _apply_visual_defaults(shared) and (dev or shared_only):
+		return
+	if not shared_only:
+		_apply_visual_defaults(TuningStore.local_file("visuals.cfg"))
+
+
+func _apply_visual_defaults(path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var cfg := ConfigFile.new()
+	if cfg.load(path) != OK or not cfg.has_section("visuals"):
+		push_warning("Unable to read visual defaults: " + path)
+		return false
+	# Persist names, not menu indices, so retiring or reordering styles is safe.
+	var stored: Variant = cfg.get_value("visuals", "style", "")
+	if stored is String and stored in STYLE_NAMES:
+		style = STYLE_NAMES.find(stored)
+	stored = cfg.get_value("visuals", "palette", "")
+	for i in StyleDirector.PALETTES.size():
+		if stored is String and stored == StyleDirector.PALETTES[i]["name"]:
+			palette = i
+			break
+	stored = cfg.get_value("visuals", "ink", "")
+	if stored is String and stored in INK_NAMES:
+		ink_mode = INK_NAMES.find(stored)
+	stored = cfg.get_value("visuals", "hud_opacity", hud_opacity)
+	if (stored is float or stored is int) and is_finite(float(stored)):
+		hud_opacity = clampf(float(stored), 0.2, 1.0)
+	for row in INK_FIELDS:
+		stored = cfg.get_value("hand_drawn_ink", row[0], ink_settings[row[0]])
+		if (stored is float or stored is int) and is_finite(float(stored)):
+			ink_settings[row[0]] = clampf(float(stored), row[3], row[4])
+	fx_settings.read(cfg)
+	return true
 
 
 func say(text: String, color := Color(0.85, 0.92, 1.0)) -> void:
@@ -214,19 +457,27 @@ func glow_mat(color: Color, energy := 3.0) -> StandardMaterial3D:
 # --------------------------------------------------------------------------
 ## Controller-first (PlayStation layout):
 ##   L-stick steer, R2 throttle, L2 brake (tap/hold) / drift (hold + steer)
-##   ✕ jump (tap) / jump jets (hold, uses booster fuel), □ quick boost (with the stick)
+##   ✕ jump (tap) / jump jets (hold, uses booster fuel), □ hold forward boost
 ##   △ hold: back to the track, R-stick look around
 ##   D-pad ◀ ▶ switch frame, Start restart, Select/Esc menu
 func _setup_input() -> void:
 	_add("steer_left", [_key(KEY_A), _key(KEY_LEFT), _axis(JOY_AXIS_LEFT_X, -1.0)], 0.08)
 	_add("steer_right", [_key(KEY_D), _key(KEY_RIGHT), _axis(JOY_AXIS_LEFT_X, 1.0)], 0.08)
-	_add("stick_up", [_axis(JOY_AXIS_LEFT_Y, -1.0)], 0.2)
-	_add("stick_down", [_axis(JOY_AXIS_LEFT_Y, 1.0)], 0.2)
 	_add("throttle", [_key(KEY_W), _key(KEY_UP), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)], 0.05)
 	_add("brake", [_key(KEY_S), _key(KEY_DOWN), _key(KEY_SHIFT), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)], 0.1)
 	_add("jump", [_key(KEY_SPACE), _btn(JOY_BUTTON_A)])
 	_add("quick_boost", [_key(KEY_Q), _key(KEY_E), _btn(JOY_BUTTON_X)])
+	_add("melee", [_key(KEY_F), _btn(JOY_BUTTON_B)])
+	_add("fire", [_key(KEY_F), _btn(JOY_BUTTON_RIGHT_SHOULDER)])
+	_add("side_boost_left", [_key(KEY_Z), _btn(JOY_BUTTON_LEFT_SHOULDER)])
+	_add("side_boost_right", [_key(KEY_C), _btn(JOY_BUTTON_RIGHT_SHOULDER)])
 	_add("reset", [_key(KEY_R), _btn(JOY_BUTTON_Y)])
+	# Separate actions keep the original pad bindings intact for A/B testing.
+	_add("vector_left", [_key(KEY_Z), _axis(JOY_AXIS_RIGHT_X, -1.0)])
+	_add("vector_right", [_key(KEY_C), _axis(JOY_AXIS_RIGHT_X, 1.0)])
+	_add("vector_forward", [_key(KEY_Q), _key(KEY_E), _axis(JOY_AXIS_RIGHT_Y, -1.0)])
+	_add("vector_back", [_key(KEY_X), _axis(JOY_AXIS_RIGHT_Y, 1.0)])
+	_add("vector_throttle", [_axis(JOY_AXIS_LEFT_Y, -1.0)], 0.15)
 	_add("look_left", [_axis(JOY_AXIS_RIGHT_X, -1.0)])
 	_add("look_right", [_axis(JOY_AXIS_RIGHT_X, 1.0)])
 	_add("look_up", [_axis(JOY_AXIS_RIGHT_Y, -1.0)])

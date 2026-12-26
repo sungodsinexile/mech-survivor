@@ -1,197 +1,252 @@
 class_name RaceHud
 extends CanvasLayer
-## Immediate-mode HUD, controller-first (PlayStation glyphs drawn as shapes, ported
-## from Tempo). Lap timer and splits up top, speed and the booster tank bottom right,
-## the style feed on the left, controls bottom left, the countdown in the middle.
+## What the pilot needs mid-race and nothing else. See docs/HUD.md.
+## Armor stands left of the machine and boost energy right of it, at fixed screen
+## positions. Both rest see-through and turn solid when they change or run low.
+## Sizes are fractions of screen height, because the camera's vertical view is what
+## sets the size of the machine on screen.
 
-const GLYPH_COLORS := {
-	"cross": Color(0.5, 0.65, 1.0), "circle": Color(1.0, 0.42, 0.42),
-	"square": Color(1.0, 0.55, 0.85), "triangle": Color(0.35, 0.95, 0.7),
-}
+const FONT_PATH := "res://fonts/BarlowCondensed-Bold.ttf"
+
+const INK := Color("14161f")
+const PAPER := Color("fff6e6")
+const ENERGY := Color("35e0e6")
+const LOST := Color("ff8a1f")
+const LOW := Color("ff3b3b")
+const AHEAD := Color("5cf08c")
+
+const GAUGE_OFFSET := 0.14   # machine centre line to the inner edge of a gauge
+const GAUGE_TOP := 0.445
+const GAUGE_HEIGHT := 0.135
+const LOST_HOLD := 0.35       # seconds the lost armor stays before draining
+const LOST_DRAIN := 1.2       # bar lengths per second
+const REST_FADE := 0.5        # seconds from solid back to resting
+const LAP_SHOWN := 3.0
+const MESSAGE_SHOWN := 4.0
+const SPEED_REFRESH := 0.08   # seconds between speed readings, so the digits can be read
+const BURN_WARNING := 1.0     # armor turns red with this many seconds of burn left
+
+
+## One bar. `alert` runs 0 (resting, see-through) to 1 (solid).
+class Gauge:
+	var value := 1.0
+	var trail := 1.0      # top of the part just lost
+	var alert := 0.0
+	var low := false
+	var shows_loss := false
+	var _hold := 0.0
+
+	func _init(loss := false) -> void:
+		shows_loss = loss
+
+	func update(now: float, threshold: float, dt: float) -> void:
+		low = now < threshold
+		if now < value - 0.0001:
+			_hold = LOST_HOLD
+		value = now
+		_hold = maxf(0.0, _hold - dt)
+		if _hold <= 0.0:
+			trail = move_toward(trail, value, LOST_DRAIN * dt)
+		trail = maxf(trail, value) if shows_loss else value
+		if low or _hold > 0.0 or trail > value + 0.002:
+			alert = 1.0
+		else:
+			alert = move_toward(alert, 0.0, dt / REST_FADE)
+
 
 var race: Race
 var player: RacerMech
 var draw: Control
-var feed: Array = []      # [label, time_left, count]
-var messages: Array = []
-var show_help := true
+var font: Font = ThemeDB.fallback_font
+var armor := Gauge.new(true)   # energy is spent on purpose, so only armor shows its loss
+var energy := Gauge.new()
+var _lap_seen := 1
+var _lap_shown := 0.0
+var _speed := 0
+var _speed_t := 0.0
+var _message := ""
+var _message_color := PAPER
+var _message_t := 0.0
 
 
 func _ready() -> void:
 	layer = 5
 	add_to_group("race_hud")
+	# Loaded here, not preloaded: a preload breaks scripts until the first import.
+	if ResourceLoader.exists(FONT_PATH):
+		font = load(FONT_PATH)
 	draw = Control.new()
 	draw.set_anchors_preset(Control.PRESET_FULL_RECT)
 	draw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	draw.draw.connect(_on_draw)
 	add_child(draw)
-	Game.style_event.connect(_on_style)
-	Game.message.connect(func(t: String, c: Color): messages.push_front([t, c, 5.0]); messages.resize(mini(messages.size(), 3)))
+	Game.message.connect(_on_message)
 
 
-func _on_style(label: String, _gain: float) -> void:
-	if feed.size() > 0 and str(feed[0][0]) == label:
-		feed[0][2] += 1
-		feed[0][1] = 2.4
-		return
-	feed.push_front([label, 2.4, 1])
-	feed.resize(mini(feed.size(), 6))
+## Only setup feedback and errors come through here ("tuning saved", a course that
+## failed to load). Nothing in ordinary racing sends one.
+func _on_message(text: String, color: Color) -> void:
+	_message = text
+	_message_color = color
+	_message_t = MESSAGE_SHOWN
 
 
 func _process(dt: float) -> void:
-	for f in feed:
-		f[1] -= dt
-	feed = feed.filter(func(f): return f[1] > 0.0)
-	for m in messages:
-		m[2] -= dt
-	messages = messages.filter(func(m): return m[2] > 0.0)
+	if player == null or race == null:
+		return
+	var cap := maxf(player.tuning.fuel_max, 0.01)
+	energy.update(player.fuel / cap, _ignition_price() / cap, dt)
+	var armor_cap := maxf(player.tuning.armor_max, 0.01)
+	var warn := player.tuning.impact_charge_cost
+	if player.armor_overboost:
+		warn = maxf(warn, _burn_rate() * BURN_WARNING)
+	armor.update(player.protection_charge() / armor_cap, warn / armor_cap, dt)
+	if player.armor_overboost:
+		armor.alert = 1.0
+	if race.lap != _lap_seen:
+		_lap_seen = race.lap
+		_lap_shown = LAP_SHOWN
+	_lap_shown = maxf(0.0, _lap_shown - dt)
+	_message_t = maxf(0.0, _message_t - dt)
+	_speed_t -= dt
+	if _speed_t <= 0.0:
+		_speed_t = SPEED_REFRESH
+		_speed = roundi(player.kmh())
 	draw.queue_redraw()
-
-
-func _text(pos: Vector2, s: String, size := 16, col := Color.WHITE, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	var font := ThemeDB.fallback_font
-	var p := pos
-	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	if align == HORIZONTAL_ALIGNMENT_CENTER:
-		p.x -= w * 0.5
-	elif align == HORIZONTAL_ALIGNMENT_RIGHT:
-		p.x -= w
-	draw.draw_string(font, p + Vector2(2, 2), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, col.a * 0.6))
-	draw.draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
-
-
-func _bar(rect: Rect2, frac: float, col: Color) -> void:
-	draw.draw_rect(rect, Color(0, 0, 0, 0.45))
-	var r := rect
-	r.size.x *= clampf(frac, 0.0, 1.0)
-	draw.draw_rect(r, col)
-	draw.draw_rect(rect, Color(1, 1, 1, 0.25), false, 1.0)
-
-
-func _glyph(c: Vector2, kind: String, r: float, lit := 1.0) -> void:
-	var col: Color = GLYPH_COLORS[kind]
-	col.a = lit
-	draw.draw_circle(c, r * 1.35, Color(0.05, 0.06, 0.08, 0.75 * lit))
-	draw.draw_arc(c, r * 1.35, 0, TAU, 24, Color(1, 1, 1, 0.3 * lit), 1.5)
-	match kind:
-		"cross":
-			draw.draw_line(c + Vector2(-r, -r) * 0.6, c + Vector2(r, r) * 0.6, col, 2.5)
-			draw.draw_line(c + Vector2(r, -r) * 0.6, c + Vector2(-r, r) * 0.6, col, 2.5)
-		"circle":
-			draw.draw_arc(c, r * 0.62, 0, TAU, 20, col, 2.5)
-		"square":
-			draw.draw_rect(Rect2(c - Vector2(r, r) * 0.55, Vector2(r, r) * 1.1), col, false, 2.5)
-		"triangle":
-			var pts := PackedVector2Array([c + Vector2(0, -r * 0.7), c + Vector2(r * 0.65, r * 0.45), c + Vector2(-r * 0.65, r * 0.45), c + Vector2(0, -r * 0.7)])
-			draw.draw_polyline(pts, col, 2.5)
-
-
-func _pill(pos: Vector2, label: String, col := Color(0.85, 0.9, 1.0)) -> float:
-	var font := ThemeDB.fallback_font
-	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 10.0
-	draw.draw_rect(Rect2(pos + Vector2(0, -13), Vector2(w, 17)), Color(0.05, 0.06, 0.08, 0.75))
-	draw.draw_rect(Rect2(pos + Vector2(0, -13), Vector2(w, 17)), Color(col.r, col.g, col.b, 0.5), false, 1.0)
-	draw.draw_string(font, pos + Vector2(5, 0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
-	return w
 
 
 func _on_draw() -> void:
 	if player == null or race == null:
 		return
-	var sz := draw.size
-	var c := sz * 0.5
-	var t := Time.get_ticks_msec() * 0.001
-	var tun := player.tuning
-	var spd := player.speed()
-	var hud := Color(0.85, 0.95, 1.0, 0.92)
-
-	# Speed lines past ~250 km/h.
-	var fast := clampf((spd - 65.0) / 45.0, 0.0, 1.0)
-	if fast > 0.0:
-		var rl := RandomNumberGenerator.new()
-		rl.seed = int(t * 30.0)
-		for i in int(8 + fast * 30):
-			var ang := rl.randf() * TAU
-			var dir := Vector2(cos(ang), sin(ang) * 0.7)
-			var r0 := (0.6 + rl.randf() * 0.25) * sz.length() * 0.5
-			var r1 := r0 + (40.0 + rl.randf() * 120.0) * fast
-			draw.draw_line(c + dir * r0, c + dir * r1, Color(1, 1, 1, 0.1 + 0.22 * fast), 1.5)
-
-	# Fade after a fall.
+	var size := draw.size
+	var unit := size.y / 900.0
 	if race._fade > 0.0:
-		draw.draw_rect(Rect2(Vector2.ZERO, sz), Color(0, 0, 0, race._fade * 0.7))
+		draw.draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, race._fade * 0.7))
+	match race.state:
+		"countdown":
+			_text(Vector2(size.x * 0.5, size.y * 0.42), str(int(ceil(race.count_t))), 120 * unit, 0.5)
+		"finished", "arrived":
+			_draw_result(size, unit)
+		_:
+			_draw_gauges(size, unit)
+			_draw_speed(size, unit)
+			_draw_standing(size, unit)
+			_draw_events(size, unit)
+	if _message_t > 0.0:
+		_text(Vector2(size.x * 0.5, size.y - 110 * unit), _message, 22 * unit, 0.5, _message_color)
 
-	# Lap timer.
-	_text(Vector2(c.x, 52), Race.fmt_time(race.lap_t) if race.state == "run" else "0:00.00", 34, hud, HORIZONTAL_ALIGNMENT_CENTER)
-	_text(Vector2(c.x, 78), "LAP %d     LAST %s     BEST %s" % [race.lap, Race.fmt_time(race.last_lap), Race.fmt_time(race.best_lap)], 15, Color(0.75, 0.85, 0.95, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
-	if race.delta_t > 0.0:
-		var d := race.last_delta
-		var col := Color(0.45, 1.0, 0.55) if d < 0.0 else Color(1.0, 0.45, 0.4)
-		col.a = clampf(race.delta_t, 0.0, 1.0)
-		_text(Vector2(c.x, 112), Race.fmt_delta(d), 26, col, HORIZONTAL_ALIGNMENT_CENTER)
-	# Checkpoint ticks.
-	var ncp := race.course.checkpoints.size()
-	var w := 360.0
-	for i in ncp:
-		var x := c.x - w * 0.5 + w * (i + 0.5) / ncp
-		var done := i < race.next_cp
-		draw.draw_rect(Rect2(x - 3, 88, 6, 6), Color(0.6, 1.0, 0.9, 0.9) if done else Color(1, 1, 1, 0.18))
 
-	# Countdown.
-	if race.state == "countdown":
-		var n := int(ceil(race.count_t))
-		_text(Vector2(c.x, c.y - 40), str(n), 96, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
-		_text(Vector2(c.x, c.y + 10), "%s FRAME" % tun.frame_id.to_upper(), 20, Color(0.8, 0.9, 1.0, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
-	if player.wrong_way and race.state == "run":
-		_text(Vector2(c.x, c.y - 120), "WRONG WAY", 34, Color(1, 0.4, 0.35, 0.6 + 0.4 * sin(t * 10.0)), HORIZONTAL_ALIGNMENT_CENTER)
+## Armor spent per second while it feeds boost.
+func _burn_rate() -> float:
+	return player.tuning.hybrid_sustain_burn if Game.boost_input_mode == "hybrid" else player.tuning.sustain_burn
 
-	# Speed + booster tank, bottom right.
-	var br := Vector2(sz.x - 40, sz.y - 50)
-	_text(br, "%d" % int(player.kmh()), 64, hud, HORIZONTAL_ALIGNMENT_RIGHT)
-	_text(br + Vector2(0, 24), "km/h", 15, Color(0.75, 0.85, 0.95, 0.8), HORIZONTAL_ALIGNMENT_RIGHT)
-	_bar(Rect2(br.x - 260, br.y + 34, 260, 8), spd / (tun.top_speed * 1.2), Color(0.6, 0.9, 1.0, 0.85))
-	var fk := player.fuel / maxf(tun.fuel_max, 0.01)
-	var fcol := Color(0.4, 1.0, 0.9) if fk > 0.3 else Color(1.0, 0.5, 0.35, 0.6 + 0.4 * sin(t * 14.0))
-	if player.jetting:
-		fcol = Color(1.0, 0.95, 0.6)
-	_text(Vector2(br.x - 270, br.y + 66), "BOOSTER", 13, Color(0.75, 0.85, 0.95, 0.8))
-	_bar(Rect2(br.x - 200, br.y + 56, 200, 12), fk, fcol)
-	# qb cost tick
-	var qk := tun.qb_cost / maxf(tun.fuel_max, 0.01)
-	draw.draw_line(Vector2(br.x - 200 + 200 * qk, br.y + 54), Vector2(br.x - 200 + 200 * qk, br.y + 70), Color(1, 1, 1, 0.5), 1.5)
-	_text(Vector2(br.x, br.y - 70), "%s FRAME" % tun.frame_id.to_upper(), 15, Color(0.8, 0.9, 1.0, 0.75), HORIZONTAL_ALIGNMENT_RIGHT)
 
-	# Style feed, left.
-	var y := 190.0
-	for f in feed:
-		var a := clampf(f[1], 0.0, 1.0)
-		var label: String = f[0] + ("  x%d" % f[2] if f[2] > 1 else "")
-		var col := Color(1, 0.45, 0.4, a) if label.begins_with("CRASH") else (Color(0.5, 1.0, 0.6, a) if label.begins_with("NEW BEST") or label.begins_with("DRIFT") else Color(0.9, 0.95, 1.0, a))
-		_text(Vector2(40, y), label, 20, col)
-		y += 28.0
-	# Messages, top left.
-	var my := 40.0
-	for m in messages:
-		var col: Color = m[1]
-		col.a = clampf(m[2], 0.0, 1.0)
-		_text(Vector2(40, my), m[0], 15, col)
-		my += 22.0
+## Bottom centre, straight down from the machine. Right-aligned so the digits hold their place.
+func _draw_speed(size: Vector2, unit: float) -> void:
+	var at := Vector2(size.x * 0.5 + 34 * unit, size.y - 40 * unit)
+	_text(at, str(_speed), 54 * unit, 1.0)
+	_text(at + Vector2(6 * unit, 0), "km/h", 20 * unit)
 
-	# Controls, bottom left.
-	if show_help:
-		var x := 40.0
-		var yy := sz.y - 150.0
-		var rows := [
-			["R2", "throttle"], ["L2", "brake   ·   steer hard, THEN press: DRIFT (let go: boost)"],
-			["cross", "tap: hop   ·   hold in the air: JUMP JETS (booster)"], ["square", "QUICK BOOST (with the stick: sidestep)"],
-			["triangle", "hold: back to the track"], ["D◀▶", "switch frame     START restart     SELECT menu"],
-		]
-		for row in rows:
-			var key: String = row[0]
-			if key in GLYPH_COLORS:
-				_glyph(Vector2(x + 9, yy - 5), key, 8.0)
-				_text(Vector2(x + 26, yy), row[1], 13, Color(0.85, 0.9, 1.0, 0.75))
-			else:
-				var pw := _pill(Vector2(x, yy), key)
-				_text(Vector2(x + pw + 8, yy), row[1], 13, Color(0.85, 0.9, 1.0, 0.75))
-			yy += 21.0
+
+func _ignition_price() -> float:
+	return player.tuning.hybrid_ignition_cost if Game.boost_input_mode == "hybrid" else player.tuning.side_cost
+
+
+func _draw_gauges(size: Vector2, unit: float) -> void:
+	var bar := Vector2(9.0 * unit, GAUGE_HEIGHT * size.y)
+	var top := GAUGE_TOP * size.y
+	var reach := GAUGE_OFFSET * size.y
+	_gauge(Rect2(Vector2(size.x * 0.5 - reach - bar.x, top), bar), armor, PAPER, unit)
+	var right := Rect2(Vector2(size.x * 0.5 + reach, top), bar)
+	_gauge(right, energy, ENERGY, unit)
+	# The mark is the price of a ready dodge/ignition. Hybrid also requires neutral rearm.
+	var ready := player.hybrid_ignition_ready() if Game.boost_input_mode == "hybrid" else player.side_cd <= 0.0
+	if ready or (Game.armor_active_only and not player.propulsion_committed):
+		var price := clampf(_ignition_price() / maxf(player.tuning.fuel_max, 0.01), 0.0, 1.0)
+		var mark := PAPER if energy.low else INK
+		mark.a = lerpf(Game.hud_opacity, 1.0, energy.alert)
+		draw.draw_rect(Rect2(right.position.x, right.end.y - bar.y * price - unit, bar.x, 2.0 * unit), mark)
+
+
+## No part overlaps another, so each blends with the world by itself and the line
+## between full and empty stays readable when see-through.
+func _gauge(r: Rect2, g: Gauge, color: Color, unit: float) -> void:
+	var rest: float = Game.hud_opacity
+	var solid := lerpf(rest, 1.0, g.alert)
+	var e := 2.0 * unit
+	var edge := Color(INK, solid)
+	draw.draw_rect(Rect2(r.position.x - e, r.position.y - e, r.size.x + 2.0 * e, e), edge)
+	draw.draw_rect(Rect2(r.position.x - e, r.end.y, r.size.x + 2.0 * e, e), edge)
+	draw.draw_rect(Rect2(r.position.x - e, r.position.y, e, r.size.y), edge)
+	draw.draw_rect(Rect2(r.end.x, r.position.y, e, r.size.y), edge)
+	_segment(r, g.trail, 1.0, Color(INK, solid * 0.85))
+	_segment(r, g.value, g.trail, LOST)
+	_segment(r, 0.0, g.value, Color(LOW if g.low else color, solid))
+
+
+func _segment(r: Rect2, from: float, to: float, color: Color) -> void:
+	from = clampf(from, 0.0, 1.0)
+	to = clampf(to, 0.0, 1.0)
+	if to > from:
+		draw.draw_rect(Rect2(r.position.x, r.end.y - r.size.y * to, r.size.x, r.size.y * (to - from)), color)
+
+
+## Top corners: position (or the running lap time when alone), and the lap.
+func _draw_standing(size: Vector2, unit: float) -> void:
+	var margin := 44.0 * unit
+	var line := 84.0 * unit
+	if race.pack != null:
+		var place := str(race.pack.position())
+		var w := _text(Vector2(margin, line), place, 60 * unit)
+		_text(Vector2(margin + w + 5 * unit, line), "/%d" % (race.pack.rivals.size() + 1), 26 * unit)
+		if race.course.finish_s>=0.0:
+			_text(Vector2(size.x-margin,line),"%.1f km" % (maxf(0.0,race.course.finish_s-player.progress_s)/1000.0),26*unit,1.0)
+		else:
+			_text(Vector2(size.x - margin, line), "LAP %d/%d" % [mini(race.lap, RacePack.LAPS), RacePack.LAPS], 26 * unit, 1.0)
+		return
+	_text(Vector2(margin, line), Race.fmt_time(race.lap_t), 44 * unit)
+	if race.course.finish_s >= 0.0:
+		_text(Vector2(size.x - margin, line), "%.1f km" % (maxf(0.0, race.course.finish_s - player.progress_s) / 1000.0), 26 * unit, 1.0)
+	elif not race.section_test:
+		_text(Vector2(size.x - margin, line), "LAP %d" % race.lap, 26 * unit, 1.0)
+
+
+## Shown only while they matter: wrong way, the gap at a checkpoint, a finished lap.
+func _draw_events(size: Vector2, unit: float) -> void:
+	var at := Vector2(size.x * 0.5, 84 * unit)
+	if player.wrong_way:
+		_text(at, "WRONG WAY", 44 * unit, 0.5, LOW)
+	elif _lap_shown > 0.0 and race.last_lap > 0.0 and race.pack == null:
+		_text(at, Race.fmt_time(race.last_lap), 44 * unit, 0.5, AHEAD if race.last_lap <= race.best_lap else PAPER)
+	elif race.delta_t > 0.0:
+		_text(at, Race.fmt_delta(race.last_delta), 40 * unit, 0.5, AHEAD if race.last_delta < 0.0 else LOST)
+
+
+func _draw_result(size: Vector2, unit: float) -> void:
+	var at := Vector2(size.x * 0.5, size.y * 0.42)
+	var again := "START / ENTER to race again"
+	if race.pack != null:
+		_text(at, "%d/%d" % [race.pack.player_place, race.pack.rivals.size() + 1], 110 * unit, 0.5)
+	elif race.state == "arrived":
+		_text(at, Race.fmt_time(race.last_lap), 90 * unit, 0.5)
+		var note := "FIRST RUN" if race.arrival_first else ("NEW BEST  " if race.arrival_delta < 0.0 else "") + Race.fmt_delta(race.arrival_delta)
+		_text(at + Vector2(0, 76 * unit), "%s   CRASHES %d   FALLS %d" % [note, player.crashes, player.falls], 24 * unit, 0.5)
+	else:
+		_text(at, "SECTION COMPLETE", 64 * unit, 0.5)
+		_text(at + Vector2(0, 76 * unit), "EXIT %.0f km/h   CHARGE %.0f%%   SHUNTS %d   CRASHES %d" % [race.section_exit_speed, 100.0 * energy.value, player.side_count, player.crashes], 24 * unit, 0.5)
+		again = "START / ENTER to repeat"
+	if race.pack!=null and race.course.finish_s>=0.0:
+		_text(at+Vector2(0,40*unit),Race.fmt_time(race.last_lap),34*unit,0.5)
+		_text(at+Vector2(0,76*unit),again,26*unit,0.5)
+	else:
+		_text(at + Vector2(0, 40 * unit), again, 26 * unit, 0.5)
+
+
+## Baseline text with an ink edge. `align` is 0 left, 0.5 centre, 1 right.
+func _text(at: Vector2, s: String, font_size: float, align := 0.0, color := PAPER) -> float:
+	var px := maxi(1, roundi(font_size))
+	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	at.x -= w * align
+	draw.draw_string_outline(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(4, roundi(px * 0.2)), INK)
+	draw.draw_string(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+	return w

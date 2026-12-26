@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://art/kits/scrapyard/gantry_leg.glb" id="1"]
+[ext_resource type="PackedScene" path="res://art/kits/scrapyard/gantry_beam.glb" id="2"]
+[ext_resource type="PackedScene" path="res://art/kits/scrapyard/gantry_magnet.glb" id="3"]
+
+[node name="Gantry" type="Node3D"]
+
+[node name="GantryLeg" parent="." instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -31, 0, 0)
+
+[node name="GantryLeg2" parent="." instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 31, 0, 0)
+
+[node name="GantryBeam" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -24, 28.4, 0)
+
+[node name="GantryBeam2" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -8, 28.4, 0)
+
+[node name="GantryBeam3" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8, 28.4, 0)
+
+[node name="GantryBeam4" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 24, 28.4, 0)
+
+[node name="GantryMagnet" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14, 28.4, 0)
