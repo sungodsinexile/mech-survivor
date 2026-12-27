@@ -28,6 +28,7 @@
 [ext_resource type="PackedScene" uid="uid://cnhuy75wyttg" path="res://kits/scrapyard_details/wall.glb" id="26_hjcft"]
 [ext_resource type="PackedScene" uid="uid://daw1wys1rst0c" path="res://kits/scrapyard_details/drums.glb" id="27_rvps8"]
 [ext_resource type="PackedScene" uid="uid://70wrwcfprh56" path="res://kits/scrapyard_details/trestle.glb" id="28_r4i3v"]
+[ext_resource type="PackedScene" path="res://kits/macro/grind_rail.tscn" id="29_fagix"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_3eya5"]
 render_priority = 0
@@ -46,6 +47,15 @@ material = SubResource("ShaderMaterial_3eya5")
 size = Vector3(3000, 10, 3000)
 subdivide_width = 100
 subdivide_depth = 100
+
+[sub_resource type="Curve3D" id="Curve3D_fagix"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 5.628175, 13.373687, 54.31913, 0, 0, 0, 0, 0, 0, -4.791694, -10.960223, -46.246017, 0, 0, 0, 0, 0, 0, -11.032889, 12.91644, -120.30117),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
 
 [node name="Track" type="Node3D" unique_id=1102782155]
 script = ExtResource("1_rwhml")
@@ -2478,3 +2488,10 @@ transform = Transform3D(4.7107844, 1.6758605, 0, -1.6733859, 4.7038283, -0.27162
 
 [node name="Trestle" parent="." unique_id=102083741 instance=ExtResource("28_r4i3v")]
 transform = Transform3D(4.5, 0, 0, 0, 4.5, 0, 0, 0, 4.5, 255.11325, 55.444298, -603.9131)
+
+[node name="GrindRail" parent="." unique_id=108834258 instance=ExtResource("29_fagix")]
+transform = Transform3D(0.82249856, 0.27737078, 0.4965497, -0.102944285, 0.9312077, -0.34964946, -0.5593734, 0.23646924, 0.7944707, 185.59537, 45.918594, -930.7917)
+curve = SubResource("Curve3D_fagix")
+capture_radius = 3.0
+beam_width = 1.5
+beam_depth = 1.5499999999999998
