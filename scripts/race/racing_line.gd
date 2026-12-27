@@ -90,7 +90,7 @@ func _init(c: Course) -> void:
 func _safe(i: int,x: float) -> float:
 	if not closed and (i==0 or i==count-1): return 0.0
 	if course is AuthoredCourse:
-		return (course as AuthoredCourse).data.safe_offset(i*step,x)
+		return (course as AuthoredCourse).data.safe_offset(i*step,x,4.0,false)
 	return x
 
 func _flat(v: Vector3) -> Vector3:

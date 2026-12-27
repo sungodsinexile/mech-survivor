@@ -492,6 +492,9 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 		var clearance := corridor.limit(ns)-absf(lat)
 		min_clearance = minf(min_clearance,clearance)
 		risk = corridor.blocker_hit(p,next,Corridor.BODY_RADIUS+settings.margin)
+		if risk.is_empty():
+			var now := corridor.environment.race_time()+i*SIM_DT
+			risk=corridor.environment.dynamic.hit(p,next,Corridor.BODY_RADIUS+settings.margin,now,now+SIM_DT)
 		if risk.is_empty() and clearance<0.0 and (i>1 or absf(lat)>=absf(corridor.lateral(s,p))):
 			risk = "road edge"
 		# Constant-velocity peer prediction, no private input data. Conservative
@@ -591,7 +594,7 @@ func _replan(m: RacerMech) -> void:
 				if str(sim.risk).is_empty(): break
 		# Full-speed, validated routine path. No hypothetical drift/shunt is
 		# needed when the ordinary control law is already at the speed ceiling.
-		var routine: bool = biases.size()==1 and bool(path.get("direct",false)) and path.complete and not _traffic_near and str(best.risk).is_empty() and float(best.path.pace)==1.0
+		var routine: bool = biases.size()==1 and bool(path.get("direct",false)) and path.complete and not _traffic_near and not corridor.environment.dynamic.nearby(m.global_position,distance) and str(best.risk).is_empty() and float(best.path.pace)==1.0
 		if routine:
 			var top := m.tuning.top_speed*m.tuning.sustain_speed_factor
 			for cap in path.speeds:
@@ -759,13 +762,15 @@ func drive(m: RacerMech) -> Dictionary:
 	if air_control.was_airborne:
 		air_control.reset()
 		_timer=0.0
+	var moving_near := corridor.environment.dynamic.nearby(m.global_position,maxf(50.0,m.speed()*2.0))
+	if moving_near: _launch_remaining=0.0
 	if _launch_remaining>0.0 and m.grounded:
 		var cmd := _launch(m,dt)
 		if not cmd.is_empty():
 			_record_command(cmd,dt,true)
 			return cmd
 	# Recover before the six-second checkpoint reset; no physics changes.
-	var escape := _escape_control(m,dt)
+	var escape := _escape_control(m,dt) if not moving_near else {}
 	if not escape.is_empty():
 		target_speed=float(escape.goal)
 		_record_command(escape,dt,true)
@@ -858,6 +863,7 @@ func safe_reset_lane(s: float, m: RacerMech, retry := false) -> float:
 		var x := cap*float(i)/8.0
 		var p := corridor.point(s,x)
 		if not corridor.blocker_hit(p,p,Corridor.BODY_RADIUS+settings.margin).is_empty(): continue
+		if not corridor.environment.dynamic.hit(p,p,Corridor.BODY_RADIUS+settings.margin,corridor.environment.race_time(),corridor.environment.race_time()).is_empty(): continue
 		var occupied := false
 		for peer in peers:
 			if peer!=m and is_instance_valid(peer) and peer.is_physics_processing() and peer.global_position.distance_to(p)<4.5:

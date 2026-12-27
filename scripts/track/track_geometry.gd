@@ -594,23 +594,24 @@ func clear_spawn(s: float, lateral_margin: float) -> bool:
 			return false
 	return true
 
-func safe_offset(s: float, desired: float, margin := 4.0) -> float:
+func safe_offset(s: float, desired: float, margin := 4.0, include_movers := true) -> float:
 	var cap := maxf(0.0,widths[idx(s)]*0.5-margin)
 	var best := clampf(desired,-cap,cap)
 	var best_cost := INF
-	if offset_clear(s,best,margin): return best
+	if offset_clear(s,best,margin,include_movers): return best
 	# Search the whole width; common obstacle data for all drivers.
 	for k in range(ceili(2*cap/1.0)+1):
 		var x := clampf(-cap+k,-cap,cap)
-		if offset_clear(s,x,margin):
+		if offset_clear(s,x,margin,include_movers):
 			var cost := absf(x-desired)
 			if cost < best_cost:
 				best=x
 				best_cost=cost
 	return best
 
-func offset_clear(s: float, lateral: float, margin := 4.0) -> bool:
+func offset_clear(s: float, lateral: float, margin := 4.0, include_movers := true) -> bool:
 	for b in blockers:
+		if not include_movers and b.has("mover"): continue
 		if absf(delta(s,b.s)) < b.r+8.0 and absf(lateral-b.lat)<b.r+margin:
 			return false
 	return true

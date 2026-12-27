@@ -25,6 +25,9 @@ var allow_propulsion := true
 var _lane_extra := 0.0
 var _lane_goal := 0.0
 var _traffic_cap := INF
+var _dynamic_cap := INF
+const DynamicTactics := preload("res://scripts/race/pilot_dynamic_tactics.gd")
+var dynamic_tactics := DynamicTactics.new()
 var _decision_timer := 0.0
 var _launch_remaining := 0.0
 var _blocked := false
@@ -45,6 +48,7 @@ func reset_plan() -> void:
 	_lane_extra=0.0
 	_lane_goal=0.0
 	_traffic_cap=INF
+	_dynamic_cap=INF
 	_decision_timer=0.0
 	_launch_remaining=0.0
 	_blocked=false
@@ -70,6 +74,7 @@ func safe_reset_lane(s: float,m: RacerMech,retry: bool) -> float:
 		var x := clampf(choices[(i+_retry_count)%choices.size()],-limit,limit)
 		var p := policy_route.corridor.point(s,x)
 		if not policy_route.corridor.blocker_hit(p,p,Corridor.BODY_RADIUS+1.0).is_empty(): continue
+		if not policy_route.corridor.environment.dynamic.hit(p,p,Corridor.BODY_RADIUS+1.0,policy_route.corridor.environment.race_time(),policy_route.corridor.environment.race_time()).is_empty(): continue
 		if peers.any(func(peer): return peer!=m and is_instance_valid(peer) and peer.is_physics_processing() and peer.global_position.distance_squared_to(p)<36.0): continue
 		return x
 	return clampf(base,-limit,limit)
@@ -95,6 +100,7 @@ func _decide(m: RacerMech,s: float,lateral: float,speed: float) -> void:
 		profile=policy_route.speed_profile(m.tuning)
 		_profile_key=key
 	_traffic_cap=INF
+	_dynamic_cap=INF
 	_blocked=false
 	var corridor := policy_route.corridor
 	var chosen := 0.0
@@ -134,6 +140,10 @@ func _decide(m: RacerMech,s: float,lateral: float,speed: float) -> void:
 	# Brake only for genuinely imminent traffic if a lane move has not yet cleared it.
 	if front!=null and front_d<8.0+maxf(0.0,speed-front.speed())*0.22:
 		_traffic_cap=minf(_traffic_cap,maxf(8.0,front.speed()-2.0))
+	if m.grounded:
+		var dynamic := dynamic_tactics.decide(policy_route,s,lateral,chosen,speed,m.tuning.brake,front==null and not _blocked)
+		chosen=float(dynamic.lane)
+		_dynamic_cap=float(dynamic.cap)
 	_lane_goal=chosen
 	plans+=1
 	var elapsed := Time.get_ticks_usec()-start
@@ -162,6 +172,16 @@ func drive(m: RacerMech) -> Dictionary:
 	var cmd := movement_control.controls(m,course,policy_route,profile,driver_kind == "momentum",allow_propulsion,s,lateral,v,speed,h,_lane_extra,_traffic_cap,_blocked)
 	target_speed=movement_control.target_speed
 	var mode := movement_control.last_mode
+	if m.grounded and is_finite(_dynamic_cap):
+		target_speed=minf(target_speed,_dynamic_cap)
+		if speed>=_dynamic_cap-2.0:
+			cmd.throttle=0.0
+			cmd.boost=false
+			cmd.vector=Vector2.ZERO
+			cmd.jump=false
+			cmd.brake=0.0 if m.drifting else clampf((speed-_dynamic_cap+3.0)/8.0,0.0,1.0)
+			if absf(cmd.steer)>0.49: cmd.steer=signf(cmd.steer)*0.49
+			mode="moving obstacle"
 	selected["mode"]=mode
 	throttle_reason=mode if float(cmd.throttle)<0.99 else ""
 	brake_reason=mode if float(cmd.brake)>0.05 else ""

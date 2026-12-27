@@ -25,7 +25,7 @@ func _init(c: Course, reference: RefCounted) -> void:
 	line = reference
 	if c is AuthoredCourse:
 		closed = c.data.closed
-		obstacles = c.data.blockers
+		obstacles = c.data.blockers.filter(func(b): return not b.has("mover"))
 	environment = line.environment if line!=null else PilotEnvironment.new(c)
 	_index = environment.static_index(obstacles)
 

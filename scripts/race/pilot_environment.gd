@@ -1,6 +1,8 @@
 extends RefCounted
 ## Shared race-local environment, caches and planning gate. Dynamic geometry is separate.
 const BlockerIndex := preload("res://scripts/race/pilot_blocker_index.gd")
+const DynamicHazards := preload("res://scripts/race/pilot_dynamic_hazards.gd")
+var dynamic: DynamicHazards
 var course: Course
 var blocker_index: BlockerIndex
 var hazard_cache := {}
@@ -9,6 +11,7 @@ var _plan_claims := 0
 
 func _init(c: Course) -> void:
 	course=c
+	dynamic=DynamicHazards.new(c.movers if not c is FreeformCourse else [])
 
 func static_index(blockers: Array[Dictionary]) -> BlockerIndex:
 	if blocker_index==null:
