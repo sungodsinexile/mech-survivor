@@ -137,6 +137,7 @@ func _ready() -> void:
 	if not section_test: Game.section_test = false
 	course.name = "Course"
 	add_child(course)
+	course.register_grind_rails()
 	if not section_test:
 		pack_grid = RacePack.available_grid(course)
 	if Game.race_mode == "pack" and pack_grid.size() < Game.MIN_RACERS:
@@ -147,8 +148,7 @@ func _ready() -> void:
 	player = RacerMech.new()
 	player.name = "Player"
 	player.course = course
-	if course is FreeformCourse:
-		player.grind_rails.assign(course.grind_rails)
+	player.grind_rails.assign(course.grind_rails)
 	player.pack_contact = Game.race_mode == "pack"
 	add_child(player)
 	_grid()

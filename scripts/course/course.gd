@@ -67,6 +67,7 @@ var mesa0 := 0.0
 var mesa1 := 0.0
 var slalom: Array = []                # [{s, lateral, r}]
 var checkpoints := PackedFloat32Array()
+var grind_rails: Array[GrindRail] = []
 var bridge_s := 0.0                   # the overpass (upper crossing)
 var under_s := 0.0                    # the start straight under it
 
@@ -92,6 +93,28 @@ func _ready() -> void:
 	_build_extras()
 	_build_start_gate()
 	print("[course] %.0f m, %d samples, built in %d ms" % [length, n, Time.get_ticks_msec() - t0])
+
+
+## Discover authored rails once, after the runtime scene is fully assembled.
+## All course types use the same registry; no per-frame scene searches.
+func register_grind_rails() -> void:
+	grind_rails.clear()
+	_collect_grind_rails(grind_rail_root())
+
+
+func grind_rail_root() -> Node3D:
+	return self
+
+
+func _collect_grind_rails(node: Node) -> void:
+	if node is GrindRail:
+		var rail := node as GrindRail
+		if rail.usable():
+			grind_rails.append(rail)
+		else:
+			push_warning("Ignoring invalid GrindRail: " + str(grind_rail_root().get_path_to(rail)))
+	for child in node.get_children():
+		_collect_grind_rails(child)
 
 
 func _build_extras() -> void:

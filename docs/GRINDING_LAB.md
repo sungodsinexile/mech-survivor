@@ -1,6 +1,6 @@
 # Grinding Lab — authored rail traversal, first experiment
 
-**Status:** validated lab prototype and authored freeform-world traversal. AI route selection is not implemented. The goal is a
+**Status:** validated lab prototype, authored freeform-world traversal and Track Lab rail traversal. AI route selection is not implemented. The goal is a
 forgiving, momentum-preserving contact grind with no balance meter, trick score,
 dedicated grind input, free boost or energy reward. Keep the existing frame tuning.
 
@@ -49,7 +49,8 @@ and press F6 or use **Playtest → Drive Track** on the layout root. Edit
 ### Drop a rail into your own world
 
 1. Drag `res://kits/macro/grind_rail.tscn` into the actual world scene
-   (e.g. `worlds/freeform_yard.tscn` or your own world). The default is a 100 m
+   (e.g. `worlds/freeform_yard.tscn`) or a Track Lab course under `courses/`
+   (e.g. `courses/shipyard obstacle avoidance test.tscn`). The default is a 100 m
    orange I-beam in local -Z, sitting just above the ground.
 2. Move and rotate the root to the intended position. Keep it and all ancestors
    at unit scale. To change length/slope/shape, select the Path3D root, use the
@@ -68,9 +69,9 @@ and press F6 or use **Playtest → Drive Track** on the layout root. Edit
    the lab). The racer still collides with the rest of the world. For a real
    collision-bearing beam, keep the guide above its collision top and validate
    the approach; no arbitrary mesh detection or collision exceptions.
-5. Save the world and use **Drive Track** on its layout root, or launch the
-   layout in the Session menu. Rails are automatically registered on world
-   load, even inside nested kit scenes; no track or layout marker is needed
+5. Save the world/course and use **Drive Track** on its layout or Track Lab root,
+   or launch the course in the Session menu. Rails are automatically registered
+   after the runtime course is built, even inside nested kit scenes; no track or layout marker is needed
    for each rail. Keep the rail and exit inside playable bounds and make
    sure the route crosses all required gates. Do not place spawn or reset
    markers on narrow rails: use the existing ground/deck markers.
@@ -97,9 +98,10 @@ entry/exit speeds and exit reason, preserving previous columns.
   velocity alignment (0.45 cosine), and longitudinal entry speed (5 m/s) are
   initial authoring/test parameters, not final balance.
 - The lab registers only its current lane's one or two rails with RacerMech.
-  The freeform course also collects explicitly authored GrindRail descendants
-  once when a world loads, then shares the list with all racers. No per-tick
-  scene search, arbitrary geometry detection, or changes to stock courses. A swept contact check considers the traveled root segment, rules
+  All races collect explicitly authored GrindRail descendants once after the
+  runtime course is assembled (including Track Lab scenery and freeform worlds),
+  then share the list with all racers. No per-tick scene search or arbitrary
+  geometry detection; courses without rails retain their normal physics. A swept contact check considers the traveled root segment, rules
   out approaches too far below a beam or too transverse, and tests the small
   capture correction against solid geometry. Entry preserves the velocity
   component along the rail; sideways/downward momentum is discarded, never
@@ -185,3 +187,19 @@ editor load succeeds; visual and human feel validation remains with playtest.
   dedicated combat, frame-specific grind tuning, production art/audio,
   and complex curve adhesion/centripetal speed limits. No new default frame
   tuning or existing race geometry changes.
+
+### Track Lab registration regression
+
+Track Lab courses adopt scenery from their authored course scenes; previously
+only the freeform adapter registered rails. Discovery now happens on the shared
+course interface after the scene is assembled. Shipyard's authored rail works
+without changing its transform, curve, capture radius or the physics tuning.
+
+```sh
+godot --headless --fixed-fps 60 --path . -- --course=custom_shipyard%20obstacle%20avoidance%20test --shared-tuning --test=res://tests/grind_track_probe.gd
+```
+
+Add `--pack` to verify rival registration. The solo probe initializes a nearby
+aligned approach at 40 m/s, then uses normal throttle and physics; it is not a
+full-lap time comparison or validation of the human approach from the grid.
+The existing authored-course checkpoint and ghost-revision rules are unchanged.

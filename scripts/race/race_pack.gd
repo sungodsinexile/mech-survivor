@@ -95,8 +95,7 @@ func setup(r: Race) -> void:
 		m.pack_contact = true
 		m.tuning = TuningStore.runtime_preset(frame_id)
 		m.course = c
-		if c is FreeformCourse:
-			m.grind_rails.assign(c.grind_rails)
+		m.grind_rails.assign(c.grind_rails)
 		var driver: RefCounted
 		if Game.ai_skill in ["fast","momentum"] and fast_route!=null:
 			driver=Fast.new(c)

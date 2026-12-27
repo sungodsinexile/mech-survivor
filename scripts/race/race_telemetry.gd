@@ -88,7 +88,7 @@ func begin(r) -> void:
 		metadata["world_id"]=c.world_id
 		metadata["layout_id"]=c.layout_id
 		metadata["track_revision"]=c.revision
-		metadata["grind_rails"]=Array(c.grind_rails.map(func(rail): return {"path":str(c.world_root.get_path_to(rail)), "length_m":rail.length_m()}))
+	metadata["grind_rails"]=Array(c.grind_rails.map(func(rail): return {"path":str(c.grind_rail_root().get_path_to(rail)), "length_m":rail.length_m()}))
 	var bodies: Array = [r.player]
 	if r.pack != null: bodies.append_array(r.pack.rivals)
 	for i in bodies.size():
@@ -239,7 +239,7 @@ func _row(r, e: Dictionary) -> Array:
 		ai.reason if predictive and freeform else "", ai.last_plan_ms if predictive and freeform else null,
 		r.course.query_count if freeform else null, r.course.cache_hits if freeform else null,
 		r.course.link_count if freeform else null, r.course.blocked_count if freeform else null,
-		m.grinding(), str(r.course.world_root.get_path_to(m.grind_rail)) if freeform and m.grinding() else "", m.grind_mounts,
+		m.grinding(), str(r.course.grind_rail_root().get_path_to(m.grind_rail)) if m.grinding() else "", m.grind_mounts,
 		_q(m.grind_station), _q(m.grind_distance), _q(m.grind_entry_speed), _q(m.grind_exit_speed), m.grind_exit
 	]
 
