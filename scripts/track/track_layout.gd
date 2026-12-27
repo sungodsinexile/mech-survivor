@@ -76,7 +76,7 @@ func _process(dt: float) -> void:
 		elif c is TrackMarker: signature+=str([c.name,c.position,c.kind])
 		elif c != _preview:
 			for piece in KitPiece.all_under(c):
-				if piece.obstacle: signature+=str(piece.block_in(self))
+				if piece.obstacle and not Mover.moves(piece,self): signature+=str(piece.block_in(self))
 	if signature != _last:
 		_last=signature
 		refresh()

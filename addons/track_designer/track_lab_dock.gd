@@ -282,7 +282,8 @@ func _rebuild_selection(nodes: Array) -> void:
 	elif others.size() == 1 and others[0] is TrackBlocker: _show_blocker(_selection_box, others[0])
 	elif others.size() == 1 and others[0] is TrackMarker: _show_gate(_selection_box, others[0])
 	elif others.size() == 1 and others[0] is KitPiece: _show_kit_piece(_selection_box, others[0])
-	else: _text(_selection_box, "Nothing selected. Click a numbered point in the 3D view or on the map. Hold Shift to select several.", true)
+	elif others.is_empty(): _text(_selection_box, "Nothing selected. Click a numbered point in the 3D view or on the map. Hold Shift to select several.", true)
+	if selected_points.is_empty() and others.size() == 1: _show_movement(_selection_box, others[0])
 	_binding_scope = ""
 
 
@@ -418,6 +419,71 @@ func _show_kit_piece(box: VBoxContainer, piece: KitPiece) -> void:
 	box.add_child(solid)
 	_bind(solid, func() -> Variant: return piece.obstacle)
 	_choice(box, "Paint", "", ["Teal", "Red", "Ochre", "Bone"], func() -> int: return piece.hull_paint, func(i: int) -> void: _set_property([piece], "hull_paint", i, "Paint kit piece"))
+
+
+## Movement of the selected object, or of the object whose Mover is selected.
+func _show_movement(box: VBoxContainer, node: Node) -> void:
+	var mover := node as Mover if node is Mover else Mover.on(node)
+	if mover == null:
+		if Mover.problem_with(node) == "":
+			_button(box, "Make it move", "Slides or spins this object during the race.", func() -> void: plugin.make_it_move(node))
+		return
+	if mover.target() == null: return
+	if box.get_child_count() > 0: box.add_child(HSeparator.new())
+	_choice(box, "Movement", "Slide goes back and forth. Spin turns on the spot.", Mover.MOVEMENT_NAMES,
+		func() -> int: return mover.movement, func(i: int) -> void: plugin.set_mover(mover, {"movement": i}, "Change movement"))
+	var slides := func() -> bool: return mover.movement == Mover.Movement.SLIDE
+	var spins := func() -> bool: return mover.movement == Mover.Movement.SPIN
+	var slide_rows: Array[Control] = [
+		_button(box, "Across the road", "Sets both ends so it crosses the road here, from edge to edge.", func() -> void: _send_across(mover)),
+		_mover_number(box, mover, "Speed", "How fast it slides once it is up to speed.", "speed", 0.5, 100, 0.5, "m/s"),
+		_mover_number(box, mover, "Wait at each end", "", "pause", 0, 30, 0.1, "s"),
+		_mover_number(box, mover, "Ease in and out", "Time to get up to speed and to slow down. 0 starts and stops dead.", "ease_time", 0, 5, 0.1, "s"),
+	]
+	for end: Array in [["One end", "from_offset"], ["Other end", "to_offset"]]:
+		for along: Array in [["X", "x"], ["height", "y"], ["Z", "z"]]:
+			var property: String = end[1]
+			var key: String = along[1]
+			slide_rows.append(_number(box, "%s, %s" % [end[0], along[0]], "Distance from where the object stands. You can also drag the handles in the 3D view.", -2000, 2000, 0.5, "m",
+				func() -> float: return mover.get(property)[key],
+				func(value: float) -> void:
+					var moved: Vector3 = mover.get(property)
+					moved[key] = value
+					plugin.set_mover(mover, {property: moved}, "Move end of slide")))
+	for row in slide_rows: _show_when(row, slides)
+	_show_when(_mover_number(box, mover, "Turning speed", "Negative turns the other way.", "turn_speed", -360, 360, 1, "°/s"), spins)
+	_show_when(_choice(box, "Turns", "Which way it turns. The pivot is the object's own origin.", Mover.AXIS_NAMES,
+		func() -> int: return mover.axis, func(i: int) -> void: plugin.set_mover(mover, {"axis": i}, "Change turning")), spins)
+	_mover_number(box, mover, "Starts at", "Where in its movement it is when the race starts. 0 is one end, 0.5 the other end.", "start_at", 0, 1, 0.05, "")
+	var preview := _button(box, "Preview", "Runs a see-through copy here in the editor. Your object stays where it is.", func() -> void: pass)
+	preview.toggle_mode = true
+	preview.set_pressed_no_signal(mover.previewing())
+	preview.toggled.connect(func(on: bool) -> void: if on != mover.previewing(): mover.toggle_preview())
+	var facts := _text(box, "")
+	var known := [""]
+	_bindings.append({"control": facts, "scope": _binding_scope, "text": func() -> String:
+		var now := str([mover.settings(), mover.target().global_transform, track.geometry.get_instance_id()])
+		if now != known[0]:
+			known[0] = now
+			facts.set_meta("said", TrackEdit.describe_mover(track.geometry, track, mover))
+		return facts.get_meta("said")})
+	_sync_field(_bindings[-1])
+	_text(box, "Rivals can't see it move yet, so try it solo first.", true)
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	if node != mover: _button(row, "Show handles", "Selects the Mover, so you can drag its ends in the 3D view.", pick.bind(mover)).size_flags_horizontal = SIZE_EXPAND_FILL
+	else: _button(row, "Select the object", "Goes back to the object itself.", func() -> void: pick(mover.target())).size_flags_horizontal = SIZE_EXPAND_FILL
+	_button(row, "Stop it moving", "Removes the movement and keeps the object.", func() -> void: plugin.stop_moving(mover)).size_flags_horizontal = SIZE_EXPAND_FILL
+
+
+func _mover_number(parent: Control, mover: Mover, title: String, help: String, property: String, low: float, high: float, step: float, unit: String) -> HBoxContainer:
+	return _number(parent, title, help, low, high, step, unit, func() -> float: return mover.get(property), func(value: float) -> void: plugin.set_mover(mover, {property: value}, "Change " + title.to_lower()))
+
+
+func _send_across(mover: Mover) -> void:
+	var ends := TrackEdit.across_road(track.geometry, track, mover)
+	if ends.has("problem"): tell(ends.problem, CAUTION)
+	else: plugin.set_mover(mover, {"from_offset": ends.from, "to_offset": ends.to}, "Send across the road")
 
 
 # ------------------------------------------------------------------ actions
@@ -1007,6 +1073,9 @@ func _sync_field(binding: Dictionary) -> void:
 	if binding.scope == "selection" and _selection_gone(): return
 	if binding.has("shown"):
 		control.visible = binding.shown.call()
+		return
+	if binding.has("text"):
+		control.text = binding.text.call()
 		return
 	var value: Variant = binding.read.call()
 	_syncing = true

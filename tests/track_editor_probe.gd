@@ -104,11 +104,46 @@ func run(plugin: EditorPlugin, root: TrackLayout) -> void:
 	root.refresh()
 	check("undo back to the original circuit", root.geometry.fingerprint == before and root.closed_circuit)
 
+	# Making things move.
+	EditorInterface.get_selection().clear()
+	dock.commit(TrackEdit.place_item(root, TrackEdit.Item.BOX, 700.0, 5.0, 4.0))
+	await tree.process_frame
+	var block: TrackBlocker = root.get_children().filter(func(c: Node) -> bool: return c is TrackBlocker)[-1]
+	var stood := block.transform
+	check("road can't be made to move", plugin.make_it_move(points[1]) == null and Mover.on(points[1]) == null, dock.notice.text)
+	var mover: Mover = plugin.make_it_move(block)
+	await tree.process_frame
+	check("make it move adds one Mover and selects it", mover != null and Mover.on(block) == mover and mover.owner == root and EditorInterface.get_selection().get_selected_nodes() == [mover])
+	check("a second one is refused", plugin.make_it_move(block) == null and Mover.all_under(block).size() == 1)
+	dock._send_across(mover)
+	var width := root.geometry.widths[root.geometry.idx(root.geometry.nearest(block.position))]
+	check("across the road", mover.distance() > width * 0.6 and mover.distance() < width, "%.1f m on a %.0f m road" % [mover.distance(), width])
+	check("dock describes it", TrackEdit.describe_mover(root.geometry, root, mover).contains("open by"), TrackEdit.describe_mover(root.geometry, root, mover))
+	history.undo()
+	check("across the road undoes in one step", mover.to_offset == Vector3(20, 0, 0) and mover.from_offset == Vector3.ZERO)
+	history.redo()
+	mover.toggle_preview()
+	await tree.create_timer(0.4).timeout
+	check("preview moves a copy, never the object", mover.previewing() and block.transform == stood and mover._ghost.global_position.distance_to(block.global_position) > 1.0)
+	mover.toggle_preview()
+	check("preview stops", not mover.previewing())
+	plugin.stop_moving(mover)
+	check("stop it moving", Mover.on(block) == null)
+	history.undo()
+	check("and undo brings it back", Mover.on(block) == mover and mover.owner == root)
+	mover.toggle_preview()
+
 	# Saving keeps only the source.
 	dock.commit(TrackEdit.place_item(root, TrackEdit.Item.CYLINDER, 700.0, 5.0, 4.0))
 	var error := EditorInterface.save_scene()
 	var contents := FileAccess.get_file_as_string(root.scene_file_path)
 	check("save excludes the preview", error == OK and not contents.contains("_GeneratedPreview") and contents.contains("Cylinder"))
+	check("save keeps the movement but not its preview", contents.contains("to_offset") and not contents.contains("_MoverPreview"))
+	var reopened := (ResourceLoader.load(root.scene_file_path, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene).instantiate()
+	var kept := Mover.all_under(reopened)
+	check("movement survives a reload", kept.size() == 1 and kept[0].settings() == mover.settings())
+	reopened.free()
+	mover.stop_preview()
 
 	# Creating: refuses bad names, never overwrites, copies the open track.
 	dock.new_name.text = "autocross_lab"

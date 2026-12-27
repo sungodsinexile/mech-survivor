@@ -6,12 +6,15 @@ extends EditorPlugin
 
 const TrackLabDock := preload("res://addons/track_designer/track_lab_dock.gd")
 const TrackPointGizmo := preload("res://addons/track_designer/track_point_gizmo.gd")
+const MoverGizmo := preload("res://addons/track_designer/mover_gizmo.gd")
 const PICK_RADIUS := 14.0
 
 var dock: TrackLabDock
 var editor_dock: Control
 var toolbar_button: Button
+var move_button: Button
 var gizmo: TrackPointGizmo
+var mover_gizmo: MoverGizmo
 var _probe: RefCounted   # kept, or the test would be freed at its first await
 
 
@@ -38,15 +41,29 @@ func _enter_tree() -> void:
 	toolbar_button.tooltip_text = "Open FRAMECROSS Track Lab"
 	toolbar_button.pressed.connect(_show_dock)
 	add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU, toolbar_button)
+	move_button = Button.new()
+	move_button.text = "Make it move"
+	move_button.tooltip_text = "Makes the selected object slide or spin during the race. Works in tracks and freeform worlds."
+	move_button.pressed.connect(func() -> void: make_it_move(_chosen()))
+	add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU, move_button)
+	EditorInterface.get_selection().selection_changed.connect(_update_move_button)
+	_update_move_button()
 	gizmo = TrackPointGizmo.new()
 	gizmo.plugin = self
 	add_node_3d_gizmo_plugin(gizmo)
+	mover_gizmo = MoverGizmo.new()
+	mover_gizmo.plugin = self
+	add_node_3d_gizmo_plugin(mover_gizmo)
 	set_input_event_forwarding_always_enabled()
 	set_force_draw_over_forwarding_enabled()
 
 
 func _exit_tree() -> void:
 	remove_node_3d_gizmo_plugin(gizmo)
+	remove_node_3d_gizmo_plugin(mover_gizmo)
+	EditorInterface.get_selection().selection_changed.disconnect(_update_move_button)
+	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, move_button)
+	move_button.queue_free()
 	remove_tool_menu_item("Open FRAMECROSS Track Lab")
 	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, toolbar_button)
 	toolbar_button.queue_free()
@@ -56,6 +73,64 @@ func _exit_tree() -> void:
 	else:
 		remove_control_from_docks(dock)
 		dock.queue_free()
+
+
+# ------------------------------------------------------------------ things that move
+
+func _chosen() -> Node:
+	var nodes := EditorInterface.get_selection().get_selected_nodes()
+	return nodes[0] if nodes.size() == 1 else null
+
+
+func _update_move_button() -> void:
+	var node := _chosen()
+	move_button.disabled = node == null or Mover.problem_with(node) != ""
+	# Outlines and handles depend on what is selected.
+	var root := EditorInterface.get_edited_scene_root()
+	if root != null:
+		for mover in Mover.all_under(root): mover.update_gizmos()
+
+
+## Adds a Mover to an object as one undo step and selects it, so its handles show.
+func make_it_move(node: Node) -> Mover:
+	if node == null or Mover.problem_with(node) != "":
+		dock.tell(Mover.problem_with(node) if node != null else "Select one object first.", dock.CAUTION)
+		return null
+	var mover := Mover.new()
+	mover.name = "Mover"
+	var undo := get_undo_redo()
+	undo.create_action("Make %s move" % node.name, UndoRedo.MERGE_DISABLE, node)
+	undo.add_do_method(node, "add_child", mover, true)
+	undo.add_do_method(mover, "set_owner", EditorInterface.get_edited_scene_root())
+	undo.add_do_reference(mover)
+	undo.add_undo_method(node, "remove_child", mover)
+	undo.commit_action()
+	EditorInterface.get_selection().clear()
+	EditorInterface.get_selection().add_node(mover)
+	return mover
+
+
+func set_mover(mover: Mover, values: Dictionary, title: String) -> void:
+	var undo := get_undo_redo()
+	undo.create_action(title, UndoRedo.MERGE_ENDS, mover)
+	for key: String in values:
+		undo.add_do_property(mover, key, values[key])
+		undo.add_undo_property(mover, key, mover.get(key))
+	undo.commit_action()
+
+
+func stop_moving(mover: Mover) -> void:
+	var object := mover.target()
+	mover.stop_preview()
+	var undo := get_undo_redo()
+	undo.create_action("Stop %s moving" % object.name, UndoRedo.MERGE_DISABLE, object)
+	undo.add_do_method(object, "remove_child", mover)
+	undo.add_undo_method(object, "add_child", mover, true)
+	undo.add_undo_method(mover, "set_owner", mover.owner)
+	undo.add_undo_reference(mover)
+	EditorInterface.get_selection().clear()
+	undo.commit_action()
+	EditorInterface.get_selection().add_node(object)
 
 
 func _show_dock() -> void:

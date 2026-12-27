@@ -1,6 +1,6 @@
 # Proposal: make any object move
 
-**Status:** proposal, nothing built. 27 Dec 2026.
+**Status:** step 1, slide and spin, is built. See [Making things move](MOVING_OBJECTS.md). The rest is still a proposal. 27 Dec 2026.
 
 ## The idea
 
@@ -72,8 +72,7 @@ These are starting points to change by feel, not a finished design.
 
 - **Rivals assume nothing moves.** They map obstacles once and remember them. Until they learn to read a Mover's schedule, they may drive into moving things or avoid where something used to be.
 - **Built road and terrain can't move**, only objects placed on or around them.
-- **Rails might work on a moving object, but it is untested.** They were made to stay still.
-- **Riding on a moving object** needs its own check at speed.
+- Rails on a moving object, and standing on a moving object, have since been tested and work at slow speeds.
 
 ## Suggested order
 

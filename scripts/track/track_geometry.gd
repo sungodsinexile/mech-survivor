@@ -110,17 +110,23 @@ func compile(layout: Node) -> void:
 		elif child is TrackBlocker:
 			bs.append(child)
 			source.append([child.transform, child.shape, child.size])
+			if Mover.on(child)!=null: source.append(Mover.on(child).settings())
 		elif child is TrackMarker:
 			marks.append(child)
 			source.append([child.position, child.kind])
 		else:
 			# Kit pieces marked as obstacles, at any depth. Other scenery is ignored here.
 			for piece in KitPiece.all_under(child):
-				if piece.obstacle:
+				# Rivals remember one place for each obstacle, so a moving piece is left out for now.
+				if piece.obstacle and not Mover.moves(piece,layout):
 					var block := piece.block_in(layout)
 					block["name"]=str(piece.name)
 					kit_blocks.append(block)
 					source.append([block.position,block.basis,block.size])
+	# Only added when something moves, so every other track keeps its fingerprint and its ghosts.
+	for child in layout.get_children():
+		if child is TrackPoint or child is TrackMarker or child is TrackBlocker: continue
+		for mover in Mover.all_under(child): source.append([mover.target().transform if mover.target()!=null else Transform3D.IDENTITY,mover.settings()])
 	fingerprint = var_to_str(source).sha256_text().substr(0, 20)
 	if points.size() < (4 if version==1 else (3 if closed else 2)) or points.size() > (160 if version==1 else 512):
 		errors.append("Insufficient control points or compiler control-point budget exceeded.")
@@ -289,6 +295,7 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 		if absf(lateral) > widths[q]*0.5+radius or absf((b.position-pos[q]).dot(up[q])) > 4.0:
 			report("%s: bottom centre must be near road surface (%s)." % [b.name,location(q)],true,[str(b.name)]+segment_nodes(q))
 		blockers.append({"name":str(b.name),"position":b.position,"basis":b.basis,"size":b.size,"shape":b.shape,"s":s,"lat":lateral,"r":radius})
+		if Mover.on(b)!=null: blockers[-1]["mover"]=Mover.on(b).settings()
 		if widths[q]*0.5+absf(lateral)-radius < 9.0:
 			report("%s leaves no conservative 9 m passing lane at %s." % [b.name,location(q)],false,[str(b.name)]+segment_nodes(q))
 	for b in kit_blocks:
