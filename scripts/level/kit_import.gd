@@ -5,6 +5,11 @@ extends EditorScenePostImport
 
 const LIT_RANGE := 420.0     ## small dressing stops drawing past this
 
+## Big set pieces you can drive on. One convex block cannot follow a deck, so they collide with
+## exactly what you see. Fine for scenery that never moves. After adding a name here, reimport that
+## .glb in Godot (select it, Import dock, Reimport): a changed script alone does not trigger it.
+const EXACT := ["hulk"]
+
 
 func _post_import(scene: Node) -> Object:
 	scene.set_script(preload("res://scripts/level/kit_piece.gd"))
@@ -41,6 +46,7 @@ func _post_import(scene: Node) -> Object:
 					var q := _to_root(n, scene) * p
 					solid = solid.expand(q) if has_solid else AABB(q, Vector3.ZERO)
 					has_solid = true
+	if get_source_file().get_file().get_basename() in EXACT: _exact_collision(scene)
 	scene.set("obstacle", bool(extras.get("obstacle", false)))
 	scene.set("footprint", solid if has_solid else seen)
 	if bool(extras.get("detail", false)):
@@ -57,3 +63,22 @@ func _to_root(n: Node, root: Node) -> Transform3D:
 			t = (n as Node3D).transform * t
 		n = n.get_parent()
 	return t
+
+
+func _exact_collision(scene: Node) -> void:
+	for old in scene.find_children("*", "StaticBody3D", true, false):
+		old.get_parent().remove_child(old)
+		old.free()
+	var body := StaticBody3D.new()
+	body.name = "Exact"
+	body.collision_layer = 1     # Game.LAYER_WORLD
+	body.collision_mask = 0
+	scene.add_child(body)
+	body.owner = scene
+	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		var shape := CollisionShape3D.new()
+		shape.shape = mi.mesh.create_trimesh_shape()
+		shape.name = mi.name
+		body.add_child(shape)
+		shape.transform = _to_root(mi, scene)
+		shape.owner = scene

@@ -94,9 +94,11 @@ func refresh() -> void:
 		_preview=Node3D.new()
 		_preview.name="_GeneratedPreview"
 		add_child(_preview)
-		# Invalid layouts still show source handles; no invalid road collision/mesh.
-		if geometry.n>0 and geometry.right.size()==geometry.n and geometry.errors.is_empty():
+		# A track with a problem still draws, in red, so you can see what you are fixing. It cannot be
+		# driven until the problem is gone: the race refuses any layout with errors.
+		if geometry.n>0 and geometry.right.size()==geometry.n:
 			var mats := [Color(0.25,0.30,0.36),Color(0.39,0.42,0.44),Color(0.9,0.86,0.55)]
+			if not geometry.errors.is_empty(): mats=[Color(0.62,0.20,0.18),Color(0.45,0.22,0.20),Color(1.0,0.45,0.35)]
 			for chunk in geometry.mesh_chunks():
 				for i in 3:
 					_show_mesh(chunk[i],mats[i])

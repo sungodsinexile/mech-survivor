@@ -494,6 +494,7 @@ func _validate_road() -> void:
 	for sample in tilted.values():
 		var i:int=sample
 		report("Surface tilt %.1f° at %s exceeds current floor angle. Test contact; geometry is allowed." % [rad_to_deg(acos(clampf(up[i].y,-1,1))),location(i)],false,segment_nodes(i))
+	if version==2: _narrow_folds()
 	var buckets := {}
 	var overlap_reported := false
 	for i in (n if closed else n-1):
@@ -517,6 +518,49 @@ func _validate_road() -> void:
 						break
 		if not buckets.has(key): buckets[key]=[]
 		buckets[key].append(i)
+
+const NARROWEST := 12.0       # a tight corner may squeeze the road to this, never less
+const TAPER := 0.35           # metres of width gained per metre of road either side of a squeeze
+
+## True where the road's inside edge would run backwards between this sample and the next.
+func _folds(i: int) -> bool:
+	var q := (i+1)%n
+	if is_gap_sample(i) or is_gap_sample(q): return false
+	return (edge(q,-1.0)-edge(i,-1.0)).dot(tan[i])<=0.05 or (edge(q,1.0)-edge(i,1.0)).dot(tan[i])<=0.05
+
+## A corner tighter than half the road's width used to reject the whole track. Squeeze the road
+## there instead and say so. Roads that never fold are returned exactly as they were.
+func _narrow_folds() -> void:
+	var asked := widths.duplicate()
+	var last := n if closed else n-1
+	var worst := {}
+	for attempt in 40:
+		var folded := PackedInt32Array()
+		for i in last:
+			if _folds(i): folded.append(i)
+		if folded.is_empty(): break
+		var target := {}
+		for i in folded:
+			for k in range(-2,4):
+				var j := posmod(i+k,n) if closed else clampi(i+k,0,n-1)
+				target[j]=maxf(minf(NARROWEST,asked[j]),widths[j]*0.88)
+		var changed := false
+		for j: int in target:
+			if target[j]<widths[j]-0.001:
+				widths[j]=target[j]
+				changed=true
+		if not changed: break
+		# Ease the width back out, both ways round, so a squeeze reads as a funnel and not a step.
+		var ds := length/last*TAPER
+		for lap in (2 if closed else 1):
+			for i in last: widths[(i+1)%n]=minf(widths[(i+1)%n],widths[i]+ds)
+			for i in range(last-1,-1,-1): widths[i]=minf(widths[i],widths[(i+1)%n]+ds)
+	for i in n:
+		if widths[i]<asked[i]-0.5:
+			var segment := source_segments[i]
+			if not worst.has(segment) or widths[i]<widths[worst[segment]]: worst[segment]=i
+	for i: int in worst.values():
+		report("Road narrowed to %.0f m (you asked for %.0f) at %s: the corner is too tight for the full width." % [widths[i],asked[i],location(i)],false,segment_nodes(i))
 
 func idx(s: float) -> int:
 	return posmod(roundi(fposmod(s,length)/length*n),n) if closed else clampi(roundi(s/length*(n-1)),0,n-1)

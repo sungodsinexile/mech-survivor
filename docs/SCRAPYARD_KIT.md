@@ -33,7 +33,7 @@ Rivals follow one centre line and cannot choose a branch or use the upper deck y
 
 1. Open `art/source/scrapyard_kit.blend`. Every piece is a named empty with its parts underneath, laid out on a shelf. Where it stands in the file does not matter.
 2. Edit the meshes. One material per object: `steel rust hull paint dark concrete wood cloth mark lamp leaf bark`. Colours in game come from `materials/kit_*.tres`.
-3. Collision is the objects ending in `-convcolonly`. Keep them simple and convex. Skates never touch the detail.
+3. Collision is the objects ending in `-convcolonly`. Keep them simple and convex. Skates never touch the detail. The exception is `hulk`, which collides exactly as it looks so its deck can be raced on. Add a name to `EXACT` in `scripts/level/kit_import.gd` to do the same for another large piece, then reimport it.
 4. Run `tools/blender/export_kit.py` in Blender's Scripting tab. Godot updates every place the piece is used.
 
 **A new piece** is a new empty with meshes under it. Export, and it appears in the folder. Custom properties `obstacle` and `detail` on the empty set its defaults. `detail` pieces stop drawing past 420 m.

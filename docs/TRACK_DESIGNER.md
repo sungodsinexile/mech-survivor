@@ -61,6 +61,8 @@ The **Gap** piece adds a 60 m ramp, a hole and a 150 m landing. **Gap width**, *
 
 Where two stretches meet at more than about 5°, a wide road folds over itself and cannot be built. **Round off sharp corners** replaces the kink with a curve of at least 60 m radius where there is room, so the road passes slightly inside that point. New tracks have it on. It is off on older ones, because turning it on changes their geometry and starts new ghosts. It does not help a curve that is itself tighter than the road is wide: widen the curve or narrow the road.
 
+A corner tighter than half the road's width no longer rejects the track. The road squeezes narrower there, to no less than 12 m, and the Problems list says where and by how much. Widen the turn or narrow the road to get rid of it. If something else is still wrong, the road is drawn in red instead of disappearing, and cannot be driven until it is fixed. Tracks in the old V1 format do not squeeze, but still draw in red.
+
 ### Older tracks
 
 V1 tracks open and drive as before, but the building tools need **Upgrade this track**. The road can shift slightly, so copy it first if you want the original.
