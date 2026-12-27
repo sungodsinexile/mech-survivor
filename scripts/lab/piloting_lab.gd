@@ -2,12 +2,14 @@ extends Node3D
 ## A shared-physics test environment, not a second vehicle controller.
 const Telemetry = preload("res://scripts/lab/telemetry.gd")
 const JumpWing = preload("res://scripts/lab/jump_wing.gd")
+const GrindWing = preload("res://scripts/lab/grind_wing.gd")
 const HANDLING_NAMES := ["Standing start", "High-speed steering", "Wall approach", "Ramp approach", "Airborne steering", "Constant-radius turn (60 m)", "Slalom / lateral thrust", "Body check / Light peer", "Body check / Heavy peer", "Closing intercept / Light peer", "Closing intercept / Heavy peer", "Ranged pursuit / Light peer"]
 const HANDLING_STARTS := [Vector3(0, 0.1, 350), Vector3(0, 0.1, 200), Vector3(120, 0.1, 0), Vector3(-120, 0.1, 100), Vector3(0, 25, 200), Vector3(-260, 0.1, -100), Vector3(320, 0.1, 200), Vector3(0, 0.1, 350), Vector3(0, 0.1, 350), Vector3(0, 0.1, 350), Vector3(0, 0.1, 350), Vector3(0, 0.1, 350)]
 const HANDLING_SPEEDS := [0.0, 65.0, 45.0, 55.0, 55.0, 40.0, 45.0, 55.0, 55.0, 80.0, 80.0, 55.0]
-const FIRST_JUMP := 12            # scenarios from here on are the jump wing
+const FIRST_JUMP := 12            # first jump scenario (grind wing follows jumps)
 const CONTACT_SCENARIOS := [7, 8, 9, 10, 11]
-const WINGS := ["Handling and contact", "Jumps"]
+static var FIRST_GRIND := FIRST_JUMP + JumpWing.JUMPS.size()
+const WINGS := ["Handling and contact", "Jumps", "Grinding"]
 const ENTRY_NAMES := ["As designed", "Slow (60%)", "Frame top speed"]
 const CAMERAS := preload("res://scripts/racer/camera_settings.gd").MODES
 const COUNTDOWN := 1.5
@@ -19,10 +21,10 @@ const SLALOM_SPACING := 35.0
 const SLALOM_GATES := 8
 const SLALOM_OFFSET := 6.0
 
-# Both wings in one list, so the menu, telemetry and tests treat them alike.
-static var NAMES: Array = HANDLING_NAMES + JumpWing.names()
-static var STARTS: Array = HANDLING_STARTS + JumpWing.starts()
-static var SPEEDS: Array = HANDLING_SPEEDS + JumpWing.speeds()
+# All wings in one list, so the menu, telemetry and tests treat them alike.
+static var NAMES: Array = HANDLING_NAMES + JumpWing.names() + GrindWing.NAMES
+static var STARTS: Array = HANDLING_STARTS + JumpWing.starts() + GrindWing.starts()
+static var SPEEDS: Array = HANDLING_SPEEDS + JumpWing.speeds() + GrindWing.SPEEDS
 
 # Non-aggressive rolling peer: uses ordinary throttle/brake, no lane lock,
 # velocity override, defense or AI privileges. Its purpose is reproducibility.
@@ -36,6 +38,7 @@ var player: RacerMech
 var contact_peer: RacerMech
 var telemetry: Telemetry
 var jumps: JumpWing
+var grinds: GrindWing
 var readout: Label
 var scenario := 0
 var countdown := COUNTDOWN
@@ -55,6 +58,8 @@ func _ready() -> void:
 	_build_arena()
 	jumps = JumpWing.new()
 	add_child(jumps)
+	grinds = GrindWing.new()
+	add_child(grinds)
 	player = RacerMech.new()
 	player.name = "Player"
 	# Use the same tuning source as races and rivals.
@@ -85,6 +90,10 @@ func _ready() -> void:
 	reset_trial()
 	if "--lab-test" in OS.get_cmdline_user_args():
 		var probe := preload("res://tests/lab_probe.gd").new()
+		probe.lab = self
+		add_child(probe)
+	elif "--grind-test" in OS.get_cmdline_user_args():
+		var probe := preload("res://tests/grind_probe.gd").new()
 		probe.lab = self
 		add_child(probe)
 	elif "--jump-test" in OS.get_cmdline_user_args():
@@ -167,6 +176,9 @@ func reset_trial() -> void:
 		contact_peer = null
 	player.pack_contact = scenario in CONTACT_SCENARIOS
 	player.collision_mask = Game.LAYER_WORLD | (Game.LAYER_PLAYER if player.pack_contact else 0)
+	player.grind_rails.clear()
+	if in_grind_wing():
+		player.grind_rails.assign(grinds.lanes[scenario - FIRST_GRIND])
 	player.reset_lab_state(Transform3D(Basis.IDENTITY, STARTS[scenario]), entry_speed(), scenario != 4)
 	if player.pack_contact:
 		contact_peer = RacerMech.new()
@@ -196,30 +208,40 @@ func reset_trial() -> void:
 	status = ""
 
 
+static func wing_for(i: int) -> int:
+	return 2 if i >= FIRST_GRIND else (1 if i >= FIRST_JUMP else 0)
+
+
+static func first_for_wing(i: int) -> int:
+	return FIRST_GRIND if i == 2 else (FIRST_JUMP if i == 1 else 0)
+
+
 func next_scenario() -> void:
-	# Tab stays inside the current wing.
+	var wing := wing_for(scenario)
 	scenario += 1
-	if scenario == FIRST_JUMP:
-		scenario = 0
-	elif scenario == NAMES.size():
-		scenario = FIRST_JUMP
+	if scenario >= NAMES.size() or wing_for(scenario) != wing:
+		scenario = first_for_wing(wing)
 	reset_trial()
 
 
 func in_jump_wing() -> bool:
-	return scenario >= FIRST_JUMP
+	return wing_for(scenario) == 1
+
+
+func in_grind_wing() -> bool:
+	return wing_for(scenario) == 2
 
 
 func select_wing(i: int) -> void:
-	scenario = FIRST_JUMP if i == 1 else 0
+	scenario = first_for_wing(i)
 	reset_trial()
 
 
-## Jump lanes can be entered slow or flat out, to see a jump come up short or overshoot.
+## Jump and rail lanes can be entered slow or flat out.
 func entry_speed() -> float:
-	if in_jump_wing() and Game.lab_entry == 1:
+	if (in_jump_wing() or in_grind_wing()) and Game.lab_entry == 1:
 		return SPEEDS[scenario] * 0.6
-	if in_jump_wing() and Game.lab_entry == 2:
+	if (in_jump_wing() or in_grind_wing()) and Game.lab_entry == 2:
 		return player.tuning.top_speed
 	return SPEEDS[scenario]
 
@@ -325,6 +347,9 @@ func _physics_process(dt: float) -> void:
 	if in_jump_wing():
 		readout.text += "\n" + road_summary()
 		readout.text += "\nEntry: %s | %s" % [ENTRY_NAMES[Game.lab_entry], jumps.summary()]
+	if in_grind_wing():
+		readout.text += "\n" + GrindWing.HINTS[scenario - FIRST_GRIND]
+		readout.text += "\nEntry: %s | %s | mounts %d | rail distance %.1f m | last exit %s (%.1f km/h)" % [ENTRY_NAMES[Game.lab_entry], "GRINDING" if player.grinding() else "FREE", player.grind_mounts, player.grind_distance, player.grind_exit, player.grind_exit_speed * 3.6]
 	if scenario in [5, 6]:
 		readout.text += "\nGates %d / %d | misses %d | %s" % [gate_index, 4 if scenario == 5 else SLALOM_GATES, missed_gates, "last %.2fs" % telemetry.sector_times[-1] if not telemetry.sector_times.is_empty() else ""]
 

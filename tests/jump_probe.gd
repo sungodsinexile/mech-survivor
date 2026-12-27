@@ -129,7 +129,7 @@ func _check_hold_details() -> void:
 func _run() -> void:
 	await frames(3)
 	var wing = lab.jumps
-	check("a lane for every jump", wing.lanes.size() == wing.JUMPS.size() and lab.NAMES.size() == lab.FIRST_JUMP + wing.JUMPS.size())
+	check("a lane for every jump", wing.lanes.size() == wing.JUMPS.size() and lab.FIRST_GRIND == lab.FIRST_JUMP + wing.JUMPS.size())
 	lab.player.bot = HoldThrottle.new()
 	var airs := {}
 	for id in ["light", "medium", "heavy"]:
