@@ -28,11 +28,12 @@
 - The patch comes from a character, the **mobile mechanic**. He is kind of skeezy, but there when you need him.
 - Once a race starts, there is **no instant retry**.
 - Finishing lower means a smaller payout, or none, depending on the event.
+- **Contracts and side bets** offer extra money for completing a challenge at some point in the night.
 
 **Proposed**
 
 - Three to five races in a night. Big chapter-ending events can run longer.
-- Contracts and side bets, such as winning without overboosting or finishing ahead of one named rival. Each pays once, so nobody can farm it.
+- Contracts could include winning without overboosting, or finishing ahead of one named rival. Each pays once, so nobody can farm it.
 - Show the repair estimate next to the winnings on the leave-or-stay screen. The gamble only works if players can see it.
 
 ## Damage
@@ -40,6 +41,7 @@
 **Decided**
 
 - Armor works as a shield during a race. A separate **integrity** value carries over between races.
+- Armor at zero means you are destroyed in that race and lose integrity. Integrity at zero means the frame gives out and the night is over.
 - Dying is punished in the race and afterward. It must never leave you better supplied than surviving.
 - Parts wear out over the long term. **One crash does not take your machine.** A rare, fragile part can be the exception.
 
@@ -103,6 +105,8 @@ A cautious player may take longer to meet a ranker because they go home early. A
 - Big events are announced early, so players can shop and build for them.
 - Shop stock changes over time.
 - Better parts can be truly better, but cost something in weight, energy, integrity or price. No part or frame should make the others pointless.
+- Everything shown about a part affects driving. **Weight and booster power together decide how fast you go**, and weight also lets you shove others around.
+- **Weapons are bought and fitted into slots**, with limited uses or long cooldowns. Not every racer has one, and there are ways to counter them.
 - The garage is a place to spend time, with customizing, tuning, testing, paint, names and decals.
 
 **Proposed**

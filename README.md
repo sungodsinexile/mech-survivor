@@ -6,12 +6,13 @@ A hobby game about piloting a high-speed mecha at the edge of stability. It grew
 
 ## Design pillars
 
-1. **Piloting, not stat dominance.** Skill comes from anticipating, controlling and recovering a machine with inertia, not purchasing a bigger performance rating. Slow is smooth; smooth is fast. A light frame should reward reactive correction; a heavy frame should reward commitment and momentum preservation. Both should remain worthwhile when piloted well.
+1. **Piloting first, in a machine worth building.** Skill decides races, and comes from anticipating, controlling and recovering a machine with inertia. Better parts are truly better, but each one costs something, and no part or frame makes the others pointless. Slow is smooth; smooth is fast. A light frame should reward reactive correction; a heavy frame should reward commitment and momentum preservation. Both should remain worthwhile when piloted well.
 2. **Difficulty with agency.** Make the machine demanding but readable. Players must retain an opportunity to recover through skill; losing control due to a canned spinout is not difficulty we want. Make smooth lines, good exits and deliberate thrust faster than scraping along ordinary walls or button spam. Deliberately designed wall-riding routes are a separate future traversal experiment.
 3. **Emergent interactions before scripted tricks.** Prefer physical steering, thrust, grip and resource interactions. Keep something that is genuinely fun even if it currently has an explicit input; understand why it works before attempting to replace it. The latest example is lateral thrust interacting with drift, steering, throttle, contact and charge. High-grip drift was a useful experiment, not the desired universal solution.
 4. **The course is a volume, not just a line.** Width, obstacles, elevation and route choice should create problems the player can solve differently; grounded skating is the core, with meaningful aerial shortcuts. Use visible world geometry, understandable checkpoints and meaningful tradeoffs, not arbitrary restrictions. Camera must communicate trajectory and preserve sight of the road.
 5. **Reactive, aggressive racing.** Other pilots and visible obstacles create line conflicts, overtakes, pressure, feints and opportunities. Speed is important, but a perfect solo racing line must not be the only skill: react to changing space, defend, commit, recover and improvise. Movement should enable these encounters before weapons do. Combat must reward timing, positioning or momentum management, not replace the race with a separate aiming game. AI uses the same physics and resource rules, without invisible speed or catch-up bonuses.
 6. **Experiment before expanding.** Keep a tuning laboratory, controlled comparisons, version-controlled tuning snapshots, telemetry, small changes, regressions and playtest notes. Treat the developer's enthusiasm as a hypothesis, not evidence. Document how things work so the owner can understand and modify the code. Playtest with different people, then decide whether to retain, revise, or remove a mechanic.
+7. **Winning, or your mech.** Every race asks what you'll risk, and the campaign remembers the answer. See the [game loop](docs/GAME_LOOP.md).
 
 ## Simcade direction — competition and speed first
 
@@ -21,7 +22,7 @@ The pilot should control excessive speed, not struggle to convince the machine t
 - No compulsory boost strip / recharge line that funnels every racer onto one rail. Energy belongs to the frame; varied paths must remain viable.
 - Avoid spaces that exist solely as racetracks. An underground race should feel like a high-speed intrusion into a coherent, repurposed place, with environmental hazards, elevation, sight-reading and alternative lines beyond turns and traffic. Dedicated simple courses still have a role as controlled testbeds.
 - No interchangeable frames. Mass, response, propulsion economy and recovery must be recognizable at racing speed and change how a rival can be passed, pressured or defended against, not just change silhouette or color.
-- Avoid redundant numeric upgrades and opaque onboarding. Customization should express distinct tradeoffs and piloting styles; teach useful mechanics through readable feedback and practical challenges rather than hiding essential information behind simple-looking menus. Neither progression nor onboarding is implemented in this experiment.
+- Avoid free upgrades and opaque onboarding. A part can be a real improvement, but it must cost something in weight, energy, integrity or price. Customization should express distinct tradeoffs and piloting styles; teach useful mechanics through readable feedback and practical challenges rather than hiding essential information behind simple-looking menus. Neither progression nor onboarding is implemented in this experiment.
 
 The two new comparators are independent: **Experiments → Boost speed regulation → Resource-limited acceleration** and **Session → Opponent driver → Momentum-first (C)**. Defaults and the older comparisons are retained. See [Momentum-first experiment](docs/MOMENTUM_FIRST.md).
 
@@ -107,7 +108,7 @@ See [contact experiment history](docs/CONTACT_EXPERIMENT.md). The owner has clos
 - Drafting as a positional opportunity, possibly useful to chasing racers; test before adopting catch-up systems.
 - More competitive behaviors (defending and deliberate aggression), only after reliable racing and passing. Future pre-written pilot characters should be recognizable by racecraft and visual identity; personality preferences are independent of physics, and existing rival names are placeholders.
 - Weapons only if they create meaningful racing decisions: directional disruption, contesting a lane, or an opportunity to overtake. Guns, missiles, blades and shields are possible fantasies, not requirements. A temporary blade intercept and straight pulse are implemented; no weapon inventory or pickups.
-- Modular frame/engine/armor/propulsion customization with tradeoffs, not straight upgrades. Detailed obstacles, camera/visual/audiovisual polish, and later level variety. Full spatial level design is deferred as described above.
+- Modular frame/engine/armor/propulsion customization, with real upgrades that each carry a cost. Detailed obstacles, camera/visual/audiovisual polish, and later level variety. Full spatial level design is deferred as described above.
 
 ## Don'ts / lessons from failed designs
 
