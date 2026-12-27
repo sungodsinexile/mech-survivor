@@ -48,6 +48,24 @@
 - Clean racing costs almost nothing. Damage comes from hard hits, being destroyed, overboosting, and staying in while hurt.
 - The frame, its name and its paint are never lost.
 
+## Debt
+
+Going broke is a story, not a game over. Armored Core is the reference. Running up costs could put you in debt there, and going deep enough changed your pilot for good. This does not need to be as dark.
+
+**Decided**
+
+- You **can go negative**.
+- Being in debt brings its own offers, such as **riskier contracts with big payouts** and **dangerous experimental parts**.
+
+**Proposed**
+
+- **Debt opens doors and never closes them.** The low-rank events, the garage and the story all stay available.
+- It gets worse in steps the player can see coming. The mobile mechanic lets you owe him a little. Past that, someone with real money takes an interest.
+- Every offer has a catch the player is told about up front. An experimental booster may be the fastest thing in the chapter and one crash from scrap. A sponsor may choose your next event.
+- No interest that grows while you play. Debt should come from choices, not from time passing.
+- At the very bottom, a lender calls it in with one dangerous job. Win or lose, it moves the story and gives you a way to climb out.
+- The corporate-sponsored ace could be someone who took the deal and never got out.
+
 ## Rankers
 
 Named pilots who are far more dangerous than the usual field. The local hotdog, the hometown hero, the corporate-sponsored ace. **They are the story**, and meeting them grows out of how the player chooses to play.
@@ -107,11 +125,12 @@ Rankers follow the same physics and resource rules as everyone else. Their edge 
 
 - **The key ranker is a real gate.** That is a deliberate choice, but a stuck player needs a path to getting better. Money, parts, practice and advice from other pilots should all keep flowing while they lose.
 - **Keeping your winnings softens the gamble.** Everything rests on repair costs, so they are the first thing to tune. Too low and nobody leaves. Too high and nobody stays.
+- **Debt must not be the best strategy.** If the best parts only come to broke players, everyone will go broke on purpose. The catch has to be real.
 - **Signature parts could arrive too early.** A part from a later chapter can unbalance the current one. It might be worn, heavy, expensive to run, or limited until you can support it.
 
 ## Open questions
 
-1. What happens when you can't afford repairs? There should always be a low-rank event you can enter in a battered machine, but debt, a loan or a basic patch are all possible.
+1. Who is the big lender, and what do they want from racers?
 2. What does the mobile mechanic's patch risk? It could be cheap and unreliable, or he could keep something in return.
 3. Does staying in late always bring a ranker, or only sometimes?
 4. When a ranker joins a night, do you race them in a full field, alone, or either?
