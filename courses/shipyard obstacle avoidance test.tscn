@@ -52,10 +52,73 @@ subdivide_depth = 100
 resource_local_to_scene = true
 bake_interval = 0.5
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 5.628175, 13.373687, 54.31913, 0, 0, 0, 0, 0, 0, -4.791694, -10.960223, -46.246017, 0, 0, 0, 0, 0, 0, -11.032889, 12.91644, -120.30117),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -14.070435, 0.22999954, 78.638245, 0, 0, 0, 0, 0, 0, -2.7364502, 0.22999954, -31.252136, 0, 0, 0, 0, 0, 0, -13.80127, -1.2963734, -90.785095, 0, 0, 0, 0, 0, 0, -29.344849, -3.1569366, -125.79303, 0, 0, 0, 0, 0, 0, -51.53235, -2.015749, -173.25653, 0, 0, 0, 0, 0, 0, -111.81726, 0.6899147, -192.15973, 0, 0, 0, 0, 0, 0, -262.41162, -20.804537, -210.30603),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 7
+
+[sub_resource type="Curve3D" id="Curve3D_rhx5r"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 7.897731, 21.682432, 76.223274, 0, 0, 0, 0, 0, 0, -17.529175, -12.894806, -53.225586, 0, 0, 0, 0, 0, 0, -17.529194, -12.894805, -53.225636, 0, 0, 0, 0, 0, 0, -26.695362, -3.9047492, -99.179085, 0, 0, 0, 0, 0, 0, -37.231632, 5.0762043, -126.53336),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="Curve3D_rpw2l"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0.23, 0, 0, 0, 0, 0, 0, 0, 0, 0.23, -117.84447, 0, 0, 0, 0, 0, 0, 31.537766, -34.85695, -321.44998, 0, 0, 0, 0, 0, 0, 35.63057, -25.483768, -396.70358),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve3D_36265"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0.23, 0, 0, 0, 0, 0, 0, 0, 0, 1.4542127, -117.84447, 0, 0, 0, 0, 0, 0, 4.687256, 6.860962, -348.23645, 0, 0, 0, 0, 0, 0, 4.687134, 6.860962, -348.23642, 0, 0, 0, 0, 0, 0, 4.6870346, 6.860967, -348.2364, 0, 0, 0, 0, 0, 0, 5.970459, 9.180405, -539.23914, 0, 0, 0, 0, 0, 0, 5.970337, 9.180405, -539.2391, 0, 0, 0, 0, 0, 0, 5.970215, 9.180405, -539.239, 0, 0, 0, 0, 0, 0, 5.970093, 9.180405, -539.23895, 0, 0, 0, 0, 0, 0, 5.9699707, 9.180405, -539.2389, 0, 0, 0, 0, 0, 0, 5.969887, 9.180408, -539.23883, 0, 0, 0, 0, 0, 0, -2.8115306, 9.288224, -611.2621),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 12
+
+[sub_resource type="Curve3D" id="Curve3D_lta1a"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 3.6677604, -1.5460773, 21.652054, 0, 0, 0, 0, 0, 0, -4.8783875, 8.99299, -19.243088, 0, 0, 0, 0, 0, 0, -57.541813, -1.8303323, -51.81922),
 "tilts": PackedFloat32Array(0, 0, 0)
 }
 point_count = 3
+
+[sub_resource type="Curve3D" id="Curve3D_y8bc6"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 7.4175894e-08, -1.9252517, 7.8463, 0, 0, 0, 0, 0, 0, -2.3841858e-07, 7.157479, -25.219833, 0, 0, 0, 0, 0, 0, 0.8110962, 6.615732, -104.05707, 0, 0, 0, 0, 0, 0, 0.8110664, 6.6157317, -104.05705, 0, 0, 0, 0, 0, 0, -0.20800781, 7.7279005, -108.65881),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="Curve3D_0glyu"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 7.4175894e-08, -1.9252517, 7.8463, 0, 0, 0, 0, 0, 0, -2.3841858e-07, 7.157479, -25.219833, 0, 0, 0, 0, 0, 0, 0.8110962, 6.615732, -104.05707, 0, 0, 0, 0, 0, 0, 0.8110664, 6.6157317, -104.05705, 0, 0, 0, 0, 0, 0, 3.0926514, 7.7279005, -113.850464),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="Curve3D_1kep3"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 25.184448, 2.709629, 67.69153, 0, 0, 0, 0, 0, 0, 33.329712, 11.351597, 25.072327, 0, 0, 0, 0, 0, 0, 21.205048, 68.50261, -179.98242, 0, 0, 0, 0, 0, 0, -8.25116, 68.14575, -271.6716, 0, 0, 0, 0, 0, 0, -20.778503, 67.80678, -562.8369, 0, 0, 0, 0, 0, 0, -51.493134, 68.644806, -657.969, 0, 0, 0, 0, 0, 0, -176.25824, 15.13113, -679.74115),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 7
 
 [node name="Track" type="Node3D" unique_id=1102782155]
 script = ExtResource("1_rwhml")
@@ -2143,6 +2206,13 @@ hull_paint = 1
 transform = Transform3D(3.4335513, 0, 3.6346571, 0, 5, 0, -3.6346571, 0, 3.4335513, -1732.8484, 91.346016, 785.9352)
 hull_paint = 3
 
+[node name="GrindRail" parent="Environment" unique_id=459651960 instance=ExtResource("29_fagix")]
+transform = Transform3D(-0.08680935, 0, 0.99622494, 0, 1, 0, -0.99622494, 0, -0.08680935, -785.03357, 21.896984, -1159.2079)
+curve = SubResource("Curve3D_fagix")
+capture_radius = 3.0
+min_alignment = 0.1
+auto_smooth = true
+
 [node name="Thicket" parent="." unique_id=1638855830 instance=ExtResource("15_ex4mj")]
 transform = Transform3D(0.15692501, 0, 9.998769, 0, 10, 0, -9.998769, 0, 0.15692501, -989.9267, 33.985672, -538.96173)
 
@@ -2213,7 +2283,7 @@ obstacle = false
 hull_paint = 2
 
 [node name="Bow2" parent="." unique_id=2020824894 instance=ExtResource("19_f5fjw")]
-transform = Transform3D(-2.8676825, 3.4675946, -5.362106, 5.0557706e-08, 5.8779926, 3.8012109, 6.3856397, 1.5572382, -2.408031, 132.44817, -71.07698, -1013.7353)
+transform = Transform3D(-2.0903115, 2.7345405, -6.095316, -0.531137, 6.298479, 3.0078325, 6.659466, 1.3606796, -1.6733384, 132.44817, -71.07698, -1013.7353)
 obstacle = false
 hull_paint = 3
 
@@ -2491,7 +2561,53 @@ transform = Transform3D(4.5, 0, 0, 0, 4.5, 0, 0, 0, 4.5, 255.11325, 55.444298, -
 
 [node name="GrindRail" parent="." unique_id=108834258 instance=ExtResource("29_fagix")]
 transform = Transform3D(0.82249856, 0.27737078, 0.4965497, -0.102944285, 0.9312077, -0.34964946, -0.5593734, 0.23646924, 0.7944707, 185.59537, 45.918594, -930.7917)
-curve = SubResource("Curve3D_fagix")
+curve = SubResource("Curve3D_rhx5r")
 capture_radius = 3.0
+min_alignment = 0.1
 beam_width = 1.5
 beam_depth = 1.5499999999999998
+
+[node name="GrindRail2" parent="." unique_id=150582072 instance=ExtResource("29_fagix")]
+transform = Transform3D(0.0037445498, 0, 0.99999297, 0, 1, 0, -0.99999297, 0, 0.0037445498, -53.328403, 119.789185, -1102.7913)
+curve = SubResource("Curve3D_rpw2l")
+capture_radius = 3.0
+min_alignment = 0.1
+beam_width = 1.05
+beam_depth = 1.0
+
+[node name="GrindRail3" parent="." unique_id=2048434165 instance=ExtResource("29_fagix")]
+transform = Transform3D(0.0037445498, 0, 0.99999297, 0, 1, 0, -0.99999297, 0, 0.0037445498, -53.26428, 128.51552, -1119.9161)
+curve = SubResource("Curve3D_36265")
+capture_radius = 3.0
+min_alignment = 0.1
+beam_width = 1.05
+beam_depth = 1.0
+
+[node name="GrindRail4" parent="." unique_id=1185155038 instance=ExtResource("29_fagix")]
+transform = Transform3D(0.33947313, 0, 0.9406158, 0, 1, 0, -0.9406158, 0, 0.33947313, -611.66205, 82.064865, -1180.9487)
+curve = SubResource("Curve3D_lta1a")
+capture_radius = 3.0
+min_alignment = 0.1
+beam_width = 1.0
+beam_depth = 1.0
+
+[node name="GrindRail5" parent="." unique_id=826532700 instance=ExtResource("29_fagix")]
+transform = Transform3D(-0.99934673, 0, -0.03613957, 0, 1, 0, 0.03613957, 0, -0.99934673, -970.41565, 6.821207, -860.2501)
+curve = SubResource("Curve3D_y8bc6")
+capture_radius = 3.0
+min_alignment = 0.1
+
+[node name="GrindRail6" parent="." unique_id=1766040837 instance=ExtResource("29_fagix")]
+transform = Transform3D(-0.9912264, 0, -0.13217579, 0, 1, 0, 0.13217579, 0, -0.9912264, -928.74817, 6.821207, -810.28046)
+curve = SubResource("Curve3D_0glyu")
+capture_radius = 3.0
+min_alignment = 0.1
+
+[node name="ContainerWallRail" parent="." unique_id=1008888987 instance=ExtResource("29_fagix")]
+transform = Transform3D(-0.34869608, 0, -0.93723583, 0, 1, 0, 0.93723583, 0, -0.34869608, -783.1834, 44.056736, 180.14915)
+curve = SubResource("Curve3D_1kep3")
+capture_radius = 3.0
+auto_smooth = true
+smooth_strength = 0.6
+beam_width = 1.0
+beam_depth = 1.0
