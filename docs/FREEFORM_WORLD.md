@@ -1,7 +1,7 @@
 # Freeform world — first editable sandbox
 
 This is the environment workstream's first executable slice. It supports solo A-to-B and the initial [guided-navigation prototype](FREEFORM_PHASE1.md) in Predictive pack mode.
-Legacy Track Lab, stock courses and AI policies remain available unchanged.
+Track Lab, which is still in active use, stock courses and AI policies remain available unchanged.
 The new tool does not generate race geometry from a centerline.
 
 ## Open, edit, race

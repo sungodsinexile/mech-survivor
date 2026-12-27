@@ -8,7 +8,7 @@ FRAMECROSS is moving from purpose-built spline circuits toward underground point
 
 The owner tried a wide Track Lab course with scattered containers, ramps and upper decks. Rivals repeatedly crashed at the same point even with containers marked Obstacle. The scene/run has not been isolated here; do not treat a hypothesized cause as a verified diagnosis. Obtain the saved scene and telemetry before claiming a fix.
 
-Track Lab's 200 m dock limit is not the central problem. Its V2 compiler allows up to 1,000 m, but its swept road and single reference corridor remain the assumptions. Track Lab is now a legacy test authoring workflow; preserve saved courses and controlled tests, but don't extend it as the new environment editor.
+Track Lab's 200 m dock limit is not the central problem. Its V2 compiler allows up to 1,000 m, but its swept road and single reference corridor remain the assumptions. **Update, 27 Dec 2026:** the owner is keeping Track Lab in active use and wants it improved. It is not deprecated. Preserve saved courses and controlled tests.
 
 ## Architecture and parallel-work contract
 

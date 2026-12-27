@@ -2,7 +2,7 @@
 
 **Status:** design direction, nothing built. 27 Dec 2026.
 
-**Decided** means the owner said it or chose it in the design interview. **Proposed** is a suggestion to keep, change or throw out. **Open** still needs an answer. Names like "night" and "ranker" are placeholders.
+**Decided** means the owner said it or chose it in the design interview. **Active testing** means the idea is wanted, but how it works is not agreed and will change with playtests. **Proposed** is a suggestion to keep, change or throw out. **Open** still needs an answer. Names like "night" and "ranker" are placeholders.
 
 ## The question behind everything
 
@@ -40,10 +40,21 @@
 
 **Decided**
 
-- Armor works as a shield during a race. A separate **integrity** value carries over between races.
-- Armor at zero means you are destroyed in that race and lose integrity. Integrity at zero means the frame gives out and the night is over.
+- Something beyond armor and energy has to be tracked, so that damage can last between races. **A third stat is needed**, whether or not the player sees it.
 - Dying is punished in the race and afterward. It must never leave you better supplied than surviving.
 - Parts wear out over the long term. **One crash does not take your machine.** A rare, fragile part can be the exception.
+
+**Active testing**
+
+Armor, shield, energy, integrity and repairs form one economy, and it is one of the main mechanics of the game. It needs to be tested and balanced together. There is no consensus yet on any of these:
+
+- Whether armor becomes a pure shield, and whether it can still be burned as boost.
+- What the third stat is. "Integrity" is the working name and the working idea.
+- Whether the player sees it as a number, sees it as visible wear, or only feels it.
+- What lowers it, and how much. Candidates are hard hits, being destroyed and overboosting.
+- What happens at zero. The working idea is that the frame gives out and the night ends.
+- Whether it belongs to the whole frame or to each part.
+- What repairs cost, and what the quick patch restores.
 
 **Proposed**
 
@@ -145,7 +156,7 @@ Rankers follow the same physics and resource rules as everyone else. Their edge 
 The plan is to build this once the Trieste/shipyard chapter has five enjoyable tracks. The smallest version that tests the idea needs:
 
 - Three races in a row on existing tracks
-- One integrity value that carries over
+- One value for lasting damage that carries over, as a first test of the third stat
 - Winnings, repair costs, and a leave-or-stay screen
 - One quick patch
 - One stronger named rival in the last race, with a few text lines
