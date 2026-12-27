@@ -56,9 +56,17 @@ Known architectural constraints: `PilotCorridor` currently samples lateral fract
 - Checkpoint progression must be grounded in real ordered gate crossings, not nearest-guide projection alone. Airborne passage through an allowed gate is valid per layout; skipped gates, opposite-direction crossings and wrong-level passes must not grant credit. A legal lower route must not count as off-course simply because it lies below a guide. Keep progress ordering and finish rules identical for human and NPC.
 - Provide a visual diagnostic mode for guide, current local route, blocked links, relevant collision/surface samples and intended reset. Make it usable by the owner in Godot/playtest build; no permanent overlay clutter by default.
 
-## Phase 2 — Authored alternatives and multilevel routes (after Phase 1 validation)
+## Owner direction — open rally through designed worlds
 
-- Replace one guide with a small directed route graph. Author explicit split/rejoin connections and ordered common progress gates. Multiple routes can have different geometry/length/elevation; no forced alignment or nearest-XZ switching between stacked decks.
+The experiment is to move beyond closed circuits toward rally-style racing through spaces with volume, obstacles, elevation and several plausible ways to reach the next race objective. Circuits remain valid layouts/comparison controls. Do not replace a generated road with an invisible compulsory racing line.
+
+One candidate for the next navigation experiment is a designer-authored node graph. Sparse nodes could denote useful route choices, entrances, exits or traversal opportunities; directed connections express potential transitions, not automatically safe paths or prescribed steering. A rival selects a reachable next objective, then the existing local piloting layer chooses and adjusts its trajectory using the actual collision world, its momentum/grip/energy state and traffic. Overtaking, blocking, evasion and contextual aggression should arise from this local interaction rather than requiring an authored combat line. The player is governed by race gates/bounds, not the graph; route choice must not change the rules for progress.
+
+This is a promising hypothesis, **not a settled architecture**. Compare sparse authored alternatives against broader guidance with local routing; adopt a graph only if its added authoring effort buys interesting spatial choices, robust navigation and acceptable runtime cost. Keep the tactical driver separate from route selection and retain the existing comparison policies. First finish the Phase 1 performance and human-playtest work; do not implement general graph search, stacked-level routing or new aggression behavior as part of this checkpoint.
+
+## Phase 2 — Candidate authored alternatives and multilevel routes (after Phase 1 validation)
+
+- If the graph experiment is selected, extend one guide to a small directed route graph. Author explicit split/rejoin connections and ordered common progress gates. Multiple routes can have different geometry/length/elevation; no forced alignment or nearest-XZ switching between stacked decks.
 - Choose branch using frame-specific capability, predicted time/risk, clearance, velocity, resource availability and traffic. Keep decisions stable enough to commit and re-evaluate if an alternative becomes blocked; don't oscillate across branches every tick. Allow different pilots/frames to prefer different solutions.
 - First validate one ground split around a large obstacle and one optional elevated ramp/landing alternative. Route graph must support ordinary ground detours around elevated or narrow paths, not a scripted mandatory stunt.
 - Define comparable race progress at common gates or normalized segment progress between them; raw per-route distance is not directly comparable. Document tie/ranking behavior between gates. Never award progress by teleport/projection to another branch.
