@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/grind_rail.gd" id="1"]
+
+[sub_resource type="Curve3D" id="Curve3D_rail"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0.23, 0, 0, 0, 0, 0, 0, 0, 0, 0.23, -100),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[node name="GrindRail" type="Path3D"]
+curve = SubResource("Curve3D_rail")
+script = ExtResource("1")
+generate_beam = true

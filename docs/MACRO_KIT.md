@@ -12,7 +12,7 @@ standard Godot nodes. No third-party asset pack was imported.
   This is a static scene gallery, not a race layout.
 - Drag individual `.tscn` files from `kits/macro/` into any ordinary world
   scene. Leave the root instance intact for easy reuse, or Make Local on a
-  copy if you want to alter the structure. Each has meshes and collision.
+  copy if you want to alter the structure. Ordinary architecture pieces have meshes and collision; the grind rail is a visual path guide with no beam collider.
 - `worlds/macro_works.tscn` is a compact, editable 2 km playground showing the
   macro-first workflow. Its world is independent of `layouts/macro_works.tscn`.
   F6 on the layout launches solo. Session → Course → **Macro Works — kit
@@ -38,6 +38,7 @@ standard Godot nodes. No third-party asset pack was imported.
 | dry_dock | 104 × 248 m | Open lower passage and elevated quays, gatehouse silhouettes |
 | container_yard | 92 × 164 m | Coherent groups of existing containers; central open lane |
 | rock_outcrop | approx. 100 × 55 m | Broad angular landmark / solid line obstruction |
+| grind_rail | 100 m default, editable Curve3D | Orange/steel beam with authored grinding constraint; see [authoring guide](GRINDING_LAB.md) |
 
 Footprints are nominal, not precise mesh bounding boxes. Some fascia,
 sloped roofs and faceted outcrops extend past those dimensions; inspect the

@@ -24,6 +24,7 @@ var playable_bounds: AABB:
 
 var layout: FreeformLayout
 var world_root: Node3D
+var grind_rails: Array[GrindRail] = []
 var gates: Array[FreeformGate] = []
 var resets: Array[Transform3D] = []
 var revision := ""
@@ -64,8 +65,21 @@ func _ready() -> void:
 	# Deliberately bypass legacy Course._ready: no generated road, walls or
 	# scenery. These are ordinary owned world and layout nodes.
 	add_child(world_root)
+	_collect_rails(world_root)
 	add_child(layout)
 	layout.name = "RaceLayout"
+
+## One scene traversal at load, including nested kit instances. No per-frame
+## discovery and no rails inferred from physical scenery.
+func _collect_rails(node: Node) -> void:
+	if node is GrindRail:
+		var rail := node as GrindRail
+		if rail.usable():
+			grind_rails.append(rail)
+		else:
+			push_warning("Ignoring invalid GrindRail: " + str(world_root.get_path_to(rail)))
+	for child in node.get_children():
+		_collect_rails(child)
 
 func _sample() -> void:
 	pos.clear()

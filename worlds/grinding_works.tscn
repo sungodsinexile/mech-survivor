@@ -1,0 +1,204 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/freeform_terrain.gd" id="1"]
+[ext_resource type="Material" path="res://materials/kit_concrete.tres" id="2"]
+[ext_resource type="PackedScene" path="res://kits/macro/grind_rail.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://kits/macro/long_ramp.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://kits/macro/elevated_deck.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://kits/macro/warehouse_shell.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://kits/macro/container_yard.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://kits/macro/industrial_skeleton.tscn" id="8"]
+[ext_resource type="Material" path="res://materials/kit_steel.tres" id="9"]
+[ext_resource type="PackedScene" path="res://kits/scrapyard_details/container.glb" id="10"]
+
+[sub_resource type="Curve3D" id="LowCurve"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, -28, 0, 0.23, 0, 0, 0, 28, 0, 0, -30, 0, 0.23, -85, 0, 0, 35, 0, 0, -10, 28, 0.23, -205, 0, 0, 10, 0, 0, 0, 28, 0.23, -225),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Descending"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, -32, 0, 0.23, 0, 0, 0, 32, 0, 0, -40, 0, 0.23, -110, 0, 0, 42, 0, 0, -15, 0, -12.77, -270, 0, 0, 15, 0, 0, 0, 0, -12.77, -295),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="High"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0.23, 0, 0, 0, 0, 0, 0, 0, 0, 0.23, -205),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="BoxMesh" id="ColumnMesh"]
+material = ExtResource("9")
+size = Vector3(2.5, 14, 3)
+[sub_resource type="BoxShape3D" id="ColumnShape"]
+size = Vector3(2.5, 14, 3)
+[sub_resource type="BoxMesh" id="CrossMesh"]
+material = ExtResource("9")
+size = Vector3(20, 1.3, 3)
+[sub_resource type="BoxShape3D" id="CrossShape"]
+size = Vector3(20, 1.3, 3)
+
+[node name="GrindingWorks" type="Node3D"]
+
+[node name="Terrain" type="Node3D" parent="."]
+position = Vector3(0, 0, -560)
+script = ExtResource("1")
+size = Vector2(360, 1400)
+cell_size = 5.0
+surface_material = ExtResource("2")
+
+[node name="Industry" type="Node3D" parent="."]
+
+[node name="Warehouse" parent="Industry" instance=ExtResource("6")]
+position = Vector3(-110, 0, -200)
+
+[node name="Containers" parent="Industry" instance=ExtResource("7")]
+position = Vector3(100, 0, -415)
+
+[node name="Skeleton" parent="Industry" instance=ExtResource("8")]
+position = Vector3(110, 0, -740)
+
+[node name="Ramp" parent="Industry" instance=ExtResource("4")]
+position = Vector3(28, 0, -420)
+
+[node name="Deck" parent="Industry" instance=ExtResource("5")]
+position = Vector3(28, 0, -556)
+
+[node name="Rails" type="Node3D" parent="."]
+
+[node name="Approach" parent="Rails" instance=ExtResource("3")]
+position = Vector3(0, 0, -110)
+curve = SubResource("LowCurve")
+
+[node name="Descending" parent="Rails" instance=ExtResource("3")]
+position = Vector3(28, 16, -615)
+curve = SubResource("Descending")
+
+[node name="ParallelHigh" parent="Rails" instance=ExtResource("3")]
+position = Vector3(34, 16, -615)
+curve = SubResource("High")
+
+[node name="Column0_0" type="StaticBody3D" parent="Industry"]
+position = Vector3(22, 7, -660)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Industry/Column0_0"]
+mesh = SubResource("ColumnMesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Industry/Column0_0"]
+shape = SubResource("ColumnShape")
+
+[node name="Column0_1" type="StaticBody3D" parent="Industry"]
+position = Vector3(40, 7, -660)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Industry/Column0_1"]
+mesh = SubResource("ColumnMesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Industry/Column0_1"]
+shape = SubResource("ColumnShape")
+
+[node name="Crossbeam0" type="StaticBody3D" parent="Industry"]
+position = Vector3(31, 14.5, -660)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Industry/Crossbeam0"]
+mesh = SubResource("CrossMesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Industry/Crossbeam0"]
+shape = SubResource("CrossShape")
+
+[node name="Column1_0" type="StaticBody3D" parent="Industry"]
+position = Vector3(22, 7, -705)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Industry/Column1_0"]
+mesh = SubResource("ColumnMesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Industry/Column1_0"]
+shape = SubResource("ColumnShape")
+
+[node name="Column1_1" type="StaticBody3D" parent="Industry"]
+position = Vector3(40, 7, -705)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Industry/Column1_1"]
+mesh = SubResource("ColumnMesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Industry/Column1_1"]
+shape = SubResource("ColumnShape")
+
+[node name="Crossbeam1" type="StaticBody3D" parent="Industry"]
+position = Vector3(31, 14.5, -705)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Industry/Crossbeam1"]
+mesh = SubResource("CrossMesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Industry/Crossbeam1"]
+shape = SubResource("CrossShape")
+
+[node name="Column2_0" type="StaticBody3D" parent="Industry"]
+position = Vector3(22, 7, -750)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Industry/Column2_0"]
+mesh = SubResource("ColumnMesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Industry/Column2_0"]
+shape = SubResource("ColumnShape")
+
+[node name="Column2_1" type="StaticBody3D" parent="Industry"]
+position = Vector3(40, 7, -750)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Industry/Column2_1"]
+mesh = SubResource("ColumnMesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Industry/Column2_1"]
+shape = SubResource("ColumnShape")
+
+[node name="Crossbeam2" type="StaticBody3D" parent="Industry"]
+position = Vector3(31, 12.0, -750)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Industry/Crossbeam2"]
+mesh = SubResource("CrossMesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Industry/Crossbeam2"]
+shape = SubResource("CrossShape")
+
+[node name="Container0" parent="Industry" instance=ExtResource("10")]
+position = Vector3(28, 0, -682)
+
+[node name="Container1" parent="Industry" instance=ExtResource("10")]
+position = Vector3(34, 0, -728)
+
+[node name="Container2" parent="Industry" instance=ExtResource("10")]
+position = Vector3(28, 0, -778)
+
+[node name="Container3" parent="Industry" instance=ExtResource("10")]
+position = Vector3(8, 0, -805)
+
+[node name="Container4" parent="Industry" instance=ExtResource("10")]
+position = Vector3(67, 0, -950)
