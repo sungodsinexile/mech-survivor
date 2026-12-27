@@ -7,6 +7,19 @@ extends Path3D
 @export_range(0.1, 3.0, 0.05) var capture_radius := 1.0
 @export_range(0.0, 1.0, 0.05) var min_alignment := 0.45
 @export_range(0.0, 30.0, 0.5) var min_entry_speed := 5.0
+@export_group("Curve shape")
+## Off: use the authored Curve3D, including its manual Bezier handles.
+## On: generate a separate smooth spline through the original control points.
+@export var auto_smooth := false:
+	set(value):
+		auto_smooth = value
+		_queue_rebuild()
+## Handle length relative to the neighboring chord lengths. Lower values
+## round the corner in less space; higher values make broader transitions.
+@export_range(0.1, 1.0, 0.05) var smooth_strength := 1.0:
+	set(value):
+		smooth_strength = value
+		_queue_rebuild()
 @export_group("Beam preview")
 @export var generate_beam := false:
 	set(value):
@@ -26,6 +39,7 @@ extends Path3D
 		_queue_rebuild()
 var _beam: MeshInstance3D
 var _rebuild_pending := false
+var _travel_curve: Curve3D
 var _points := PackedVector3Array()
 var _stations := PackedFloat32Array()
 var _bounds := AABB()
@@ -44,11 +58,13 @@ func rebuild() -> void:
 	_rebuild_pending = false
 	_points.clear()
 	_stations.clear()
-	if curve == null:
+	_bounds = AABB()
+	_travel_curve = _smoothed_curve(curve) if auto_smooth and curve != null else curve
+	if _travel_curve == null:
 		_rebuild_beam()
 		update_configuration_warnings()
 		return
-	_points = curve.get_baked_points()
+	_points = _travel_curve.get_baked_points()
 	var station := 0.0
 	for i in _points.size():
 		if i == 0:
@@ -59,6 +75,37 @@ func rebuild() -> void:
 		_stations.append(station)
 	_rebuild_beam()
 	update_configuration_warnings()
+
+## Build C1-direction-continuous Bezier handles at the authored knots.
+## Preserve the original curve, points and manual handles for editing/undo
+## and shared instances. Clamp the handle lengths to the tighter adjoining
+## chord so uneven spacing cannot create very large overshoots.
+func _smoothed_curve(source: Curve3D) -> Curve3D:
+	var result := Curve3D.new()
+	result.bake_interval = minf(source.bake_interval, 0.5)
+	var knots := PackedVector3Array()
+	for i in source.point_count:
+		var p := source.get_point_position(i)
+		if knots.is_empty() or knots[-1].distance_squared_to(p) > 0.000001:
+			knots.append(p)
+	for i in knots.size():
+		var p := knots[i]
+		var before := p - knots[i-1] if i > 0 else Vector3.ZERO
+		var after := knots[i+1] - p if i < knots.size()-1 else Vector3.ZERO
+		var a := before.length()
+		var b := after.length()
+		var tangent := after.normalized() if a <= 0.0 else before.normalized()
+		if a > 0.0 and b > 0.0:
+			# Chord-direction weighted bisector: shorter chords have more
+			# influence, avoiding large overshoots at irregularly spaced knots.
+			tangent = (before.normalized()*sqrt(b) + after.normalized()*sqrt(a)).normalized()
+		var handle := (minf(a,b) if a > 0.0 and b > 0.0 else maxf(a,b)) * smooth_strength / 3.0
+		# Coincident points are ignored in the generated path only.
+		# A true hairpin/reversal has no useful through-tangent.
+		if a > 0.0 and b > 0.0 and before.normalized().dot(after.normalized()) < -0.98:
+			handle = 0.0
+		result.add_point(p, -tangent*handle if a > 0.0 else Vector3.ZERO, tangent*handle if b > 0.0 else Vector3.ZERO)
+	return result
 
 ## Scale changes arc distance and the capture radius, so fail visibly instead of
 ## letting a scaled instance appear driveable with incorrect physics.
@@ -92,7 +139,7 @@ func _rebuild_beam() -> void:
 		_beam = null
 	if not generate_beam or length_m() <= 0.1:
 		return
-	var step_count := clampi(ceili(length_m() / 1.5), 1, 4096)
+	var step_count := clampi(ceili(length_m() / (0.75 if auto_smooth else 1.5)), 1, 4096)
 	var sections: Array[PackedVector3Array] = []
 	# Build three strips (top flange, web, bottom flange) along the actual curve.
 	var profiles := [
@@ -106,8 +153,8 @@ func _rebuild_beam() -> void:
 		var profile: Vector4 = profiles[j]
 		for i in range(step_count + 1):
 			var s := length_m() * float(i) / step_count
-			var at := curve.sample_baked(s)
-			var tangent := (curve.sample_baked(minf(s + 0.35, length_m())) - curve.sample_baked(maxf(s - 0.35, 0.0))).normalized()
+			var at := _travel_curve.sample_baked(s)
+			var tangent := (_travel_curve.sample_baked(minf(s + 0.35, length_m())) - _travel_curve.sample_baked(maxf(s - 0.35, 0.0))).normalized()
 			var side := tangent.cross(Vector3.UP).normalized()
 			if side.is_zero_approx(): side = Vector3.RIGHT
 			var up := side.cross(tangent).normalized()
@@ -147,7 +194,7 @@ func length_m() -> float:
 	return _stations[-1] if _stations.size() > 1 else 0.0
 
 func point_at(s: float) -> Vector3:
-	return to_global(curve.sample_baked(clampf(s, 0.0, length_m())))
+	return to_global(_travel_curve.sample_baked(clampf(s, 0.0, length_m())))
 
 func tangent_at(s: float) -> Vector3:
 	return (point_at(s + 0.35) - point_at(s - 0.35)).normalized()

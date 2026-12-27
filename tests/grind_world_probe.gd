@@ -34,12 +34,61 @@ func _run() -> void:
 	a.curve.set_point_position(1,Vector3(0,0.23,-140))
 	await _frames(2)
 	check("instance curve edits rebuild contact and beam independently", absf(a.length_m()-140.0)<0.1 and absf(b.length_m()-original)<0.1 and a.get_node("_GeneratedBeam").mesh.get_aabb().size.z>139.0)
+	# Auto mode is derived, not destructive: manual handles and original
+	# points remain editable and sibling prefab instances stay independent.
+	a.curve.set_point_position(1,Vector3(0,0.23,-45))
+	a.curve.add_point(Vector3(45,8,-85))
+	a.curve.add_point(Vector3(45,8,-175),Vector3(0,0,5))
+	await _frames(2)
+	var manual_length := a.length_m()
+	var manual_knots := a.curve.point_count
+	var manual_handle := a.curve.get_point_in(3)
+	var knot := a.curve.get_point_position(1)
+	var manual_station := a.curve.get_closest_offset(knot)
+	var corner_angle := a.tangent_at(manual_station-1.0).angle_to(a.tangent_at(manual_station+1.0))
+	a.auto_smooth=true
+	await _frames(2)
+	var smooth_station := a._travel_curve.get_closest_offset(knot)
+	var smooth_angle := a.tangent_at(smooth_station-1.0).angle_to(a.tangent_at(smooth_station+1.0))
+	check("auto smooth retains authored path and manual handles", a.curve.point_count==manual_knots and a.curve.get_point_in(3)==manual_handle and b.length_m()==original and a._travel_curve!=a.curve)
+	check("smooth spline passes through knot and rounds heading", a.point_at(smooth_station).distance_to(a.to_global(knot))<0.05 and smooth_angle<corner_angle*0.5, str([corner_angle,smooth_angle]))
+	check("smooth endpoints unchanged", a.point_at(0).distance_to(a.to_global(a.curve.get_point_position(0)))<0.02 and a.point_at(a.length_m()).distance_to(a.to_global(a.curve.get_point_position(3)))<0.02 and a.usable())
+	var q := a.point_at(smooth_station-7.0)
+	var tangent := a.tangent_at(smooth_station-7.0)
+	var hit := a.capture(q-tangent*2.0,q+tangent*0.3,tangent*90.0)
+	check("capture follows generated spline rather than control polygon", not hit.is_empty() and a.point_at(hit.station).distance_to(q+tangent*0.3)<a.capture_radius)
+	var vertices: PackedVector3Array = a.get_node("_GeneratedBeam").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var nearest := INF
+	for v in vertices:
+		nearest=minf(nearest,a.to_global(v).distance_to(q))
+	check("generated beam follows smooth trajectory", nearest<1.0, str(nearest))
+	var smooth_length := a.length_m()
+	a.smooth_strength=0.3
+	await _frames(2)
+	check("smooth strength rebuilds same editable curve", absf(a.length_m()-smooth_length)>0.01 and a.curve.point_count==manual_knots)
+	# Editing a knot while the mode is enabled regenerates the real path.
+	var original_end := a.curve.get_point_position(3)
+	a.curve.set_point_position(3,original_end+Vector3(0,2,-12))
+	await _frames(2)
+	check("live point edit rebuilds auto-smoothed endpoint", a.point_at(a.length_m()).distance_to(a.to_global(original_end+Vector3(0,2,-12)))<0.02)
+	a.curve.set_point_position(3,original_end)
+	a.auto_smooth=false
+	await _frames(2)
+	check("toggle restores exact manual curve", a._travel_curve==a.curve and absf(a.length_m()-manual_length)<0.001)
+	b.auto_smooth=true
+	await _frames(2)
+	check("two-point smooth rail stays straight", absf(b.length_m()-original)<0.01 and b.point_at(original*0.5).distance_to(b.to_global(Vector3(0,0.23,-50)))<0.01)
 	a.scale=Vector3(2,1,1)
 	check("scaled path cannot register", not a.usable())
 	a.queue_free()
 	b.queue_free()
 	# Run the actual level from its authored start. The first rail sweeps right
 	# to the ramp; the second starts at the deck and crosses above containers.
+	# Optional actual gameplay regression with auto-smoothed world rails.
+	if "--smooth-rails" in OS.get_cmdline_user_args():
+		for rail in c.grind_rails:
+			rail.auto_smooth=true
+		await _frames(2)
 	var ground_line := "--ground-line" in OS.get_cmdline_user_args()
 	if ground_line:
 		var xf := c.start_transform

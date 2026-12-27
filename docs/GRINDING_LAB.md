@@ -76,6 +76,41 @@ and press F6 or use **Playtest → Drive Track** on the layout root. Edit
    sure the route crosses all required gates. Do not place spawn or reset
    markers on narrow rails: use the existing ground/deck markers.
 
+### Auto Smooth for freestanding rails
+
+The prefab is already a Path3D. Select its root, add/move a few Curve3D
+control points using the normal Godot path editing tools, then choose:
+
+- **Curve Shape → Auto Smooth Off (default):** use the authored curve exactly,
+  including straight segments and any manual Bezier in/out handles. Use this
+  for architecture-aligned rails or precisely shaped hand-authored splines.
+- **Auto Smooth On:** compute aligned Bezier handles through the authored
+  control points automatically, including changes of elevation. **Smooth
+  Strength** controls the handle length (lower = tighter, higher = broader
+  transitions). Two points still make a straight line.
+
+The original points and manual handles are not rewritten or multiplied.
+The derived Curve3D is transient and is rebuilt from the points whenever the
+curve or smoothing settings change. The generated I-beam, baked capture
+segments, tangent/arc-length travel and exit all use that same derived curve.
+The native Godot path gizmo still shows the original editable control curve;
+use the generated beam to inspect the actual smoothed shape (temporarily
+enable Generate Beam if authoring a bare contact path). Toggle Auto Smooth
+off to return to the original geometry without undoing any point edits.
+
+A smooth spline is not a collision-avoidance algorithm. It can bow away
+from the straight segments between points; inspect clearances, entry/exit
+alignment and the intended landings. Use well-spaced points and avoid
+near-vertical segments, tight hairpins or exact reversals. Keep auto-smoothing
+off when a rail must precisely follow straight architectural steel or a
+collider. No existing authored rail has been automatically changed.
+
+Headless regression: add `--smooth-rails` to the Grinding Works
+`grind_world_probe.gd` invocation to enable the option on the two traversed
+world rails for that test only. The probe also compares the sharp vs smoothed
+heading change, verifies control/handle preservation, edit/toggle behavior,
+straight two-point rails, capture and matching beam geometry.
+
 Rails are static during play, and sharp corners or near-vertical loops are
 not supported. Generated preview children are transient, not saved as geometry.
 A scaled or invalid rail is ignored with a warning. Editing a rail instance
