@@ -127,7 +127,7 @@ func _ready() -> void:
 	session.add_child(_lab_controls)
 	_select(_lab_controls, "wing", "Lab wing", LAB.WINGS, _select_wing)
 	_select(_lab_controls, "scenario", "Lab scenario", LAB.NAMES, _select_scenario)
-	_select(_lab_controls, "entry", "Jump entry speed", LAB.ENTRY_NAMES, func(_i): _refresh_session())
+	_select(_lab_controls, "entry", "Entry speed", LAB.ENTRY_NAMES, func(_i): _refresh_session())
 	_export_trial = _button(_lab_controls, "Export trial telemetry", func():
 		_lab().export_trial()
 		close())
@@ -658,7 +658,7 @@ func _sync_session() -> void:
 	_selectors["racer_count"].select(Game.racer_count - Game.MIN_RACERS)
 	var scenario: int = lab.scenario if lab != null else Game.lab_scenario
 	_selectors["scenario"].select(scenario)
-	_selectors["wing"].select(1 if scenario >= LAB.FIRST_JUMP else 0)
+	_selectors["wing"].select(LAB.wing_for(scenario))
 	_selectors["entry"].select(Game.lab_entry)
 	_pending_section = Game.section_test
 	_setup_course = ""
@@ -726,12 +726,12 @@ func _select_environment(i: int) -> void:
 
 func _select_scenario(i: int) -> void:
 	_selectors["scenario"].select(i)
-	_selectors["wing"].select(1 if i >= LAB.FIRST_JUMP else 0)
+	_selectors["wing"].select(LAB.wing_for(i))
 	_refresh_session()
 
 
 func _select_wing(i: int) -> void:
-	_select_scenario(LAB.FIRST_JUMP if i == 1 else 0)
+	_select_scenario(LAB.first_for_wing(i))
 
 
 func _select_race_mode(mode: String) -> void:

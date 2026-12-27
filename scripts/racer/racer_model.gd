@@ -332,8 +332,10 @@ func _read_mech() -> Dictionary:
 	var boost := bool(m.get("boosting"))
 	var drifting := bool(m.get("drifting"))
 	var throttle := float(m.get("throttle_in"))
+	var on_rail: bool = m is RacerMech and m.grinding()
 	var n := "coast"
 	if float(m.get("spin_t")) > 0.0: n = "spin"
+	elif on_rail: n = "coast"
 	elif not on_floor: n = "jet" if jet else "air"
 	elif drifting: n = "drift"
 	elif float(m.get("brake_in")) > 0.3: n = "brake"
@@ -347,7 +349,7 @@ func _read_mech() -> Dictionary:
 			# The main rear flames should not fire for pure lateral/reverse thrust.
 			boost = boost and hybrid_direction.dot((m as RacerMech).heading) > 0.5
 	return {"name": n, "grounded": on_floor, "speed": v.length(), "throttle": throttle, "steer": float(m.get("steer_in")),
-		"slip": float(m.get("slip")), "shunt": global_basis.x.normalized().dot(side_push), "v": v, "boost": boost, "jet": jet}
+		"grinding": on_rail, "slip": float(m.get("slip")), "shunt": global_basis.x.normalized().dot(side_push), "v": v, "boost": boost, "jet": jet}
 
 
 ## 1. The pose for what the racer is doing. Every number is chased by a spring, so changing
@@ -374,7 +376,10 @@ func _stance(st: Dictionary, dt: float) -> RigTargets:
 		var sx := 1.0 if s == "R" else -1.0
 		var f: Vector3 = p["f" + s]
 		var wave := sin(_phase) * sx * push
-		f = _chase("foot" + s, Vector3(f.x * sx, f.y, f.z), b["foot_hz"], b["foot_damp"], dt)
+		var foot_target := Vector3(f.x * sx, f.y, f.z)
+		if st.get("grinding", false):
+			foot_target = Vector3(0.17 * sx, 0.0, 0.6 * sx)
+		f = _chase("foot" + s, foot_target, b["foot_hz"], b["foot_damp"], dt)
 		f += Vector3(sx * maxf(wave, 0.0) * float(b["stride_out"]), 0.0, wave * float(b["stride_fwd"]))
 		tg.foot[s] = f + Vector3(0, _ankle_h, 0)
 		tg.planted[s] = clampf(up, 0.0, 1.0)
@@ -496,7 +501,7 @@ func _ground(tg: RigTargets, dt: float) -> void:
 		if tg.planted[s] > 0.01 and mech != null and not ghost and not sample_ground:
 			y = _ground_y[s]
 			n = _ground_n[s]
-		elif tg.planted[s] > 0.01 and mech != null and not ghost:
+		elif tg.planted[s] > 0.01 and mech != null and not ghost and not (mech is RacerMech and mech.grinding()):
 			var at := turn * (tg.foot[s] as Vector3)
 			var hit := _ray(Vector3(at.x, 1.7, at.z), Vector3(at.x, -1.3, at.z))
 			if not hit.is_empty():

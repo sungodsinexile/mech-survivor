@@ -25,6 +25,20 @@ var model: RacerModel
 var rig: RacerCamera
 var course: Course
 
+# Opt-in through explicit authored rail registration. Empty on every existing race.
+var grind_rails: Array[GrindRail] = []
+var grind_rail: GrindRail
+var grind_station := 0.0
+var grind_direction := 1.0
+var grind_cooldown := 0.0
+var _last_grind_rail: GrindRail
+var grind_mounts := 0
+var grind_exit := ""
+var grind_entry_speed := 0.0
+var grind_exit_speed := 0.0
+var grind_distance := 0.0
+var _grind_spark_time := 0.0
+
 # Active recovery is the default; forced recovery remains a lab comparator.
 var active_recovery := true
 var air_alignment_rate := 0.35 # radians/sec of automatic horizontal redirection
@@ -329,6 +343,8 @@ func _boost_requested() -> bool:
 func _finish_destruction() -> void:
 	if _destroyed or armor_charge > 0.0:
 		return
+	if grinding():
+		_leave_grind("destroyed")
 	_destroyed = true
 	deaths += 1
 	# Reuse the existing impact burst; no custom explosion animation/audio yet.
@@ -431,6 +447,16 @@ func kmh() -> float:
 
 
 func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
+	grind_rail = null
+	_last_grind_rail = null
+	grind_station = 0.0
+	grind_cooldown = 0.0
+	grind_mounts = 0
+	grind_exit = ""
+	grind_entry_speed = 0.0
+	grind_exit_speed = 0.0
+	grind_distance = 0.0
+	_grind_spark_time = 0.0
 	global_transform = Transform3D(Basis.IDENTITY, xf.origin)
 	heading = -xf.basis.z
 	heading = Vector3(heading.x, heading.y, heading.z).normalized()
@@ -567,6 +593,21 @@ func _physics_process(dt: float) -> void:
 	var profiling := Game.ai_profile
 	var tick := Time.get_ticks_usec() if profiling else 0
 	_read_input()
+	grind_cooldown = maxf(0.0, grind_cooldown - dt)
+	if grinding():
+		if jump_pressed:
+			_leave_grind("jump")
+			velocity += floor_n * tuning.jump_speed
+			hopped = true
+			Sfx.race_audio.body(self, "jump")
+		else:
+			# Rail contact supplies lateral force, not free steering. Forward and
+			# reverse propulsion still use the normal paid boost implementation.
+			side_in = 0.0
+			_side_held = false
+			if vector_in.x != 0.0:
+				vector_in = Vector2(0, signf(vector_in.y))
+				boost_held = vector_in != Vector2.ZERO
 	propulsion_active_tick = false
 	if not _boost_requested() or locked or spin_t > 0.0:
 		propulsion_committed = false
@@ -625,7 +666,9 @@ func _physics_process(dt: float) -> void:
 			heading = course.forward(progress_s)   # pointed back down the course
 	# Snapping would drag a mech that has just taken off back to the road.
 	floor_snap_length = FLOOR_SNAP if grounded or not _holding() else 0.0
-	if grounded:
+	if grinding():
+		_grind_drive(dt)
+	elif grounded:
 		_ground(dt)
 	else:
 		_air(dt)
@@ -649,11 +692,19 @@ func _physics_process(dt: float) -> void:
 	if profiling:
 		Game.race_profile.add("body",Time.get_ticks_usec()-tick)
 		tick=Time.get_ticks_usec()
-	move_and_slide()
+	var was_grinding := grinding()
+	var old_position := global_position
+	if was_grinding:
+		_move_grind(dt)
+	else:
+		move_and_slide()
 	if profiling:
 		Game.race_profile.add("collision",Time.get_ticks_usec()-tick)
 		tick=Time.get_ticks_usec()
-	_after_move(pre_v, dt)
+	if not was_grinding:
+		_after_move(pre_v, dt)
+		if not grind_rails.is_empty() and not locked and not jump_pressed and spin_t <= 0.0 and is_alive():
+			_try_grind(old_position)
 	if not is_alive():
 		_finish_destruction()
 		return
@@ -670,6 +721,154 @@ func _physics_process(dt: float) -> void:
 	if reset_held_t > 0.6:
 		reset_held_t = 0.0
 		fell.emit()
+
+
+func grinding() -> bool:
+	return is_instance_valid(grind_rail)
+
+
+func _try_grind(from: Vector3) -> void:
+	var best := INF
+	var chosen: GrindRail
+	var contact := {}
+	for rail in grind_rails:
+		if not is_instance_valid(rail) or (rail == _last_grind_rail and grind_cooldown > 0.0):
+			continue
+		var hit := rail.capture(from, global_position, velocity)
+		if not hit.is_empty() and float(hit.error) < best:
+			var correction := rail.point_at(hit.station) - global_position
+			# Bounded magnetic capture may not pass through a solid obstacle.
+			if correction.length_squared() > 0.000001 and test_move(global_transform, correction):
+				continue
+			best = hit.error
+			chosen = rail
+			contact = hit
+	if chosen == null:
+		return
+	grind_rail = chosen
+	grind_station = contact.station
+	grind_direction = contact.direction
+	grind_entry_speed = speed()
+	grind_mounts += 1
+	grind_exit = ""
+	heading = chosen.tangent_at(grind_station) * grind_direction
+	# Retain incoming longitudinal momentum; no bonus and no fixed rail speed.
+	velocity = heading * maxf(0.0, velocity.dot(heading))
+	global_position = chosen.point_at(grind_station)
+	floor_n = chosen.normal_at(grind_station)
+	grounded = true
+	jetting = false
+	drifting = false
+	hopped = false
+	hold_t = 0.0
+	air_t = 0.0
+	_on_wall = false
+	road_gap = 0.0
+	road_load = 1.0
+	floor_snap_length = 0.0
+	if not is_rival:
+		Game.style_event.emit("GRIND", 0.0)
+
+
+func _grind_drive(dt: float) -> void:
+	var t := tuning
+	heading = grind_rail.tangent_at(grind_station) * grind_direction
+	floor_n = grind_rail.normal_at(grind_station)
+	floor_snap_length = 0.0
+	var spd := maxf(0.0, velocity.dot(heading))
+	if throttle_in > 0.01 and spd < t.top_speed:
+		var accel := t.accel * maxf(0.0, 1.0 - pow(spd / t.top_speed, t.accel_falloff))
+		spd += accel * throttle_in * dt
+	if spd > t.top_speed and Game.boost_speed_mode != "resource":
+		spd = move_toward(spd, t.top_speed, t.ground_overspeed_drag(heading * spd, floor_n) * dt)
+	if throttle_in < 0.05:
+		spd = move_toward(spd, 0.0, t.coast_drag * dt)
+	if brake_in > 0.05:
+		spd = move_toward(spd, 0.0, t.brake * brake_in * dt)
+	var before := spd
+	if not locked:
+		spd = maxf(0.0, spd + t.slope_acceleration(floor_n).dot(heading) * dt)
+	slope_speed_gained += maxf(0.0, spd - before)
+	slope_speed_lost += maxf(0.0, before - spd)
+	velocity = heading * spd
+	yaw_requested = 0.0
+	yaw_applied = 0.0
+	grip_yaw_limit = 0.0
+	slip = 0.0
+	drifting = false
+	jetting = false
+
+
+func _leave_grind(reason: String) -> void:
+	grind_exit_speed = speed()
+	grind_exit = reason
+	if grinding():
+		_last_grind_rail = grind_rail
+	grind_rail = null
+	grind_cooldown = 0.28
+	grounded = false
+	floor_snap_length = 0.0
+	road_gap = 0.0
+	ride_rise = 0.0
+	body_rise = 0.0
+	air_t = 0.0
+	top_air = 0.0
+	hold_t = 0.0
+	hopped = false
+
+
+func _move_grind(dt: float) -> void:
+	var rail := grind_rail
+	var spd := maxf(0.0, velocity.dot(heading))
+	var requested := grind_station + spd * dt * grind_direction
+	var next := clampf(requested, 0.0, rail.length_m())
+	var destination := rail.point_at(next)
+	# Use the normal body collision shape for the constrained travel, never
+	# teleport through props. A hit breaks attachment and uses ordinary impact.
+	velocity = heading * spd
+	var hit := move_and_collide(destination - global_position)
+	if hit != null:
+		_grind_collision(hit)
+		return
+	grind_distance += absf(next - grind_station)
+	grind_station = next
+	heading = rail.tangent_at(next) * grind_direction
+	floor_n = rail.normal_at(next)
+	velocity = heading * spd
+	body_rise = velocity.y
+	ride_rise = velocity.y
+	_grind_spark_time -= dt
+	if _grind_spark_time <= 0.0 and spd > 8.0:
+		_grind_spark_time = 0.07
+		MachineFx.of(self).sparks(global_position, -heading + Vector3.UP * 0.25, 3, 10.0, 0.5, global_position.y - 0.4)
+	if (grind_direction > 0.0 and requested >= rail.length_m()) or (grind_direction < 0.0 and requested <= 0.0):
+		_leave_grind("end")
+		# Carry any remaining travel in this tick along the release tangent.
+		var remainder := absf(requested - next)
+		if remainder > 0.0:
+			hit = move_and_collide(heading * remainder)
+			if hit != null:
+				_grind_collision(hit)
+
+
+func _grind_collision(hit: KinematicCollision3D) -> void:
+	var pre := velocity
+	var normal := hit.get_normal()
+	_leave_grind("blocked")
+	var into := -pre.dot(normal)
+	if into >= tuning.crash_speed:
+		_crash(hit.get_position(), normal, pre, true)
+	else:
+		velocity = pre.slide(normal)
+		if absf(normal.y) <= 0.6 and into > 2.0:
+			# Same first-contact scrape charge and speed loss as normal skating.
+			var severity := clampf(into / tuning.crash_speed, 0.0, 1.0)
+			var covered := _pay_impact(tuning.impact_charge_cost * severity)
+			velocity *= 1.0 - tuning.scrape_loss * severity * (1.0 - tuning.armor_cushion * covered)
+			scrapes += 1
+			Sfx.race_audio.wall(self, hit.get_position(), severity)
+			if rig != null:
+				rig.add_shake(0.12 + severity * 0.18, -normal * into * 0.5)
 
 
 func _ground(dt: float) -> void:
@@ -1805,7 +2004,7 @@ func _orient_model(dt: float) -> void:
 		fwd = Vector3.FORWARD
 	# Lean into the turn (and the slide).
 	var spd := speed()
-	var want_lean := -steer_in * clampf(spd / 60.0, 0.0, 1.0) * (0.55 if drifting else 0.32)
+	var want_lean := 0.0 if grinding() else -steer_in * clampf(spd / 60.0, 0.0, 1.0) * (0.55 if drifting else 0.32)
 	lean = lerpf(lean, want_lean, 1.0 - exp(-6.0 * dt))
 	var b := Basis.looking_at(fwd, up)
 	b = b.rotated(fwd, lean)

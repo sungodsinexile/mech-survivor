@@ -91,7 +91,7 @@ var road_mode := "hold"
 var lab_active_recovery := true
 var lab_air_alignment := true
 var lab_scenario := 0
-var lab_entry := 0   # jump wing entry speed: 0 as designed, 1 slow, 2 frame top speed
+var lab_entry := 0   # jump/grinding wing entry speed: 0 as designed, 1 slow, 2 frame top speed
 var race_mode := "trial"
 # Total machines including the player. Session-local, like race format.
 const MIN_RACERS := 2
