@@ -3,23 +3,16 @@ extends RefCounted
 ## turn angle per metre within the road width, with a tiny length tie-breaker.
 ## Coordinates stay inside the road; this is a reference path, never a movement.
 var course: Course
-# Shared immutable broad phase, initialized by the first corridor.
-var blocker_index: RefCounted
-# Shared route-relative coarse obstacle queries, keyed by station bin and margin.
-var hazard_cache := {}
-# One ordinary expensive replan per physics tick per race. Urgent recovery
-# and initial plans may bypass the budget; never hold a missing/expired plan.
-var _plan_frame := -1
-var _plan_claims := 0
+# Shared environmental data separated from reference geometry.
+const PilotEnvironment := preload("res://scripts/race/pilot_environment.gd")
+var environment: PilotEnvironment
+var blocker_index: RefCounted:
+	get: return environment.blocker_index
+var hazard_cache: Dictionary:
+	get: return environment.hazard_cache
 
 func claim_plan(urgent: bool) -> bool:
-	var frame := Engine.get_physics_frames()
-	if frame!=_plan_frame:
-		_plan_frame=frame
-		_plan_claims=0
-	if _plan_claims>0 and not urgent: return false
-	_plan_claims+=1
-	return true
+	return environment.claim_plan(urgent)
 
 var closed := true
 var count: int
@@ -34,6 +27,7 @@ var ds := PackedFloat32Array()
 
 func _init(c: Course) -> void:
 	course = c
+	environment = PilotEnvironment.new(c)
 	closed = c.finish_s < 0.0 and (not c is AuthoredCourse or c.data.closed)
 	count = maxi(32, int(ceil(c.length / 12.0))) + (0 if closed else 1)
 	step = c.length / (count if closed else count-1)

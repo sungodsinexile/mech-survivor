@@ -1,5 +1,7 @@
 # Freeform navigation and rival AI — implementation handoff
 
+> **Archived experiment:** Track Lab is the owner’s chosen authoring workflow for circuit and A-to-B races. Preserve this prototype for compatibility; do not continue these freeform-specific phases as prerequisites for racing AI. See [current AI architecture](AI_ARCHITECTURE.md).
+
 **Status:** approved development direction, not implemented. Owner wants a separate AI workstream while the environment authoring engine is developed. This is the current specification for that work, not a request to rewrite the existing driving policy. Keep old experiments and tests runnable.
 
 ## Why this work exists

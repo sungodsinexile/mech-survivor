@@ -69,6 +69,8 @@ var slalom: Array = []                # [{s, lateral, r}]
 var checkpoints := PackedFloat32Array()
 var grind_rails: Array[GrindRail] = []
 var movers: Array[Mover] = []
+# Last applied mover clock, including pause and reset semantics.
+var movement_time := 0.0
 var bridge_s := 0.0                   # the overpass (upper crossing)
 var under_s := 0.0                    # the start straight under it
 
@@ -115,6 +117,7 @@ func register_movers() -> void:
 
 
 func move_things(race_time: float) -> void:
+	movement_time = race_time
 	for mover in movers:
 		if is_instance_valid(mover): mover.set_time(race_time)
 

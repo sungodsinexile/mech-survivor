@@ -9,6 +9,8 @@ class GradeCourse extends AuthoredCourse:
 	var crest := 0.0
 	func forward(_s: float) -> Vector3:
 		return Vector3(0.0,tilt,-sqrt(1.0-tilt*tilt))
+	func lateral_dir(_s: float) -> Vector3:
+		return Vector3.RIGHT
 	func vertical_curvature(_s: float) -> float:
 		return crest
 
@@ -28,12 +30,15 @@ func _run() -> void:
 	var points := PackedVector3Array()
 	for i in 12: points.append(slope.forward(0.0)*i*Corridor.STEP)
 	var path := {"points":points,"start":0.0,"complete":true}
-	var top := player.tuning.top_speed*player.tuning.sustain_speed_factor
+	var normal := slope.lateral_dir(0.0).cross(slope.forward(0.0)).normalized()
+	var top := player.tuning.boost_speed_ceiling(slope.forward(0.0),normal)
 	var envelope := d._envelope(path,player)
 	check("constant uphill grade retains full speed",is_equal_approx(envelope[5],top))
 	slope.tilt=-0.4
 	for i in points.size(): points[i]=slope.forward(0.0)*i*Corridor.STEP
 	path.points=points
+	normal=slope.lateral_dir(0.0).cross(slope.forward(0.0)).normalized()
+	top=player.tuning.boost_speed_ceiling(slope.forward(0.0),normal)
 	envelope=d._envelope(path,player)
 	check("constant downhill grade retains full speed",is_equal_approx(envelope[5],top))
 	slope.crest=-0.012

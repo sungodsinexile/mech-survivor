@@ -8,7 +8,11 @@ extends RefCounted
 var course: Course
 var route := "high"         # the split: "high" (mesa), "left" or "right" channel
 var use_jets := true
-var aggression := 0.75      # fraction of grip it plans corners with
+const PilotProfile := preload("res://scripts/race/pilot_profile.gd")
+var pilot_profile := PilotProfile.new()
+var aggression: float:
+	get: return pilot_profile.legacy_aggression
+	set(value): pilot_profile.legacy_aggression = value
 var drift := false          # drift the hairpin
 var jump_at := -1.0         # s to hop at (the mesa lip)
 var _jets := false

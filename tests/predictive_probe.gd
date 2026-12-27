@@ -11,7 +11,7 @@ func _run() -> void:
 	# Pure control-law checks, independent of the tested course topology.
 	var policy := Driver.new(c)
 	policy.configure(line)
-	var top := player.tuning.top_speed*player.tuning.sustain_speed_factor
+	var top := player.tuning.boost_speed_ceiling(Vector3.FORWARD,Vector3.UP)
 	var straight := PackedVector3Array([Vector3.ZERO,Vector3.FORWARD*12,Vector3.FORWARD*24,Vector3.FORWARD*36])
 	var sample := {"points":straight,"start":0.0,"complete":true,"pace":1.0,"speeds":PackedFloat32Array([top,top,top,top]),"limit_labels":PackedStringArray(["speed ceiling","speed ceiling","speed ceiling","speed ceiling"])}
 	var cmd := policy._controls(sample,player,Vector3.ZERO,Vector3.FORWARD*(top+1.0),Vector3.FORWARD,0.0,0.0,false,false)
@@ -35,14 +35,16 @@ func _run() -> void:
 	sample["limit_labels"]=PackedStringArray(["corner","corner","corner","corner"])
 	cmd=policy._controls(sample,player,Vector3.ZERO,Vector3.FORWARD*(player.tuning.drift_min_speed+5),Vector3.FORWARD,0.0,0.0,false,false)
 	check("zero energy still permits intentional lift-off drift",cmd.brake==1.0 and absf(cmd.steer)>0.5 and cmd.throttle==0.0 and not cmd.boost)
+	var saved := corridor.obstacles
 	if c is AuthoredCourse and not c.data.blockers.is_empty():
 		var o: Dictionary = c.data.blockers[0]
+		corridor.obstacles=[o]
 		var p: Vector3 = o.position
 		var r: Vector3 = o.basis.x
 		check("swept blocker catches clear endpoints",not corridor.blocker_hit(p-r*15.0,p+r*15.0,1.3).is_empty())
-		check("swept blocker clears offset segment",corridor.blocker_hit(p-r*15.0+Vector3.UP*20,p+r*15.0+Vector3.UP*20,1.3).is_empty())
+		var above := Vector3.UP*maxf(20.0,float(o.size.y)+10.0)
+		check("swept blocker clears offset segment",corridor.blocker_hit(p-r*15.0+above,p+r*15.0+above,1.3).is_empty())
 		# Synthetic full-width obstacle; verify no invalid target masquerades as a route.
-	var saved := corridor.obstacles
 	corridor.obstacles = []
 	var test_s := c.start_s+24.0
 	var block_s := test_s+48.0

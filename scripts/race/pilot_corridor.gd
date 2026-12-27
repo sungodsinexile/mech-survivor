@@ -5,6 +5,8 @@ const STEP := 12.0
 const BODY_RADIUS := 1.3
 const BlockerIndex := preload("res://scripts/race/pilot_blocker_index.gd")
 var _index: BlockerIndex
+const PilotEnvironment := preload("res://scripts/race/pilot_environment.gd")
+var environment: PilotEnvironment
 var direct_plans := 0
 var lattice_plans := 0
 var blocker_queries := 0
@@ -24,11 +26,8 @@ func _init(c: Course, reference: RefCounted) -> void:
 	if c is AuthoredCourse:
 		closed = c.data.closed
 		obstacles = c.data.blockers
-	if line != null and line.blocker_index != null:
-		_index = line.blocker_index
-	else:
-		_index = BlockerIndex.new(obstacles)
-		if line != null: line.blocker_index = _index
+	environment = line.environment if line!=null else PilotEnvironment.new(c)
+	_index = environment.static_index(obstacles)
 
 func point(s: float, offset: float = 0.0) -> Vector3:
 	if course is FreeformCourse:
@@ -165,7 +164,7 @@ func preview_bin(s: float) -> Dictionary:
 	var station := fposmod(s,course.length) if closed else clampf(s,0.0,course.length)
 	var bin := floori(station/PREVIEW_STEP)
 	var key := Vector2i(bin,roundi(margin*20.0))
-	if line.hazard_cache.has(key): return line.hazard_cache[key]
+	if environment.hazard_cache.has(key): return environment.hazard_cache[key]
 	var at := float(bin)*PREVIEW_STEP
 	var end := at+PREVIEW_STEP if closed else minf(at+PREVIEW_STEP,course.length)
 	var pad := BODY_RADIUS+margin
@@ -174,7 +173,7 @@ func preview_bin(s: float) -> Dictionary:
 	var name := blocker_hit(point(at,a),point(end,b),pad)
 	if name.is_empty(): name=blocker_hit(point(at),point(end),pad)
 	var result := _hazard(name,at+PREVIEW_STEP*0.5) if not name.is_empty() else {}
-	line.hazard_cache[key] = result
+	environment.hazard_cache[key] = result
 	return result
 
 
@@ -189,7 +188,7 @@ func _hazard(name: String, fallback_station: float) -> Dictionary:
 			span=maxf(PREVIEW_STEP,float(o.get("r",(o.size as Vector3).length()*0.5))+BODY_RADIUS+margin+12.0)
 			break
 	var cache_key := "%s:%d:%d" % [name,roundi(station),roundi(margin*20.0)]
-	if line.hazard_cache.has(cache_key): return line.hazard_cache[cache_key]
+	if environment.hazard_cache.has(cache_key): return environment.hazard_cache[cache_key]
 	var cap := INF
 	for offset in [-span,-span*0.5,0.0,span*0.5,span]:
 		cap=minf(cap,limit(station+offset))
@@ -207,7 +206,7 @@ func _hazard(name: String, fallback_station: float) -> Dictionary:
 					break
 			if clear: options.append(lane)
 	var result := {"station":station,"name":name,"lanes":options,"span":span}
-	line.hazard_cache[cache_key]=result
+	environment.hazard_cache[cache_key]=result
 	return result
 
 

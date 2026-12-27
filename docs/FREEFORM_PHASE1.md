@@ -1,4 +1,6 @@
 # Freeform navigation — Phase 1 checkpoint
+
+> **Archived experiment:** Track Lab is the owner’s chosen authoring workflow for circuit and A-to-B races. Preserve this prototype for compatibility; do not continue these freeform-specific phases as prerequisites for racing AI. See [current AI architecture](AI_ARCHITECTURE.md).
 Status: initial guided navigation prototype; **not Phase 1 acceptance or production-ready**. Developed from the handoff at 3bf02ab and integrated with the environment workstream at 79ccc9d on feature/piloting-lab. No frame tuning, player physics, boost economy, combat or legacy course generation changed.
 
 ## Playtest
