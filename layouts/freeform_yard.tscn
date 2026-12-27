@@ -51,7 +51,7 @@ gate_width = 400.0
 gate_height = 100.0
 
 [node name="Reset" type="Marker3D" parent="Checkpoints/FirstGate"]
-position = Vector3(0, 1, -16)
+position = Vector3(3, 1.32, -16)
 
 [node name="SecondGate" type="Marker3D" parent="Checkpoints"]
 position = Vector3(0, -10, -1150)
@@ -60,7 +60,7 @@ gate_width = 400.0
 gate_height = 110.0
 
 [node name="Reset" type="Marker3D" parent="Checkpoints/SecondGate"]
-position = Vector3(0, 11, -32)
+position = Vector3(0, 15.03, -32)
 
 [node name="Finish" type="Marker3D" parent="."]
 position = Vector3(0, 0, -1380)
