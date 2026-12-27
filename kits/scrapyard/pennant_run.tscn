@@ -1,7 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/pole.glb" id="1"]
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/cable.glb" id="2"]
+[ext_resource type="PackedScene" uid="uid://py078sd824u3" path="res://kits/scrapyard_details/pole.glb" id="1"]
+[ext_resource type="PackedScene" uid="uid://dn4u5v0ow5rbt" path="res://kits/scrapyard_details/cable.glb" id="2"]
+
 
 [node name="PennantRun" type="Node3D"]
 

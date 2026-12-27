@@ -1,10 +1,11 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/scaffold.glb" id="1"]
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/tarp.glb" id="2"]
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/container_half.glb" id="3"]
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/light_tower.glb" id="4"]
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/drums.glb" id="5"]
+[ext_resource type="PackedScene" uid="uid://b0436l2c1mpr0" path="res://kits/scrapyard_details/scaffold.glb" id="1"]
+[ext_resource type="PackedScene" uid="uid://c8wsuk61y6ily" path="res://kits/scrapyard_details/tarp.glb" id="2"]
+[ext_resource type="PackedScene" uid="uid://b7w33vft4133m" path="res://kits/scrapyard_details/container_half.glb" id="3"]
+[ext_resource type="PackedScene" uid="uid://bjf5ghe6k64t5" path="res://kits/scrapyard_details/light_tower.glb" id="4"]
+[ext_resource type="PackedScene" uid="uid://daw1wys1rst0c" path="res://kits/scrapyard_details/drums.glb" id="5"]
+
 
 [node name="CrowdStand" type="Node3D"]
 

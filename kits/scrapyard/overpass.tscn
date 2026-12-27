@@ -1,9 +1,10 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/ramp.glb" id="1"]
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/trestle.glb" id="2"]
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/deck.glb" id="3"]
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/tyre_wall.glb" id="4"]
+[ext_resource type="PackedScene" uid="uid://6tj5iyf44utd" path="res://kits/scrapyard_details/ramp.glb" id="1"]
+[ext_resource type="PackedScene" uid="uid://70wrwcfprh56" path="res://kits/scrapyard_details/trestle.glb" id="2"]
+[ext_resource type="PackedScene" uid="uid://cqkihu50ead0a" path="res://kits/scrapyard_details/deck.glb" id="3"]
+[ext_resource type="PackedScene" uid="uid://c3fkf2310maqf" path="res://kits/scrapyard_details/tyre_wall.glb" id="4"]
+
 
 [node name="Overpass" type="Node3D"]
 

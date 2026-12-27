@@ -1,7 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/hull_side.glb" id="1"]
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/hull_torn.glb" id="2"]
+[ext_resource type="PackedScene" uid="uid://drwxjjnf41k2y" path="res://kits/scrapyard_details/hull_side.glb" id="1"]
+[ext_resource type="PackedScene" uid="uid://dhoomxmo60efq" path="res://kits/scrapyard_details/hull_torn.glb" id="2"]
+
 
 [node name="HullTunnel" type="Node3D"]
 

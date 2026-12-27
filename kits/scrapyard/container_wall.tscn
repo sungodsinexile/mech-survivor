@@ -1,7 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/container.glb" id="1"]
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/creeper.glb" id="2"]
+[ext_resource type="PackedScene" uid="uid://dfy84e3b010d4" path="res://kits/scrapyard_details/container.glb" id="1"]
+[ext_resource type="PackedScene" uid="uid://c0gamxx5i46ni" path="res://kits/scrapyard_details/creeper.glb" id="2"]
+
 
 [node name="ContainerWall" type="Node3D"]
 

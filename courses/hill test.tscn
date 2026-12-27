@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://c73ypy4ukqjbl" path="res://scripts/track/track_point.gd" id="2_4obwk"]
 [ext_resource type="Script" uid="uid://4ycjc2xvl4j0" path="res://scripts/track/track_marker.gd" id="3_b7omb"]
 [ext_resource type="Script" uid="uid://btoqpkf4p6cc3" path="res://scripts/track/track_blocker.gd" id="4_4obwk"]
-[ext_resource type="PackedScene" uid="uid://cnhuy75wyttg" path="res://art/kits/scrapyard/wall.glb" id="5_b7omb"]
+[ext_resource type="PackedScene" uid="uid://cnhuy75wyttg" path="res://kits/scrapyard_details/wall.glb" id="5_b7omb"]
 
 [node name="AutocrossLab" type="Node3D" unique_id=160832888]
 script = ExtResource("1_hhdla")

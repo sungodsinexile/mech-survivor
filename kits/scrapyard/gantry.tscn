@@ -1,8 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/gantry_leg.glb" id="1"]
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/gantry_beam.glb" id="2"]
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/gantry_magnet.glb" id="3"]
+[ext_resource type="PackedScene" uid="uid://bphc7qubt6mue" path="res://kits/scrapyard_details/gantry_leg.glb" id="1"]
+[ext_resource type="PackedScene" uid="uid://ip1xxh60i5nr" path="res://kits/scrapyard_details/gantry_beam.glb" id="2"]
+[ext_resource type="PackedScene" uid="uid://di5yp0xg3ekwc" path="res://kits/scrapyard_details/gantry_magnet.glb" id="3"]
+
 
 [node name="Gantry" type="Node3D"]
 

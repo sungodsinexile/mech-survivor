@@ -5,9 +5,9 @@
 [resource]
 render_priority = 0
 shader = ExtResource("1_xcelk")
-shader_parameter/base_color = Color(0.6, 0.38, 0.27, 1)
+shader_parameter/base_color = Color(0.7847894, 0.7825366, 0.68983084, 1)
 shader_parameter/line_color = Color(0.48, 0.3, 0.21, 1)
-shader_parameter/cell = 4.0
-shader_parameter/major = 20.0
-shader_parameter/line_width = 0.035
-shader_parameter/roughness_value = 0.92
+shader_parameter/cell = 7.19
+shader_parameter/major = 22.08
+shader_parameter/line_width = -0.725
+shader_parameter/roughness_value = 1.9300000000000002

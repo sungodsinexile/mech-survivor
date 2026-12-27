@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://art/kits/scrapyard/container.glb" id="ext_1"]
+[ext_resource type="PackedScene" uid="uid://dfy84e3b010d4" path="res://kits/scrapyard_details/container.glb" id="ext_1"]
+
 
 [node name="ContainerYard" type="Node3D"]
 
