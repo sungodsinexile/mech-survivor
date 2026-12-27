@@ -23,6 +23,26 @@ func _run() -> void:
 	if c==null:
 		get_tree().quit(1)
 		return
+	check("original grid and resets pass",c.validate_spawn_clearance(8).is_empty(),str(c.validate_spawn_clearance(8)))
+	var blocked_reset := _box(c,c.resets[0].origin+Vector3.UP,Vector3(3,3,3))
+	blocked_reset.name="DiagnosticObstacle"
+	await _frames(2)
+	var diagnostics := c.spawn_clearance_diagnostics(1)
+	check("blocked reset identifies its exact authored marker",diagnostics.size()==1 and diagnostics[0].marker=="Checkpoints/Gate0/Reset",str(diagnostics))
+	check("collision diagnostic names physical obstacle and location",diagnostics.size()==1 and "DiagnosticObstacle" in diagnostics[0].message and "-133.0" in diagnostics[0].message,str(diagnostics))
+	race._freeform_checked=false
+	await _frames(2)
+	check("blocked race stops and displays persistent report",race.state=="finished" and not race.hud.draw.visible)
+	var cfg := ConfigFile.new()
+	check("editor clearance report round trips",cfg.load(FreeformLayout.REPORT_FILE)==OK and cfg.get_value(Game.course_id,"diagnostics",[])==diagnostics)
+	blocked_reset.queue_free()
+	await _frames(2)
+	var reset := c.gates[0].get_node("Reset") as Marker3D
+	reset.position.y+=10.0
+	diagnostics=c.spawn_clearance_diagnostics(1)
+	check("height-only failure explains sampled ground and marker height",diagnostics.size()==1 and "11.0 m above" in diagnostics[0].message,str(diagnostics))
+	reset.position.y-=10.0
+	check("fixed marker clears report",c.spawn_clearance_diagnostics(1).is_empty())
 	# Close-fitting passage: 12m clear between actual static collision.
 	_box(c,Vector3(-28,3,-565),Vector3(44,6,20))
 	_box(c,Vector3(28,3,-565),Vector3(44,6,20))

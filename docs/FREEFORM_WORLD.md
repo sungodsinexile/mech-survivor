@@ -15,17 +15,30 @@ For large first-pass structures and continuous ramps/decks, use [Macro architect
    hill/valley; cyan rectangle = plateau or slope. Move the marker in Y to
    change height. Rotate in Y to change orientation. Terrain updates after
    a short debounce.
-3. Drag existing `.glb` kit parts from `art/kits/scrapyard/` under World/Kit
+3. Drag existing `.glb` kit parts from `kits/scrapyard_details/` under World/Kit
    (or anywhere in the world); ordinary Godot collision-bearing geometry
    works too. Save the world. See [kit guide](SCRAPYARD_KIT.md).
 4. Open `layouts/freeform_yard.tscn`. The world is shown as a transient
    preview; edit the **world scene** for permanent geometry, not the preview.
    Move the layout markers to match. Reopen the layout after editing the
    world if its cached preview hasn't updated.
-5. Press F6 on the **layout** scene, not the world scene, to launch into the
-   usual race scene. Or choose **Freeform yard (solo prototype)** under
-   Esc → Session → Course and launch. Use the normal controls and tuning.
-   F8 stops editor play. The race menu supports Predictive packs with authored grid/reset clearance checks. F6 remains solo.
+5. Select the **layout root** and use its Inspector **Playtest → Drive Track**
+   (solo) or **Drive Pack** (Predictive rivals, using current racer count).
+   Both save open scenes and immediately launch into the normal race. F6
+   on the layout scene remains solo, and the Session menu still works.
+   F8 stops editor play.
+6. If spawn/reset validation blocks the drive, the game displays a persistent
+   report listing exact marker paths, world coordinates, and the cause:
+   missing/steep ground, wrong height, outside bounds, nearby grid marker,
+   discontinuity or named world collider/headroom. Return to the editor,
+   select the layout root, and click **Select Next Blocked Marker**. This
+   selects the last playtest's marker; press F in the 3D viewport to frame
+   it. For multiple problems, reselect the layout root and click again to
+   cycle through them. The Output panel also records the full reason. Fix
+   the marker or the world geometry, then drive again. The report is local
+   to each layout and updates on every launch; it is not a live editor
+   validation. Clearance remains conservative, including the space around
+   the marker; ground sampling uses the highest traversable surface.
 
 To make a new world, duplicate the world scene and edit it. Duplicate its
 layout scene into `res://layouts/` (unique filename), assign the new world

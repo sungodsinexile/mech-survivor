@@ -204,13 +204,18 @@ func surface_sample(p: Vector3) -> Dictionary:
 	p.y=at.y-(normal.x*(p.x-at.x)+normal.z*(p.z-at.z))/normal.y
 	return {"position":p,"normal":normal,"rid":hit.rid}
 
-func _clear_cell(key: Vector2i,pad: float) -> String:
+func _collider_name(collider: Node) -> String:
+	if collider==null: return "unknown"
+	if world_root.is_ancestor_of(collider): return str(world_root.get_path_to(collider))
+	return str(collider.get_path())
+
+func _clear_cell(key: Vector2i,pad: float,describe := false) -> String:
 	var radius := ceilf(pad*4.0)*0.25+CELL*0.707107
 	var cache_key := Vector3i(key.x,key.y,ceili(pad*4.0))
-	if _clear_cache.has(cache_key):
+	if not describe and _clear_cache.has(cache_key):
 		cache_hits+=1
 		return _clear_cache[cache_key]
-	if _clear_cache.size()>=MAX_CACHE: return "clearance cache limit"
+	if not describe and _clear_cache.size()>=MAX_CACHE: return "clearance cache limit"
 	var p := Vector3(key.x*CELL,0,key.y*CELL)
 	var ground := surface_sample(p)
 	var result := ""
@@ -220,6 +225,7 @@ func _clear_cell(key: Vector2i,pad: float) -> String:
 		p=ground.position
 		if not playable_bounds.has_point(p-Vector3(radius,0,radius)) or not playable_bounds.has_point(p+Vector3(radius,BODY_HEIGHT,radius)):
 			result="playable bounds"
+			if describe: result+=" (clearance footprint extends outside layout Playable Bounds)"
 		else:
 			# Ground support must extend around the whole inflated body.
 			for angle in range(8):
@@ -227,6 +233,7 @@ func _clear_cell(key: Vector2i,pad: float) -> String:
 				var support := surface_sample(side)
 				if support.is_empty() or absf(support.position.y-p.y)>radius*MAX_GRADE+0.35:
 					result="edge / discontinuity"
+					if describe: result+=" near "+str(side)
 					break
 			if result.is_empty():
 				_shape.radius=radius
@@ -239,9 +246,18 @@ func _clear_cell(key: Vector2i,pad: float) -> String:
 				# collision, including unflagged containers, blocks this cell.
 				q.exclude=[ground.rid]
 				query_count+=1
-				if not get_world_3d().direct_space_state.intersect_shape(q,1).is_empty():
+				var collisions := get_world_3d().direct_space_state.intersect_shape(q,8 if describe else 1)
+				if not collisions.is_empty():
 					result="world collision / headroom"
-	if _clear_cache.size()<MAX_CACHE: _clear_cache[cache_key]=result
+					if describe:
+						var names := PackedStringArray()
+						for collision in collisions:
+							var collider := collision.collider as Node
+							if collider!=null:
+								var name_ := _collider_name(collider)
+								if not names.has(name_): names.append(name_)
+						if not names.is_empty(): result+=" — collider(s): "+", ".join(names)
+	if not describe and _clear_cache.size()<MAX_CACHE: _clear_cache[cache_key]=result
 	return result
 
 ## Conservative local segment traversal. Cached grid queries are shared by
@@ -346,21 +362,43 @@ func crossed_gate_plane(index: int, previous: Vector3,current: Vector3) -> bool:
 	var gate := gates[index]
 	return gate.to_local(previous).z>0.0 and gate.to_local(current).z<=0.0
 
+## Same clearance criteria as before, but a cold descriptive query at each
+## authored marker retains the exact collider instead of the AI cache's reason.
+func spawn_clearance_diagnostics(grid_count: int) -> Array[Dictionary]:
+	var diagnostics: Array[Dictionary]=[]
+	var seen: Array[Marker3D]=[]
+	var markers: Array[Marker3D]=[layout.get_node("Start") as Marker3D]
+	var grid := layout.get_node_or_null("Grid")
+	if grid!=null:
+		for slot in grid.get_children():
+			if slot is Marker3D: markers.append(slot)
+	markers.resize(mini(grid_count,markers.size()))
+	var count := markers.size()
+	for i in resets.size(): markers.append(gates[i].get_node("Reset") as Marker3D)
+	for i in markers.size():
+		var marker := markers[i]
+		var p := marker.global_position
+		var path := str(layout.get_path_to(marker))
+		var reasons := PackedStringArray()
+		var hit := surface_sample(p)
+		if hit.is_empty():
+			reasons.append("No suitable traversable ground (check collision layer 3 and slope).")
+		else:
+			var above := p.y-float(hit.position.y)
+			if absf(above-1.0)>2.0:
+				reasons.append("Marker is %.1f m above sampled ground (Y %.1f, %s); expected about 1 m." % [above,hit.position.y,_collider_name(_ground(_cell(p)).collider as Node)])
+		var blocked := _clear_cell(_cell(p),1.3,true)
+		if not blocked.is_empty(): reasons.append(blocked)
+		if i<count:
+			for other in seen:
+				if p.distance_to(other.global_position)<7.0:
+					reasons.append("Too close to "+str(layout.get_path_to(other))+" (minimum 7 m).")
+			seen.append(marker)
+		if not reasons.is_empty():
+			diagnostics.append({"marker":path,"message":"%s at (%.1f, %.1f, %.1f): %s" % [path,p.x,p.y,p.z,"; ".join(reasons)]})
+	return diagnostics
+
 func validate_spawn_clearance(grid_count: int) -> PackedStringArray:
 	var errors_out := PackedStringArray()
-	var seen: Array[Vector3]=[]
-	var count := mini(grid_count,grid_transforms.size())
-	for i in count+resets.size():
-		var is_grid := i<count
-		var xf := grid_transforms[i] if is_grid else resets[i-count]
-		var p := xf.origin
-		var label := "Grid %d" % i if is_grid else "Reset %d" % (i-count)
-		var hit := surface_sample(p)
-		var blocked := link_blocked(p,p,1.3)
-		if hit.is_empty() or absf(p.y-float(hit.position.y)-1.0)>2.0 or not blocked.is_empty():
-			errors_out.append(label+" not safe: "+blocked)
-		if is_grid:
-			for other in seen:
-				if p.distance_to(other)<7.0: errors_out.append(label+" overlaps another grid slot")
-			seen.append(p)
+	for diagnostic in spawn_clearance_diagnostics(grid_count): errors_out.append(diagnostic.message)
 	return errors_out

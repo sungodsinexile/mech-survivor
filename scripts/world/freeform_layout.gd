@@ -7,6 +7,16 @@ extends Node3D
 @export var world: PackedScene
 @export var playable_bounds := AABB(Vector3(-400,-100,-1800),Vector3(800,400,2200))
 @export var guide_width := 180.0
+const LAUNCH_FILE := "user://freeform_launch.cfg"
+const REPORT_FILE := "user://freeform_clearance_report.cfg"
+
+@export_group("Playtest")
+@export_tool_button("Drive Track", "Play") var drive_track := _drive.bind(false)
+@export_tool_button("Drive Pack", "Play") var drive_pack := _drive.bind(true)
+@export_tool_button("Select Next Blocked Marker", "Search") var select_blocked := _select_blocked
+var _report_index := 0
+var _last_report := ""
+
 var _preview: Node3D
 var _last_world: PackedScene
 
@@ -30,6 +40,61 @@ func _preview_world() -> void:
 			_preview.name = "_WorldPreview"
 			add_child(_preview)
 
+func _drive(with_rivals: bool) -> void:
+	if not Engine.is_editor_hint(): return
+	if EditorInterface.get_edited_scene_root()!=self or FreeformCatalog.id_for(scene_file_path).is_empty():
+		push_warning("Open this layout as its own saved scene under res://layouts/ first.")
+		return
+	var problems := issues()
+	if not problems.is_empty():
+		push_warning("Cannot drive: "+"; ".join(problems))
+		return
+	# World and layout can both have unsaved changes in different scene tabs.
+	EditorInterface.save_all_scenes()
+	var cfg := ConfigFile.new()
+	cfg.set_value("launch","course",FreeformCatalog.id_for(scene_file_path))
+	cfg.set_value("launch","rivals",with_rivals)
+	var error := cfg.save(LAUNCH_FILE)
+	if error!=OK:
+		push_error("Cannot drive: "+error_string(error))
+		return
+	EditorInterface.play_current_scene()
+
+static func save_clearance_report(id: String, diagnostics: Array[Dictionary]) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(REPORT_FILE)
+	cfg.set_value(id,"diagnostics",diagnostics)
+	var error := cfg.save(REPORT_FILE)
+	if error!=OK: push_warning("Could not save clearance report: "+error_string(error))
+
+func _select_blocked() -> void:
+	if not Engine.is_editor_hint(): return
+	var cfg := ConfigFile.new()
+	var id := FreeformCatalog.id_for(scene_file_path)
+	if cfg.load(REPORT_FILE)!=OK or not cfg.has_section_key(id,"diagnostics"):
+		print("No clearance report for this layout yet. Drive it first.")
+		return
+	var diagnostics: Array = cfg.get_value(id,"diagnostics",[])
+	if diagnostics.is_empty():
+		print("Last validation passed for "+display_name+".")
+		return
+	var signature := str(diagnostics)
+	if signature!=_last_report:
+		_last_report=signature
+		_report_index=0
+	var diagnostic: Dictionary = diagnostics[_report_index%diagnostics.size()]
+	_report_index+=1
+	var marker := get_node_or_null(NodePath(diagnostic.marker))
+	print("[last playtest] "+str(diagnostic.message))
+	if marker!=null:
+		var selection := EditorInterface.get_selection()
+		selection.clear()
+		selection.add_node(marker)
+		EditorInterface.edit_node(marker)
+		print("Selected "+str(diagnostic.marker)+". Press F in the 3D viewport to frame it.")
+	else:
+		print("Marker no longer exists. Launch again to refresh the report.")
+
 func _launch() -> void:
 	# The adapter uses a detached instance for source data and moves it into
 	# the race with activation disabled, so only a direct F6 launches here.
@@ -42,6 +107,12 @@ func _launch() -> void:
 	Game.course_id = id
 	Game.section_test = false
 	Game.race_mode = "trial"
+	var cfg := ConfigFile.new()
+	if cfg.load(LAUNCH_FILE)==OK:
+		if cfg.get_value("launch","course","")==id and cfg.get_value("launch","rivals",false):
+			Game.race_mode="pack"
+			Game.ai_skill="predictive"
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(LAUNCH_FILE))
 	get_tree().change_scene_to_file("res://scenes/race.tscn")
 
 func issues() -> PackedStringArray:

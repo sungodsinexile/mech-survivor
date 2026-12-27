@@ -115,6 +115,24 @@ func _process(dt: float) -> void:
 	draw.queue_redraw()
 
 
+func show_clearance_failure(messages: PackedStringArray) -> void:
+	var panel := PanelContainer.new()
+	add_child(panel)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.anchor_left=0.12
+	panel.anchor_right=0.88
+	panel.anchor_top=0.12
+	panel.anchor_bottom=0.88
+	panel.offset_left=0
+	panel.offset_right=0
+	panel.offset_top=0
+	panel.offset_bottom=0
+	var report := RichTextLabel.new()
+	report.add_theme_font_size_override("normal_font_size",18)
+	report.text="CANNOT DRIVE — blocked spawn/reset markers\n\n"+"\n\n".join(messages)+"\n\nStop the playtest (F8). In the layout root Inspector, use Select Next Blocked Marker and press F in the 3D viewport to locate it. Fix the marker or world collision and drive again."
+	panel.add_child(report)
+	draw.hide()
+
 func _on_draw() -> void:
 	if player == null or race == null:
 		return

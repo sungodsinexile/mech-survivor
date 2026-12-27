@@ -332,11 +332,15 @@ func _process(dt: float) -> void:
 func _physics_process(dt: float) -> void:
 	if course is FreeformCourse and not _freeform_checked:
 		_freeform_checked=true
-		var issues: PackedStringArray=course.validate_spawn_clearance(pack.rivals.size()+1 if pack!=null else 1)
-		if not issues.is_empty():
-			_course_error="Invalid freeform grid/reset: "+"; ".join(issues)
-			push_error(_course_error)
-			Game.say(_course_error,Color.ORANGE)
+		var diagnostics: Array[Dictionary]=course.spawn_clearance_diagnostics(pack.rivals.size()+1 if pack!=null else 1)
+		FreeformLayout.save_clearance_report(Game.course_id,diagnostics)
+		if not diagnostics.is_empty():
+			_course_error="Invalid freeform grid/reset"
+			var messages := PackedStringArray()
+			for diagnostic in diagnostics:
+				messages.append(diagnostic.message)
+				push_error(diagnostic.message)
+			hud.show_clearance_failure(messages)
 			state="finished"
 	if not is_equal_approx(Game.boost_recharge_scale, _initial_recharge_scale):
 		_mixed_resource_run = true
