@@ -25,7 +25,8 @@ const COLUMNS := [
 	"melee_attempts", "attack_ready_windows", "attack_ready_seconds", "reflex_hits",
 	"ranged_presses", "ranged_shots", "ranged_hits", "ranged_spent", "ranged_ready_windows", "ranged_ready_seconds", "ranged_lock_acquisitions", "ranged_lateral_delta_v",
 	"slope_speed_gained_mps", "slope_speed_lost_mps", "landing_speed_retained_mps", "floor_normal_y",
-	"nav_reason", "nav_plan_ms", "nav_world_queries_total", "nav_cache_hits_total", "nav_links_total", "nav_blocked_links_total"
+	"nav_reason", "nav_plan_ms", "nav_world_queries_total", "nav_cache_hits_total", "nav_links_total", "nav_blocked_links_total",
+	"grinding", "grind_rail", "grind_mounts", "grind_station_m", "grind_distance_m", "grind_entry_speed_mps", "grind_exit_speed_mps", "grind_exit"
 ]
 
 var metadata := {}
@@ -72,7 +73,7 @@ func note_settings(r) -> void:
 func begin(r) -> void:
 	_started = true
 	var c: Course = r.course
-	metadata = {"schema_version": 8, "course_id": Game.course_id,
+	metadata = {"schema_version": 9, "course_id": Game.course_id,
 		"course_title": Game.course_id.trim_prefix(TrackCatalog.PREFIX).uri_decode() if c is AuthoredCourse else Race.course_name(Game.course_id),
 		"track_revision": (c as AuthoredCourse).data.fingerprint if c is AuthoredCourse else "",
 		"length_m": c.length, "start_s_m": c.start_s, "finish_s_m": c.finish_s,
@@ -87,6 +88,7 @@ func begin(r) -> void:
 		metadata["world_id"]=c.world_id
 		metadata["layout_id"]=c.layout_id
 		metadata["track_revision"]=c.revision
+		metadata["grind_rails"]=Array(c.grind_rails.map(func(rail): return {"path":str(c.world_root.get_path_to(rail)), "length_m":rail.length_m()}))
 	var bodies: Array = [r.player]
 	if r.pack != null: bodies.append_array(r.pack.rivals)
 	for i in bodies.size():
@@ -236,7 +238,9 @@ func _row(r, e: Dictionary) -> Array:
 		_q(m.slope_speed_gained), _q(m.slope_speed_lost), _q(m.landing_speed_retained), _q(m.floor_n.y),
 		ai.reason if predictive and freeform else "", ai.last_plan_ms if predictive and freeform else null,
 		r.course.query_count if freeform else null, r.course.cache_hits if freeform else null,
-		r.course.link_count if freeform else null, r.course.blocked_count if freeform else null
+		r.course.link_count if freeform else null, r.course.blocked_count if freeform else null,
+		m.grinding(), str(r.course.world_root.get_path_to(m.grind_rail)) if freeform and m.grinding() else "", m.grind_mounts,
+		_q(m.grind_station), _q(m.grind_distance), _q(m.grind_entry_speed), _q(m.grind_exit_speed), m.grind_exit
 	]
 
 func _emit_row(r, e: Dictionary) -> void:

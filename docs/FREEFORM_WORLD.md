@@ -47,6 +47,19 @@ layout scenes at the top level of that folder are currently discovered.
 Multiple layouts can reference one world. No race-specific node is needed
 inside the world; arena/boss modes are future work, not implemented.
 
+## Grindable routes
+
+Drag `kits/macro/grind_rail.tscn` into the **world** scene. Its editable Path3D
+curve and generated orange I-beam are saved as source data; extend/curve the
+path instead of scaling the node. Rail guides register automatically on load,
+including nested kit instances. No checkpoint or AI guide is required for the
+rail itself. Keep existing gates and safe ground/deck resets and leave ordinary
+colliders clear of the travel path. The generated beam is visual, not a narrow
+collision mesh; nearby supports and obstacles are still physical. See
+[Grinding Lab / world authoring](GRINDING_LAB.md) and the complete
+`worlds/grinding_works.tscn` / `layouts/grinding_works.tscn` example.
+Rivals share the same physics but do not choose rail routes intelligently yet.
+
 ## Terrain stamps
 
 `FreeformTerrain` is an ordinary @tool Node3D. Its Size is X/Z extent in metres

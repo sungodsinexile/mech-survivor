@@ -1,21 +1,52 @@
+@tool
 class_name GrindRail
 extends Path3D
 ## Authored centerline for the root of a grinding racer. Geometry remains separate.
 ## Static, unit-scale paths; the curve is baked once, not queried from world meshes.
+## Optional generated visual beam follows the editable Curve3D in editor and runtime.
 @export_range(0.1, 3.0, 0.05) var capture_radius := 1.0
 @export_range(0.0, 1.0, 0.05) var min_alignment := 0.45
 @export_range(0.0, 30.0, 0.5) var min_entry_speed := 5.0
+@export_group("Beam preview")
+@export var generate_beam := false:
+	set(value):
+		generate_beam = value
+		_queue_rebuild()
+@export_range(0.25, 3.0, 0.05) var beam_width := 0.85:
+	set(value):
+		beam_width = value
+		_queue_rebuild()
+@export_range(0.15, 3.0, 0.05) var beam_depth := 0.55:
+	set(value):
+		beam_depth = value
+		_queue_rebuild()
+@export var beam_color := Color(0.92, 0.40, 0.10):
+	set(value):
+		beam_color = value
+		_queue_rebuild()
+var _beam: MeshInstance3D
+var _rebuild_pending := false
 var _points := PackedVector3Array()
 var _stations := PackedFloat32Array()
 var _bounds := AABB()
 
 func _ready() -> void:
+	curve_changed.connect(_queue_rebuild)
 	rebuild()
 
+func _queue_rebuild() -> void:
+	if not is_inside_tree() or _rebuild_pending:
+		return
+	_rebuild_pending = true
+	rebuild.call_deferred()
+
 func rebuild() -> void:
+	_rebuild_pending = false
 	_points.clear()
 	_stations.clear()
 	if curve == null:
+		_rebuild_beam()
+		update_configuration_warnings()
 		return
 	_points = curve.get_baked_points()
 	var station := 0.0
@@ -26,6 +57,91 @@ func rebuild() -> void:
 			station += _points[i].distance_to(_points[i-1])
 			_bounds = _bounds.expand(_points[i])
 		_stations.append(station)
+	_rebuild_beam()
+	update_configuration_warnings()
+
+## Scale changes arc distance and the capture radius, so fail visibly instead of
+## letting a scaled instance appear driveable with incorrect physics.
+func usable() -> bool:
+	if not is_inside_tree() or length_m() <= 0.1:
+		return false
+	var b := global_basis
+	if not b.is_equal_approx(b.orthonormalized()) or b.determinant() <= 0.0:
+		return false
+	for i in _points.size() - 1:
+		var tangent := (b * (_points[i + 1] - _points[i])).normalized()
+		if absf(tangent.y) > 0.98:
+			return false
+	return true
+
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := PackedStringArray()
+	if curve == null or curve.point_count < 2:
+		warnings.append("Add a Curve3D with at least two distinct points.")
+	elif is_inside_tree() and not usable():
+		warnings.append("Rail must have a nonzero length, unit scale and nonvertical travel. Edit curve points instead of scaling.")
+	return warnings
+
+## No owner: preview geometry is regenerated from the saved Curve3D, never
+## serialized as extra child nodes. Like the lab, the beam is visual support;
+## separately authored obstacles and supports remain solid.
+func _rebuild_beam() -> void:
+	if is_instance_valid(_beam):
+		remove_child(_beam)
+		_beam.queue_free()
+		_beam = null
+	if not generate_beam or length_m() <= 0.1:
+		return
+	var step_count := clampi(ceili(length_m() / 1.5), 1, 4096)
+	var sections: Array[PackedVector3Array] = []
+	# Build three strips (top flange, web, bottom flange) along the actual curve.
+	var profiles := [
+		Vector4(beam_width * 0.5, -0.06, -0.06 - beam_depth * 0.20, 0),
+		Vector4(beam_width * 0.19, -0.06 - beam_depth * 0.20, -0.06 - beam_depth * 0.80, 0),
+		Vector4(beam_width * 0.5, -0.06 - beam_depth * 0.80, -0.06 - beam_depth, 0)
+	]
+	var mesh := ArrayMesh.new()
+	for j in profiles.size():
+		sections.clear()
+		var profile: Vector4 = profiles[j]
+		for i in range(step_count + 1):
+			var s := length_m() * float(i) / step_count
+			var at := curve.sample_baked(s)
+			var tangent := (curve.sample_baked(minf(s + 0.35, length_m())) - curve.sample_baked(maxf(s - 0.35, 0.0))).normalized()
+			var side := tangent.cross(Vector3.UP).normalized()
+			if side.is_zero_approx(): side = Vector3.RIGHT
+			var up := side.cross(tangent).normalized()
+			sections.append(PackedVector3Array([
+				at - side * profile.x + up * profile.y,
+				at + side * profile.x + up * profile.y,
+				at + side * profile.x + up * profile.z,
+				at - side * profile.x + up * profile.z
+			]))
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_smooth_group(-1)
+		for i in step_count:
+			for edge in 4:
+				var other := (edge + 1) % 4
+				_quad(st, sections[i][edge], sections[i+1][edge], sections[i+1][other], sections[i][other])
+		_quad(st, sections[0][0], sections[0][1], sections[0][2], sections[0][3])
+		_quad(st, sections[-1][3], sections[-1][2], sections[-1][1], sections[-1][0])
+		st.generate_normals()
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = beam_color if j == 0 else Color(0.30, 0.32, 0.35)
+		mat.metallic = 0.4
+		mat.roughness = 0.65
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		st.set_material(mat)
+		st.commit(mesh)
+	_beam = MeshInstance3D.new()
+	_beam.name = "_GeneratedBeam"
+	_beam.mesh = mesh
+	add_child(_beam)
+
+func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	for v in [a, b, c, a, c, d]:
+		st.add_vertex(v)
 
 func length_m() -> float:
 	return _stations[-1] if _stations.size() > 1 else 0.0
@@ -60,7 +176,7 @@ func capture(from: Vector3, to: Vector3, travel: Vector3) -> Dictionary:
 		var pair := Geometry3D.get_closest_points_between_segments(a, b, p, q)
 		var error := pair[0].distance_squared_to(pair[1])
 		# Do not attach a machine flying underneath an overhead rail.
-		if error > best or pair[0].y < pair[1].y - 0.45:
+		if error > best or to_global(pair[0]).y < to_global(pair[1]).y - 0.45:
 			continue
 		var s := _stations[i] + p.distance_to(pair[1])
 		var tangent := tangent_at(s)

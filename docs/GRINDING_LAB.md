@@ -1,6 +1,6 @@
 # Grinding Lab — authored rail traversal, first experiment
 
-**Status:** playable solo movement prototype, not a race/AI feature. The goal is a
+**Status:** validated lab prototype and authored freeform-world traversal. AI route selection is not implemented. The goal is a
 forgiving, momentum-preserving contact grind with no balance meter, trick score,
 dedicated grind input, free boost or energy reward. Keep the existing frame tuning.
 
@@ -31,6 +31,62 @@ before attempting a boost-assisted transfer, or switch the existing experiment
 to full starting energy for an isolated technique test. A failed approach is
 not automatically saved: ordinary skating, flight and collisions continue.
 
+
+## Place rails in a real level
+
+The editable example is **Grinding Works — rail yard** in the Session course
+selector (solo recommended). Alternatively open `layouts/grinding_works.tscn`
+and press F6 or use **Playtest → Drive Track** on the layout root. Edit
+`worlds/grinding_works.tscn`, not the layout's temporary world preview.
+
+- Drive straight from the start to the orange ground rail. It gently sweeps
+  right into the existing Long Ramp and elevated deck.
+- Continue onto the main elevated rail over the container yard, or jump and
+  thrust across to the parallel high rail.
+- The left ground lane is a legal alternative through the same broad gates.
+  This is a traversal test, not a balanced shortcut/time comparison.
+
+### Drop a rail into your own world
+
+1. Drag `res://kits/macro/grind_rail.tscn` into the actual world scene
+   (e.g. `worlds/freeform_yard.tscn` or your own world). The default is a 100 m
+   orange I-beam in local -Z, sitting just above the ground.
+2. Move and rotate the root to the intended position. Keep it and all ancestors
+   at unit scale. To change length/slope/shape, select the Path3D root, use the
+   standard Godot path-point/handle editing tools, and edit its Curve3D.
+   If editing a resource shared by multiple instances, use **Make Unique**
+   on the Curve property first; the prefab is configured local-to-scene.
+   Alternatively duplicate the prefab scene, edit its curve there, then instance
+   the customized scene. The generated mesh follows the curve automatically.
+3. Adjust capture radius, min alignment and min entry speed in the rail
+   Inspector only if needed. Beam Preview provides width, depth and color
+   controls; disable Generate Beam to align a bare contact path over an existing
+   visible pipe or girder. The centerline defines the racer root/feet position,
+   so keep it slightly above the surface and leave body/headroom clearance.
+4. Add ordinary solid supports and nearby geometry as desired. The generated
+   beam is a visual contact guide, not a narrow collision mesh (the same as
+   the lab). The racer still collides with the rest of the world. For a real
+   collision-bearing beam, keep the guide above its collision top and validate
+   the approach; no arbitrary mesh detection or collision exceptions.
+5. Save the world and use **Drive Track** on its layout root, or launch the
+   layout in the Session menu. Rails are automatically registered on world
+   load, even inside nested kit scenes; no track or layout marker is needed
+   for each rail. Keep the rail and exit inside playable bounds and make
+   sure the route crosses all required gates. Do not place spawn or reset
+   markers on narrow rails: use the existing ground/deck markers.
+
+Rails are static during play, and sharp corners or near-vertical loops are
+not supported. Generated preview children are transient, not saved as geometry.
+A scaled or invalid rail is ignored with a warning. Editing a rail instance
+in the world changes the normal world revision; edits to separate external kit
+resources have the existing nonrecursive revision limitation.
+
+**Pack mode:** rivals are registered with the same movement/capture rules,
+but do not intentionally choose or mount the rail route. Pack traversal and
+rail-specific contact behavior are not yet validated; start with solo.
+Race JSON schema 9 appends the rail state/path, mount count, station, distance,
+entry/exit speeds and exit reason, preserving previous columns.
+
 ## Mechanics and implementation
 
 - `scripts/world/grind_rail.gd`: reusable `GrindRail` (Path3D). Assign a Curve3D
@@ -41,8 +97,9 @@ not automatically saved: ordinary skating, flight and collisions continue.
   velocity alignment (0.45 cosine), and longitudinal entry speed (5 m/s) are
   initial authoring/test parameters, not final balance.
 - The lab registers only its current lane's one or two rails with RacerMech.
-  No global scene search, arbitrary geometry detection or changes to existing
-  courses. A swept contact check considers the traveled root segment, rules
+  The freeform course also collects explicitly authored GrindRail descendants
+  once when a world loads, then shares the list with all racers. No per-tick
+  scene search, arbitrary geometry detection, or changes to stock courses. A swept contact check considers the traveled root segment, rules
   out approaches too far below a beam or too transverse, and tests the small
   capture correction against solid geometry. Entry preserves the velocity
   component along the rail; sideways/downward momentum is discarded, never
@@ -61,8 +118,8 @@ not automatically saved: ordinary skating, flight and collisions continue.
   deliberately use the authored contact path as support, not physical narrow
   beam colliders. Decks, landing geometry and raised supports are solid.
   This avoids narrow collision seams competing with the constraint in this
-  first experiment. Actual world kit collision/rail authoring needs validation
-  once we integrate it into freeform environments.
+  first experiment. The world rail kit retains that same separation of visible beam and support.
+  Use ordinary solid geometry for nearby obstacles and foundations.
 - The shared rig blends to a narrow tandem coast stance, uses rail orientation,
   and emits existing sparks. No new sound or production animations.
 - The lab readout exposes grind state, mount count, distance and last release
@@ -95,11 +152,33 @@ handling changes are included here.
 Headless checks do not establish visual quality, fun, the best capture radius,
 or competitive route value. Owner playtest is the next decision point.
 
+### World integration checks (Godot 4.8)
+
+```sh
+godot --headless --fixed-fps 60 --path . res://layouts/grinding_works.tscn -- --shared-tuning --test=res://tests/grind_world_probe.gd
+godot --headless --fixed-fps 60 --path . -- --course=freeform_grinding_works --ground-line --shared-tuning --test=res://tests/grind_world_probe.gd
+godot --headless --fixed-fps 60 --path . -- --course=freeform_grinding_works --pack --shared-tuning --test=res://tests/grind_world_probe.gd
+```
+
+The direct layout launch completed the authored rail route from the start in
+12.42 s, two mounts, ~524 m grinding, zero crashes and falls. The left ground
+control (starts on the alternate lane) completed in 12.32 s with no mounts,
+crashes or falls. Both pass all three gates and finish; times are illustrative,
+not an equal-start racing benchmark. The probe also verifies independent
+prefab curves, regenerated beam meshes, rejection of scaled rails, telemetry
+and shared pack registration (not pack race completion). Existing lab grind and Speedway boost telemetry probes pass. The older
+Freeform Yard probe has 23 passing checks and two terrain assertions failing
+identically on parent f7913d1, and the existing SecondGate/Reset marker is
+reported 5 m above sampled terrain on both revisions. No existing yard
+geometry or reset markers were changed. Headless
+editor load succeeds; visual and human feel validation remains with playtest.
+
 ## Deferred
 
-- AI mounting, grinding route choice, traffic/peer interactions, and graph
-  traversal edge metadata. The world/layout must register rails deliberately;
-  do not teach the existing narrow-support ground planner to treat them as
+- AI intentional mounting, grinding route choice, traffic/peer interactions, and graph
+  traversal edge metadata. Player and rivals share rail registration and traversal;
+  they do not yet plan rail shortcuts.
+  Do not teach the existing narrow-support ground planner to treat them as
   regular roads. Retain the same capture, movement, resource and collision
   rules for future AI.
 - Arbitrary mesh recognition, tricks, balancing, rail-only resource bonuses,
