@@ -138,6 +138,7 @@ func _ready() -> void:
 	course.name = "Course"
 	add_child(course)
 	course.register_grind_rails()
+	course.register_movers()
 	if not section_test:
 		pack_grid = RacePack.available_grid(course)
 	if Game.race_mode == "pack" and pack_grid.size() < Game.MIN_RACERS:
@@ -379,6 +380,7 @@ func _physics_process(dt: float) -> void:
 		return
 	lap_t += dt
 	run_t += dt
+	course.move_things(run_t)
 	_frame_i += 1
 	if not section_test and _frame_i % GHOST_EVERY == 0:
 		_rec.append([lap_t, player.model.global_transform])

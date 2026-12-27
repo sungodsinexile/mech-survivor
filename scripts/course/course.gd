@@ -68,6 +68,7 @@ var mesa1 := 0.0
 var slalom: Array = []                # [{s, lateral, r}]
 var checkpoints := PackedFloat32Array()
 var grind_rails: Array[GrindRail] = []
+var movers: Array[Mover] = []
 var bridge_s := 0.0                   # the overpass (upper crossing)
 var under_s := 0.0                    # the start straight under it
 
@@ -104,6 +105,18 @@ func register_grind_rails() -> void:
 
 func grind_rail_root() -> Node3D:
 	return self
+
+
+## Everything that moves runs on the race clock, so it is the same in every race and stops on pause.
+func register_movers() -> void:
+	movers = Mover.all_under(grind_rail_root())
+	for mover in movers: mover.driven = true
+	move_things(0.0)
+
+
+func move_things(race_time: float) -> void:
+	for mover in movers:
+		if is_instance_valid(mover): mover.set_time(race_time)
 
 
 func _collect_grind_rails(node: Node) -> void:

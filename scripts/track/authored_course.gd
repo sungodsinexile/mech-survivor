@@ -46,6 +46,7 @@ func _build_extras() -> void:
 		var cs := CollisionShape3D.new()
 		cs.shape=TrackGeometry.blocker_shape(b)
 		body.add_child(cs)
+		if b.has("mover"): body.add_child(Mover.from_settings(b.mover))
 	for s in checkpoints: _paint_gate(s,mat_paint)
 	if not data.gaps.is_empty(): _build_gap_signs()
 	if Game.section_test and data.section_start >= 0.0:

@@ -29,6 +29,7 @@
 [ext_resource type="PackedScene" uid="uid://daw1wys1rst0c" path="res://kits/scrapyard_details/drums.glb" id="27_rvps8"]
 [ext_resource type="PackedScene" uid="uid://70wrwcfprh56" path="res://kits/scrapyard_details/trestle.glb" id="28_r4i3v"]
 [ext_resource type="PackedScene" path="res://kits/macro/grind_rail.tscn" id="29_fagix"]
+[ext_resource type="Script" uid="uid://t3f3b2u4o6w1" path="res://scripts/world/mover.gd" id="mover"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_3eya5"]
 render_priority = 0
@@ -393,7 +394,12 @@ transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 259.05966, 133.37779, -832.22
 transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 340.6423, 133.37779, -832.22375)
 
 [node name="GantryMagnet2" parent="Environment" unique_id=29025457 instance=ExtResource("11_qu3jp")]
-transform = Transform3D(5, 0, 0, 0, 6.5, 0, 0, 0, 5, 252.0097, 128.78967, -830.5932)
+transform = Transform3D(5, 0, 0, 0, 6.73, 0, 0, 0, 5, 252.0097, 128.78967, -830.5932)
+
+[node name="Mover" type="Node3D" parent="Environment/GantryMagnet2"]
+script = ExtResource("mover")
+from_offset = Vector3(-2, 0, -0.5)
+to_offset = Vector3(30.5, 0, 11)
 
 [node name="Hulk" parent="Environment" unique_id=1629051386 instance=ExtResource("12_rhw8o")]
 transform = Transform3D(0.18893036, 0.18604739, 4.9929633, 1.6547866, 4.712211, -0.23820202, -4.714444, 1.6614587, 0.116482206, -316.6723, 13.442734, -1286.8538)

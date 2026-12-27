@@ -24,6 +24,7 @@ Change the type at any time under **Track settings**. The road stays where it is
 - **Build road.** **Draw road with clicks** adds a smooth arc to wherever you click. The pieces use the sizes beneath them: Climb is the height change over the whole piece, negative for downhill. New road goes after the selected point, or at the end. In the middle of an open road, everything further along moves to make room, obstacles included. **Close the loop** turns an open road into a circuit.
 - **Problems.** Red stops you driving, yellow limits what you can race, white is worth checking. **Show me** goes to the spot.
 - **Selected.** Every value of the selected point, obstacle or gate. Shift-click several points to change them together.
+- **Make it move.** Makes the selected obstacle or kit piece slide or spin. See [Making things move](MOVING_OBJECTS.md).
 - **Obstacles and gates.** Pick one, press **Place with a click**, then click the road. Esc stops.
 - **Track settings.** Name, type, checkpoint spacing and test section settings.
 

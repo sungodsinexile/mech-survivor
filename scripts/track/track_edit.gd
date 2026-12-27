@@ -699,3 +699,79 @@ static func road_under_ray(geometry: TrackGeometry, origin: Vector3, direction: 
 		nearest = t
 		hit = {"s": geometry.distances[i], "sideways": sideways, "position": origin + direction * t}
 	return hit
+
+
+# ------------------------------------------------------------------ things that move
+
+const MACHINE_HEIGHT := 4.2
+const MACHINE_WIDTH := 2.6
+
+## A slide that takes an object across the road at its nearest point, from edge to edge.
+## {from, to} as offsets from where it stands, or {problem}.
+static func across_road(g: TrackGeometry, layout: Node3D, mover: Mover) -> Dictionary:
+	var target := mover.target()
+	if g == null or g.n == 0 or g.right.size() != g.n: return {"problem": "The track needs a road first."}
+	var box := Mover.solid_box(target)
+	var pose := Mover._relative(target, layout)
+	var middle := pose * box.get_center()
+	var i := g.idx(g.nearest(middle))
+	var side := TrackPathV2.flat(g.right[i]).normalized()
+	var low := INF
+	var high := -INF
+	for k in 8:
+		var sideways := (pose * box.get_endpoint(k) - g.pos[i]).dot(side)
+		low = minf(low, sideways)
+		high = maxf(high, sideways)
+	var half := g.widths[i] * 0.5
+	if high - low >= g.widths[i]: return {"problem": "This is wider than the road, so it would always block it."}
+	var into_parent := (pose * target.transform.affine_inverse()).basis.inverse()
+	return {"from": (into_parent * side * (-half - low)).snappedf(0.5), "to": (into_parent * side * (half - high)).snappedf(0.5)}
+
+
+## What a moving object leaves open on the road: {over, clear, narrowest, widest, shut_for}.
+## `over` is false if it never reaches the road. `clear` is the lowest gap underneath it, in metres.
+static func mover_report(g: TrackGeometry, layout: Node3D, mover: Mover) -> Dictionary:
+	var out := {"over": false, "clear": INF, "narrowest": INF, "widest": 0.0, "shut_for": 0.0}
+	var target := mover.target()
+	var cycle := mover.cycle_time()
+	if target == null or g == null or g.n == 0 or g.right.size() != g.n: return out
+	var box := Mover.solid_box(target)
+	var around := Mover._relative(target.get_parent(), layout)
+	var steps := 32
+	for step in steps:
+		var pose := around * mover.pose_at(cycle * step / steps, target.transform)
+		var i := g.idx(g.nearest(pose * box.get_center()))
+		var low := Vector2(INF, INF)
+		var high := Vector2(-INF, -INF)
+		for k in 8:
+			var from_road := pose * box.get_endpoint(k) - g.pos[i]
+			var at := Vector2(from_road.dot(g.right[i]), from_road.dot(g.up[i]))
+			low = low.min(at)
+			high = high.max(at)
+		var half := g.widths[i] * 0.5
+		if high.x < -half or low.x > half or high.y < 0.2: continue
+		out.over = true
+		out.clear = minf(out.clear, low.y)
+		if low.y >= MACHINE_HEIGHT: continue
+		var open := maxf(maxf(low.x + half, half - high.x), 0.0)
+		out.narrowest = minf(out.narrowest, open)
+		out.widest = maxf(out.widest, open)
+		if open < MACHINE_WIDTH: out.shut_for += cycle / steps
+	return out
+
+
+## The same thing in a sentence or two.
+static func describe_mover(g: TrackGeometry, layout: Node3D, mover: Mover) -> String:
+	var text := ""
+	if mover.movement == Mover.Movement.SLIDE:
+		if mover.distance() < 0.05: return "Both ends are in the same place, so it stands still. Drag a handle, or press Across the road."
+		text = "Slides %.0f m in %.1f s. There and back takes %.1f s." % [mover.distance(), mover.crossing_time(), mover.cycle_time()]
+	else:
+		if mover.cycle_time() <= 0.0: return "It stands still. Give it a turning speed."
+		text = "One full turn takes %.1f s." % mover.cycle_time()
+	var report := mover_report(g, layout, mover)
+	if not report.over: return text + "\nIt never reaches the road."
+	if report.clear >= MACHINE_HEIGHT: return text + "\nIt passes %.1f m above the road. Machines are %.1f m tall, so they always fit underneath. Lower it to make it an obstacle." % [report.clear, MACHINE_HEIGHT]
+	text += "\nThe wider side of the road is open by %.0f to %.0f m." % [report.narrowest, report.widest]
+	if report.shut_for > 0.0: text += " It shuts the whole road for %.1f s each time round." % report.shut_for
+	return text
