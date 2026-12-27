@@ -1,0 +1,130 @@
+# Game loop
+
+**Status:** design direction, nothing built. 27 Dec 2026.
+
+**Decided** means the owner said it or chose it in the design interview. **Proposed** is a suggestion to keep, change or throw out. **Open** still needs an answer. Names like "night" and "ranker" are placeholders.
+
+## The question behind everything
+
+**Winning, or your mech?** Every race should make the player weigh what they could win against the machine they have to live with afterward.
+
+## The loop
+
+1. **At home.** Repair, visit the shop, tune, test, paint, and check the event schedule.
+2. **Pick an event.** Each day offers a choice of nights out. "Night" is only a name. It can be any time of day.
+3. **Race.** A night is a short series of races, each 1 to 3 minutes long.
+4. **Leave or stay.** After each race, go home with your winnings or enter the next one with the damage you already have.
+5. **Go home.** The day ends, the shop changes, and the schedule moves on.
+
+## A night
+
+**Decided**
+
+- A night has a **set number of races**. The last ones are the hardest.
+- **Damage carries over** from race to race.
+- If the frame gives out, the night is over. You **keep your winnings but pay for the repairs**.
+- **Repairs can cost more than you won.** That is the reason to leave early.
+- Between races you can buy **one quick patch**, paid from your winnings at a worse price than at home.
+- The patch comes from a character, the **mobile mechanic**. He is kind of skeezy, but there when you need him.
+- Once a race starts, there is **no instant retry**.
+- Finishing lower means a smaller payout, or none, depending on the event.
+
+**Proposed**
+
+- Three to five races in a night. Big chapter-ending events can run longer.
+- Contracts and side bets, such as winning without overboosting or finishing ahead of one named rival. Each pays once, so nobody can farm it.
+- Show the repair estimate next to the winnings on the leave-or-stay screen. The gamble only works if players can see it.
+
+## Damage
+
+**Decided**
+
+- Armor works as a shield during a race. A separate **integrity** value carries over between races.
+- Dying is punished in the race and afterward. It must never leave you better supplied than surviving.
+- Parts wear out over the long term. **One crash does not take your machine.** A rare, fragile part can be the exception.
+
+**Proposed**
+
+- Clean racing costs almost nothing. Damage comes from hard hits, being destroyed, overboosting, and staying in while hurt.
+- The frame, its name and its paint are never lost.
+
+## Rankers
+
+Named pilots who are far more dangerous than the usual field. The local hotdog, the hometown hero, the corporate-sponsored ace. **They are the story**, and meeting them grows out of how the player chooses to play.
+
+**Decided**
+
+- They show up when you **stay in late**, when you **win enough early races to get noticed**, or at **announced appearances** on the schedule.
+- They may use parts, weapons or techniques from later chapters. This shows there is more to come and demonstrates advanced play.
+- Each has a strong personality, voice lines, and a way of racing you can recognize.
+- They remember you. Losing the first meeting changes what they say at the rematch.
+- Beating one earns their **signature part**, **notoriety** and their **respect**, which changes how they treat you.
+
+**Proposed**
+
+- Voice lines for at least five situations: first meeting, they beat you, you beat them, the rematch, and you left before facing them.
+- Respect can lead to contracts, advice or a warning about another ranker.
+- Six to eight important pilots across the game, met repeatedly, with everyone else as background racers.
+
+## Chapters and story
+
+**Decided**
+
+- **Beating the chapter's key ranker opens the next chapter.** You can rematch as often as you like.
+- No other race has to be won. Every session should make some progress, through cash, parts, notoriety or a better build.
+- The story is a thin plot, a suggestion of a world, and memorable pilots. There is no big branching plot.
+- The game does not tell a written "rags to riches" story. It gives the player a world that reacts, and they build that story themselves.
+
+A cautious player may take longer to meet a ranker because they go home early. A bold one may meet them too soon, lose, and come back. Both are good stories.
+
+## Calendar, shop and garage
+
+**Decided**
+
+- **Days pass, and events come back.** A missed event returns later.
+- Big events are announced early, so players can shop and build for them.
+- Shop stock changes over time.
+- Better parts can be truly better, but cost something in weight, energy, integrity or price. No part or frame should make the others pointless.
+- The garage is a place to spend time, with customizing, tuning, testing, paint, names and decals.
+
+**Proposed**
+
+- One night out is one day.
+- Used parts with quirks, and parts from beaten rivals turning up for sale.
+- The Piloting Lab becomes the garage's test track.
+
+## What this asks of the AI
+
+Racing personality now has a purpose in the wider game.
+
+1. **A dependable driver first.** It finishes any track without resets and never slows for a reason the player can't see.
+2. **Different wants.** Each pilot values position, their machine, energy and contact differently. The current driver scores these things, but with fixed weights that every rival shares.
+3. **Rankers on top.** They need their own settings, builds and favorite routes, including rails and branches, which rivals do not choose yet.
+
+Rankers follow the same physics and resource rules as everyone else. Their edge comes from skill and real parts, never hidden speed.
+
+## Tensions to watch
+
+- **The key ranker is a real gate.** That is a deliberate choice, but a stuck player needs a path to getting better. Money, parts, practice and advice from other pilots should all keep flowing while they lose.
+- **Keeping your winnings softens the gamble.** Everything rests on repair costs, so they are the first thing to tune. Too low and nobody leaves. Too high and nobody stays.
+- **Signature parts could arrive too early.** A part from a later chapter can unbalance the current one. It might be worn, heavy, expensive to run, or limited until you can support it.
+
+## Open questions
+
+1. What happens when you can't afford repairs? There should always be a low-rank event you can enter in a battered machine, but debt, a loan or a basic patch are all possible.
+2. What does the mobile mechanic's patch risk? It could be cheap and unreliable, or he could keep something in return.
+3. Does staying in late always bring a ranker, or only sometimes?
+4. When a ranker joins a night, do you race them in a full field, alone, or either?
+5. Does notoriety ever go down?
+
+## First prototype
+
+The plan is to build this once the Trieste/shipyard chapter has five enjoyable tracks. The smallest version that tests the idea needs:
+
+- Three races in a row on existing tracks
+- One integrity value that carries over
+- Winnings, repair costs, and a leave-or-stay screen
+- One quick patch
+- One stronger named rival in the last race, with a few text lines
+
+The shop, parts, calendar and notoriety can wait. **The thing to look for is hesitation.** If players always stay or always leave, adjust the repair costs before adding anything else.
