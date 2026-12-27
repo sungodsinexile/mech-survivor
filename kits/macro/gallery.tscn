@@ -1,0 +1,179 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://kits/macro/warehouse_shell.tscn" id="ext_1"]
+[ext_resource type="PackedScene" path="res://kits/macro/industrial_skeleton.tscn" id="ext_2"]
+[ext_resource type="PackedScene" path="res://kits/macro/portal_bridge.tscn" id="ext_3"]
+[ext_resource type="PackedScene" path="res://kits/macro/long_ramp.tscn" id="ext_4"]
+[ext_resource type="PackedScene" path="res://kits/macro/elevated_deck.tscn" id="ext_5"]
+[ext_resource type="PackedScene" path="res://kits/macro/loading_platform.tscn" id="ext_6"]
+[ext_resource type="PackedScene" path="res://kits/macro/retaining_wall.tscn" id="ext_7"]
+[ext_resource type="PackedScene" path="res://kits/macro/dry_dock.tscn" id="ext_8"]
+[ext_resource type="PackedScene" path="res://kits/macro/rock_outcrop.tscn" id="ext_9"]
+[ext_resource type="PackedScene" path="res://kits/macro/container_yard.tscn" id="ext_10"]
+[ext_resource type="Material" path="res://materials/kit_concrete.tres" id="ext_11"]
+[ext_resource type="Material" path="res://materials/kit_hull_ochre.tres" id="ext_12"]
+[ext_resource type="Material" path="res://materials/kit_hull_red.tres" id="ext_13"]
+
+[sub_resource type="BoxMesh" id="sub_1"]
+material = ExtResource("ext_11")
+size = Vector3(660, 2, 740)
+
+[sub_resource type="BoxMesh" id="sub_2"]
+material = ExtResource("ext_12")
+size = Vector3(100, 0.2, 2)
+
+[sub_resource type="BoxMesh" id="sub_3"]
+material = ExtResource("ext_13")
+size = Vector3(2, 3, 2)
+
+[node name="MacroKitGallery" type="Node3D"]
+
+[node name="warehouse_shell" parent="." instance=ExtResource("ext_1")]
+position = Vector3(-180, 0, 180)
+rotation = Vector3(0, 0, 0)
+
+[node name="Label_warehouse_shell" type="Label3D" parent="."]
+position = Vector3(-180, 56, 180)
+text = "Warehouse Shell"
+font_size = 32
+pixel_size = 0.16
+billboard = 1
+modulate = Color(0.9, 0.95, 1, 1)
+outline_size = 8
+
+[node name="industrial_skeleton" parent="." instance=ExtResource("ext_2")]
+position = Vector3(20, 0, 180)
+rotation = Vector3(0, 0, 0)
+
+[node name="Label_industrial_skeleton" type="Label3D" parent="."]
+position = Vector3(20, 56, 180)
+text = "Industrial Skeleton"
+font_size = 32
+pixel_size = 0.16
+billboard = 1
+modulate = Color(0.9, 0.95, 1, 1)
+outline_size = 8
+
+[node name="portal_bridge" parent="." instance=ExtResource("ext_3")]
+position = Vector3(230, 0, 180)
+rotation = Vector3(0, 0, 0)
+
+[node name="Label_portal_bridge" type="Label3D" parent="."]
+position = Vector3(230, 56, 180)
+text = "Portal Bridge"
+font_size = 32
+pixel_size = 0.16
+billboard = 1
+modulate = Color(0.9, 0.95, 1, 1)
+outline_size = 8
+
+[node name="long_ramp" parent="." instance=ExtResource("ext_4")]
+position = Vector3(-180, 0, -10)
+rotation = Vector3(0, 0, 0)
+
+[node name="Label_long_ramp" type="Label3D" parent="."]
+position = Vector3(-180, 56, -10)
+text = "Long Ramp"
+font_size = 32
+pixel_size = 0.16
+billboard = 1
+modulate = Color(0.9, 0.95, 1, 1)
+outline_size = 8
+
+[node name="elevated_deck" parent="." instance=ExtResource("ext_5")]
+position = Vector3(-180, 0, -146)
+rotation = Vector3(0, 0, 0)
+
+[node name="Label_elevated_deck" type="Label3D" parent="."]
+position = Vector3(-180, 56, -146)
+text = "Elevated Deck"
+font_size = 32
+pixel_size = 0.16
+billboard = 1
+modulate = Color(0.9, 0.95, 1, 1)
+outline_size = 8
+
+[node name="loading_platform" parent="." instance=ExtResource("ext_6")]
+position = Vector3(30, 0, -30)
+rotation = Vector3(0, 0, 0)
+
+[node name="Label_loading_platform" type="Label3D" parent="."]
+position = Vector3(30, 56, -30)
+text = "Loading Platform"
+font_size = 32
+pixel_size = 0.16
+billboard = 1
+modulate = Color(0.9, 0.95, 1, 1)
+outline_size = 8
+
+[node name="retaining_wall" parent="." instance=ExtResource("ext_7")]
+position = Vector3(255, 0, -30)
+rotation = Vector3(0, 0, 0)
+
+[node name="Label_retaining_wall" type="Label3D" parent="."]
+position = Vector3(255, 56, -30)
+text = "Retaining Wall"
+font_size = 32
+pixel_size = 0.16
+billboard = 1
+modulate = Color(0.9, 0.95, 1, 1)
+outline_size = 8
+
+[node name="dry_dock" parent="." instance=ExtResource("ext_8")]
+position = Vector3(30, 0, -260)
+rotation = Vector3(0, 0, 0)
+
+[node name="Label_dry_dock" type="Label3D" parent="."]
+position = Vector3(30, 56, -260)
+text = "Dry Dock"
+font_size = 32
+pixel_size = 0.16
+billboard = 1
+modulate = Color(0.9, 0.95, 1, 1)
+outline_size = 8
+
+[node name="rock_outcrop" parent="." instance=ExtResource("ext_9")]
+position = Vector3(255, 0, -145)
+rotation = Vector3(0, 0, 0)
+
+[node name="Label_rock_outcrop" type="Label3D" parent="."]
+position = Vector3(255, 56, -145)
+text = "Rock Outcrop"
+font_size = 32
+pixel_size = 0.16
+billboard = 1
+modulate = Color(0.9, 0.95, 1, 1)
+outline_size = 8
+
+[node name="container_yard" parent="." instance=ExtResource("ext_10")]
+position = Vector3(255, 0, -300)
+rotation = Vector3(0, 0, 0)
+
+[node name="Label_container_yard" type="Label3D" parent="."]
+position = Vector3(255, 56, -300)
+text = "Container Yard"
+font_size = 32
+pixel_size = 0.16
+billboard = 1
+modulate = Color(0.9, 0.95, 1, 1)
+outline_size = 8
+
+[node name="GalleryGround" type="MeshInstance3D" parent="."]
+position = Vector3(40, -1, -52)
+mesh = SubResource("sub_1")
+
+[node name="Reference100m" type="MeshInstance3D" parent="."]
+position = Vector3(30, 0.1, 330)
+mesh = SubResource("sub_2")
+
+[node name="ReferenceFrame3m" type="MeshInstance3D" parent="."]
+position = Vector3(30, 1.5, 324)
+mesh = SubResource("sub_3")
+
+[node name="ScaleLabel" type="Label3D" parent="."]
+position = Vector3(30, 12, 330)
+text = "100 m bar / 3 m frame"
+font_size = 32
+pixel_size = 0.12
+billboard = 1
+outline_size = 8

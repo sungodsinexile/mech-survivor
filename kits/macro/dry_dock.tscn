@@ -1,0 +1,246 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://materials/kit_concrete.tres" id="ext_1"]
+[ext_resource type="Material" path="res://materials/kit_hull_ochre.tres" id="ext_2"]
+[ext_resource type="Material" path="res://materials/kit_dark.tres" id="ext_3"]
+[ext_resource type="Material" path="res://materials/kit_hull_red.tres" id="ext_4"]
+
+[sub_resource type="BoxMesh" id="sub_1"]
+material = ExtResource("ext_1")
+size = Vector3(8, 14, 248)
+
+[sub_resource type="BoxShape3D" id="sub_2"]
+size = Vector3(8, 14, 248)
+
+[sub_resource type="BoxMesh" id="sub_3"]
+material = ExtResource("ext_1")
+size = Vector3(12, 2, 248)
+
+[sub_resource type="BoxShape3D" id="sub_4"]
+size = Vector3(12, 2, 248)
+
+[sub_resource type="BoxMesh" id="sub_5"]
+material = ExtResource("ext_2")
+size = Vector3(1, 0.08, 248)
+
+[sub_resource type="BoxMesh" id="sub_6"]
+material = ExtResource("ext_3")
+size = Vector3(2, 3, 2)
+
+[sub_resource type="BoxShape3D" id="sub_7"]
+size = Vector3(2, 3, 2)
+
+[sub_resource type="BoxMesh" id="sub_8"]
+material = ExtResource("ext_4")
+size = Vector3(12, 10, 24)
+
+[sub_resource type="BoxShape3D" id="sub_9"]
+size = Vector3(12, 10, 24)
+
+[node name="DryDock" type="Node3D"]
+
+[node name="Quay1" type="StaticBody3D" parent="."]
+position = Vector3(-46, 7, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Quay1"]
+mesh = SubResource("sub_1")
+
+[node name="Shape" type="CollisionShape3D" parent="Quay1"]
+shape = SubResource("sub_2")
+
+[node name="Walkway1" type="StaticBody3D" parent="."]
+position = Vector3(-46, 15, 0)
+collision_layer = 5
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Walkway1"]
+mesh = SubResource("sub_3")
+
+[node name="Shape" type="CollisionShape3D" parent="Walkway1"]
+shape = SubResource("sub_4")
+
+[node name="Edge1" type="MeshInstance3D" parent="."]
+position = Vector3(-41, 16.04, 0)
+mesh = SubResource("sub_5")
+
+[node name="Bollard1_0" type="StaticBody3D" parent="."]
+position = Vector3(-49, 17.5, -100)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Bollard1_0"]
+mesh = SubResource("sub_6")
+
+[node name="Shape" type="CollisionShape3D" parent="Bollard1_0"]
+shape = SubResource("sub_7")
+
+[node name="Bollard1_1" type="StaticBody3D" parent="."]
+position = Vector3(-49, 17.5, -60)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Bollard1_1"]
+mesh = SubResource("sub_6")
+
+[node name="Shape" type="CollisionShape3D" parent="Bollard1_1"]
+shape = SubResource("sub_7")
+
+[node name="Bollard1_2" type="StaticBody3D" parent="."]
+position = Vector3(-49, 17.5, -20)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Bollard1_2"]
+mesh = SubResource("sub_6")
+
+[node name="Shape" type="CollisionShape3D" parent="Bollard1_2"]
+shape = SubResource("sub_7")
+
+[node name="Bollard1_3" type="StaticBody3D" parent="."]
+position = Vector3(-49, 17.5, 20)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Bollard1_3"]
+mesh = SubResource("sub_6")
+
+[node name="Shape" type="CollisionShape3D" parent="Bollard1_3"]
+shape = SubResource("sub_7")
+
+[node name="Bollard1_4" type="StaticBody3D" parent="."]
+position = Vector3(-49, 17.5, 60)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Bollard1_4"]
+mesh = SubResource("sub_6")
+
+[node name="Shape" type="CollisionShape3D" parent="Bollard1_4"]
+shape = SubResource("sub_7")
+
+[node name="Bollard1_5" type="StaticBody3D" parent="."]
+position = Vector3(-49, 17.5, 100)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Bollard1_5"]
+mesh = SubResource("sub_6")
+
+[node name="Shape" type="CollisionShape3D" parent="Bollard1_5"]
+shape = SubResource("sub_7")
+
+[node name="Quay3" type="StaticBody3D" parent="."]
+position = Vector3(46, 7, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Quay3"]
+mesh = SubResource("sub_1")
+
+[node name="Shape" type="CollisionShape3D" parent="Quay3"]
+shape = SubResource("sub_2")
+
+[node name="Walkway3" type="StaticBody3D" parent="."]
+position = Vector3(46, 15, 0)
+collision_layer = 5
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Walkway3"]
+mesh = SubResource("sub_3")
+
+[node name="Shape" type="CollisionShape3D" parent="Walkway3"]
+shape = SubResource("sub_4")
+
+[node name="Edge3" type="MeshInstance3D" parent="."]
+position = Vector3(41, 16.04, 0)
+mesh = SubResource("sub_5")
+
+[node name="Bollard3_0" type="StaticBody3D" parent="."]
+position = Vector3(49, 17.5, -100)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Bollard3_0"]
+mesh = SubResource("sub_6")
+
+[node name="Shape" type="CollisionShape3D" parent="Bollard3_0"]
+shape = SubResource("sub_7")
+
+[node name="Bollard3_1" type="StaticBody3D" parent="."]
+position = Vector3(49, 17.5, -60)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Bollard3_1"]
+mesh = SubResource("sub_6")
+
+[node name="Shape" type="CollisionShape3D" parent="Bollard3_1"]
+shape = SubResource("sub_7")
+
+[node name="Bollard3_2" type="StaticBody3D" parent="."]
+position = Vector3(49, 17.5, -20)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Bollard3_2"]
+mesh = SubResource("sub_6")
+
+[node name="Shape" type="CollisionShape3D" parent="Bollard3_2"]
+shape = SubResource("sub_7")
+
+[node name="Bollard3_3" type="StaticBody3D" parent="."]
+position = Vector3(49, 17.5, 20)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Bollard3_3"]
+mesh = SubResource("sub_6")
+
+[node name="Shape" type="CollisionShape3D" parent="Bollard3_3"]
+shape = SubResource("sub_7")
+
+[node name="Bollard3_4" type="StaticBody3D" parent="."]
+position = Vector3(49, 17.5, 60)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Bollard3_4"]
+mesh = SubResource("sub_6")
+
+[node name="Shape" type="CollisionShape3D" parent="Bollard3_4"]
+shape = SubResource("sub_7")
+
+[node name="Bollard3_5" type="StaticBody3D" parent="."]
+position = Vector3(49, 17.5, 100)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Bollard3_5"]
+mesh = SubResource("sub_6")
+
+[node name="Shape" type="CollisionShape3D" parent="Bollard3_5"]
+shape = SubResource("sub_7")
+
+[node name="Gatehouse1" type="StaticBody3D" parent="."]
+position = Vector3(-44, 21, -106)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Gatehouse1"]
+mesh = SubResource("sub_8")
+
+[node name="Shape" type="CollisionShape3D" parent="Gatehouse1"]
+shape = SubResource("sub_9")
+
+[node name="Gatehouse3" type="StaticBody3D" parent="."]
+position = Vector3(44, 21, -106)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Gatehouse3"]
+mesh = SubResource("sub_8")
+
+[node name="Shape" type="CollisionShape3D" parent="Gatehouse3"]
+shape = SubResource("sub_9")

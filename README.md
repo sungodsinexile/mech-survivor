@@ -25,6 +25,8 @@ The pilot should control excessive speed, not struggle to convince the machine t
 
 The two new comparators are independent: **Experiments → Boost speed regulation → Resource-limited acceleration** and **Session → Opponent driver → Momentum-first (C)**. Defaults and the older comparisons are retained. See [Momentum-first experiment](docs/MOMENTUM_FIRST.md).
 
+**Macro architecture kit:** [editable racing-scale modules](docs/MACRO_KIT.md) extend the scrapyard kit for composition-first freeform world building: warehouse shells, skeletons, elevated sections, compatible ramps, dry docks, retaining walls, grouped container yards, and faceted rock landmarks. Macro Works is a small playable example; not final art or a validated multilevel AI course.
+
 ## Visual direction
 
 See [FRAMECROSS visual design guide](docs/VISUAL_DESIGN.md) for the machine fantasy, art-direction dos and don'ts, FC-01 concept lessons, and model/animation review criteria. Visual design remains provisional and must support the piloting and racing pillars above, not replace their validation.

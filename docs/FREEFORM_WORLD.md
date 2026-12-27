@@ -6,6 +6,8 @@ The new tool does not generate race geometry from a centerline.
 
 ## Open, edit, race
 
+For large first-pass structures and continuous ramps/decks, use [Macro architecture kit](MACRO_KIT.md): drag scenes from `kits/macro/` into a world, or open `worlds/macro_works.tscn` and its race layout. Start with landmarks and larger spaces, then place the smaller scrapyard pieces where needed.
+
 1. Open `worlds/freeform_yard.tscn` in the Godot editor. This is the actual
    editable environment: terrain plus ordinary instanceable scrapyard pieces.
 2. Expand **Terrain**. Select any child stamp and move it, or change the

@@ -1,5 +1,7 @@
 # Scrapyard kit
 
+For first-pass architecture at racing scale, see the [Macro architecture kit](MACRO_KIT.md). This smaller kit is for detailing, obstacles and assembling local encounters.
+
 32 greybox pieces for the breaker's yard near Trieste (see the [world guide](WORLD.md)). No piece knows what a road is, so the same kit works for a defined track, a branching route or an open 3D space.
 
 ![All pieces, width x length x height in metres](scrapyard_kit.jpg)
