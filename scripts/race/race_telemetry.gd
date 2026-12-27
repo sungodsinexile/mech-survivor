@@ -73,7 +73,7 @@ func begin(r) -> void:
 	var c: Course = r.course
 	metadata = {"schema_version": 7, "course_id": Game.course_id,
 		"course_title": Game.course_id.trim_prefix(TrackCatalog.PREFIX).uri_decode() if c is AuthoredCourse else Race.course_name(Game.course_id),
-		"track_revision": (c as AuthoredCourse).data.fingerprint if c is AuthoredCourse else "",
+		"track_revision": (c as AuthoredCourse).data.fingerprint if c is AuthoredCourse else (c.revision if c is FreeformCourse else ""),
 		"length_m": c.length, "start_s_m": c.start_s, "finish_s_m": c.finish_s,
 		"checkpoints_m": Array(c.checkpoints), "race_mode": Game.race_mode, "ai_policy_requested": Game.ai_skill,
 		"section_test": r.section_test, "sample_hz": 1.0/PERIOD,

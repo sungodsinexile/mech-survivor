@@ -46,6 +46,7 @@ var _frame_i := 0
 var _fade := 0.0
 var section_test := false
 var _previous_s := 0.0
+var _previous_position := Vector3.ZERO
 var _course_error := ""
 var section_exit_speed := 0.0
 # Point to point: "arrived" lets the machine roll to a stop behind the result.
@@ -116,11 +117,25 @@ func _ready() -> void:
 					push_error(_course_error)
 					Game.course_id = "original"
 					Game.section_test = false
+			if Game.course_id.begins_with(FreeformCatalog.PREFIX):
+				var layout := FreeformCatalog.layout(Game.course_id)
+				if layout != null:
+					var freeform := FreeformCourse.new()
+					if freeform.configure(layout,Game.course_id):
+						course = freeform
+						if Game.race_mode=="pack": _course_error="Freeform navigation not integrated yet — using solo"
+						Game.race_mode="trial"
+					else:
+						_course_error="Invalid freeform layout: "+"; ".join(freeform.errors)
+						freeform.dispose_unattached()
+						freeform.free()
+				else: _course_error="Missing freeform layout"
+				if course == null: Game.course_id="original"
 			if course == null: course = Course.new()
 	if not section_test: Game.section_test = false
 	course.name = "Course"
 	add_child(course)
-	if not section_test:
+	if not section_test and not course is FreeformCourse:
 		pack_grid = RacePack.available_grid(course)
 	if Game.race_mode == "pack" and pack_grid.size() < Game.MIN_RACERS:
 		Game.race_mode = "trial"
@@ -144,6 +159,7 @@ func _ready() -> void:
 			for rival in pack.rivals:
 				rival.prepare_opening_charge()
 	_previous_s = player.progress_s
+	_previous_position = player.global_position
 	ghost_model = RacerModel.new()
 	ghost_model.setup(Game.frame_id, true)
 	ghost_model.visible = false
@@ -208,7 +224,7 @@ func _environment() -> void:
 
 
 func _grid() -> void:
-	var s := (course as AuthoredCourse).data.section_start if section_test else course.start_s + 6.0
+	var s := (course as AuthoredCourse).data.section_start if section_test else course.start_s + (0.0 if course is FreeformCourse else 6.0)
 	player.place_at(course.respawn_xform(s))
 	player.locked = true
 	last_cp_s = s
@@ -219,6 +235,9 @@ func _ghost_path() -> String:
 
 
 static func ghost_path_for(course_id: String, frame_id: String, revision := "") -> String:
+	if course_id.begins_with(FreeformCatalog.PREFIX):
+		if revision.is_empty(): revision=FreeformCatalog.revision(course_id)
+		if not revision.is_empty(): course_id += "_" + revision
 	if course_id.begins_with(TrackCatalog.PREFIX):
 		if revision.is_empty():
 			var data := TrackCatalog.compile(course_id)
@@ -369,6 +388,7 @@ func _physics_process(dt: float) -> void:
 			_on_fell()
 		_checkpoints()
 	_previous_s = player.progress_s
+	_previous_position = player.global_position
 	if pack == null and not section_test:
 		_play_ghost()
 	telemetry.capture(self, dt)
@@ -376,6 +396,18 @@ func _physics_process(dt: float) -> void:
 
 func _checkpoints() -> void:
 	var s := player.progress_s
+	if course is FreeformCourse:
+		if not course.crossed_gate_volume(next_cp,_previous_position,player.global_position): return
+		if next_cp>=course.checkpoints.size():
+			_finish_lap()
+		else:
+			splits.append(lap_t)
+			last_cp_s=course.checkpoints[next_cp]
+			if best_splits.size()>next_cp:
+				last_delta=lap_t-best_splits[next_cp]
+				delta_t=2.5
+			next_cp+=1
+		return
 	if course is AuthoredCourse:
 		var last_gate := course.finish_s if course.finish_s >= 0.0 else course.start_s
 		var gate := course.checkpoints[next_cp] if next_cp < course.checkpoints.size() else last_gate
@@ -510,6 +542,7 @@ func _respawn_destroyed_player() -> void:
 	player._propulsion_release_required=true
 	if player.bot!=null and player.bot.has_method("reset_plan"): player.bot.reset_plan()
 	_previous_s = player.progress_s
+	_previous_position = player.global_position
 	Game.style_event.emit("BACK ON TRACK", 0.0)
 	Sfx.play("respawn")
 
@@ -523,11 +556,13 @@ func _on_fell() -> void:
 	else:
 		player.place_at(course.respawn_xform(s), 0.0, false)
 	_previous_s = player.progress_s
+	_previous_position = player.global_position
 	Game.style_event.emit("BACK ON TRACK", 0.0)
 	Sfx.play("fall")
 
 
 static func course_name(id: String) -> String:
+	if id.begins_with(FreeformCatalog.PREFIX): return FreeformCatalog.title(id).to_upper()
 	if id.begins_with(TrackCatalog.PREFIX): return TrackCatalog.title(id).to_upper()
 	match id:
 		"technical": return "TECHNICAL CIRCUIT"

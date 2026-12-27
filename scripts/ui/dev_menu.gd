@@ -647,6 +647,7 @@ func _sync_session() -> void:
 	_selectors["frame"].select(maxi(RigFrames.ORDER.find(Game.frame_id), 0))
 	_course_ids = COURSES.duplicate()
 	_course_ids.append_array(TrackCatalog.ids())
+	_course_ids.append_array(FreeformCatalog.ids())
 	var option: OptionButton = _selectors["course"]
 	option.clear()
 	for id in _course_ids:
@@ -680,7 +681,8 @@ func _refresh_session() -> void:
 			_setup_data = race.course.data
 		elif id.begins_with(TrackCatalog.PREFIX):
 			_setup_data = TrackCatalog.compile(id)
-	var a_to_b := id == "descent" or (_setup_data != null and _setup_data.finish_s >= 0.0)
+	var freeform := id.begins_with(FreeformCatalog.PREFIX)
+	var a_to_b := freeform or id == "descent" or (_setup_data != null and _setup_data.finish_s >= 0.0)
 	_selectors["race"].set_item_text(1, "Pack race / A to B" if a_to_b else "Pack race / 3 laps")
 	var has_section := _setup_data != null and _setup_data.section_start >= 0.0
 	var open_section := _setup_data != null and _setup_data.is_test_road()
@@ -691,9 +693,9 @@ func _refresh_session() -> void:
 	_section_button.visible = has_section
 	_section_button.disabled = open_section
 	_section_button.text = "Open section (solo)" if open_section else ("Return to full race" if _pending_section else "Test section (solo)")
-	if _pending_section:
+	if _pending_section or freeform:
 		_selectors["race"].select(0)
-	_selectors["race"].disabled = _pending_section
+	_selectors["race"].disabled = _pending_section or freeform
 	var pack: bool = _selectors["race"].selected == 1
 	var grid: OptionButton = _selectors["racer_count"]
 	# Only use measured capacity for the loaded full course. A different course
@@ -706,8 +708,9 @@ func _refresh_session() -> void:
 		grid.set_item_disabled(i, i + Game.MIN_RACERS > capacity)
 	if pack and known and capacity >= Game.MIN_RACERS and grid.selected + Game.MIN_RACERS > capacity:
 		grid.select(capacity - Game.MIN_RACERS)
-	_grid_notice.visible = pack
+	_grid_notice.visible = pack or freeform
 	_grid_notice.text = ("Safe grid capacity: %d." % capacity) if known else "Safe grid capacity is checked on launch. Smaller grids may reduce the field."
+	if freeform: _grid_notice.text = "Freeform solo preview; rival navigation is a separate workstream."
 	if known and capacity < Game.MIN_RACERS and pack:
 		_grid_notice.text += " Pack unavailable; launch will use solo."
 	if pack and id=="original" and _selectors["ai"].selected==1:

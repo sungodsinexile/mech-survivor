@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/freeform_layout.gd" id="1"]
+[ext_resource type="PackedScene" path="res://worlds/freeform_yard.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/world/freeform_gate.gd" id="3"]
+
+[node name="FreeformYardRace" type="Node3D"]
+script = ExtResource("1")
+display_name = "Freeform yard (solo prototype)"
+world = ExtResource("2")
+playable_bounds = AABB(-210, -35, -1500, 420, 250, 1560)
+guide_width = 350.0
+
+[node name="Start" type="Marker3D" parent="."]
+position = Vector3(0, 1, -25)
+
+[node name="Grid" type="Node3D" parent="."]
+
+[node name="Rival01" type="Marker3D" parent="Grid"]
+position = Vector3(-9, 1, -35)
+
+[node name="Rival02" type="Marker3D" parent="Grid"]
+position = Vector3(9, 1, -35)
+
+[node name="Rival03" type="Marker3D" parent="Grid"]
+position = Vector3(-9, 1, -15)
+
+[node name="Rival04" type="Marker3D" parent="Grid"]
+position = Vector3(9, 1, -15)
+
+[node name="Guidance" type="Node3D" parent="."]
+
+[node name="Entry" type="Marker3D" parent="Guidance"]
+position = Vector3(0, 0, 0)
+
+[node name="Rise" type="Marker3D" parent="Guidance"]
+position = Vector3(0, 12, -370)
+
+[node name="Middle" type="Marker3D" parent="Guidance"]
+position = Vector3(0, 0, -720)
+
+[node name="Exit" type="Marker3D" parent="Guidance"]
+position = Vector3(0, 0, -1450)
+
+[node name="Checkpoints" type="Node3D" parent="."]
+
+[node name="FirstGate" type="Marker3D" parent="Checkpoints"]
+position = Vector3(0, 0, -570)
+script = ExtResource("3")
+gate_width = 400.0
+gate_height = 100.0
+
+[node name="Reset" type="Marker3D" parent="Checkpoints/FirstGate"]
+position = Vector3(0, 1, -16)
+
+[node name="SecondGate" type="Marker3D" parent="Checkpoints"]
+position = Vector3(0, -10, -1150)
+script = ExtResource("3")
+gate_width = 400.0
+gate_height = 110.0
+
+[node name="Reset" type="Marker3D" parent="Checkpoints/SecondGate"]
+position = Vector3(0, 11, -32)
+
+[node name="Finish" type="Marker3D" parent="."]
+position = Vector3(0, 0, -1380)
+script = ExtResource("3")
+gate_width = 400.0
+gate_height = 100.0

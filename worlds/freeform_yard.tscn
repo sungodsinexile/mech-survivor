@@ -1,0 +1,74 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/freeform_terrain.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/world/terrain_stamp.gd" id="2"]
+[ext_resource type="Material" path="res://materials/kit_concrete.tres" id="3"]
+[ext_resource type="PackedScene" path="res://art/kits/scrapyard/container.glb" id="4"]
+[ext_resource type="PackedScene" path="res://art/kits/scrapyard/gantry_leg.glb" id="5"]
+[ext_resource type="PackedScene" path="res://art/kits/scrapyard/pile_large.glb" id="6"]
+[ext_resource type="PackedScene" path="res://art/kits/scrapyard/ramp.glb" id="7"]
+
+[node name="FreeformYard" type="Node3D"]
+
+[node name="Terrain" type="Node3D" parent="."]
+position = Vector3(0, 0, -720)
+script = ExtResource("1")
+size = Vector2(420, 1560)
+cell_size = 6.0
+surface_material = ExtResource("3")
+
+[node name="RollingRise" type="Marker3D" parent="Terrain"]
+position = Vector3(0, 12, 350)
+script = ExtResource("2")
+width = 340.0
+depth = 360.0
+
+[node name="RaisedTerrace" type="Marker3D" parent="Terrain"]
+position = Vector3(-85, 13, -130)
+script = ExtResource("2")
+operation = 1
+width = 100.0
+depth = 160.0
+blend = 85.0
+
+[node name="Slope" type="Marker3D" parent="Terrain"]
+position = Vector3(75, -5, -310)
+script = ExtResource("2")
+operation = 2
+width = 110.0
+depth = 190.0
+blend = 70.0
+rise = -10.0
+
+[node name="Kit" type="Node3D" parent="."]
+
+[node name="ContainerA" parent="Kit" instance=ExtResource("4")]
+position = Vector3(-26, 0, -125)
+rotation = Vector3(0, 0.6, 0)
+obstacle = true
+
+[node name="ContainerB" parent="Kit" instance=ExtResource("4")]
+position = Vector3(24, 0, -160)
+rotation = Vector3(0, -0.7, 0)
+obstacle = true
+
+[node name="Pile" parent="Kit" instance=ExtResource("6")]
+position = Vector3(58, 0, -200)
+obstacle = true
+
+[node name="GantryL" parent="Kit" instance=ExtResource("5")]
+position = Vector3(-58, 0, -630)
+
+[node name="GantryR" parent="Kit" instance=ExtResource("5")]
+position = Vector3(58, 0, -630)
+
+[node name="ContainerC" parent="Kit" instance=ExtResource("4")]
+position = Vector3(25, 0, -690)
+obstacle = true
+
+[node name="Ramp" parent="Kit" instance=ExtResource("7")]
+position = Vector3(-45, 0, -1160)
+
+[node name="ContainerD" parent="Kit" instance=ExtResource("4")]
+position = Vector3(40, 0, -1260)
+obstacle = true
