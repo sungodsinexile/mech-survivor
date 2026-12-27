@@ -1,0 +1,46 @@
+[gd_scene load_steps=7 format=3]
+
+[sub_resource type="BoxShape3D" id="floor_shape"]
+size = Vector3(100, 2, 800)
+[sub_resource type="BoxMesh" id="floor_mesh"]
+size = Vector3(100, 2, 800)
+[sub_resource type="StandardMaterial3D" id="floor_mat"]
+albedo_color = Color(0.32, 0.35, 0.38, 1)
+[sub_resource type="BoxShape3D" id="container_shape"]
+size = Vector3(14, 7, 20)
+[sub_resource type="BoxMesh" id="container_mesh"]
+size = Vector3(14, 7, 20)
+[sub_resource type="StandardMaterial3D" id="container_mat"]
+albedo_color = Color(0.75, 0.34, 0.13, 1)
+[node name="GuidedFixtureWorld" type="Node3D"]
+[node name="World" type="Node3D" parent="."]
+[node name="Pad" type="StaticBody3D" parent="World"]
+position = Vector3(0, -1, -390)
+collision_layer = 5
+[node name="Collision" type="CollisionShape3D" parent="World/Pad"]
+shape = SubResource("floor_shape")
+[node name="Mesh" type="MeshInstance3D" parent="World/Pad"]
+mesh = SubResource("floor_mesh")
+material_override = SubResource("floor_mat")
+[node name="Obstacles" type="Node3D" parent="World"]
+[node name="Container0" type="StaticBody3D" parent="World/Obstacles"]
+position = Vector3(0, 3.5, -240)
+[node name="Collision" type="CollisionShape3D" parent="World/Obstacles/Container0"]
+shape = SubResource("container_shape")
+[node name="Mesh" type="MeshInstance3D" parent="World/Obstacles/Container0"]
+mesh = SubResource("container_mesh")
+material_override = SubResource("container_mat")
+[node name="Container1" type="StaticBody3D" parent="World/Obstacles"]
+position = Vector3(15, 3.5, -330)
+[node name="Collision" type="CollisionShape3D" parent="World/Obstacles/Container1"]
+shape = SubResource("container_shape")
+[node name="Mesh" type="MeshInstance3D" parent="World/Obstacles/Container1"]
+mesh = SubResource("container_mesh")
+material_override = SubResource("container_mat")
+[node name="Container2" type="StaticBody3D" parent="World/Obstacles"]
+position = Vector3(-15, 3.5, -405)
+[node name="Collision" type="CollisionShape3D" parent="World/Obstacles/Container2"]
+shape = SubResource("container_shape")
+[node name="Mesh" type="MeshInstance3D" parent="World/Obstacles/Container2"]
+mesh = SubResource("container_mesh")
+material_override = SubResource("container_mat")

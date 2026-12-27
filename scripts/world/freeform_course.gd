@@ -1,8 +1,27 @@
 class_name FreeformCourse
 extends Course
-## Compatibility adapter for solo A-to-B races. Guide samples are only
+## Compatibility adapter for guided A-to-B races. Guide samples are only
 ## progress/direction metadata: all physical contact uses the world scene.
 ## The AI workstream can consume layout, world_root and explicit gates.
+const GROUND_LAYER := 4 # additional traversable surface bit; normal world bit stays on
+const CELL := 1.5
+const BODY_HEIGHT := 4.2
+const MAX_GRADE := 0.80
+const MAX_CACHE := 200000
+var _ground_cache := {}
+var _clear_cache := {}
+var query_count := 0
+var cache_hits := 0
+var link_count := 0
+var blocked_count := 0
+var _shape := CylinderShape3D.new()
+var world_id: String:
+	get: return layout.world.resource_path
+var layout_id: String:
+	get: return layout.scene_file_path
+var playable_bounds: AABB:
+	get: return layout.playable_bounds
+
 var layout: FreeformLayout
 var world_root: Node3D
 var gates: Array[FreeformGate] = []
@@ -157,3 +176,191 @@ func respawn_xform(s: float) -> Transform3D:
 
 func crossed_gate_volume(index: int, from: Vector3, to: Vector3) -> bool:
 	return index>=0 and index<gates.size() and gates[index].crossed(from,to)
+
+func _cell(p: Vector3) -> Vector2i:
+	return Vector2i(roundi(p.x/CELL),roundi(p.z/CELL))
+
+func _ground(key: Vector2i) -> Dictionary:
+	if _ground_cache.has(key):
+		cache_hits+=1
+		return _ground_cache[key]
+	if _ground_cache.size()>=MAX_CACHE: return {}
+	var p := Vector3(key.x*CELL,playable_bounds.end.y,key.y*CELL)
+	if p.x<playable_bounds.position.x or p.x>playable_bounds.end.x or p.z<playable_bounds.position.z or p.z>playable_bounds.end.z: return {}
+	var q := PhysicsRayQueryParameters3D.create(p,Vector3(p.x,playable_bounds.position.y,p.z),GROUND_LAYER)
+	query_count+=1
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if _ground_cache.size()<MAX_CACHE: _ground_cache[key]=hit
+	return hit
+
+func surface_sample(p: Vector3) -> Dictionary:
+	var hit := _ground(_cell(p))
+	if hit.is_empty(): return {}
+	var normal: Vector3=hit.normal
+	if normal.y<0.67: return {}
+	var at: Vector3=hit.position
+	# Local tangent interpolation avoids feeding stair-stepped cache height to
+	# the existing predictor. Steep/discontinuous links are checked separately.
+	p.y=at.y-(normal.x*(p.x-at.x)+normal.z*(p.z-at.z))/normal.y
+	return {"position":p,"normal":normal,"rid":hit.rid}
+
+func _clear_cell(key: Vector2i,pad: float) -> String:
+	var radius := ceilf(pad*4.0)*0.25+CELL*0.707107
+	var cache_key := Vector3i(key.x,key.y,ceili(pad*4.0))
+	if _clear_cache.has(cache_key):
+		cache_hits+=1
+		return _clear_cache[cache_key]
+	if _clear_cache.size()>=MAX_CACHE: return "clearance cache limit"
+	var p := Vector3(key.x*CELL,0,key.y*CELL)
+	var ground := surface_sample(p)
+	var result := ""
+	if ground.is_empty():
+		result="missing ground / steep surface"
+	else:
+		p=ground.position
+		if not playable_bounds.has_point(p-Vector3(radius,0,radius)) or not playable_bounds.has_point(p+Vector3(radius,BODY_HEIGHT,radius)):
+			result="playable bounds"
+		else:
+			# Ground support must extend around the whole inflated body.
+			for angle in range(8):
+				var side := p+Vector3(cos(angle*TAU/8),0,sin(angle*TAU/8))*radius
+				var support := surface_sample(side)
+				if support.is_empty() or absf(support.position.y-p.y)>radius*MAX_GRADE+0.35:
+					result="edge / discontinuity"
+					break
+			if result.is_empty():
+				_shape.radius=radius
+				_shape.height=BODY_HEIGHT+0.2
+				var q := PhysicsShapeQueryParameters3D.new()
+				q.shape=_shape
+				q.transform=Transform3D(Basis.IDENTITY,p+Vector3.UP*(_shape.height*0.5+0.15))
+				q.collision_mask=Game.LAYER_WORLD
+				# Only the supporting terrain body is excluded. All other world
+				# collision, including unflagged containers, blocks this cell.
+				q.exclude=[ground.rid]
+				query_count+=1
+				if not get_world_3d().direct_space_state.intersect_shape(q,1).is_empty():
+					result="world collision / headroom"
+	if _clear_cache.size()<MAX_CACHE: _clear_cache[cache_key]=result
+	return result
+
+## Conservative local segment traversal. Cached grid queries are shared by
+## every rival and the predictive rollout. Sampling at half-cell spacing
+## with inflated clearance covers between-cell gaps without scene scans.
+func link_blocked(a: Vector3,b: Vector3,pad: float) -> String:
+	link_count+=1
+	var steps := maxi(1,ceili(Vector2(b.x-a.x,b.z-a.z).length()/(CELL*0.5)))
+	if steps>160: return "link exceeds local query budget"
+	var previous := {}
+	var last_key := Vector2i(2147483647,2147483647)
+	for i in range(steps+1):
+		var p := a.lerp(b,float(i)/steps)
+		var key := _cell(p)
+		if key==last_key: continue
+		last_key=key
+		var result := _clear_cell(key,pad)
+		var ground := _ground(key)
+		if result.is_empty() and not previous.is_empty():
+			var d: Vector3=ground.position-previous.position
+			if absf(d.y)>Vector2(d.x,d.z).length()*MAX_GRADE+0.40:
+				result="ground discontinuity"
+		if not result.is_empty():
+			blocked_count+=1
+			return result
+		previous=ground
+	return ""
+
+var _debug_mesh: MeshInstance3D
+var _debug_timer := 0.0
+
+func _process(dt: float) -> void:
+	if not Game.ai_debug:
+		if is_instance_valid(_debug_mesh): _debug_mesh.visible=false
+		return
+	_debug_timer-=dt
+	if _debug_timer>0.0: return
+	_debug_timer=0.5
+	if not is_instance_valid(_debug_mesh):
+		_debug_mesh=MeshInstance3D.new()
+		_debug_mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_debug_mesh)
+	var mesh := ImmediateMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo=true
+	mesh.surface_begin(Mesh.PRIMITIVE_LINES,mat)
+	mesh.surface_set_color(Color.GOLD)
+	for i in range(pos.size()-1):
+		mesh.surface_add_vertex(pos[i]+Vector3.UP*0.4)
+		mesh.surface_add_vertex(pos[i+1]+Vector3.UP*0.4)
+	for g in gates:
+		var size := Vector2(g.gate_width,g.gate_height)
+		mesh.surface_set_color(Color.YELLOW)
+		var corners := [Vector3(-size.x/2,0,0),Vector3(size.x/2,0,0),Vector3(size.x/2,size.y,0),Vector3(-size.x/2,size.y,0)]
+		for j in 4:
+			mesh.surface_add_vertex(g.to_global(corners[j]))
+			mesh.surface_add_vertex(g.to_global(corners[(j+1)%4]))
+	var player := get_tree().get_first_node_in_group("player") as RacerMech
+	if player!=null:
+		var center_key := _cell(player.global_position)
+		var current_pad := ceili((1.3+Game.pilot_settings.margin)*4.0)
+		for x in range(center_key.x-30,center_key.x+31):
+			for z in range(center_key.y-50,center_key.y+51):
+				var key := Vector3i(x,z,current_pad)
+				if not _clear_cache.has(key): continue
+				var ground: Dictionary=_ground_cache.get(Vector2i(x,z),{})
+				var at := Vector3(x*CELL,center(player.progress_s).y,z*CELL) if ground.is_empty() else (ground.position as Vector3)
+				at+=Vector3.UP*0.3
+				mesh.surface_set_color(Color.SEA_GREEN if _clear_cache[key]=="" else Color.RED)
+				mesh.surface_add_vertex(at-Vector3.RIGHT*0.4)
+				mesh.surface_add_vertex(at+Vector3.RIGHT*0.4)
+	for reset in resets:
+		mesh.surface_set_color(Color.MAGENTA)
+		mesh.surface_add_vertex(reset.origin)
+		mesh.surface_add_vertex(reset.origin+Vector3.UP*5)
+	mesh.surface_end()
+	_debug_mesh.mesh=mesh
+	_debug_mesh.visible=true
+
+
+func in_gap(_s: float) -> bool:
+	return false
+
+func grid_slots() -> Array[Vector2]:
+	var slots: Array[Vector2]=[]
+	for i in mini(Game.MAX_RACERS,grid_transforms.size()):
+		var xf := grid_transforms[i]
+		var s := nearest_s(xf.origin)
+		slots.append(Vector2(s-start_s,(xf.origin-center(s)).dot(lateral_dir(s))))
+	return slots
+
+func grid_transform(slot: Vector2) -> Transform3D:
+	var slots := grid_slots()
+	var best := 0
+	for i in slots.size():
+		if slots[i].distance_squared_to(slot)<slots[best].distance_squared_to(slot): best=i
+	return grid_transforms[best]
+
+func crossed_gate_plane(index: int, previous: Vector3,current: Vector3) -> bool:
+	if index<0 or index>=gates.size(): return false
+	var gate := gates[index]
+	return gate.to_local(previous).z>0.0 and gate.to_local(current).z<=0.0
+
+func validate_spawn_clearance(grid_count: int) -> PackedStringArray:
+	var errors_out := PackedStringArray()
+	var seen: Array[Vector3]=[]
+	var count := mini(grid_count,grid_transforms.size())
+	for i in count+resets.size():
+		var is_grid := i<count
+		var xf := grid_transforms[i] if is_grid else resets[i-count]
+		var p := xf.origin
+		var label := "Grid %d" % i if is_grid else "Reset %d" % (i-count)
+		var hit := surface_sample(p)
+		var blocked := link_blocked(p,p,1.3)
+		if hit.is_empty() or absf(p.y-float(hit.position.y)-1.0)>2.0 or not blocked.is_empty():
+			errors_out.append(label+" not safe: "+blocked)
+		if is_grid:
+			for other in seen:
+				if p.distance_to(other)<7.0: errors_out.append(label+" overlaps another grid slot")
+			seen.append(p)
+	return errors_out

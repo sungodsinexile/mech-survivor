@@ -31,6 +31,13 @@ func _init(c: Course, reference: RefCounted) -> void:
 		if line != null: line.blocker_index = _index
 
 func point(s: float, offset: float = 0.0) -> Vector3:
+	if course is FreeformCourse:
+		var f := clampf(s/course.length,0,1)*(course.n-1)
+		var i := int(f)
+		var j := mini(i+1,course.n-1)
+		var p := course.pos[i].lerp(course.pos[j],f-i)+course.right[i].lerp(course.right[j],f-i).normalized()*offset
+		var hit: Dictionary=course.surface_sample(p)
+		return hit.get("position",p)
 	if course is AuthoredCourse and course.data.version == 2:
 		return course.surface_at(s, offset)
 	# Older Course queries snap to samples; interpolate for the planner only.
@@ -41,7 +48,7 @@ func point(s: float, offset: float = 0.0) -> Vector3:
 
 func station(p: Vector3, hint: float) -> float:
 	var s := course.nearest_s(p, hint)
-	if not (course is AuthoredCourse and course.data.version == 2):
+	if not course is FreeformCourse and not (course is AuthoredCourse and course.data.version == 2):
 		s += _station_correction(s,p-course.center(s))
 	return s if closed else clampf(s,0.0,course.length)
 
@@ -60,7 +67,7 @@ func project_step(p: Vector3, hint: float) -> float:
 # the fractional correction from the nearest sample.
 func racer_station(m: RacerMech) -> float:
 	var s := m.progress_s
-	if not (course is AuthoredCourse and course.data.version == 2):
+	if not course is FreeformCourse and not (course is AuthoredCourse and course.data.version == 2):
 		s += _station_correction(s,m.global_position-course.center(s))
 	return s if closed else clampf(s,0.0,course.length)
 
@@ -71,7 +78,7 @@ func _station_correction(s: float, displacement: Vector3) -> float:
 	if course.ignores_height():
 		tangent.y=0.0
 		# Track Lab distances follow the slope; the descent's are level.
-		var per_metre := tangent.length() if course is AuthoredCourse else 1.0
+		var per_metre := tangent.length() if course is AuthoredCourse or course is FreeformCourse else 1.0
 		displacement.y=0.0
 		return displacement.dot(tangent.normalized())/maxf(per_metre,0.05)
 	return displacement.dot(tangent)
@@ -99,6 +106,7 @@ func blocker_candidates(a: Vector3,b: Vector3,pad: float) -> Array[Dictionary]:
 	return _index.query(a,b,pad*1.414214)
 
 func blocker_hit(a: Vector3, b: Vector3, pad: float) -> String:
+	if course is FreeformCourse: return course.link_blocked(a,b,pad)
 	return _hit_candidates(a,b,pad,blocker_candidates(a,b,pad))
 
 func _hit_candidates(a: Vector3,b: Vector3,pad: float,candidates: Array[Dictionary]) -> String:
@@ -147,7 +155,7 @@ func _hit_candidates(a: Vector3,b: Vector3,pad: float,candidates: Array[Dictiona
 func link_clear(s: float, a: float, b: float, step: float) -> bool:
 	if absf(b) > limit(s + step) or (absf((a+b)*0.5) > limit(s+step*0.5) and absf(b)>=absf(a)):
 		return false
-	return obstacles.is_empty() or blocker_hit(point(s,a), point(s+step,b), BODY_RADIUS+margin).is_empty()
+	return (not course is FreeformCourse and obstacles.is_empty()) or blocker_hit(point(s,a), point(s+step,b), BODY_RADIUS+margin).is_empty()
 
 ## Cheap smooth candidate. Each segment is still checked against the very same
 ## footprint and edge tests; a failed direct path falls back to the lattice.
@@ -287,7 +295,7 @@ func escape_waypoint(s: float, initial: float, desired: float, position: Vector3
 	return best
 
 
-func direct_plan(start: float, initial: float, slope: float, distance: float, bias: float, hold_lane := false, require_gentle := false) -> Dictionary:
+func direct_plan(start: float, initial: float, slope: float, distance: float, bias: float, hold_lane := false, require_gentle := false, forced_offset := INF) -> Dictionary:
 	var steps := ceili(distance / STEP)
 	if not closed:
 		steps = mini(steps, maxi(0,ceili((course.length-start)/STEP)))
@@ -297,7 +305,7 @@ func direct_plan(start: float, initial: float, slope: float, distance: float, bi
 		var s := start+i*STEP
 		var cap := limit(s)
 		if cap<0.0: return {}
-		var preferred := _preferred(s,cap,bias)
+		var preferred := clampf(forced_offset,-cap,cap) if is_finite(forced_offset) else _preferred(s,cap,bias)
 		var transition := 96.0
 		if not preview_hint.is_empty():
 			transition=clampf(course.delta_s(start,float(preview_hint.station))-float(preview_hint.get("span",24.0)),24.0,96.0)
@@ -336,6 +344,17 @@ func plan(start: float, initial: float, slope: float, distance: float, bias: flo
 		if not direct.is_empty():
 			direct_plans += 1
 			return direct
+	# Try bounded smooth detours before the full lattice. Every link
+	# still receives the same collision checks.
+	if course is FreeformCourse and not force_lattice:
+		var cap := maxf(0.0,limit(start))
+		var sign_hint := -1.0 if bias<0.0 or (bias==0.0 and initial<=0.0) else 1.0
+		for fraction in [0.35,0.65,0.90]:
+			for side in [sign_hint,-sign_hint]:
+				var detour := direct_plan(start,initial,slope,distance,bias,false,false,cap*float(fraction)*float(side))
+				if not detour.is_empty():
+					direct_plans+=1
+					return detour
 	lattice_plans += 1
 	var layers: Array = [[{"x": initial, "slope": slope, "cost": 0.0, "parent": -1}]]
 	var steps := ceili(distance / STEP)
@@ -350,8 +369,9 @@ func plan(start: float, initial: float, slope: float, distance: float, bias: flo
 		var candidates: Array[float] = [preferred]
 		var initial_lane := clampf(initial,-cap,cap)
 		if absf(initial_lane-preferred)>0.3: candidates.append(initial_lane)
-		for j in range(-4,5):
-			var x := cap * float(j)/4.0
+		var lane_count := clampi(ceili(cap/5.0),4,24) if course is FreeformCourse else 4
+		for j in range(-lane_count,lane_count+1):
+			var x := cap * float(j)/lane_count
 			if absf(x-preferred)>0.3 and absf(x-initial_lane)>0.3: candidates.append(x)
 		var next: Array = []
 		var prev: Array = layers[-1]
@@ -383,7 +403,7 @@ func plan(start: float, initial: float, slope: float, distance: float, bias: flo
 				if absf(dx) > 1.0:
 					continue
 				var cost := float(p.cost) + 14.0*pow(dx-float(p.slope),2) + 2.5*dx*dx + 0.012*pow(x-preferred,2)
-				if cost < best and (absf((float(p.x)+x)*0.5)<=mid_cap or absf(x)<absf(float(p.x))) and (blockers.is_empty() or _hit_candidates(from_points[j],end,BODY_RADIUS+margin,blockers).is_empty()):
+				if cost < best and (absf((float(p.x)+x)*0.5)<=mid_cap or absf(x)<absf(float(p.x))) and (course.link_blocked(from_points[j],end,BODY_RADIUS+margin).is_empty() if course is FreeformCourse else (blockers.is_empty() or _hit_candidates(from_points[j],end,BODY_RADIUS+margin,blockers).is_empty())):
 					best = cost
 					parent = j
 					best_slope = dx

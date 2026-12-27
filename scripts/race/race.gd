@@ -47,6 +47,7 @@ var _fade := 0.0
 var section_test := false
 var _previous_s := 0.0
 var _previous_position := Vector3.ZERO
+var _freeform_checked := false
 var _course_error := ""
 var section_exit_speed := 0.0
 # Point to point: "arrived" lets the machine roll to a stop behind the result.
@@ -123,8 +124,9 @@ func _ready() -> void:
 					var freeform := FreeformCourse.new()
 					if freeform.configure(layout,Game.course_id):
 						course = freeform
-						if Game.race_mode=="pack": _course_error="Freeform navigation not integrated yet — using solo"
-						Game.race_mode="trial"
+						if Game.race_mode=="pack" and Game.ai_skill!="predictive":
+							_course_error="Freeform Phase 1 supports Predictive only; requested policy unavailable — solo session"
+							Game.race_mode="trial"
 					else:
 						_course_error="Invalid freeform layout: "+"; ".join(freeform.errors)
 						freeform.dispose_unattached()
@@ -135,7 +137,7 @@ func _ready() -> void:
 	if not section_test: Game.section_test = false
 	course.name = "Course"
 	add_child(course)
-	if not section_test and not course is FreeformCourse:
+	if not section_test:
 		pack_grid = RacePack.available_grid(course)
 	if Game.race_mode == "pack" and pack_grid.size() < Game.MIN_RACERS:
 		Game.race_mode = "trial"
@@ -190,7 +192,9 @@ func _ready() -> void:
 	player.fell.connect(_on_fell)
 	player.destroyed.connect(_on_destroyed)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if not _course_error.is_empty(): Game.say(_course_error, Color.ORANGE)
+	if not _course_error.is_empty():
+		print("[session] ",_course_error)
+		Game.say(_course_error, Color.ORANGE)
 	var tests := []
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--test="):
@@ -326,6 +330,14 @@ func _process(dt: float) -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if course is FreeformCourse and not _freeform_checked:
+		_freeform_checked=true
+		var issues: PackedStringArray=course.validate_spawn_clearance(pack.rivals.size()+1 if pack!=null else 1)
+		if not issues.is_empty():
+			_course_error="Invalid freeform grid/reset: "+"; ".join(issues)
+			push_error(_course_error)
+			Game.say(_course_error,Color.ORANGE)
+			state="finished"
 	if not is_equal_approx(Game.boost_recharge_scale, _initial_recharge_scale):
 		_mixed_resource_run = true
 	player.set_physics_process(not Game.ui_open and state != "finished" and not player.race_recovering)

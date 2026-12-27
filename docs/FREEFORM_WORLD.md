@@ -1,7 +1,6 @@
 # Freeform world — first editable sandbox
 
-This is the environment workstream's first executable slice. It is deliberately
-**solo A-to-B** while the separate AI workstream implements freeform navigation.
+This is the environment workstream's first executable slice. It supports solo A-to-B and the initial [guided-navigation prototype](FREEFORM_PHASE1.md) in Predictive pack mode.
 Legacy Track Lab, stock courses and AI policies remain available unchanged.
 The new tool does not generate race geometry from a centerline.
 
@@ -24,8 +23,7 @@ The new tool does not generate race geometry from a centerline.
 5. Press F6 on the **layout** scene, not the world scene, to launch into the
    usual race scene. Or choose **Freeform yard (solo prototype)** under
    Esc → Session → Course and launch. Use the normal controls and tuning.
-   F8 stops editor play. The race menu deliberately disables pack mode for
-   freeform layouts until navigation integration.
+   F8 stops editor play. The race menu supports Predictive packs with authored grid/reset clearance checks. F6 remains solo.
 
 To make a new world, duplicate the world scene and edit it. Duplicate its
 layout scene into `res://layouts/` (unique filename), assign the new world
@@ -74,7 +72,7 @@ Class files are in `scripts/world/`. Relevant to
   advisory only. `Start` Marker3D is actual player transform (local -Z forward,
   origin at spawn height, typically ~1 m above ground). Optional `Grid` group
   holds additional ordered Marker3D transforms for the future AI pack; they
-  are authoring data, not yet validated or spawned in freeform mode. `Guidance`: ordered
+  supply additional rivals and are clearance checked before GO. `Guidance`: ordered
   Marker3D children, arbitrary positions, no generated road. `Checkpoints`:
   ordered FreeformGate children, each with a child `Reset` Marker3D oriented
   forward on safe ground; `Finish` FreeformGate. Guide extends through
@@ -96,11 +94,7 @@ Class files are in `scripts/world/`. Relevant to
 - FreeformCatalog discovers layouts, gives IDs `freeform_<filename>`, and
   hashes layout/world scene source for ghost separation and telemetry. Mesh
   asset or external resource edits aren't currently recursively hashed.
-- Race and menu intentionally gate freeform pack launch off for now; do not
-  run the old ground corridor blindly. The AI workstream should implement
-  actual world-ground/clearance queries, validation of explicit grid slots, shared
-  gate validation for rivals, and re-enable pack mode with validation. Coordinate
-  changes to Race, RacePack, menu, telemetry; no competing world/layout format.
+- Race and menu now permit Predictive freeform packs. The adapter caches collision-backed ground and clearance queries, validates active grid and reset transforms, and shares the existing directed gate validation between rivals and the player. Fast/Momentum-first remain unsupported on freeform worlds and are reported explicitly. The static ground surface must also be on collision layer 3 (bit value 4, in addition to world layer 1; FreeformTerrain sets it automatically). Keep obstacles/overhead geometry in separate world colliders. See [Phase 1 checkpoint](FREEFORM_PHASE1.md) for limitations and profiling results.
 
 Bounds are a simple prototype AABB, not a detailed volume system. Gates
 are visible thin cyan rectangles; signage and route HUD are not final.

@@ -24,7 +24,8 @@ const COLUMNS := [
 	"ai_escape_state", "ai_escape_attempts", "ai_retry_lane_m", "ai_retry_lane_count", "propulsion_active_s", "energy_empty_s", "propulsion_committed", "propulsion_ready",
 	"melee_attempts", "attack_ready_windows", "attack_ready_seconds", "reflex_hits",
 	"ranged_presses", "ranged_shots", "ranged_hits", "ranged_spent", "ranged_ready_windows", "ranged_ready_seconds", "ranged_lock_acquisitions", "ranged_lateral_delta_v",
-	"slope_speed_gained_mps", "slope_speed_lost_mps", "landing_speed_retained_mps", "floor_normal_y"
+	"slope_speed_gained_mps", "slope_speed_lost_mps", "landing_speed_retained_mps", "floor_normal_y",
+	"nav_reason", "nav_plan_ms", "nav_world_queries_total", "nav_cache_hits_total", "nav_links_total", "nav_blocked_links_total"
 ]
 
 var metadata := {}
@@ -71,9 +72,9 @@ func note_settings(r) -> void:
 func begin(r) -> void:
 	_started = true
 	var c: Course = r.course
-	metadata = {"schema_version": 7, "course_id": Game.course_id,
+	metadata = {"schema_version": 8, "course_id": Game.course_id,
 		"course_title": Game.course_id.trim_prefix(TrackCatalog.PREFIX).uri_decode() if c is AuthoredCourse else Race.course_name(Game.course_id),
-		"track_revision": (c as AuthoredCourse).data.fingerprint if c is AuthoredCourse else (c.revision if c is FreeformCourse else ""),
+		"track_revision": (c as AuthoredCourse).data.fingerprint if c is AuthoredCourse else "",
 		"length_m": c.length, "start_s_m": c.start_s, "finish_s_m": c.finish_s,
 		"checkpoints_m": Array(c.checkpoints), "race_mode": Game.race_mode, "ai_policy_requested": Game.ai_skill,
 		"section_test": r.section_test, "sample_hz": 1.0/PERIOD,
@@ -82,6 +83,10 @@ func begin(r) -> void:
 		"physics_hz": Engine.physics_ticks_per_second,
 		"recorded_utc": Time.get_datetime_string_from_system(true),
 		"max_rows": MAX_ROWS}
+	if c is FreeformCourse:
+		metadata["world_id"]=c.world_id
+		metadata["layout_id"]=c.layout_id
+		metadata["track_revision"]=c.revision
 	var bodies: Array = [r.player]
 	if r.pack != null: bodies.append_array(r.pack.rivals)
 	for i in bodies.size():
@@ -197,6 +202,7 @@ func _row(r, e: Dictionary) -> Array:
 	var lateral: float = (pos-r.course.center(s)).dot(r.course.lateral_dir(s))
 	var ai: Object = m.bot
 	var predictive: bool = ai != null and "corridor" in ai and ai.corridor != null
+	var freeform: bool = r.course is FreeformCourse
 	var has_stats: bool = predictive or (ai != null and "policy_route" in ai and ai.policy_route != null)
 	return [
 		_q(r.run_t), _q(dur), p.laps, p.cp, _q(s), _q(lateral),
@@ -227,7 +233,10 @@ func _row(r, e: Dictionary) -> Array:
 		_q(w.propulsion), _q(w.empty), m.propulsion_committed, m.can_begin_propulsion(),
 		m.melee_attempts, m.attack_ready_windows, _q(m.attack_ready_seconds), m.reflex_hits,
 		m.ranged_presses, m.ranged_shots, m.ranged_hits, _q(m.ranged_spent), m.ranged_ready_windows, _q(m.ranged_ready_seconds), m.ranged_lock_acquisitions, _q(m.ranged_lateral_delta_v),
-		_q(m.slope_speed_gained), _q(m.slope_speed_lost), _q(m.landing_speed_retained), _q(m.floor_n.y)
+		_q(m.slope_speed_gained), _q(m.slope_speed_lost), _q(m.landing_speed_retained), _q(m.floor_n.y),
+		ai.reason if predictive and freeform else "", ai.last_plan_ms if predictive and freeform else null,
+		r.course.query_count if freeform else null, r.course.cache_hits if freeform else null,
+		r.course.link_count if freeform else null, r.course.blocked_count if freeform else null
 	]
 
 func _emit_row(r, e: Dictionary) -> void:

@@ -130,6 +130,7 @@ func _envelope(path: Dictionary, m: RacerMech, advanced := false) -> PackedFloat
 	for i in pts.size():
 		var station := float(path.start)+i*Corridor.STEP
 		var n := course.lateral_dir(station).cross(course.forward(station)).normalized()
+		if course is FreeformCourse: n=course.surface_sample(pts[i]).get("normal",n)
 		if n.y < 0.0: n = -n
 		var travel := pts[mini(i+1, pts.size()-1)]-pts[maxi(i-1, 0)]
 		var top := t.boost_speed_ceiling(travel, n)
@@ -380,6 +381,8 @@ func _air_control(m: RacerMech, dt: float) -> Dictionary:
 		landing_plans+=1
 	_was_airborne=true
 	var target := corridor.point(float(landing_hint.station),float(landing_hint.lane))
+	if course is FreeformCourse and not course.link_blocked(target,target,Corridor.BODY_RADIUS+settings.margin).is_empty():
+		return {"throttle":0.0,"steer":0.0,"brake":0.0,"boost":false,"vector":Vector2.ZERO,"limit_reason":"unsupported / blocked landing"}
 	var to := target-m.global_position
 	to.y=0.0
 	var desired := flat_v.normalized()
@@ -462,6 +465,9 @@ func _controls(path: Dictionary, m: RacerMech, p: Vector3, v: Vector3, h: Vector
 		throttle = 0.0 if excess>0.5 or emergency else 1.0
 		brake = clampf(excess/7.0,0.0,1.0)
 		if brake>0.05: throttle=0.0
+	if course is FreeformCourse and not path.complete and goal<1.0:
+		throttle=0.0
+		brake=1.0 if speed>0.5 else 0.0
 	if brake > 0.5 and not braking and absf(steer)>0.5:
 		steer = signf(steer)*0.49 # begin ordinary braking before hard steering
 	if drifting:
@@ -527,6 +533,7 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 	var end_time := settings.horizon
 	for i in ceili(settings.horizon/SIM_DT):
 		var n := course.lateral_dir(s).cross(course.forward(s)).normalized()
+		if course is FreeformCourse: n=course.surface_sample(p).get("normal",n)
 		if i==0: n=m.floor_n
 		if n.y<0: n = -n
 		var budget := _budget(m,fuel,armor,int(committed))

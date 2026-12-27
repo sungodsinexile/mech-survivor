@@ -12,7 +12,7 @@ func _run() -> void:
 		return
 	var c := race.course as FreeformCourse
 	check("world and layout independently instantiated",c.world_root.scene_file_path=="res://worlds/freeform_yard.tscn" and c.layout.world!=null)
-	check("solo does not secretly launch legacy AI",race.pack==null and race.pack_grid.is_empty())
+	check("solo does not secretly launch legacy AI",race.pack==null and race.pack_grid.size()==5)
 	check("world source has a distinct revision",not c.revision.is_empty())
 	check("explicit grid slots exist for AI handoff",c.grid_transforms.size()==5 and c.grid_transforms[0].is_equal_approx(c.start_transform))
 	var terrain := c.world_root.get_node("Terrain") as FreeformTerrain

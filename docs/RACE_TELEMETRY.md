@@ -33,7 +33,9 @@ No changes to AI, controls, frame stats or track physics are made by recording.
 The test is meant to find the bottlenecks, not to make a predetermined
 difficulty target pass.
 
-## File format (schema versions 1–7)
+## File format (schema versions 1–8)
+
+Schema 8 appends freeform navigation risk, last plan latency, and cumulative shared collision query/cache/link/blocked-link totals. Freeform metadata adds world and layout IDs and the catalog revision. Legacy rows retain preceding column order and have empty/null navigation fields. See [Phase 1 checkpoint](FREEFORM_PHASE1.md).
 
 One JSON export contains:
 - `metadata`: course ID, custom course fingerprint (if available), start/finish,

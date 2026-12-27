@@ -89,7 +89,7 @@ func rebuild() -> void:
 	if not Engine.is_editor_hint():
 		_body = StaticBody3D.new()
 		_body.name = "_TerrainCollision"
-		_body.collision_layer = 1
+		_body.collision_layer = 1 | FreeformCourse.GROUND_LAYER
 		_body.collision_mask = 0
 		var shape := CollisionShape3D.new()
 		shape.shape = mesh.create_trimesh_shape()

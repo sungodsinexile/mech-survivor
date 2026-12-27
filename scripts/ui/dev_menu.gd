@@ -693,9 +693,9 @@ func _refresh_session() -> void:
 	_section_button.visible = has_section
 	_section_button.disabled = open_section
 	_section_button.text = "Open section (solo)" if open_section else ("Return to full race" if _pending_section else "Test section (solo)")
-	if _pending_section or freeform:
+	if _pending_section:
 		_selectors["race"].select(0)
-	_selectors["race"].disabled = _pending_section or freeform
+	_selectors["race"].disabled = _pending_section
 	var pack: bool = _selectors["race"].selected == 1
 	var grid: OptionButton = _selectors["racer_count"]
 	# Only use measured capacity for the loaded full course. A different course
@@ -710,7 +710,7 @@ func _refresh_session() -> void:
 		grid.select(capacity - Game.MIN_RACERS)
 	_grid_notice.visible = pack or freeform
 	_grid_notice.text = ("Safe grid capacity: %d." % capacity) if known else "Safe grid capacity is checked on launch. Smaller grids may reduce the field."
-	if freeform: _grid_notice.text = "Freeform solo preview; rival navigation is a separate workstream."
+	if freeform: _grid_notice.text += " Freeform Phase 1 supports Predictive only; other policies launch solo."
 	if known and capacity < Game.MIN_RACERS and pack:
 		_grid_notice.text += " Pack unavailable; launch will use solo."
 	if pack and id=="original" and _selectors["ai"].selected==1:
