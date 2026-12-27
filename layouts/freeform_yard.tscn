@@ -1,69 +1,70 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://njns8hlr76l4"]
 
-[ext_resource type="Script" path="res://scripts/world/freeform_layout.gd" id="1"]
-[ext_resource type="PackedScene" path="res://worlds/freeform_yard.tscn" id="2"]
-[ext_resource type="Script" path="res://scripts/world/freeform_gate.gd" id="3"]
+[ext_resource type="Script" uid="uid://d16fxmnjalqpw" path="res://scripts/world/freeform_layout.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://bjwnhs1pi7j4y" path="res://worlds/freeform_yard.tscn" id="2"]
+[ext_resource type="Script" uid="uid://ch5hg60n6i1q0" path="res://scripts/world/freeform_gate.gd" id="3"]
 
-[node name="FreeformYardRace" type="Node3D"]
+[node name="FreeformYardRace" type="Node3D" unique_id=779148307]
 script = ExtResource("1")
 display_name = "Freeform yard (solo prototype)"
 world = ExtResource("2")
 playable_bounds = AABB(-210, -35, -1500, 420, 250, 1560)
 guide_width = 350.0
 
-[node name="Start" type="Marker3D" parent="."]
-position = Vector3(0, 1, -25)
+[node name="Start" type="Marker3D" parent="." unique_id=1263278157]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 43.62903)
 
-[node name="Grid" type="Node3D" parent="."]
+[node name="Grid" type="Node3D" parent="." unique_id=188622095]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 54.803482)
 
-[node name="Rival01" type="Marker3D" parent="Grid"]
-position = Vector3(-9, 1, -35)
+[node name="Rival01" type="Marker3D" parent="Grid" unique_id=2105896421]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 1, -35)
 
-[node name="Rival02" type="Marker3D" parent="Grid"]
-position = Vector3(9, 1, -35)
+[node name="Rival02" type="Marker3D" parent="Grid" unique_id=667002555]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 1, -35)
 
-[node name="Rival03" type="Marker3D" parent="Grid"]
-position = Vector3(-9, 1, -15)
+[node name="Rival03" type="Marker3D" parent="Grid" unique_id=1478619107]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 1, -15)
 
-[node name="Rival04" type="Marker3D" parent="Grid"]
-position = Vector3(9, 1, -15)
+[node name="Rival04" type="Marker3D" parent="Grid" unique_id=1729345764]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 1, -15)
 
-[node name="Guidance" type="Node3D" parent="."]
+[node name="Guidance" type="Node3D" parent="." unique_id=2106558907]
 
-[node name="Entry" type="Marker3D" parent="Guidance"]
-position = Vector3(0, 0, 0)
+[node name="Entry" type="Marker3D" parent="Guidance" unique_id=684961001]
 
-[node name="Rise" type="Marker3D" parent="Guidance"]
-position = Vector3(0, 12, -370)
+[node name="Rise" type="Marker3D" parent="Guidance" unique_id=1345612134]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, -370)
 
-[node name="Middle" type="Marker3D" parent="Guidance"]
-position = Vector3(0, 0, -720)
+[node name="Middle" type="Marker3D" parent="Guidance" unique_id=592618990]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -720)
 
-[node name="Exit" type="Marker3D" parent="Guidance"]
-position = Vector3(0, 0, -1450)
+[node name="Exit" type="Marker3D" parent="Guidance" unique_id=1799219042]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1450)
 
-[node name="Checkpoints" type="Node3D" parent="."]
+[node name="Checkpoints" type="Node3D" parent="." unique_id=652669954]
 
-[node name="FirstGate" type="Marker3D" parent="Checkpoints"]
-position = Vector3(0, 0, -570)
+[node name="FirstGate" type="Marker3D" parent="Checkpoints" unique_id=1753285826]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.036743164, -570)
 script = ExtResource("3")
-gate_width = 400.0
-gate_height = 100.0
+gate_width = 467.0
+gate_height = 273.0
 
-[node name="Reset" type="Marker3D" parent="Checkpoints/FirstGate"]
-position = Vector3(3, 1.32, -16)
+[node name="Reset" type="Marker3D" parent="Checkpoints/FirstGate" unique_id=718755288]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.54225, 1.32, 138.57938)
 
-[node name="SecondGate" type="Marker3D" parent="Checkpoints"]
-position = Vector3(0, -10, -1150)
+[node name="SecondGate" type="Marker3D" parent="Checkpoints" unique_id=1854327693]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -10, -1150)
 script = ExtResource("3")
-gate_width = 400.0
-gate_height = 110.0
+gate_width = 452.0
+gate_height = 195.0
 
-[node name="Reset" type="Marker3D" parent="Checkpoints/SecondGate"]
-position = Vector3(0, 15.03, -32)
+[node name="Reset" type="Marker3D" parent="Checkpoints/SecondGate" unique_id=447251343]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.282, 10, -32)
+gizmo_extents = 0.82
 
-[node name="Finish" type="Marker3D" parent="."]
-position = Vector3(0, 0, -1380)
+[node name="Finish" type="Marker3D" parent="." unique_id=192886928]
+transform = Transform3D(-0.033380717, 0, 0.9994427, 0, 1, 0, -0.9994427, 0, -0.033380717, -123.209175, 128.86937, -1189.6459)
 script = ExtResource("3")
-gate_width = 400.0
+gate_width = 89.0
 gate_height = 100.0
