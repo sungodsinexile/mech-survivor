@@ -15,10 +15,15 @@
 [ext_resource type="PackedScene" uid="uid://dfy84e3b010d4" path="res://kits/scrapyard_details/container.glb" id="13_38hc3"]
 [ext_resource type="Shader" uid="uid://d3uclas12iyi8" path="res://materials/shaders/shipyard_water.gdshader" id="14_s4wmv"]
 [ext_resource type="PackedScene" uid="uid://petvtncpe8ak" path="res://kits/scrapyard_details/thicket.glb" id="15_ex4mj"]
+[ext_resource type="Material" path="res://materials/sand.tres" id="16_lta1a"]
 [ext_resource type="PackedScene" uid="uid://clijn6qy74dgf" path="res://kits/scrapyard_details/tree_a.glb" id="16_t04bs"]
 [ext_resource type="PackedScene" uid="uid://b6kyaf1tsaopb" path="res://kits/scrapyard_details/tree_b.glb" id="17_0iiyx"]
+[ext_resource type="ArrayMesh" uid="uid://r2b4ob3m20s" path="res://kits/Landscapes/Format+1.blend" id="17_y8bc6"]
+[ext_resource type="ArrayMesh" uid="uid://dmivsj6xgd4eg" path="res://kits/macro/Fubuki.obj" id="18_0glyu"]
+[ext_resource type="Texture2D" uid="uid://dk6nfo1qngyp3" path="res://materials/TexturePics/rusty_metal_04_metal_4k.jpg" id="18_1kep3"]
 [ext_resource type="PackedScene" uid="uid://1xbfa1wbpksw" path="res://kits/scrapyard_details/wreck_walker.glb" id="18_rwjfe"]
 [ext_resource type="PackedScene" uid="uid://dju12mqwrvjkn" path="res://kits/scrapyard_details/bow.glb" id="19_f5fjw"]
+[ext_resource type="Texture2D" uid="uid://c7gsxph7ci37q" path="res://materials/TexturePics/rusty_metal_04_nor_dx_4k.jpg" id="19_olu5j"]
 [ext_resource type="PackedScene" uid="uid://c0gamxx5i46ni" path="res://kits/scrapyard_details/creeper.glb" id="20_bw6ae"]
 [ext_resource type="PackedScene" uid="uid://3v7y8gwtvoex" path="res://kits/scrapyard_details/pile_large.glb" id="21_wlhrt"]
 [ext_resource type="PackedScene" uid="uid://cvmgxyo5y0tq0" path="res://kits/scrapyard_details/pile_small.glb" id="22_i4lpe"]
@@ -49,6 +54,18 @@ size = Vector3(3000, 10, 3000)
 subdivide_width = 100
 subdivide_depth = 100
 
+[sub_resource type="BoxMesh" id="BoxMesh_1kep3"]
+size = Vector3(100, 100, 100)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_olu5j"]
+albedo_color = Color(0.28331846, 0.49467272, 0.5068017, 1)
+albedo_texture = ExtResource("18_1kep3")
+roughness = 0.66
+normal_enabled = true
+normal_scale = 10.91
+normal_texture = ExtResource("19_olu5j")
+uv1_scale = Vector3(0.1, 0.1, 0.1)
+
 [sub_resource type="Curve3D" id="Curve3D_rhx5r"]
 resource_local_to_scene = true
 bake_interval = 0.5
@@ -62,7 +79,7 @@ point_count = 7
 resource_local_to_scene = true
 bake_interval = 0.5
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 7.897731, 21.682432, 76.223274, 0, 0, 0, 0, 0, 0, -17.529175, -12.894806, -53.225586, 0, 0, 0, 0, 0, 0, -17.529194, -12.894805, -53.225636, 0, 0, 0, 0, 0, 0, -26.695362, -3.9047492, -99.179085, 0, 0, 0, 0, 0, 0, -37.231632, 5.0762043, -126.53336),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -7.440792, 10.671596, 85.02332, 0, 0, 0, 0, 0, 0, -17.529175, -12.894806, -53.225586, 0, 0, 0, 0, 0, 0, -17.529194, -12.894805, -53.225636, 0, 0, 0, 0, 0, 0, -26.695362, -3.9047492, -99.179085, 0, 0, 0, 0, 0, 0, -37.231632, 5.0762043, -126.53336),
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0)
 }
 point_count = 5
@@ -71,7 +88,7 @@ point_count = 5
 resource_local_to_scene = true
 bake_interval = 0.5
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0.23, 0, 0, 0, 0, 0, 0, 0, 0, 0.23, -117.84447, 0, 0, 0, 0, 0, 0, 31.537766, -34.85695, -321.44998, 0, 0, 0, 0, 0, 0, 35.63057, -25.483768, -396.70358),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -13.249663, -16.171047, 0, 0, 0, 0, 0, 0, 0, 0, 0.23, -117.84447, 0, 0, 0, 0, 0, 0, 31.537766, -34.85695, -321.44998, 0, 0, 0, 0, 0, 0, 35.63057, -25.483768, -396.70358),
 "tilts": PackedFloat32Array(0, 0, 0, 0)
 }
 point_count = 4
@@ -84,15 +101,6 @@ _data = {
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 }
 point_count = 12
-
-[sub_resource type="Curve3D" id="Curve3D_y8bc6"]
-resource_local_to_scene = true
-bake_interval = 0.5
-_data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 3.6677604, -1.5460773, 21.652054, 0, 0, 0, 0, 0, 0, -4.8783875, 8.99299, -19.243088, 0, 0, 0, 0, 0, 0, -57.541813, -1.8303323, -51.81922),
-"tilts": PackedFloat32Array(0, 0, 0)
-}
-point_count = 3
 
 [sub_resource type="Curve3D" id="Curve3D_0glyu"]
 resource_local_to_scene = true
@@ -125,7 +133,7 @@ point_count = 3
 resource_local_to_scene = true
 bake_interval = 0.5
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0.23, 0, 0, 0, 0, 0, 0, 0, 0.00024414063, 6.7318954, -100, 0, 0, 0, 0, 0, 0, -4.0007324, 15.754547, -287.29254, 0, 0, 0, 0, 0, 0, -21.57483, 16.141022, -382.71204, 0, 0, 0, 0, 0, 0, -49.71631, 16.90416, -417.75232),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0.23, 0, 0, 0, 0, 0, 0, 0, 0.00024414063, 6.7318954, -100, 0, 0, 0, 0, 0, 0, -4.0007324, 15.754547, -287.29254, 0, 0, 0, 0, 0, 0, -21.57483, 16.141022, -382.71204, 0, 0, 0, 0, 0, 0, -32.657974, 17.137993, -431.44708),
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0)
 }
 point_count = 5
@@ -194,6 +202,7 @@ segment_mode = 1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 263.65775, 40, -819.57)
 script = ExtResource("2_fagix")
 road_width = 60.0
+left_wall = 0.0
 segment_mode = 2
 
 [node name="RoadPoint9" type="Marker3D" parent="." unique_id=1560815462]
@@ -909,6 +918,56 @@ hull_paint = 3
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Environment" unique_id=2074698950]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -363.783, -1, -526.713)
 mesh = SubResource("BoxMesh_xoy2e")
+
+[node name="Format+1" type="MeshInstance3D" parent="Environment/MeshInstance3D" unique_id=1866752603]
+transform = Transform3D(0.25, 0, 0, 0, 0.5, 0, 0, 0, 0.4, -16.410278, -3094.815, 2763.171)
+material_override = ExtResource("16_lta1a")
+mesh = ExtResource("17_y8bc6")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Environment/MeshInstance3D/Format+1" unique_id=1042628714]
+transform = Transform3D(9.231585, 0, 0, 0, 6.58255, 0, 0, 0, 7.443591, -4186.598, 8150.628, 3777.6506)
+mesh = SubResource("BoxMesh_1kep3")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="Environment/MeshInstance3D/Format+1" unique_id=1670863806]
+transform = Transform3D(9.231585, 0, 0, 0, 6.58255, 0, 0, 0, 7.443591, -519.28503, 7245.383, 1574.8049)
+mesh = SubResource("BoxMesh_1kep3")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="Environment/MeshInstance3D/Format+1" unique_id=149789271]
+transform = Transform3D(9.231585, 0, 0, 0, 6.58255, 0, 0, 0, 7.443591, -519.28503, 7245.383, 2324.7065)
+mesh = SubResource("BoxMesh_1kep3")
+
+[node name="MeshInstance3D4" type="MeshInstance3D" parent="Environment/MeshInstance3D/Format+1" unique_id=1662793399]
+transform = Transform3D(9.129557, 0, -1.103611, 0, 6.58255, 0, 1.3687047, 0, 7.361324, -239.29962, 6999.8726, 10.534708)
+mesh = SubResource("BoxMesh_1kep3")
+
+[node name="MeshInstance3D6" type="MeshInstance3D" parent="Environment/MeshInstance3D/Format+1" unique_id=956875287]
+transform = Transform3D(9.129557, 0, -1.103611, 0, 6.58255, 0, 1.3687047, 0, 7.361324, -249.7864, 6725.369, -853.44)
+mesh = SubResource("BoxMesh_1kep3")
+
+[node name="MeshInstance3D7" type="MeshInstance3D" parent="Environment/MeshInstance3D/Format+1" unique_id=551457218]
+transform = Transform3D(9.129557, 0, -1.103611, 0, 6.58255, 0, 1.3687047, 0, 7.361324, -133.3812, 6725.369, -1629.888)
+mesh = SubResource("BoxMesh_1kep3")
+
+[node name="MeshInstance3D8" type="MeshInstance3D" parent="Environment/MeshInstance3D/Format+1" unique_id=1940218910]
+transform = Transform3D(9.198741, 0, -0.6273363, 0, 6.58255, 0, 0.7780262, 0, 7.417108, -2987.278, 6725.369, -2105.0737)
+mesh = SubResource("BoxMesh_1kep3")
+
+[node name="MeshInstance3D9" type="MeshInstance3D" parent="Environment/MeshInstance3D/Format+1" unique_id=408814379]
+transform = Transform3D(9.198741, 0, -0.6273363, 0, 6.58255, 0, 0.7780262, 0, 7.417108, -3078.198, 6725.369, -1030.1106)
+mesh = SubResource("BoxMesh_1kep3")
+
+[node name="MeshInstance3D10" type="MeshInstance3D" parent="Environment/MeshInstance3D/Format+1" unique_id=657953707]
+transform = Transform3D(9.018749, 0, -1.589145, 0, 6.58255, 0, 1.9708669, 0, 7.271978, -3539.7324, 7257.0522, 620.74036)
+mesh = SubResource("BoxMesh_1kep3")
+
+[node name="MeshInstance3D5" type="MeshInstance3D" parent="Environment/MeshInstance3D/Format+1" unique_id=528758985]
+transform = Transform3D(9.129557, 0, -1.103611, 0, 6.58255, 0, 1.3687047, 0, 7.361324, -343.5308, 6999.8726, 705.77905)
+mesh = SubResource("BoxMesh_1kep3")
+
+[node name="Fubuki" type="MeshInstance3D" parent="Environment/MeshInstance3D" unique_id=1560879741]
+transform = Transform3D(59.6662, 1.3664086, -4.1138163, 1.0371285e-07, 58.580982, 8.647884, 6.320199, -12.899658, 38.836716, -448.5118, 478.5642, 2502.78)
+material_override = SubResource("StandardMaterial3D_olu5j")
+mesh = ExtResource("18_0glyu")
 
 [node name="Container116" parent="Environment" unique_id=252436203 instance=ExtResource("13_38hc3")]
 transform = Transform3D(-0.36023152, 0, -4.9870067, 0, 5, 0, 4.9870067, 0, -0.36023152, -1092.0287, -3.5557175, 262.59552)
@@ -2609,14 +2668,6 @@ min_alignment = 0.1
 auto_smooth = true
 smooth_strength = 0.5
 beam_width = 1.05
-beam_depth = 1.0
-
-[node name="GrindRail4" parent="." unique_id=1185155038 instance=ExtResource("29_fagix")]
-transform = Transform3D(0.33947313, 0, 0.9406158, 0, 1, 0, -0.9406158, 0, 0.33947313, -611.66205, 82.064865, -1180.9487)
-curve = SubResource("Curve3D_y8bc6")
-capture_radius = 3.0
-min_alignment = 0.1
-beam_width = 1.0
 beam_depth = 1.0
 
 [node name="GrindRail5" parent="." unique_id=826532700 instance=ExtResource("29_fagix")]
