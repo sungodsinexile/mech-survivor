@@ -314,8 +314,10 @@ func _drive_racer(pl: RacerMech) -> void:
 	var th := pl.throttle_in
 	var voice := RaceAudio.voice(pl)
 	set_loop("engine_cruise", lerpf(0.45, 1.0, k) * (0.6 + 0.4 * th), (0.75 + 0.45 * k) * voice)
-	set_loop("engine_boost", smoothstep(0.1, 0.9, th) * smoothstep(0.2, 0.8, k) + (0.7 if pl.boosting else 0.0), (0.8 + 0.35 * k) * voice)
-	set_loop("wind", smoothstep(0.2, 1.2, k), 0.85 + 0.25 * k)
+	set_loop("engine_boost", smoothstep(0.1, 0.9, th) * smoothstep(0.2, 0.8, k) + (0.7 if pl.boosting else 0.0), (0.8 + 0.35 * k) * voice * race_audio.strain())
+	# Wind is speed alone. The first part is full near 300 km/h; the extra carries on from there.
+	var rush := SpeedSense.extra(sp) * Game.fx_settings.number("sense_wind")
+	set_loop("wind", smoothstep(0.2, 1.2, k) + 0.6 * rush, 0.85 + 0.25 * k + 0.35 * rush)
 	set_loop("cockpit", 1.0)
 	set_loop("drift", 1.0 if pl.drifting and pl.drift_t > 0.08 else 0.0, 0.9 + 0.2 * k)
 	# The burner lighting as you crest 70% throttle.

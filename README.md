@@ -24,7 +24,7 @@ The pilot should control excessive speed, not struggle to convince the machine t
 - No interchangeable frames. Mass, response, propulsion economy and recovery must be recognizable at racing speed and change how a rival can be passed, pressured or defended against, not just change silhouette or color.
 - Avoid free upgrades and opaque onboarding. A part can be a real improvement, but it must cost something in weight, energy, integrity or price. Customization should express distinct tradeoffs and piloting styles; teach useful mechanics through readable feedback and practical challenges rather than hiding essential information behind simple-looking menus. Neither progression nor onboarding is implemented in this experiment.
 
-The two new comparators are independent: **Experiments → Boost speed regulation → Resource-limited acceleration** and **Session → Opponent driver → Momentum-first (C)**. Defaults and the older comparisons are retained. See [Momentum-first experiment](docs/MOMENTUM_FIRST.md).
+The two new comparators are independent: **Experiments → Boost speed regulation → Resource-limited acceleration** and **Session → Opponent driver → Momentum-first (C)**. Defaults and the older comparisons are retained. See [Momentum-first experiment](docs/MOMENTUM_FIRST.md). The current campaign-readiness workstream is [competitive AI and momentum preservation](docs/COMPETITIVE_AI.md); further rail and branching development is paused.
 
 **Macro architecture kit:** [editable racing-scale modules](docs/MACRO_KIT.md) extend the scrapyard kit for composition-first freeform world building: warehouse shells, skeletons, elevated sections, compatible ramps, dry docks, retaining walls, grouped container yards, and faceted rock landmarks. Macro Works is a small playable example; not final art or a validated multilevel AI course.
 
@@ -84,6 +84,10 @@ Existing tracks remain unchanged comparison controls. Do not rebalance handling 
 The mech moves first; the camera follows a unit-mass spring (acceleration = k × position error − b × camera velocity). It can overshoot after a landing or crash. The aiming direction and dynamic FOV retain the existing framing modes; a child pivot adds bounded roll and impact shake independent of spring motion. Road vibration increases with speed, drops during drifts and nearly disappears in the air; impacts have a separate pulse. No handling, grip, damage or resource rules change.
 
 In **Tuning → Camera & vibration**, start with k = 160, b = 16, maximum lag = 14 m. Lower k makes the camera looser; higher b reduces rebound (critical damping is 2 × sqrt(k)). The Comfort group exposes base vertical FOV, speed FOV change, speed-based pullback and a master inertia/effects control; zero the motion-related controls for a reduced-motion comparison. Position spring, framing, FOV timing and impact feedback remain individually tunable. Road rumble defaults to the fine motor only, with the heavy motor reserved for hits and a configurable motor blend. Tune one variable at a time using the lab's steering, wall and ramp scenarios. Save only after comparing road visibility and motion comfort on both frames. See [camera experiment](docs/CAMERA_FEEDBACK.md).
+
+## Speed feel experiment
+
+Speed you keep should feel as good as speed you buy. Most feedback was scaled to the 252 km/h cruising top speed and already at its maximum at racing pace. Wind, skates and speed lines now follow real speed up to 600 km/h, courses get generated joints, dashes and edge posts to rush past, and burning armor shows on the machine. **D-pad down or V** compares it with the baseline while driving. Needs human playtesting. See [speed feel](docs/SPEED_FEEL.md).
 
 ## Boost economy comparison
 

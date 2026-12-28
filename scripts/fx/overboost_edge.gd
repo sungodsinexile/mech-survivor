@@ -14,6 +14,8 @@ var level := 0.0             # 0 to 1, eased on and off
 var spent := 0.0             # 0 full armor, 1 none left
 var _draw := Control.new()
 var _clock := 0.0
+var pulse := 0.0             # 1 the moment armor starts paying, gone in under half a second
+var _burning := false
 
 
 func _ready() -> void:
@@ -28,6 +30,11 @@ func _process(dt: float) -> void:
 	if not Game.ui_open:
 		level = move_toward(level, 1.0 if player.armor_overboost else 0.0, dt * (8.0 if player.armor_overboost else 3.0))
 		_clock = fposmod(_clock + dt, 10000.0)
+		pulse = maxf(0.0, pulse - dt / 0.45)
+		var now := SpeedSense.burning(player)
+		if now and not _burning:
+			pulse = 1.0
+		_burning = now
 	if player.armor_overboost:
 		spent = 1.0 - clampf(player.armor_charge / maxf(player.tuning.armor_max, 0.01), 0.0, 1.0)
 	_draw.visible = level > 0.0 and Game.fx_settings.on("overboost") and player.rig != null and player.rig.cam.current
@@ -38,7 +45,7 @@ func _process(dt: float) -> void:
 func _paint() -> void:
 	var fx := Game.fx_settings
 	var size := _draw.size
-	var depth := size.y * 0.05 * lerpf(0.3, 1.0, spent) * level * fx.number("over_edge")
+	var depth := size.y * 0.05 * (lerpf(0.3, 1.0, spent) + pulse * pulse * 1.4 * fx.amount("burn_jolt", "burn")) * level * fx.number("over_edge")
 	if depth > 0.5:
 		var color := Color(RED, fx.number("over_opacity"))
 		_side(Vector2.ZERO, Vector2(size.x, 0), Vector2.DOWN, depth, color, 1)

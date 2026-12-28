@@ -142,6 +142,7 @@ func _ready() -> void:
 	add_child(course)
 	course.register_grind_rails()
 	course.register_movers()
+	add_child(SpeedRefs.new(course))
 	if not section_test:
 		pack_grid = RacePack.available_grid(course)
 	if Game.race_mode == "pack" and pack_grid.size() < Game.MIN_RACERS:

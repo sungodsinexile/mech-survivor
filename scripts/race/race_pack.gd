@@ -87,11 +87,12 @@ func setup(r: Race) -> void:
 		var start := Time.get_ticks_msec()
 		fast_route=FastRoute.new(c,shared_line)
 		print("[fast route] linked=",fast_route.linked," build_ms=",Time.get_ticks_msec()-start)
-	# Each slot owns its frame ID; later a session roster can supply explicit
-	# choices instead of the original alternating defaults.
+	# Explicit session overrides are indexed by grid slot, not finish order.
+	# Auto retains the original alternating defaults.
 	for i in range(total-1):
 		var slot: Vector2 = race.pack_grid[i+1]
-		var frame_id: String = FRAME_ROTATION[i % FRAME_ROTATION.size()]
+		var frame_id := Game.rival_frame_choice(i)
+		if frame_id=="auto": frame_id=FRAME_ROTATION[i % FRAME_ROTATION.size()]
 		var m := RacerMech.new()
 		m.name = NAMES[i] if i<NAMES.size() else "Rival%02d" % (i+1)
 		m.is_rival = true

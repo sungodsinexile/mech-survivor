@@ -23,7 +23,7 @@ A gauge rests see-through (65%) and turns solid when something happens to it, th
 |---|---|
 | Boost, dodge, jets or attack | Boost turns solid |
 | Hit or scrape | Armor turns solid. The part just lost shows orange, then drains |
-| Held boost spending armor | Armor stays solid. Orange grows from the starting level as the off-white shrinks. Red with about a second left. A red edge closes in on the screen (**Esc → Visuals → Burning armor**) |
+| Held boost spending armor | Armor stays solid. Orange grows from the starting level as the off-white shrinks. Red with about a second left. A red edge closes in on the screen (**Esc → Visuals → Burning armor**). The machine shows it too: see [speed feel](SPEED_FEEL.md) |
 | Boost below one dodge | Boost turns red and stays solid |
 | Armor below one full hit | Armor turns red and stays solid |
 

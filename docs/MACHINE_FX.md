@@ -30,7 +30,7 @@ Dust takes its colour from the road in the current palette, or from the concrete
 
 Most dust on screen is raised by rivals ahead of you, so **From rivals** and **Clear distance** matter more than they sound.
 
-**Speed lines** (`scripts/fx/speed_lines.gd`) are drawn at the edge of the view and start at a share of each machine's own top speed.
+**Speed lines** (`scripts/fx/speed_lines.gd`) are drawn at the edge of the view and start at a share of each machine's own top speed. They keep growing past it with **Speed follows velocity** on. See [speed feel](SPEED_FEEL.md), which also covers the ragged orange flame of burning armor.
 
 To add a setting, add a row to `FIELDS` in `scripts/fx/fx_settings.gd` and read it in `MachineFx.apply_settings()`. The menu and saving follow by themselves.
 

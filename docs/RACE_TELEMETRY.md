@@ -115,3 +115,15 @@ approaches. The retry lane is null before a no-progress retry, and the retry
 count tracks retained recently tried lanes at that checkpoint (bounded).
 Settings snapshots include active escape and the advanced crest-hold allowance.
 Existing sample column names and units are unchanged.
+
+## Competitive AI comparisons (schema 11)
+
+See [Competitive AI](COMPETITIVE_AI.md) for matched-roster experiments,
+benchmark commands and metric definitions. Schema 11 adds validated race
+progress, cumulative drift initiations, spinout and destruction-recovery
+interval time, checkpoint-event station/speed, and requested rival frames.
+Analyze captured exports offline with `python tools/analyze_race.py FILE.json`;
+optional `--sector 850:1100 --checkpoint-sector 8:16 --json` returns sector
+metrics, lap/gate gaps, resource costs and nearest-rival sample history.
+No extra live all-pairs proximity computation is required. Side event
+counts mean hybrid ignitions only when hybrid mode is active.

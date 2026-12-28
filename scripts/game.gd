@@ -97,6 +97,27 @@ var race_mode := "trial"
 const MIN_RACERS := 2
 const MAX_RACERS := 16
 var racer_count := 5
+# Pending/session roster overrides, one per AI grid slot. Empty or "auto"
+# preserves the historical alternating frame rotation.
+const RIVAL_FRAME_CHOICES := ["auto","light","medium","heavy"]
+var rival_frames: Array[String] = []
+
+func rival_frame_choice(slot: int) -> String:
+	if slot<0 or slot>=rival_frames.size(): return "auto"
+	return rival_frames[slot] if rival_frames[slot] in RIVAL_FRAME_CHOICES else "auto"
+
+func set_rival_frame_preset(value: String) -> bool:
+	var choices := value.split(",",false)
+	if choices.is_empty() or choices.size()>MAX_RACERS-1: return false
+	for choice in choices:
+		if choice not in RIVAL_FRAME_CHOICES: return false
+	rival_frames.clear()
+	if choices.size()==1:
+		for i in MAX_RACERS-1: rival_frames.append(choices[0])
+	else:
+		rival_frames.assign(choices)
+	return true
+
 var section_test := false
 # Track Lab's "Drive from here": {course, s, speed_kmh}. Empty means the section markers decide.
 var drive_from := {}
@@ -139,6 +160,11 @@ func _ready() -> void:
 			var value := arg.trim_prefix("--racers=")
 			if value.is_valid_int():
 				racer_count = clampi(value.to_int(),MIN_RACERS,MAX_RACERS)
+		elif arg.begins_with("--frame=") and arg.trim_prefix("--frame=") in RigFrames.ORDER:
+			frame_id = arg.trim_prefix("--frame=")
+		elif arg.begins_with("--rival-frames="):
+			if not set_rival_frame_preset(arg.trim_prefix("--rival-frames=")):
+				push_warning("Invalid --rival-frames; use auto, light, medium, heavy or a comma-separated list.")
 		elif arg.begins_with("--ai=") and arg.trim_prefix("--ai=") in AI_POLICIES:
 			ai_skill = arg.trim_prefix("--ai=")
 		elif arg.begins_with("--boost-speed=") and arg.trim_prefix("--boost-speed=") in BOOST_SPEED_MODES:
@@ -505,6 +531,7 @@ func _setup_input() -> void:
 	_add("cycle_style", [])
 	_add("cycle_palette", [_btn(JOY_BUTTON_DPAD_UP)])
 	_add("cycle_ink", [])
+	_add("compare_feel", [_key(KEY_V), _btn(JOY_BUTTON_DPAD_DOWN)])
 
 
 func _add(action: String, events: Array, deadzone := 0.25) -> void:
