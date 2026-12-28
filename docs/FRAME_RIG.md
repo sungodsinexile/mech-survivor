@@ -1,7 +1,7 @@
 # Racer models and rig
 
-Light wears concept C (13), Medium wears concept A (07), Heavy wears concept B (44). Medium is
-detailed; Light and Heavy are greyboxes. They share one rig, posed entirely by code: no armature, no weights,
+Light wears concept C (13), Medium wears concept A (07), Heavy wears concept B (44). All three
+are detailed. They share one rig, posed entirely by code: no armature, no weights,
 no keyframes. The rig poses the machine; RacerMech owns movement. In Contextual melee mode a paid shove resolves at the rig’s strike event.
 
 ## Try it
@@ -50,7 +50,7 @@ Optional parts. The rig drives whichever a machine has:
 | `fin_L/R` | airbrakes, on the engine or the shoulders | all |
 | `shock_coil_L/R` | stretched along the shock | A, C |
 
-`tools/blender/build_medium.py` made the detailed Medium. `tools/blender/build_frames.py` made the greyboxes. It refuses to overwrite an existing
+`tools/blender/build_medium.py` and `build_light_heavy.py` made the detailed models. `tools/blender/build_frames.py` made the greyboxes. It refuses to overwrite an existing
 .blend unless given `--force`.
 
 ## Tuning in the game
