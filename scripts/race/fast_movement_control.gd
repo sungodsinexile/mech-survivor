@@ -1,6 +1,7 @@
 extends RefCounted
 ## Fast/Momentum-first movement controller. Lane/traffic decisions remain in the driver.
 const Route := preload("res://scripts/race/fast_route.gd")
+const PropulsionIntent := preload("res://scripts/race/momentum_propulsion_intent.gd")
 var _gap_hop := false
 var target_speed := 0.0
 var last_mode := ""
@@ -11,7 +12,7 @@ func reset() -> void:
 func flat(v: Vector3) -> Vector3:
 	return Vector3(v.x,0,v.z)
 
-func controls(m: RacerMech, course: Course, policy_route: Route, profile: PackedFloat32Array, momentum: bool, allow_propulsion: bool, s: float, lateral: float, v: Vector3, speed: float, h: Vector3, lane_extra: float, traffic_cap: float, blocked: bool, preview: bool = false) -> Dictionary:
+func controls(m: RacerMech, course: Course, policy_route: Route, profile: PackedFloat32Array, momentum: bool, allow_propulsion: bool, s: float, lateral: float, v: Vector3, speed: float, h: Vector3, lane_extra: float, traffic_cap: float, blocked: bool, preview: bool = false, economy: bool = false, previous_vector: Vector2 = Vector2.ZERO) -> Dictionary:
 	var t := m.tuning
 	var look := clampf(speed*0.48,12.0,50.0)
 	if preview and m.grounded: look=clampf(speed*0.65,15.0,85.0)
@@ -107,6 +108,8 @@ func controls(m: RacerMech, course: Course, policy_route: Route, profile: Packed
 			elif not edge_risk and not bad_heading and mode not in ["coast","preview brake"] and absf(angle)<0.22 and absf(demand)<0.17 and speed<minf(top-1.0,advisory):
 				vector=Vector2.UP
 		goal=minf(top,advisory)
+		if economy and not gap_active and Game.boost_input_mode=="hybrid":
+			vector=PropulsionIntent.forward_intent(vector, m._hybrid_held, previous_vector, charged, mode, speed, goal, top, angle, demand, t.hybrid_kick_accel*t.hybrid_falloff*0.5)
 	else:
 		var edge := absf(lateral)>maxf(2.0,policy_route.corridor.limit(s)-3.0)
 		var recover := absf(angle)>0.85 or edge

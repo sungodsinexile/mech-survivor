@@ -11,7 +11,7 @@ func _run() -> void:
 	if race.pack==null:
 		get_tree().quit(1)
 		return
-	var fast := Game.ai_skill in ["fast","momentum","momentum_preview"] and race.course.gap1<=race.course.gap0
+	var fast := Game.ai_skill in ["fast","momentum","momentum_preview","momentum_economy"] and race.course.gap1<=race.course.gap0
 	if fast:
 		check("shared static route is linked",race.pack.fast_route!=null and race.pack.fast_route.linked)
 		check("actual requested reactive policy spawned",race.pack.rivals.all(func(m):return "policy_route" in m.bot and m.bot.policy_route==race.pack.fast_route and m.bot.driver_kind==Game.ai_skill))

@@ -138,7 +138,7 @@ func _ready() -> void:
 	_select(_race_controls, "course", "Course", ["Original proving ground", "Speedway (high speed)", "Ridgeline (mixed)", "Technical circuit", "Mountain descent (A to B)"], func(i): _select_course(_course_ids[i]))
 	_section_button = _button(_race_controls, "Section test", _toggle_section)
 	_select(_race_controls, "race", "Race format", ["Solo time trial", "Pack race / 3 laps"], func(i): _select_race_mode(RACE_MODES[i]))
-	_select(_race_controls, "ai", "Opponent driver", ["Predictive (A)", "Fast policy (B)", "Momentum-first (C)", "Momentum preview (D)"], func(_i): _refresh_session())
+	_select(_race_controls, "ai", "Opponent driver", ["Predictive (A)", "Fast policy (B)", "Momentum-first (C)", "Momentum preview (D)", "Momentum economy (E)"], func(_i): _refresh_session())
 	var counts := []
 	for count in range(Game.MIN_RACERS,Game.MAX_RACERS+1):
 		counts.append("%d racers (%d AI)" % [count,count-1])

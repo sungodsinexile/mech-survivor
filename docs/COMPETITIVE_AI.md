@@ -149,14 +149,74 @@ results, not proof of full-race competitiveness, laptop frame rate or
 economical driving. Absolute armor consumption and ignition counts rise;
 resource management is still the next required pass.
 
-## Phase 3 — economical propulsion
+## Phase 3 — economical propulsion (initial experimental E)
 
 The current Momentum vector intent is recomputed every physics tick.
 Neutral-to-active hybrid thrust can incur another ignition after rearm
 and cooldown; short pulses and reactive correction pay repeatedly.
 Predictive's existing efficient_propulsion setting does not cover
-Momentum. After Phase 2, examine intent continuity, useful hold duration,
-frame-specific impulse/sustain payoff and an explicit armor risk preference.
+Momentum. **Momentum economy (E)** adds a small compositional
+MomentumPropulsionIntent helper on top of preview D: for fresh forward
+gestures, require useful room based on the frame's nominal kick impulse
+(0.8 × triangular impulse, clamped to 5–14 m/s). Keep already-active
+forward intent near an unrestricted ceiling rather than rearming the
+ignition there. The driver records the actual prior command after hazard
+overrides, because RacerMech clears vector_in before calling drive().
+No new intent is held through a corner speed restriction, recovery, or
+blocked propulsion. Lateral commands retain the old logic. The helper
+does not run in air or the authored gap controller; ordinary propulsion
+payment/cooldown remains in RacerMech.
+
+Run the same benchmark commands with `--ai=momentum_economy`.
+The isolated decision tests are in `tests/momentum_propulsion_probe.gd`.
+
+### Initial outcome (D → E)
+
+| Metric | Ridgeline | Shipyard | Mountain |
+|---|---:|---:|---:|
+| Mean speed km/h | 385 → 372 | 372 → 356 | 479 → 465 |
+| Mean ignitions | 22.8 → 17.0 | 26.8 → 23.2 | 11.4 → 9.2 |
+| Propulsion cost / validated km | 3.72 → 3.37 | 3.45 → 3.72 | 2.58 → 2.40 |
+| Armor propulsion cost | 5.21 → 4.40 | 5.96 → 5.74 | 4.09 → 3.30 |
+| Total resets | 0 → 0 | 0 → 1 | 0 → 0 |
+
+E reduces ignition and armor expenditure in the short windows but
+does not meet the all-course no-pace-loss criterion; notably Shipyard
+cost/km regresses relative to D. Keep E experimental, recommend D as
+the first playtest comparison. Neither is the new default.
+
+### Mixed-frame longer Ridgeline regression
+
+100.017 s scripted-P1 runs, roster P1 Medium / Light, Heavy, Light, Heavy,
+Light as in the human capture. Same settings and course as the short runs.
+The reference P1 is slower than the human (no jets) and creates different
+traffic, so finishes cannot be treated as direct head-to-head wins.
+
+| Metric (AI field) | Original C | Preview D | Economy E |
+|---|---:|---:|---:|
+| Mean validated progress m | 8644 | 9424 | 9345 |
+| Mean average speed km/h | 318 | 343 | 341 |
+| Mean drift s | 25.2 | 11.7 | 11.8 |
+| Mean ignitions per validated km | 10.22 | 9.25 | 8.61 |
+| Mean propulsion cost per validated km | 3.28 | 3.20 | 3.18 |
+| Mean armor propulsion cost | 12.76 | 13.73 | 13.49 |
+| Total resets | 1 | 0 | 1 |
+| Finishes by 100.017 s | 0 | 2 | 1 |
+| Actual finish time(s) | — | 97.067, 99.250 | 96.367 |
+
+Both D finishers and the E finisher were Heavy. Human reference P1
+finished in 101.000 s with 1.40 ignitions/km and zero armor expenditure.
+Even E spends substantially more than the human, so this is only an
+early efficiency experiment. The recorded full data summaries are in
+[Phase 3 benchmarks](benchmarks/competitive_ai_phase3_economy.json).
+Concurrent headless tests make wall-clock profiling noisy; do not infer
+a laptop frame rate from them.
+
+Next: frame-specific impulse/sustain payoff, anticipation of upcoming
+acceleration zones instead of continuous requests at any apparent
+opportunity, energy recovery windows and explicit armor risk preference.
+For fair comparison, require a matched progress/pace and recovery check
+alongside resource cost, particularly for Light frames.
 Do not simply lower boost frequency: compare progress/elapsed time,
 ignition fraction, resource cost per validated kilometre, recovery and
 late-race reserves. No changes to physical input costs.

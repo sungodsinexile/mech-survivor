@@ -38,6 +38,8 @@ var movement_control := MovementControl.new()
 const RailControl := preload("res://scripts/race/pilot_rail_control.gd")
 var rail_control := RailControl.new()
 var _rail_active := false
+# Actual prior command after dynamic overrides; RacerMech clears vector_in before drive().
+var _previous_vector := Vector2.ZERO
 
 func configure(shared: Route, stats: FrameStats) -> void:
 	policy_route=shared
@@ -59,6 +61,7 @@ func reset_plan() -> void:
 	movement_control.reset()
 	rail_control.reset()
 	_rail_active=false
+	_previous_vector=Vector2.ZERO
 
 func begin_launch() -> void:
 	reset_plan()
@@ -169,6 +172,7 @@ func drive(m: RacerMech) -> Dictionary:
 	var rail_cmd := rail_control.controls(m,policy_route.corridor,peers,dt,pilot_profile.rail_interest,pilot_profile.traversal_caution)
 	if not rail_cmd.is_empty():
 		_rail_active=true
+		_previous_vector=Vector2.ZERO
 		_launch_remaining=0.0
 		selected["mode"]=rail_cmd.mode
 		target_speed=m.tuning.top_speed
@@ -192,7 +196,7 @@ func drive(m: RacerMech) -> Dictionary:
 		_decision_timer=0.18+phase_offset
 		_decide(m,s,lateral,speed)
 	_lane_extra=move_toward(_lane_extra,_lane_goal,18.0*dt)
-	var cmd := movement_control.controls(m,course,policy_route,profile,driver_kind in ["momentum","momentum_preview"],allow_propulsion,s,lateral,v,speed,h,_lane_extra,_traffic_cap,_blocked,driver_kind=="momentum_preview")
+	var cmd := movement_control.controls(m,course,policy_route,profile,driver_kind in ["momentum","momentum_preview","momentum_economy"],allow_propulsion,s,lateral,v,speed,h,_lane_extra,_traffic_cap,_blocked,driver_kind in ["momentum_preview","momentum_economy"],driver_kind=="momentum_economy",_previous_vector)
 	target_speed=movement_control.target_speed
 	var mode := movement_control.last_mode
 	if m.grounded and is_finite(_dynamic_cap):
@@ -205,6 +209,7 @@ func drive(m: RacerMech) -> Dictionary:
 			cmd.brake=0.0 if m.drifting else clampf((speed-_dynamic_cap+3.0)/8.0,0.0,1.0)
 			if absf(cmd.steer)>0.49: cmd.steer=signf(cmd.steer)*0.49
 			mode="moving obstacle"
+	_previous_vector=cmd.vector
 	selected["mode"]=mode
 	throttle_reason=mode if float(cmd.throttle)<0.99 else ""
 	brake_reason=mode if float(cmd.brake)>0.05 else ""
