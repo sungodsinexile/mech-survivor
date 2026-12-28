@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://caejegxc1mr"
+path="res://.godot/imported/castle.obj-feb8618ba9a4e04bb63e4d8c3700b47f.mesh"
+
+[deps]
+
+files=["res://.godot/imported/castle.obj-feb8618ba9a4e04bb63e4d8c3700b47f.mesh"]
+
+source_file="res://kits/macro/castle.obj"
+dest_files=["res://.godot/imported/castle.obj-feb8618ba9a4e04bb63e4d8c3700b47f.mesh", "res://.godot/imported/castle.obj-feb8618ba9a4e04bb63e4d8c3700b47f.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
