@@ -19,11 +19,8 @@
 [ext_resource type="PackedScene" uid="uid://clijn6qy74dgf" path="res://kits/scrapyard_details/tree_a.glb" id="16_t04bs"]
 [ext_resource type="PackedScene" uid="uid://b6kyaf1tsaopb" path="res://kits/scrapyard_details/tree_b.glb" id="17_0iiyx"]
 [ext_resource type="ArrayMesh" uid="uid://r2b4ob3m20s" path="res://kits/Landscapes/Format+1.blend" id="17_y8bc6"]
-[ext_resource type="ArrayMesh" uid="uid://dmivsj6xgd4eg" path="res://kits/macro/Fubuki.obj" id="18_0glyu"]
-[ext_resource type="Texture2D" uid="uid://dk6nfo1qngyp3" path="res://materials/TexturePics/rusty_metal_04_metal_4k.jpg" id="18_1kep3"]
 [ext_resource type="PackedScene" uid="uid://1xbfa1wbpksw" path="res://kits/scrapyard_details/wreck_walker.glb" id="18_rwjfe"]
 [ext_resource type="PackedScene" uid="uid://dju12mqwrvjkn" path="res://kits/scrapyard_details/bow.glb" id="19_f5fjw"]
-[ext_resource type="Texture2D" uid="uid://c7gsxph7ci37q" path="res://materials/TexturePics/rusty_metal_04_nor_dx_4k.jpg" id="19_olu5j"]
 [ext_resource type="PackedScene" uid="uid://c0gamxx5i46ni" path="res://kits/scrapyard_details/creeper.glb" id="20_bw6ae"]
 [ext_resource type="PackedScene" uid="uid://3v7y8gwtvoex" path="res://kits/scrapyard_details/pile_large.glb" id="21_wlhrt"]
 [ext_resource type="PackedScene" uid="uid://cvmgxyo5y0tq0" path="res://kits/scrapyard_details/pile_small.glb" id="22_i4lpe"]
@@ -34,6 +31,7 @@
 [ext_resource type="PackedScene" uid="uid://daw1wys1rst0c" path="res://kits/scrapyard_details/drums.glb" id="27_rvps8"]
 [ext_resource type="PackedScene" uid="uid://70wrwcfprh56" path="res://kits/scrapyard_details/trestle.glb" id="28_r4i3v"]
 [ext_resource type="PackedScene" path="res://kits/macro/grind_rail.tscn" id="29_fagix"]
+[ext_resource type="PackedScene" uid="uid://e0s0pctcle07" path="res://kits/scrapyard_details/bale.glb" id="36_1kep3"]
 [ext_resource type="Script" uid="uid://t3f3b2u4o6w1" path="res://scripts/world/mover.gd" id="mover"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_3eya5"]
@@ -56,15 +54,6 @@ subdivide_depth = 100
 
 [sub_resource type="BoxMesh" id="BoxMesh_1kep3"]
 size = Vector3(100, 100, 100)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_olu5j"]
-albedo_color = Color(0.28331846, 0.49467272, 0.5068017, 1)
-albedo_texture = ExtResource("18_1kep3")
-roughness = 0.66
-normal_enabled = true
-normal_scale = 10.91
-normal_texture = ExtResource("19_olu5j")
-uv1_scale = Vector3(0.1, 0.1, 0.1)
 
 [sub_resource type="Curve3D" id="Curve3D_rhx5r"]
 resource_local_to_scene = true
@@ -152,6 +141,10 @@ script = ExtResource("1_rwhml")
 display_name = "Shipyard Obstacle Avoidance Test"
 geometry_version = 2
 round_sharp_joins = true
+world_boundaries = true
+world_reset_y = -5.0
+gate_extra_width = 80.0
+gate_above = 200.0
 
 [node name="RoadPoint" type="Marker3D" parent="." unique_id=826550814]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 60, 0)
@@ -340,13 +333,13 @@ segment_mode = 1
 [node name="RoadPoint29" type="Marker3D" parent="." unique_id=1488275439]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -668.74554, 40, 165.50342)
 script = ExtResource("2_fagix")
-road_width = 50.0
+road_width = 62.0
 segment_mode = 1
 
 [node name="RoadPoint30" type="Marker3D" parent="." unique_id=696283372]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -219.38048, 40, 181.23364)
 script = ExtResource("2_fagix")
-road_width = 50.0
+road_width = 51.0
 segment_mode = 1
 
 [node name="RoadPoint31" type="Marker3D" parent="." unique_id=1616544904]
@@ -916,7 +909,7 @@ transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 212.83499, 91.0785, -760.7236
 hull_paint = 3
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Environment" unique_id=2074698950]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -363.783, -1, -526.713)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -363.783, -2, -526.713)
 mesh = SubResource("BoxMesh_xoy2e")
 
 [node name="Format+1" type="MeshInstance3D" parent="Environment/MeshInstance3D" unique_id=1866752603]
@@ -963,11 +956,6 @@ mesh = SubResource("BoxMesh_1kep3")
 [node name="MeshInstance3D5" type="MeshInstance3D" parent="Environment/MeshInstance3D/Format+1" unique_id=528758985]
 transform = Transform3D(9.129557, 0, -1.103611, 0, 6.58255, 0, 1.3687047, 0, 7.361324, -343.5308, 6999.8726, 705.77905)
 mesh = SubResource("BoxMesh_1kep3")
-
-[node name="Fubuki" type="MeshInstance3D" parent="Environment/MeshInstance3D" unique_id=1560879741]
-transform = Transform3D(59.6662, 1.3664086, -4.1138163, 1.0371285e-07, 58.580982, 8.647884, 6.320199, -12.899658, 38.836716, -448.5118, 478.5642, 2502.78)
-material_override = SubResource("StandardMaterial3D_olu5j")
-mesh = ExtResource("18_0glyu")
 
 [node name="Container116" parent="Environment" unique_id=252436203 instance=ExtResource("13_38hc3")]
 transform = Transform3D(-0.36023152, 0, -4.9870067, 0, 5, 0, 4.9870067, 0, -0.36023152, -1092.0287, -3.5557175, 262.59552)
@@ -2702,3 +2690,57 @@ auto_smooth = true
 smooth_strength = 0.4
 beam_width = 1.15
 beam_depth = 1.05
+
+[node name="HullTorn" parent="." unique_id=15615559 instance=ExtResource("5_36265")]
+transform = Transform3D(3.015, 0, 0, 0, -1.3178985e-07, -3.015, 0, 3.015, -1.3178985e-07, -180.6771, 75.88292, -1194.8364)
+
+[node name="HullTorn2" parent="." unique_id=1644750371 instance=ExtResource("5_36265")]
+transform = Transform3D(4.1807547, 2.2965605, -1.0038586e-07, 0, -2.0850332e-07, -4.77, -2.2965605, 4.1807547, -1.8274662e-07, -411.85736, 67.69397, -1226.7032)
+
+[node name="GantryBeam8" parent="." unique_id=206879916 instance=ExtResource("10_olu5j")]
+transform = Transform3D(4.4123335, 0, -4.0658703, -0.9873861, 5.8203864, -1.071524, 3.944156, 1.4570843, 4.2802486, -496.34567, 68.7904, -1093.1803)
+
+[node name="PileLarge13" parent="." unique_id=857069224 instance=ExtResource("21_wlhrt")]
+transform = Transform3D(2.04, 0, 0, 0, 2.04, 0, 0, 0, 2.04, -526.6998, 72.778175, -1110.8529)
+
+[node name="Bale" parent="PileLarge13" unique_id=1702653079 instance=ExtResource("36_1kep3")]
+transform = Transform3D(-8.742278e-08, 0, -2, 0, 2, 0, 2, 0, -8.742278e-08, -46.1868, -16.746094, 615.8435)
+
+[node name="Drums" parent="PileLarge13" unique_id=552439330 instance=ExtResource("27_rvps8")]
+transform = Transform3D(2.4959986, 0, -0.14136474, 0, 2.5, 0, 0.14136474, 0, 2.4959986, -59.69751, -16.076242, 614.856)
+
+[node name="Bale2" parent="PileLarge13" unique_id=1724849548 instance=ExtResource("36_1kep3")]
+transform = Transform3D(-8.742278e-08, 0, -2, 0, 2, 0, 2, 0, -8.742278e-08, -15.0589905, -16.746086, 637.2804)
+
+[node name="Bale3" parent="PileLarge13" unique_id=1096421578 instance=ExtResource("36_1kep3")]
+transform = Transform3D(-8.742278e-08, 0, -2, 0, 2, 0, 2, 0, -8.742278e-08, 5.5619507, -16.746082, 618.04034)
+
+[node name="Bale4" parent="PileLarge13" unique_id=1340990233 instance=ExtResource("36_1kep3")]
+transform = Transform3D(-8.742278e-08, 0, -2, 0, 2, 0, 2, 0, -8.742278e-08, 5.5619507, -16.74608, 638.1329)
+
+[node name="Bale5" parent="PileLarge13" unique_id=945437321 instance=ExtResource("36_1kep3")]
+transform = Transform3D(-8.742278e-08, 0, -2, 0, 2, 0, 2, 0, -8.742278e-08, 41.512436, -16.746077, 619.0637)
+
+[node name="Bale6" parent="PileLarge13" unique_id=1095627077 instance=ExtResource("36_1kep3")]
+transform = Transform3D(-8.742278e-08, 0, -2, 0, 2, 0, 2, 0, -8.742278e-08, 41.512436, -16.746075, 639.15625)
+
+[node name="Bale7" parent="PileLarge13" unique_id=747485639 instance=ExtResource("36_1kep3")]
+transform = Transform3D(-8.742278e-08, 0, -2, 0, 2, 0, 2, 0, -8.742278e-08, 62.08235, -16.746075, 619.0638)
+
+[node name="Bale8" parent="PileLarge13" unique_id=2024432396 instance=ExtResource("36_1kep3")]
+transform = Transform3D(-8.742278e-08, 0, -2, 0, 2, 0, 2, 0, -8.742278e-08, 62.08235, -16.746073, 639.1563)
+
+[node name="Bale9" parent="PileLarge13" unique_id=1166094251 instance=ExtResource("36_1kep3")]
+transform = Transform3D(-8.742278e-08, 0, -2, 0, 2, 0, 2, 0, -8.742278e-08, 78.66585, -16.74607, 620.65845)
+
+[node name="Bale10" parent="PileLarge13" unique_id=1977815365 instance=ExtResource("36_1kep3")]
+transform = Transform3D(-8.742278e-08, 0, -2, 0, 2, 0, 2, 0, -8.742278e-08, 78.66585, -16.746069, 640.751)
+
+[node name="Bale11" parent="PileLarge13" unique_id=1963606775 instance=ExtResource("36_1kep3")]
+transform = Transform3D(-8.742278e-08, 0, -2, 0, 2, 0, 2, 0, -8.742278e-08, 92.912964, -16.746069, 620.65845)
+
+[node name="Bale12" parent="PileLarge13" unique_id=1564951382 instance=ExtResource("36_1kep3")]
+transform = Transform3D(-8.742278e-08, 0, -2, 0, 2, 0, 2, 0, -8.742278e-08, 92.912964, -16.746067, 640.751)
+
+[node name="Drums2" parent="PileLarge13" unique_id=59570422 instance=ExtResource("27_rvps8")]
+transform = Transform3D(2.4959984, 0, -0.14136472, 0, 2.5, 0, 0.14136472, 0, 2.4959984, -28.569702, -16.076235, 636.29297)

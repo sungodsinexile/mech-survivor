@@ -132,7 +132,10 @@ closed_circuit = false
 race_to_finish = true
 round_sharp_joins = true
 world_boundaries = true
-world_reset_y = -293.0
+world_reset_y = -300.0
+gate_extra_width = 50.0
+gate_below = 500.0
+gate_above = 500.0
 
 [node name="RoadPoint" type="Marker3D" parent="." unique_id=1333165753]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1515.9235, 668.8672, 940.4123)
@@ -378,18 +381,20 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -859.5, 284.15045, -331)
 script = ExtResource("2_a8s1n")
 road_width = 200.0
 bank_deg = 10.0
-arc_angle_deg = -107.83234918200668
+arc_angle_deg = -117.42727598463551
 
 [node name="RoadPoint35" type="Marker3D" parent="." unique_id=840316205]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -896.5, 281.59262, -477.56766)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -858.37476, 256.90552, -511.93295)
 script = ExtResource("2_a8s1n")
 road_width = 92.0
-bank_deg = 20.0
-arc_angle_deg = -79.55940265995335
+bank_deg = -5.0
+left_wall = 10.0
+segment_mode = 1
+arc_angle_deg = -121.99888552066514
 open_ground = true
 
 [node name="RoadPoint36" type="Marker3D" parent="." unique_id=1600894890]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -488.3567, 238.57008, -538.9061)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -595.8953, 238.57008, -360.69565)
 script = ExtResource("2_a8s1n")
 road_width = 200.0
 bank_deg = -15.0
@@ -1639,6 +1644,18 @@ beam_depth = 1.0
 
 [node name="ContainerWall" parent="." unique_id=1929754372 instance=ExtResource("21_nd7n3")]
 transform = Transform3D(0.17449036, -0.018536655, 1.4897012, -0.12804304, 1.4941474, 0.03358981, -1.4843038, -0.1310713, 0.17222725, -485.89227, 270.90103, -407.3497)
+
+[node name="ContainerWall3" parent="." unique_id=1823110891 instance=ExtResource("21_nd7n3")]
+transform = Transform3D(0.17449036, -0.018536655, 1.4897012, -0.12804304, 1.4941474, 0.03358981, -1.4843038, -0.1310713, 0.17222725, -786.6913, 223.3559, -625.062)
+
+[node name="ContainerWall4" parent="." unique_id=92062259 instance=ExtResource("21_nd7n3")]
+transform = Transform3D(0.17449036, -0.018536655, 1.4897012, -0.12804304, 1.4941474, 0.03358981, -1.4843038, -0.1310713, 0.17222725, -849.2996, 222.40126, -632.3397)
+
+[node name="ContainerWall5" parent="." unique_id=1087530662 instance=ExtResource("21_nd7n3")]
+transform = Transform3D(0.17449036, -0.018536655, 1.4897012, -0.12804304, 1.4941474, 0.03358981, -1.4843038, -0.1310713, 0.17222725, -908.4326, 221.06793, -639.1762)
+
+[node name="ContainerWall6" parent="." unique_id=75943254 instance=ExtResource("21_nd7n3")]
+transform = Transform3D(0.17449036, -0.018536655, 1.4897012, -0.12804304, 1.4941474, 0.03358981, -1.4843038, -0.1310713, 0.17222725, -879.4031, 239.19762, -637.3275)
 
 [node name="ContainerWall2" parent="." unique_id=673860525 instance=ExtResource("21_nd7n3")]
 transform = Transform3D(0.17449036, -0.018536655, 1.489701, -0.12804304, 1.4941473, 0.03358981, -1.4843037, -0.1310713, 0.17222723, -456.19553, 270.90103, -410.60635)

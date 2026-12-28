@@ -220,16 +220,17 @@ func _environment() -> void:
 	sky.sky_material = ProceduralSkyMaterial.new()
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.fog_enabled = true
 	env.fog_density = 0.0012
-	env.glow_enabled = true
+	env.glow_enabled = false
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.rotation = Vector3(deg_to_rad(-52), deg_to_rad(35), 0)
+	#sun.rotation = Vector3(deg_to_rad(-52), deg_to_rad(35), 0)
+	sun.rotation = Vector3(deg_to_rad(randi_range(-360, 360)), deg_to_rad(randi_range(-360, 360)), 0)
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 400.0
+	sun.directional_shadow_max_distance = 300.0
 	add_child(sun)
 
 

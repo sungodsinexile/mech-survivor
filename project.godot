@@ -26,11 +26,6 @@ Game="*res://scripts/game.gd"
 Sfx="*res://scripts/audio/sfx.gd"
 DevMenu="*res://scripts/ui/dev_menu.gd"
 
-[display]
-
-window/size/viewport_width=1600
-window/size/viewport_height=900
-
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/track_designer/plugin.cfg")
