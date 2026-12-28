@@ -531,6 +531,7 @@ func _setup_input() -> void:
 	_add("cycle_style", [])
 	_add("cycle_palette", [_btn(JOY_BUTTON_DPAD_UP)])
 	_add("cycle_ink", [])
+	_add("compare_feel", [_key(KEY_V), _btn(JOY_BUTTON_DPAD_DOWN)])
 
 
 func _add(action: String, events: Array, deadzone := 0.25) -> void:

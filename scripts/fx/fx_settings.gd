@@ -8,6 +8,9 @@ signal changed
 
 ## key, menu title. Each group is an on/off switch with its sliders under it.
 const GROUPS := [
+	["sense", "Speed follows velocity"],
+	["refs", "Track speed markers"],
+	["burn", "Armor burn on the machine"],
 	["lines", "Speed lines"],
 	["overboost", "Burning armor"],
 	["dust", "Dust"],
@@ -18,11 +21,30 @@ const GROUPS := [
 ]
 ## key, group, label, default, min, max, step, unit ("%" shows 1.0 as 100%), tooltip
 const FIELDS := [
+	["sense_start", "sense", "Extra begins at", 280.0, 100.0, 500.0, 10.0, "km/h", "Off = the old feedback, which stops growing near 300 km/h. On = wind, skates and speed lines keep growing past this speed."],
+	["sense_full", "sense", "Extra peaks at", 600.0, 300.0, 900.0, 10.0, "km/h", "Nothing grows past this. Keep it above the fastest speed you reach."],
+	["sense_wind", "sense", "Wind and skates", 1.0, 0.0, 2.0, 0.05, "%", "Added loudness and pitch. Follows real speed, never boost."],
+	["sense_lines", "sense", "Speed lines", 1.0, 0.0, 2.0, 0.05, "%", "Added strokes and length. Boost only stretches them for a moment as it lights."],
+	["sense_tuck", "sense", "Stay tucked", 0.7, 0.0, 1.0, 0.05, "%", "How much of the boost crouch a machine keeps at speed after boost is released."],
+	["refs_seams", "refs", "Road joints", 0.2, 0.0, 0.6, 0.05, "%", "Darkness of the joints across the road. Zero removes them. Dark and close together flickers: 45% at 12 m went over the photosensitivity guideline."],
+	["refs_seam_gap", "refs", "Joint spacing", 18.0, 8.0, 60.0, 1.0, "m", "At 400 km/h, 18 m passes about six times a second."],
+	["refs_patches", "refs", "Repair patches", 0.25, 0.0, 1.0, 0.05, "%", "Darkness of the uneven patches that break up the rhythm."],
+	["refs_lanes", "refs", "Lane dashes", 0.6, 0.0, 1.0, 0.05, "%", "Strength of the painted dashes. Zero removes them."],
+	["refs_lane_gap", "refs", "Dash spacing", 24.0, 14.0, 80.0, 1.0, "m", "Start of one dash to the start of the next."],
+	["refs_posts", "refs", "Edge post size", 1.0, 0.0, 2.0, 0.1, "%", "Ribs on walls, short markers on open edges. Zero removes them."],
+	["refs_post_gap", "refs", "Post spacing", 36.0, 16.0, 150.0, 2.0, "m", "Each side. Closer on the outside of corners, further apart on open edges."],
+	["refs_post_offset", "refs", "Post offset", 0.6, 0.3, 6.0, 0.1, "m", "How far outside an open edge the markers stand."],
+	["refs_draw", "refs", "Draw distance", 450.0, 150.0, 1200.0, 50.0, "m", "Joints and patches fade out much sooner than this."],
+	["burn_flame", "burn", "Ragged exhaust", 1.0, 0.0, 1.0, 0.05, "%", "While armor pays for thrust: the flame loses its rings, sputters orange and throws sparks."],
+	["burn_vents", "burn", "Open vents", 1.0, 0.0, 1.5, 0.05, "%", "The airbrakes crack open and tremble."],
+	["burn_sound", "burn", "Strained engine", 1.0, 0.0, 1.0, 0.05, "%", "A latch as the reserve cuts in, then the boost roar drops in pitch and labours."],
+	["burn_jolt", "burn", "Crossing pulse", 1.0, 0.0, 2.0, 0.05, "%", "The red edge pushes in once at the moment armor starts paying."],
+	["burn_rumble", "burn", "Vibration", 0.8, 0.0, 1.0, 0.05, "%", "One knock, then a slow throb on the heavy motor. Scaled by Impact vibration strength in Camera & vibration."],
 	["lines_amount", "lines", "Amount", 1.0, 0.1, 3.0, 0.05, "%", "How many strokes at the edge of the view."],
 	["lines_opacity", "lines", "Opacity", 0.45, 0.05, 1.0, 0.05, "%", "At full speed. They fade in on the way up."],
 	["lines_length", "lines", "Length", 1.0, 0.2, 3.0, 0.05, "%", ""],
 	["lines_width", "lines", "Thickness", 1.0, 0.3, 4.0, 0.1, "%", ""],
-	["lines_start", "lines", "Start at", 0.75, 0.2, 1.05, 0.05, "%", "Share of this machine's top speed where they begin."],
+	["lines_start", "lines", "Start at", 0.75, 0.2, 1.05, 0.05, "%", "Share of this machine's cruising top speed where they begin."],
 	["lines_boost", "lines", "Extra on boost", 0.6, 0.0, 1.5, 0.05, "%", "A burst when boost lights, then a little more while it burns."],
 	["over_edge", "overboost", "Red edge", 1.0, 0.0, 2.0, 0.05, "%", "Closes in from the screen edges as armor runs out."],
 	["over_opacity", "overboost", "Red edge opacity", 0.4, 0.05, 1.0, 0.05, "%", ""],
@@ -69,6 +91,20 @@ func _defaults() -> void:
 
 func reset_defaults() -> void:
 	_defaults()
+	changed.emit()
+
+
+## The groups compared by the A/B key. Off = how the game felt before them.
+const FEEL := ["sense", "refs", "burn"]
+
+
+func feel_on() -> bool:
+	return FEEL.all(func(g: String): return enabled[g])
+
+
+func set_feel(value: bool) -> void:
+	for g: String in FEEL:
+		enabled[g] = value
 	changed.emit()
 
 

@@ -85,6 +85,10 @@ The mech moves first; the camera follows a unit-mass spring (acceleration = k ×
 
 In **Tuning → Camera & vibration**, start with k = 160, b = 16, maximum lag = 14 m. Lower k makes the camera looser; higher b reduces rebound (critical damping is 2 × sqrt(k)). The Comfort group exposes base vertical FOV, speed FOV change, speed-based pullback and a master inertia/effects control; zero the motion-related controls for a reduced-motion comparison. Position spring, framing, FOV timing and impact feedback remain individually tunable. Road rumble defaults to the fine motor only, with the heavy motor reserved for hits and a configurable motor blend. Tune one variable at a time using the lab's steering, wall and ramp scenarios. Save only after comparing road visibility and motion comfort on both frames. See [camera experiment](docs/CAMERA_FEEDBACK.md).
 
+## Speed feel experiment
+
+Speed you keep should feel as good as speed you buy. Most feedback was scaled to the 252 km/h cruising top speed and already at its maximum at racing pace. Wind, skates and speed lines now follow real speed up to 600 km/h, courses get generated joints, dashes and edge posts to rush past, and burning armor shows on the machine. **D-pad down or V** compares it with the baseline while driving. Needs human playtesting. See [speed feel](docs/SPEED_FEEL.md).
+
 ## Boost economy comparison
 
 Owner playtest: boost has become too accessible, particularly with armor-backed starts and recharge while boosting. **Experiments** now compares Full/Empty starting energy, Unrestricted/Active boost only armor reserve, and a 0–100% energy recharge multiplier while boosting. Use Empty + Active boost only to gate opening-pack aggression naturally; test 100%, 50%, 0% recharge independently. Starting armor remains full and recharge begins at GO. After the four Shipyard comparisons, the working defaults are Empty + Active boost only + 50% recharge. The original full/unrestricted/100% settings remain selectable. See [resource experiment](docs/RESOURCE_EXPERIMENT.md).

@@ -63,7 +63,7 @@ func _settings(r) -> Dictionary:
 			values[key] = m.tuning.get(key)
 		tuning[entry.id] = values
 	var p = Game.pilot_settings
-	return {"experiments": Game.experiment_snapshot(), "frames": tuning,
+	return {"experiments": Game.experiment_snapshot(), "speed_feel": Game.fx_settings.enabled.duplicate(), "frames": tuning,
 		"predictive": {"horizon": p.horizon, "replan": p.replan, "margin": p.margin,
 			"confidence": p.confidence, "reserve": p.reserve, "armor_reserve": p.armor_reserve, "efficient_propulsion": p.efficient_propulsion, "boost_start_buffer": p.boost_start_buffer, "familiarity": p.familiarity, "active_escape": p.active_escape, "crest_hold_fraction": p.crest_hold_fraction}}
 

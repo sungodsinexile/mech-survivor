@@ -48,6 +48,7 @@ const RUMBLE_DURATION := 1.20
 const RUMBLE_CHANGE_THRESHOLD := 0.025
 var _joy_device := -1
 var _running_device := -1
+var _burn_t := -1.0          # seconds into this armor burn, -1 when there is none
 # Framing mode is shared across scenes via camera settings.
 var framing_mode: int:
 	get: return Game.camera_settings.mode
@@ -260,6 +261,13 @@ static func rumble_motors(base: float, impact: float, heavy_mix: float) -> Vecto
 		clampf(base * heavy_mix + impact, 0.0, 1.0))
 
 
+## Heavy motor while armor pays for thrust: one knock, then a slow throb. `t` below 0 = none.
+static func burn_rumble(t: float) -> float:
+	if t < 0.0:
+		return 0.0
+	return 1.0 if t < 0.18 else (0.0 if t < 0.35 else (0.5 if fposmod(t - 0.35, 0.5) < 0.22 else 0.12))
+
+
 func _input(event: InputEvent) -> void:
 	# The most recently used pad owns feedback; a single connected pad is the fallback.
 	if (event is InputEventJoypadButton and event.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.35):
@@ -292,6 +300,8 @@ func _update_rumble(dt: float) -> void:
 	var base: float = _road_rumble * settings.number("rumble_strength")
 	var impact: float = _impact_rumble * settings.number("rumble_impact")
 	var motors := rumble_motors(base, impact, settings.number("rumble_motor_blend"))
+	_burn_t = _burn_t + dt if SpeedSense.burning(player) and _burn_t >= 0.0 else (0.0 if SpeedSense.burning(player) else -1.0)
+	motors.y = maxf(motors.y, burn_rumble(_burn_t) * Game.fx_settings.number("burn_rumble") * settings.number("rumble_impact"))
 	if maxf(motors.x, motors.y) <= 0.005:
 		if _running_device >= 0:
 			Input.stop_joy_vibration(_running_device)

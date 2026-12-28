@@ -31,6 +31,9 @@ var _pull := 0.0                 # smoothed forward acceleration, m/s²
 var _boost_t := 0.0              # how long this burn has lasted
 var _boost_off := 0.0            # and how long since it stopped
 var _slid := false
+var _burn := 0.0                 # 0 to 1, eased: armor is paying for thrust
+var _burn_clock := 0.0
+var _burn_was := false
 var _wrong_t := 0.0
 var _rattle_t := 1.0
 var _refill := {"energy": 0.0, "armor": 0.0}   # seconds since each bar last rose
@@ -115,7 +118,11 @@ func drive_loops(pl: RacerMech, dt: float) -> void:
 	Sfx.set_loop("jets", (1.0 if pl.jetting else 0.0) * live, v)
 
 	# Skates: one glide everywhere, plus a layer for what is underfoot.
-	Sfx.set_loop("skate_cruise", glide * (0.55 + 0.45 * minf(pl.road_load, 1.4)), 0.7 + 0.45 * k)
+	var rush := SpeedSense.extra(sp) * Game.fx_settings.number("sense_wind")
+	Sfx.set_loop("skate_cruise", glide * (0.55 + 0.45 * minf(pl.road_load, 1.4)), 0.7 + 0.45 * k + 0.2 * rush)
+	if live > 0.0:
+		_burn = move_toward(_burn, 1.0 if SpeedSense.burning(pl) and pl.boosting else 0.0, dt * 6.0)
+		_burn_clock = fposmod(_burn_clock + dt, 1000.0)
 	Sfx.set_loop("skate_steel", glide if _surface == "steel" else 0.0, 0.75 + 0.35 * k)
 	Sfx.set_loop("skate_concrete", glide * (1.0 if _surface == "pave" else (0.45 if _surface == "dust" else 0.0)), 0.7 + 0.5 * k)
 	Sfx.set_loop("gravel", glide * (0.25 + 0.75 * slip) if _surface == "dust" else 0.0, 0.8 + 0.4 * k)
@@ -126,6 +133,13 @@ func drive_loops(pl: RacerMech, dt: float) -> void:
 	_filter("Skate", lerpf(1400.0, 9000.0, clampf(k, 0.0, 1.0)))
 	_drive_rivals(pl, live)
 	_drive_echo(dt)
+
+
+## Pitch multiplier for the boost roar. Running on armor, the engine labours: lower, and uneven.
+## It bends the sound that is already playing, because one more noise would only blur the mix.
+func strain() -> float:
+	var amount := _burn * Game.fx_settings.amount("burn_sound", "burn")
+	return 1.0 - amount * (0.2 + 0.04 * sin(_burn_clock * TAU * 5.0))
 
 
 ## Set the first low-pass on a bus, if the bus and the filter exist.
@@ -267,6 +281,8 @@ func _forget() -> void:
 	_spd_prev = 0.0
 	_wrong_t = 0.0
 	_slid = false
+	_burn = 0.0
+	_burn_was = false
 	_armed = {"energy_low": true, "energy_empty": true, "energy_full": false, "armor_low": true}
 	for i in RIVAL_VOICES:
 		_slots[i] = null
@@ -319,6 +335,11 @@ func _watch_player(pl: RacerMech, dt: float) -> void:
 		else:
 			_slid = false
 		_watch_bars(pl, dt)
+		var burning := SpeedSense.burning(pl)
+		if burning and not _burn_was and Game.fx_settings.number("burn_sound") > 0.0:
+			# The reserve latching in: the blade's latch, slowed until it is heavy.
+			Sfx.play("blade_deploy", null, linear_to_db(Game.fx_settings.number("burn_sound")), 0.45)
+		_burn_was = burning
 		if now.ready and not _was.ready:
 			Sfx.play("attack_ready")
 	var hurt: float = _was.armor - pl.armor_charge

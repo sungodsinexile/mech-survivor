@@ -17,6 +17,7 @@ extends Node3D
 
 const SIDES: Array[String] = ["L", "R"]
 const FOLLOW_RANGE := 90.0
+const EMBER := Color(1.0, 0.36, 0.08)      # burning armor, the same orange as metal on metal
 
 var mech: Node3D
 var frame_id := "light"
@@ -79,6 +80,8 @@ var _heel_flames: Array[MeshInstance3D] = []
 var _thrust := 0.0         # what the engines are showing, eased
 var _ignite := 0.0         # 1 the instant boost lights, gone in a quarter second
 var _was_boost := false
+var _burn := 0.0           ## 0 to 1: armor is paying for this thrust. Rivals show it too
+var _burn_clock := 0.0
 var _was_jet := false
 var _foot_at := {}         # last two positions of each skate, on the ground
 var _dust_due := {"L": 0.0, "R": 0.0}
@@ -355,7 +358,7 @@ func _read_mech() -> Dictionary:
 ## 1. The pose for what the racer is doing. Every number is chased by a spring, so changing
 ## stance is always a movement and never a cut.
 func _stance(st: Dictionary, dt: float) -> RigTargets:
-	var p: Dictionary = cfg["stances"][st["name"]]
+	var p: Dictionary = _tucked(cfg["stances"], st)
 	var tg := RigTargets.new()
 	cur = st["name"]
 	var b: Dictionary = cfg["body"]
@@ -390,6 +393,22 @@ func _stance(st: Dictionary, dt: float) -> RigTargets:
 	return tg
 
 
+## At racing speed a machine keeps most of its boost crouch when boost stops. Standing up into the
+## wind the instant thrust ended made it look as if the speed had gone too.
+func _tucked(stances: Dictionary, st: Dictionary) -> Dictionary:
+	var p: Dictionary = stances[st["name"]]
+	if not st["name"] in ["skate", "coast"] or st.get("grinding", false):
+		return p
+	var keep := SpeedSense.tuck(st["speed"])
+	if keep <= 0.0:
+		return p
+	var low: Dictionary = stances["boost"]
+	var out := p.duplicate()
+	for key: String in ["hips", "pitch", "hR", "hL", "fins", "engine"]:
+		out[key] = lerp(p[key], low[key], keep)
+	return out
+
+
 ## 2. The body has weight. It lags behind acceleration, sinks into landings, leans to steer.
 func _react(tg: RigTargets, st: Dictionary, dt: float) -> void:
 	var b: Dictionary = cfg["body"]
@@ -412,6 +431,8 @@ func _react(tg: RigTargets, st: Dictionary, dt: float) -> void:
 	tg.hips.x += steer * float(b["steer_shift"])
 	tg.fins += absf(steer) * float(b["steer_fins"])
 	tg.split = steer * float(b["steer_split"])
+	if _burn > 0.0:
+		tg.fins += _burn * Game.fx_settings.number("burn_vents") * (0.45 + 0.1 * sin(_burn_clock * TAU * 7.0))
 	# Paid side thrust: the outside leg pushes off, so a dodge reads before it happens.
 	var shunt: float = _chase("shunt", st["shunt"], b["shunt_hz"], b["shunt_damp"], dt)
 	if absf(shunt) > 0.02:
@@ -833,15 +854,26 @@ func _effects(st: Dictionary) -> void:
 		# A held input is not combustion. No paid thrust = no overboost flame.
 		_ignite = 0.0
 		_thrust = 0.0
+	var paying := boost and mech is RacerMech and SpeedSense.burning(mech)
+	_burn = move_toward(_burn, 1.0, dt * 8.0) if paying else 0.0
+	_burn_clock = fposmod(_burn_clock + dt, 100.0) if paying else 0.0
 
 	# Flames. Each machine has its own: C a needle, A a matched pair, B square and sooty.
 	var length: float = (0.5 + push * 1.3) + float(cfg["flame_boost"]) * _thrust + (1.4 if jet else 0.0) + _ignite * 1.6
 	var local_v := global_basis.orthonormalized().inverse() * (st["v"] as Vector3)
 	var drag := Vector2(-local_v.x, -local_v.y).limit_length(40.0) * 0.022
+	var drive := maxf(_thrust, 0.6 if jet else 0.0)
+	var ragged := _burn * Game.fx_settings.number("burn_flame")
+	if ragged > 0.0:
+		# Clean energy burns in a long ringed cone. Armor burns short, wide, uneven and orange.
+		var t := _burn_clock + _own * 7.0
+		length *= lerpf(1.0, 0.72 + 0.16 * sin(t * 47.0) * sin(t * 31.0 + 1.3), ragged)
+		drive *= 1.0 - 0.9 * ragged
+		color = color.lerp(EMBER, 0.85 * ragged)
 	for f in _main_flames:
 		var size := float(f.get_meta("size"))
 		f.visible = push > 0.05 or boost or jet
-		_set_flame(f, color, length * size, float(f.get_meta("radius")) * (0.85 + 0.2 * _thrust + 0.5 * _ignite), maxf(_thrust, 0.6 if jet else 0.0), drag * length * 0.35, cfg["flame_square"])
+		_set_flame(f, color, length * size, float(f.get_meta("radius")) * (0.85 + 0.2 * _thrust + 0.5 * _ignite + 0.15 * ragged), drive, drag * length * 0.35, cfg["flame_square"])
 	for f in _heel_flames:
 		var l := (0.2 + push * 0.5 + _thrust * 0.7) if st["grounded"] else (1.7 if jet else 0.0)
 		f.visible = l > 0.05
@@ -881,6 +913,15 @@ func _ground_effects(st: Dictionary, dt: float, color: Color) -> void:
 	if soot > 0.0 and _thrust > 0.4 and Engine.get_physics_frames() % 6 == 0:
 		var f: MeshInstance3D = _main_flames.pick_random()
 		fx.some_puff(f.global_position + f.global_basis.z.normalized() * 4.0, v * 0.35 + up * 4.0, 0.75 * soot, 0.45, Color(0.42, 0.39, 0.4), MachineFx.SOOT)
+
+	# Burning armor: hot metal and dark smoke out of the nozzles, whatever the machine.
+	var ragged := _burn * Game.fx_settings.number("burn_flame")
+	if ragged > 0.3 and not _main_flames.is_empty() and Engine.get_physics_frames() % 4 == 0:
+		var f: MeshInstance3D = _main_flames[(Engine.get_physics_frames() / 4) % _main_flames.size()]
+		var back := f.global_basis.z.normalized()
+		fx.sparks(f.global_position + back * 0.6, (back + up * 0.15).normalized(), roundi(4.0 * ragged), 16.0, 0.3, global_position.y, 0.05)
+		if Engine.get_physics_frames() % 12 == 0:
+			fx.some_puff(f.global_position + back * 3.0, v * 0.35 + up * 3.0, 0.6, 0.4, Color(0.3, 0.27, 0.27), MachineFx.SOOT)
 
 	# Jets blow the ground about when there is some just below.
 	if st["jet"] and Engine.get_physics_frames() % 2 == 0:

@@ -534,6 +534,8 @@ func _build_effects(parent: Control) -> void:
 	_button(actions, "Reset effects", func():
 		fx.reset_defaults()
 		_effects_edited())
+	_button(parent, "Compare: speed feel new / baseline", _compare_feel)
+	_help(parent, "Turns the first three groups below off or on together. On the road: D-pad down or V. Your slider values are kept.")
 	for group in fx.GROUPS:
 		var key: String = group[0]
 		var box := VBoxContainer.new()
@@ -931,6 +933,9 @@ func _input(event: InputEvent) -> void:
 			_tabs.get_tab_bar().grab_focus()
 			get_viewport().set_input_as_handled()
 			return
+	if event.is_action_pressed("compare_feel") and not Game.ui_open:
+		_compare_feel()
+		return
 	if event.is_action_pressed("menu"):
 		get_viewport().set_input_as_handled()
 		var tp := get_tree().get_first_node_in_group("tuning_panel")
@@ -948,6 +953,16 @@ func _input(event: InputEvent) -> void:
 			close()
 		else:
 			_resume_last_menu()
+
+
+## Everything in docs/SPEED_FEEL.md off, then on again, without leaving the road.
+func _compare_feel() -> void:
+	Game.fx_settings.set_feel(not Game.fx_settings.feel_on())
+	_effects_edited()
+	Game.say("SPEED FEEL: NEW" if Game.fx_settings.feel_on() else "SPEED FEEL: BASELINE", Color.WHITE)
+	var race := get_tree().current_scene as Race
+	if race != null:
+		race.telemetry.note_settings(race)      # so a recorded race knows which one you drove
 
 
 func _pilot_slider(parent: Control,title: String,key: String,lo: float,hi: float,step: float) -> void:
