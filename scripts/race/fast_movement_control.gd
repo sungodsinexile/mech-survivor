@@ -11,9 +11,10 @@ func reset() -> void:
 func flat(v: Vector3) -> Vector3:
 	return Vector3(v.x,0,v.z)
 
-func controls(m: RacerMech, course: Course, policy_route: Route, profile: PackedFloat32Array, momentum: bool, allow_propulsion: bool, s: float, lateral: float, v: Vector3, speed: float, h: Vector3, lane_extra: float, traffic_cap: float, blocked: bool) -> Dictionary:
+func controls(m: RacerMech, course: Course, policy_route: Route, profile: PackedFloat32Array, momentum: bool, allow_propulsion: bool, s: float, lateral: float, v: Vector3, speed: float, h: Vector3, lane_extra: float, traffic_cap: float, blocked: bool, preview: bool = false) -> Dictionary:
 	var t := m.tuning
 	var look := clampf(speed*0.48,12.0,50.0)
+	if preview and m.grounded: look=clampf(speed*0.65,15.0,85.0)
 	var gap := {}
 	if course is AuthoredCourse:
 		for g in course.data.gaps:
@@ -68,6 +69,13 @@ func controls(m: RacerMech, course: Course, policy_route: Route, profile: Packed
 		var keep := m.drifting and absf(turn_steer)>0.30 and absf(demand)>0.06
 		var uphill := m.floor_n.y < 0.998 and m.velocity.y > 1.0
 		var advisory := corner*1.14
+		if preview and not gap_active:
+			# The cached envelope already back-propagates braking distance.
+			# Read ahead in time instead of waiting until turn-in, and retain
+			# the original allowance for imperfect curvature estimates.
+			advisory=minf(advisory,policy_route.target_speed(profile,s+clampf(speed*0.30,10.0,45.0))*1.14)
+			enter=enter and absf(demand)>0.28
+			keep=keep and absf(demand)>0.12
 		var turning := absf(demand)>0.10 or absf(angle)>0.18
 		if blocked or traffic_risk or edge_risk or bad_heading:
 			# Genuine recovery/obstacle/traffic emergency, not a table-speed error.
@@ -76,12 +84,18 @@ func controls(m: RacerMech, course: Course, policy_route: Route, profile: Packed
 			brake=clampf((speed-traffic_cap)/12.0,0.0,1.0) if traffic_risk and not blocked and not edge_risk and not bad_heading else 0.85
 			if m.drifting: brake=0.0
 			elif absf(steer)>0.49: steer=signf(steer)*0.49
+		elif preview and not gap_active and speed>advisory+8.0 and absf(turn_steer)<0.48 and not m.drifting:
+			# Early, modest straight-line braking avoids a brake-triggered
+			# drift on turn-in. Never reduce speed for slope alone.
+			mode="preview brake"
+			throttle=0.0
+			brake=clampf((speed-advisory-4.0)/24.0,0.0,0.72)
 		elif speed>t.drift_min_speed+2.0 and (enter or keep):
 			# Drift is a technique for carrying excess speed through a corner.
 			steer=turn_steer
 			brake=1.0
 			mode="drift"
-		elif speed>advisory and turning and not uphill:
+		elif speed>advisory and (turning or preview) and (not uphill or preview):
 			throttle=0.0
 			mode="coast"
 		if not blocked and not traffic_risk and charged:
@@ -90,7 +104,7 @@ func controls(m: RacerMech, course: Course, policy_route: Route, profile: Packed
 				var right := h.cross(Vector3.UP)
 				var sign_x := signf(desired.dot(right)-travel.dot(right))
 				vector=Vector2(sign_x,-1.0 if speed<advisory and absf(angle)<0.5 and not edge_risk else 0.0)
-			elif not edge_risk and not bad_heading and mode!="coast" and absf(angle)<0.22 and absf(demand)<0.17 and speed<minf(top-1.0,advisory):
+			elif not edge_risk and not bad_heading and mode not in ["coast","preview brake"] and absf(angle)<0.22 and absf(demand)<0.17 and speed<minf(top-1.0,advisory):
 				vector=Vector2.UP
 		goal=minf(top,advisory)
 	else:

@@ -87,16 +87,16 @@ Headless hardware and import state differ from the player's laptop;
 Shipyard/Mountain overlapped other checks. These are diagnostic timings,
 not evidence of laptop frame-rate compliance.
 
-Human references from the campaign test summary, not reprocessed raw files:
+Human references reprocessed from the three supplied schema-10 exports (see [human reference summary](benchmarks/competitive_ai_human_reference.json) for source hashes, tuning, lap times, checkpoints and resource metrics):
 Shipyard player 138.15 s, 29 ignitions, 8.79 armor vs 109–137 ignitions /
 16.06–17.17 armor for mixed-frame rivals; first-lap gap 16.9 s.
 Ridgeline player 101 s, 14 ignitions, zero armor, 0.2 s drift; CP8–16
-mean/minimum 411/350 km/h vs rivals 201–279/0–170. Mountain two Heavy rivals
+mean/minimum 411/349 km/h vs four clean rival traversals 267–279/112–170; one rival reset within the sector. Mountain two Heavy rivals
 beat the Medium player. Match the original mixed roster as a secondary
 regression; the same-frame test isolates driving, not frame balance.
-Obtain original exports for matched full-race comparison.
+The original full-race logs are now summarized in Git; unfinished rivals are censored, not assigned invented finish times.
 
-## Phase 2 — momentum and corner anticipation (next)
+## Phase 2 — momentum and corner anticipation (experimental D)
 
 Current FastMovementControl uses a speed-scaled lookahead clamped to 12–50 m.
 At 500 km/h, 50 m is only 0.36 s. FastRoute already caches a reference-line
@@ -107,13 +107,47 @@ conservation would be preferable. FastDriver also periodically changes the
 local lane target; this may increase corrections. These are likely causes,
 not an attribution of every individual slowdown.
 
-Test a bounded time/distance preview using the existing shared route and
-current frame's grip/braking. Approach with a feasible line and entry
+The A/B option **Momentum preview (D)** uses a 0.65 s steering lookahead
+(15–85 m), reads the existing back-propagated speed envelope 0.30 s ahead
+(10–45 m), and begins modest straight-line braking when materially above
+the advisory envelope. A larger trajectory-error threshold initiates drift.
+Original Momentum (C), Fast (B), and Predictive (A) are retained.
+No physics or traversal algorithm changes.
+
+The objective remains to approach with a feasible line and entry
 velocity; avoid drift/recovery until justified by actual trajectory error.
 Avoid blanket lower speed caps: improve sector elapsed time and minimum/exit
 speed together, with whole-window progress and reset checks. Retain the
 existing policy comparison so changes can be A/B tested. Keep Mountain's
 successful behavior and measure Shipyard separately. Do not touch traversal.
+
+### First controlled preview outcome
+
+Same frames, course revisions, test windows and settings as Phase 1.
+Run benchmark commands above with `--ai=momentum_preview`. Details:
+[preview baseline](benchmarks/competitive_ai_phase2_preview.json).
+Means across five rivals (C → D):
+
+| Metric | Ridgeline (30 s) | Shipyard (40 s) | Mountain (30 s) |
+|---|---:|---:|---:|
+| Speed km/h | 347 → 385 | 316 → 372 | 464 → 479 |
+| Validated progress m | 2852 → 3206 | 3229 → 4125 | 3654 → 3784 |
+| Drift s | 5.10 → 3.62 | 6.08 → 1.76 | 0.18 → 0 |
+| Total resets (field) | 0 → 0 | 4 → 0 | 0 → 0 |
+| Ignitions | 20.6 → 22.8 | 23.2 → 26.8 | 10.2 → 11.4 |
+| Propulsion cost / validated km | 3.86 → 3.72 | 4.24 → 3.45 | 2.56 → 2.58 |
+| Armor propulsion cost | 4.50 → 5.21 | 5.22 → 5.96 | 3.67 → 4.09 |
+
+Ridgeline: AI02 and AI04 held minimum 479/480 km/h in the 850–1100 m
+sector (1.7/1.8 s), and AI04 achieved 5.8 s in CP8–16 (human 6.8 s).
+All five cleared the station sector with higher minima and greater
+whole-window progress than C, although traffic/line differences prevent
+isolating each of the changes. Shipyard: all five clear CP11–16, two in
+6.9 s, matching the human reference; two still suffer near-stops. Mountain
+preserves/improves opening-window pace. These are promising short-run
+results, not proof of full-race competitiveness, laptop frame rate or
+economical driving. Absolute armor consumption and ignition counts rise;
+resource management is still the next required pass.
 
 ## Phase 3 — economical propulsion
 

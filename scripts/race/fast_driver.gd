@@ -192,7 +192,7 @@ func drive(m: RacerMech) -> Dictionary:
 		_decision_timer=0.18+phase_offset
 		_decide(m,s,lateral,speed)
 	_lane_extra=move_toward(_lane_extra,_lane_goal,18.0*dt)
-	var cmd := movement_control.controls(m,course,policy_route,profile,driver_kind == "momentum",allow_propulsion,s,lateral,v,speed,h,_lane_extra,_traffic_cap,_blocked)
+	var cmd := movement_control.controls(m,course,policy_route,profile,driver_kind in ["momentum","momentum_preview"],allow_propulsion,s,lateral,v,speed,h,_lane_extra,_traffic_cap,_blocked,driver_kind=="momentum_preview")
 	target_speed=movement_control.target_speed
 	var mode := movement_control.last_mode
 	if m.grounded and is_finite(_dynamic_cap):

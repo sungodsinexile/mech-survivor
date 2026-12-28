@@ -121,7 +121,7 @@ func set_rival_frame_preset(value: String) -> bool:
 var section_test := false
 # Track Lab's "Drive from here": {course, s, speed_kmh}. Empty means the section markers decide.
 var drive_from := {}
-const AI_POLICIES := ["predictive", "fast", "momentum"]
+const AI_POLICIES := ["predictive", "fast", "momentum", "momentum_preview"]
 var ai_skill := "predictive"
 var ai_debug := false
 var ai_profile := false

@@ -83,7 +83,7 @@ func setup(r: Race) -> void:
 	# The precomputed routes are built before anything placed on open ground can be read.
 	var is_open: bool = c is AuthoredCourse and not c.data.open_stretches.is_empty()
 	if is_open and Game.ai_skill!="predictive": print("[session] Open ground: rivals use the Predictive pilot here.")
-	if Game.ai_skill in ["fast","momentum"] and shared_line!=null and not is_open:
+	if Game.ai_skill in ["fast","momentum","momentum_preview"] and shared_line!=null and not is_open:
 		var start := Time.get_ticks_msec()
 		fast_route=FastRoute.new(c,shared_line)
 		print("[fast route] linked=",fast_route.linked," build_ms=",Time.get_ticks_msec()-start)
@@ -101,7 +101,7 @@ func setup(r: Race) -> void:
 		m.course = c
 		m.grind_rails.assign(c.grind_rails)
 		var driver: RefCounted
-		if Game.ai_skill in ["fast","momentum"] and fast_route!=null:
+		if Game.ai_skill in ["fast","momentum","momentum_preview"] and fast_route!=null:
 			driver=Fast.new(c)
 			driver.driver_kind=Game.ai_skill
 			driver.configure(fast_route,m.tuning)
