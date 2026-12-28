@@ -35,6 +35,7 @@ func begin_scene(scene) -> bool:
 		set_process_input(true)
 		Input.joy_connection_changed.connect(_pad)
 		run.s = Storage.read(save_path)
+		if not run.s.is_empty(): Run.Livery.ensure(run.s)
 		if run.s.get("phase") == "racing":
 			run.finish(run.s.last_sample)
 			run.s.erase("last_sample")
@@ -111,6 +112,7 @@ func confirm_grid() -> void:
 	if not save():
 		rollback(notice)
 		return
+	Run.Livery.apply(race.player.model,run.s)
 	pending = {}
 	launching = false
 	checkpoint = 0
@@ -185,6 +187,10 @@ func _notification(what: int) -> void:
 		pause_game()
 
 func _input(event: InputEvent) -> void:
+	if menu.page=="livery" and event is InputEventKey and event.pressed and event.keycode in [KEY_LEFT,KEY_RIGHT]:
+		menu.navigate(JOY_BUTTON_DPAD_LEFT if event.keycode==KEY_LEFT else JOY_BUTTON_DPAD_RIGHT)
+		get_viewport().set_input_as_handled()
+		return
 	if launching: return
 	if race != null and not get_tree().paused:
 		if event.is_action_pressed("menu") or event.is_action_pressed("restart"):

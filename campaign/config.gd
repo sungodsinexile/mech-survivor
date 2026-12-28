@@ -17,6 +17,7 @@ extends Resource
 @export var crash := 4
 @export var death := 22
 @export var armor := 6.0
+@export_range(0,10000) var sticker_price := 25
 @export var patch_cost := 75
 @export var patch_gain := 20
 @export var targets := {}
@@ -25,7 +26,7 @@ extends Resource
 func snapshot() -> Dictionary:
 	var data := {}
 	for key in ["days","events","racers","ai","roster","fixed_seed","pack_weight","trial_weight",
-			"prizes","medals","balance","integrity","repair","crash","death","armor","patch_cost","patch_gain","targets","pool"]:
+			"prizes","medals","balance","integrity","repair","crash","death","armor","sticker_price","patch_cost","patch_gain","targets","pool"]:
 		data[key] = get(key)
 	return data.duplicate(true)
 

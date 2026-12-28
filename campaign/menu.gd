@@ -10,6 +10,7 @@ const FRAMES = {
 	"medium":"Balanced steering. Powerful bursts burn charge quickly. Pick your moment.",
 	"heavy":"Thick armor and strong sustained thrust. Start turning early and commit."
 }
+const Livery = preload("livery.gd")
 var host
 var page := ""
 var origin := "title"
@@ -93,7 +94,7 @@ func focus_first() -> void:
 
 func show_page(next: String) -> void:
 	if next == "title" and page in ["decision","garage"]: host.save()
-	if next in ["help","settings","calendar"] and page != next: origin = page
+	if next in ["help","settings","calendar","livery"] and page != next: origin = page
 	clear()
 	page = next
 	Game.ui_open = true
@@ -112,7 +113,14 @@ func show_page(next: String) -> void:
 	var s: Dictionary = host.run.s
 	match page:
 		"title":
-			header.text = "FRAMECROSS"
+			header.hide()
+			var logo := TextureRect.new()
+			logo.texture = load("res://campaign/wordmark.svg")
+			logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+			logo.custom_minimum_size.y = 68
+			top.add_child(logo)
+			top.move_child(logo,rule.get_index())
 			if s.size(): button("Continue",show_page.bind(s.phase))
 			button("New Game",show_page.bind("frame"))
 			common()
@@ -135,11 +143,12 @@ func show_page(next: String) -> void:
 			button("Start night",host.decide.bind("start"))
 			calendar_day = s.day
 			calendar_slot = 0
+			button("Paint & stickers",show_page.bind("livery"))
 			button("Calendar",show_page.bind("calendar"))
 			common()
 			button("Return to title",show_page.bind("title"))
 			line(actions,"Quit mid-race and the night ends.",19,ORANGE)
-			model(s.frame,actions,Vector2i(318,106))
+			model(s.frame,actions,Vector2i(318,76))
 			line(sheet,"%s     /     %d INTEGRITY      /      %d CR" % [s.frame.to_upper(),s.integrity,s.balance],32,CYAN)
 			line(sheet,"Last night   %+d cr" % s.nights.back().net if s.nights.size() else "Opening night",22,MUTED)
 			schedule(s.day)
@@ -149,6 +158,7 @@ func show_page(next: String) -> void:
 			button("Previous page",browse.bind(-1),calendar_day<=s.day and calendar_slot==0)
 			button("Back",back)
 			schedule(calendar_day,calendar_slot)
+		"livery": workshop(s)
 		"decision","night": results(s)
 		"summary": summary(s)
 		"help": help()
@@ -159,7 +169,7 @@ func show_page(next: String) -> void:
 			common()
 			button("Retire from tonight",show_page.bind("retire"))
 			event_line(host.run.event(),s.slot)
-			line(sheet,"Integrity at entry   %d     /     Tonight   %d cr" % [s.integrity,s.gross-s.patches])
+			line(sheet,"Integrity at entry   %d     /     Tonight   %d cr" % [s.integrity,host.run.available()])
 			line(sheet,"Retiring forfeits this prize. Earlier prizes and repair bills stand.",22,ORANGE)
 		"retire":
 			header.text = "END THE NIGHT?"
@@ -178,12 +188,12 @@ func common() -> void:
 
 func back() -> void:
 	match page:
-		"help","settings","calendar": show_page(origin)
+		"help","settings","calendar","livery": show_page(origin)
 		"frame","summary","garage","decision","night": show_page("title")
 		"pause": host.resume()
 		"retire": show_page("pause")
 
-func model(id: String, parent = null, dimensions := Vector2i(696,278)) -> void:
+func model(id: String, parent = null, dimensions := Vector2i(696,278)) -> RacerModel:
 	var view := SubViewportContainer.new()
 	view.custom_minimum_size = dimensions
 	if parent == null: parent = sheet
@@ -209,6 +219,9 @@ func model(id: String, parent = null, dimensions := Vector2i(696,278)) -> void:
 	machine.still = true
 	machine.setup(id)
 	preview.add_child(machine)
+	if page in ["title","garage","livery"]:
+		Livery.apply(machine,host.run.s)
+	return machine
 
 func select_frame(id: String) -> void:
 	selected = id
@@ -256,6 +269,8 @@ func results(s: Dictionary) -> void:
 	line(sheet,"%d crashes  −%d       %d destructions  −%d       %.3f armor  −%d" % [r.crashes,row.costs[0],r.deaths,row.costs[1],r.armor,row.costs[2]])
 	line(sheet,"Integrity lost   %d     /     Assessed wear   %d" % [row.lost,row.wear],22,MUTED)
 	line(sheet,"Prizes   %d      Patches   −%d      Home repairs   −%d" % [row.gross,row.patches,row.repair],26)
+	var bill: int = s.nights.back().get("stickers",0) if page=="night" else s.get("sticker_bill",0)
+	if bill: line(sheet,"Stickers   −%d cr" % bill,22,ORANGE)
 	if page == "night":
 		var n: Dictionary = s.nights.back()
 		line(sheet,{"completed":"Night complete","left":"Went home early","failure":"Frame failed. Last prize forfeited.","retired":"Retired. Last prize forfeited."}[n.reason],29,ORANGE)
@@ -263,7 +278,7 @@ func results(s: Dictionary) -> void:
 		line(sheet,"Repaired to %d integrity. Debt never blocks entry." % s.integrity)
 		button("Campaign summary" if s.day==s.config.days else "Return to garage",host.advance)
 	else:
-		line(sheet,"GO HOME NOW    %+d CR NET" % row.net,32,CYAN)
+		line(sheet,"GO HOME NOW    %+d CR NET" % host.run.net(),32,CYAN)
 		line(sheet,"At zero integrity you lose the next prize and pay %d cr for a full repair." % (s.config.integrity*s.config.repair),22)
 		event_line(host.run.event(1),s.slot+1)
 		button("Go home",host.decide.bind("leave"))
@@ -271,7 +286,8 @@ func results(s: Dictionary) -> void:
 		var issue: String = host.run.patch_issue()
 		button("Patch & continue   /   %d cr" % s.config.patch_cost,host.decide.bind("patch"),issue!="")
 		line(actions,issue if issue else "Patch to %d integrity and enter now." % mini(s.config.integrity,s.integrity+s.config.patch_gain),22,ORANGE)
-		line(actions,"Available tonight   %d cr\nBalance   %d cr" % [s.gross-s.patches,s.balance])
+		line(actions,"Available tonight   %d cr\nBalance   %d cr" % [host.run.available(),s.balance])
+		button("Paint & stickers",show_page.bind("livery"))
 		button("Save & return to title",show_page.bind("title"))
 
 func summary(s: Dictionary) -> void:
@@ -279,6 +295,7 @@ func summary(s: Dictionary) -> void:
 	header.text = "SERIES COMPLETE    /    "+s.frame.to_upper()
 	line(sheet,"FINAL BALANCE     %d CR" % s.balance,38,CYAN)
 	line(sheet,"Prizes  %d     Repairs  −%d     Patches  −%d" % [t.gross,t.repair,t.patches])
+	if t.get("stickers",0): line(sheet,"Stickers  −%d cr" % t.stickers)
 	line(sheet,"%d entered     %d finished     %d pack wins     %d podiums" % [t.entered,t.completed,t.wins,t.podiums])
 	line(sheet,"Trials     %d gold     %d silver     %d bronze     %d participation" % t.trials)
 	line(sheet,"NIGHTS",25,ORANGE)
@@ -345,6 +362,8 @@ func navigate(index: int) -> void:
 		if current is Button and not current.disabled: current.pressed.emit()
 		return
 	if index in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]:
+		if page=="livery" and current is Button and current.has_meta("cycle"):
+			current.get_meta("cycle").call(1 if index==JOY_BUTTON_DPAD_RIGHT else -1)
 		if current is HSlider:
 			current.value += current.step * (1 if index==JOY_BUTTON_DPAD_RIGHT else -1)
 		return
@@ -356,3 +375,105 @@ func navigate(index: int) -> void:
 	if controls.is_empty(): return
 	var step := 1 if index == JOY_BUTTON_DPAD_DOWN else -1
 	controls[posmod(controls.find(current)+step,controls.size())].grab_focus()
+
+var workshop_model: RacerModel
+var controls_by_key := {}
+var mount := "Left"
+var design := ""
+var purchase: Button
+var purse: Label
+var status: Label
+var sample_image: TextureRect
+
+func workshop(s: Dictionary) -> void:
+	header.text = "PAINT & STICKERS     /     "+s.frame.to_upper()
+	controls_by_key.clear()
+	mount = "Left"
+	design = s.livery.slots.get(mount,"")
+	for key in Livery.CHANNELS + ["mount","design"]:
+		var cycle := cycle_option.bind(key)
+		var b := button("",func(): cycle.call(1))
+		b.set_meta("cycle",cycle)
+		b.clip_text = true
+		controls_by_key[key] = b
+	purchase = button("",func(): commit_look(mount,design))
+	button("Done",back)
+	purse = line(actions,"",20,ORANGE)
+	workshop_model = model(s.frame,sheet,Vector2i(696,304))
+	var cam := preview.get_child(0) as Camera3D
+	cam.position = Vector3(0,3.5,8.4)
+	cam.look_at(Vector3(0,2.35,0))
+	preview.get_child(1).rotation_degrees = Vector3(-35,25,0)
+	var row := HBoxContainer.new()
+	sheet.add_child(row)
+	row.add_theme_constant_override("separation",20)
+	sample_image = TextureRect.new()
+	sample_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sample_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sample_image.custom_minimum_size = Vector2(166,83)
+	row.add_child(sample_image)
+	status = line(row,"",22)
+	status.size_flags_horizontal = SIZE_EXPAND_FILL
+	footer.text = "LEFT / RIGHT or click     Cycle options          Paint saves instantly. Buy a sticker once to use on either side."
+	refresh_look()
+
+func cycle_option(delta: int, key: String) -> void:
+	var look: Dictionary = host.run.s.livery
+	if key=="mount":
+		mount = "Right" if mount=="Left" else "Left"
+		design = look.slots.get(mount,"")
+	elif key=="design":
+		var items := [""]+Livery.designs().keys()
+		design = items[posmod(items.find(design)+delta,items.size())]
+	else:
+		var palette := Livery.SWATCHES.keys()
+		var index := palette.find(look.paint.get(key,"Factory"))
+		commit_look(key,palette[posmod(index+delta,palette.size())])
+		return
+	refresh_look()
+
+func commit_look(key: String, value: String) -> void:
+	var before: Dictionary = host.run.s.duplicate(true)
+	if not Livery.change(host.run.s,key,value): return
+	if not host.save():
+		host.run.s = before
+		footer.text = host.notice
+	refresh_look()
+	if key in Livery.SLOTS: controls_by_key.design.grab_focus()
+
+func refresh_look() -> void:
+	var s: Dictionary = host.run.s
+	var look: Dictionary = s.livery
+	var cash: int = s.balance if s.phase=="garage" else host.run.available()
+	purse.text = ("Balance" if s.phase=="garage" else "Night winnings")+"     %d cr" % cash
+	for key in Livery.CHANNELS:
+		var name_: String = look.paint.get(key,"Factory")
+		var b: Button = controls_by_key[key]
+		b.text = "  "+key.capitalize()+"     /     "+name_
+		var chip := ColorRect.new() if not b.get_child_count() else b.get_child(0) as ColorRect
+		if not chip.get_parent():
+			b.add_child(chip)
+			chip.position = Vector2(272,10)
+			chip.size = Vector2(28,26)
+			chip.mouse_filter = MOUSE_FILTER_IGNORE
+		chip.color = workshop_model.cfg.colors[key] if name_=="Factory" else Color(Livery.SWATCHES[name_])
+	controls_by_key.mount.text = "  Mount     /     "+mount+" rear"
+	controls_by_key.design.text = "  Sticker     /     "+("None" if design=="" else design.get_basename())
+	var owned: bool = design=="" or design in look.owned
+	var equipped: bool = look.slots.get(mount,"")==design
+	var cost: int = s.config.get("sticker_price",25)
+	purchase.disabled = equipped or (not owned and cash<cost)
+	var action := "Remove" if design=="" else "Apply owned sticker"
+	if not owned: action = "Buy & apply     /     %d cr" % cost
+	if equipped: action = "Equipped" if design!="" else "Empty mount"
+	purchase.text = "  "+action
+	sample_image.texture = Livery.designs().get(design)
+	status.text = "Select Sticker to preview a design on the rear mount."
+	if design!="":
+		status.text = "Equipped" if equipped else "Preview only. Apply to keep this design."
+		if not owned:
+			status.text = ("Need %d more credits." % (cost-cash) if cash<cost else "Preview only. Purchase to keep this design.")
+			if s.phase=="decision": status.text += "\nSpends the same winnings as quick patches."
+	var sample := {"frame":s.frame,"livery":look.duplicate(true)}
+	sample.livery.slots[mount] = design
+	Livery.apply(workshop_model,sample)

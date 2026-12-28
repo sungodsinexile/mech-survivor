@@ -49,8 +49,22 @@ func go() -> void:
 		ui.show_page(screen)
 		await layout_check()
 		ui.back()
-	Campaign.start("medium")
-	await layout_check()
+	for frame in ["light","heavy","medium"]:
+		Campaign.start(frame)
+		await layout_check()
+		ui.show_page("livery")
+		await layout_check()
+		await tap(JOY_BUTTON_DPAD_RIGHT)
+		check("paint saves "+frame,Campaign.Storage.read(PATH).livery.paint.shell=="Ivory")
+		check("paint isolated",ui.workshop_model.mat_shell.albedo_color.is_equal_approx(Color("fff0c9")) and RigFrames.of(frame).colors.shell != Color("fff0c9"))
+		for n in 4: await tap(JOY_BUTTON_DPAD_DOWN)
+		await tap(JOY_BUTTON_A)
+		await layout_check()
+		var points := sticker_visibility(ui.workshop_model,ui.preview.get_child(0))
+		check("rear sticker visible on %s (%d/15)"%[frame,points],points>=13)
+		check("unaffordable preview "+frame, ui.purchase.disabled and Campaign.run.s.livery.owned.is_empty() and ui.workshop_model.find_child("StickerLeft",true,false)!=null)
+		await tap(JOY_BUTTON_B)
+		check("back to garage",ui.page=="garage")
 	ui.show_page("calendar")
 	await layout_check()
 	ui.back()
@@ -70,6 +84,9 @@ func go() -> void:
 			if not r:
 				get_tree().quit(1)
 				return
+			if i==1:
+				check("paint and both mounts survive reload into race",r.player.model.mat_shell.albedo_color.is_equal_approx(Color("fff0c9")) and r.player.model.find_child("StickerLeft",true,false)!=null and r.player.model.find_child("StickerRight",true,false)!=null)
+				check("rivals unchanged",r.pack.rivals.all(func(m):return m.model.find_child("StickerLeft",true,false)==null))
 			check("correct field",r.pack.rivals.size()==5 if mode=="pack" else r.pack==null)
 			await tap(JOY_BUTTON_START)
 			check("Start pauses without retry",get_tree().paused and Campaign.race==r)
@@ -84,6 +101,20 @@ func go() -> void:
 			check("finite finish",r.state=="finished")
 			await layout_check()
 			check("automatic telemetry",s.results.size()==i+1 and s.results.back().race.has("telemetry"))
+			if i==0:
+				ui.show_page("livery")
+				ui.cycle_option(1,"design")
+				await layout_check()
+				ui.purchase.pressed.emit()
+				check("purchase uses night winnings",s.sticker_bill==25 and Campaign.run.available()==95 and Campaign.run.net()==95)
+				ui.cycle_option(1,"mount")
+				ui.cycle_option(1,"design")
+				ui.purchase.pressed.emit()
+				check("owned design reusable",s.sticker_bill==25 and s.livery.owned.size()==1)
+				ui.back()
+				await layout_check()
+				check("back to decision",ui.page=="decision")
+			if i==2: check("sticker receipt",s.nights[0].stickers==25 and s.balance==555)
 			Campaign.run.s = Campaign.Storage.read(PATH)
 			s = Campaign.run.s
 			check("save boundary",s.phase==ui.page)
@@ -97,3 +128,22 @@ func go() -> void:
 	check("summary",ui.page=="summary" and s.totals.entered==9)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
 	get_tree().quit(1 if failed else 0)
+
+# Test line of sight against the articulated model without needing a GPU.
+func sticker_visibility(model: RacerModel, camera: Camera3D) -> int:
+	var mark := model.find_child("StickerLeft",true,false).get_node("Artwork") as Sprite3D
+	var triangles := PackedVector3Array()
+	for part in model.find_children("*","MeshInstance3D",true,false):
+		if not part.has_meta("no_style") and part.mesh:
+			triangles.append_array(part.global_transform * part.mesh.get_faces())
+	var visible := 0
+	for x in [-0.22,-0.11,0.0,0.11,0.22]:
+		for y in [-0.10,0.0,0.10]:
+			var target := mark.global_transform * Vector3(x,y,0)
+			var blocked := false
+			for i in range(0,triangles.size(),3):
+				if Geometry3D.segment_intersects_triangle(camera.global_position,target,triangles[i],triangles[i+1],triangles[i+2])!=null:
+					blocked = true
+					break
+			if not blocked: visible += 1
+	return visible

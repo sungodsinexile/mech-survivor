@@ -10,6 +10,22 @@ The player keeps one frame. Each night offers a fixed order of events with incre
 
 At the finish, zero integrity forfeits this event and ends the night. Earlier prizes stand. A patch costs 75 from tonight's unspent winnings and restores up to 20 before immediately entering the next race. Going home costs 3 per missing point, restores full integrity and advances one day even in debt. The last race goes straight to the itemized night receipt. Five receipts complete the demo.
 
+## Paint and stickers
+
+Open **Paint & stickers** in the garage or between events. Select Shell, Trim or Stripe and cycle with left/right, confirm or a click. Each channel has factory paint plus eleven colors. Changes save immediately on the current campaign machine. Rivals and shared lab presets keep their own colors.
+
+Select the left or right rear mount, then cycle Sticker to preview designs. Buy & apply commits the purchase. Choose None and Remove to clear a mount. Each design unlocks for both sides for this campaign. Older saves start with factory paint and no purchases.
+
+The initial price is 25 credits per design. Set Sticker Price in `campaign/default.tres` before starting a new campaign. Garage purchases debit the campaign balance. Purchases between races use unspent night prizes, reducing the amount available for a patch. A preview costs nothing. Stickers cannot put the player in debt. Night receipts show purchases paid from that night, while the final summary includes all purchases. The report records paint, ownership, placements, transaction history and spending in `livery`.
+
+### Add your own designs
+
+1. Drop a PNG, WebP or SVG in `campaign/stickers/`. A transparent 512 × 256 image fits the rear plate. Other aspect ratios are centered without stretching. Bold shapes and a thick border are easiest to read.
+2. Use a short stable filename such as `Pit Crew.png`. The filename is the ownership ID and its stem is the menu label. Replacing the artwork under the same name preserves ownership.
+3. Let Godot import it, then restart the demo. Commit the artwork and its import sidecar. Include the entire folder in exports. The catalog scans this folder directly and needs no per-sticker resource file.
+
+The starter designs are 07, Hazard and Redline. Mount offsets in `campaign/livery.gd` are local to Light's central engine, Medium's twin engines and Heavy's hip pods. To check a replacement model, preview both sides and drive under thrust. The flow probe samples sight lines against the posed mesh.
+
 ## Configure a new series
 
 Open `campaign/default.tres` in the Inspector. Under Courses, enable Pack and/or Trial for stock tracks or saved Track Lab layouts. Reopen the resource after adding tracks. Save and commit the resource. The stored pool maps stable catalog IDs to flags (1 pack, 2 trial, 3 both). For an authored course the ID is `TrackCatalog.id_for(scene_path)`. A trial also requires a Targets entry under that ID, with three increasing times in seconds. Disable Trial if no target is available. The default pool excludes Dry Dock entirely.
@@ -53,6 +69,7 @@ The economy probe includes the 465 gross, 267 repair, 198 net human run. The flo
 
 - [ ] Start an export with no arguments on a laptop. Check title, help and all three frame previews at 1280×720 and 16:10. Try keyboard, mouse and a physical controller separately.
 - [ ] Hand the controller to a new player. Observe whether they can explain the risk, read tonight's targets and start a race without coaching.
+- [ ] Preview paint and both mounts on each frame. Buy a design, reuse it on the other side and check the patch budget. Continue a save and compare the rear view during acceleration, drifting and flight.
 - [ ] Change volume, camera motion and HUD opacity. Pause, disconnect and reconnect a controller. Check focus, resume, frame lock and absence of restart or tuning shortcuts.
 - [ ] Drive a full circuit trial and a descent trial. Check cumulative time, medal transitions, three laps versus one finish, and unchanged practice ghosts. Finish a six-racer pack and compare payout to position.
 - [ ] Reopen the demo at a decision. Compare calendar, condition, earnings and patch availability. Patch once, retire, then check the bill. Quit mid-event and check that Continue cannot replay it.
