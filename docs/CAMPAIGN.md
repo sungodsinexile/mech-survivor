@@ -12,9 +12,9 @@ At the finish, zero integrity forfeits this event and ends the night. Earlier pr
 
 ## Paint and stickers
 
-Open **Paint & stickers** in the garage or between events. Select Shell, Trim or Stripe and cycle with left/right, confirm or a click. Each channel has factory paint plus eleven colors. Changes save immediately on the current campaign machine. Rivals and shared lab presets keep their own colors.
+Open **Paint & stickers** in the garage or between events. Select Shell, Trim, Stripe or Pilot suit and cycle with left/right, confirm or a click. Each channel has factory paint plus eleven colors. Changes save immediately on the current campaign machine. Rivals and shared lab presets keep their own colors.
 
-Select the left or right rear mount, then cycle Sticker to preview designs. Buy & apply commits the purchase. Choose None and Remove to clear a mount. Each design unlocks for both sides for this campaign. Older saves start with factory paint and no purchases.
+The camera faces the pilot for suit colors and returns to the rear for stickers. Cycle Sticker to preview a design on the lower back number plate. Buy & apply commits the purchase. Choose None and Remove to reveal the original number. You can freely swap owned designs. Existing two-mount saves keep every purchase and use the left sticker if equipped, otherwise the right.
 
 The initial price is 25 credits per design. Set Sticker Price in `campaign/default.tres` before starting a new campaign. Garage purchases debit the campaign balance. Purchases between races use unspent night prizes, reducing the amount available for a patch. A preview costs nothing. Stickers cannot put the player in debt. Night receipts show purchases paid from that night, while the final summary includes all purchases. The report records paint, ownership, placements, transaction history and spending in `livery`.
 
@@ -24,7 +24,11 @@ The initial price is 25 credits per design. Set Sticker Price in `campaign/defau
 2. Use a short stable filename such as `Pit Crew.png`. The filename is the ownership ID and its stem is the menu label. Replacing the artwork under the same name preserves ownership.
 3. Let Godot import it, then restart the demo. Commit the artwork and its import sidecar. Include the entire folder in exports. The catalog scans this folder directly and needs no per-sticker resource file.
 
-The starter designs are 07, Hazard and Redline. Mount offsets in `campaign/livery.gd` are local to Light's central engine, Medium's twin engines and Heavy's hip pods. To check a replacement model, preview both sides and drive under thrust. The flow probe samples sight lines against the posed mesh.
+The starter designs are 07, Hazard and Redline. Plate offsets in `campaign/livery.gd` are relative to the pelvis on each rig. Check the factory numbers 13, 07 and 44 with no sticker applied. The flow probe samples sight lines against the posed mesh.
+
+## Capture a splash image
+
+Open `tests/splash_shove.tscn` in Godot and press F6 (Run Current Scene). It stages a Heavy shoving a Light in Shipyard, freezes their rigs at extension and adds a second burst of impact and skate sparks for the photograph. The scene hides the HUD and writes three timestamped PNGs to `user://` before quitting. The Output panel prints the paths. Use Project → Open User Data Folder to find them. The scene requests a 2560 × 1440 viewport. A headless run checks the pose and hit without writing images. This standalone scene leaves the campaign title and normal gameplay untouched.
 
 ## Configure a new series
 
@@ -69,7 +73,7 @@ The economy probe includes the 465 gross, 267 repair, 198 net human run. The flo
 
 - [ ] Start an export with no arguments on a laptop. Check title, help and all three frame previews at 1280×720 and 16:10. Try keyboard, mouse and a physical controller separately.
 - [ ] Hand the controller to a new player. Observe whether they can explain the risk, read tonight's targets and start a race without coaching.
-- [ ] Preview paint and both mounts on each frame. Buy a design, reuse it on the other side and check the patch budget. Continue a save and compare the rear view during acceleration, drifting and flight.
+- [ ] Preview suit paint and the number plate on each frame. Buy a design, remove it, reapply it and check the patch budget. Continue a save and compare the rear view during acceleration, drifting and flight.
 - [ ] Change volume, camera motion and HUD opacity. Pause, disconnect and reconnect a controller. Check focus, resume, frame lock and absence of restart or tuning shortcuts.
 - [ ] Drive a full circuit trial and a descent trial. Check cumulative time, medal transitions, three laps versus one finish, and unchanged practice ghosts. Finish a six-racer pack and compare payout to position.
 - [ ] Reopen the demo at a decision. Compare calendar, condition, earnings and patch availability. Patch once, retire, then check the bill. Quit mid-event and check that Continue cannot replay it.

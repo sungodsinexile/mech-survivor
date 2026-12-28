@@ -378,7 +378,6 @@ func navigate(index: int) -> void:
 
 var workshop_model: RacerModel
 var controls_by_key := {}
-var mount := "Left"
 var design := ""
 var purchase: Button
 var purse: Label
@@ -388,15 +387,16 @@ var sample_image: TextureRect
 func workshop(s: Dictionary) -> void:
 	header.text = "PAINT & STICKERS     /     "+s.frame.to_upper()
 	controls_by_key.clear()
-	mount = "Left"
-	design = s.livery.slots.get(mount,"")
-	for key in Livery.CHANNELS + ["mount","design"]:
+	design = s.livery.slots.get(Livery.PLATE,"")
+	for key in Livery.CHANNELS + ["design"]:
 		var cycle := cycle_option.bind(key)
 		var b := button("",func(): cycle.call(1))
 		b.set_meta("cycle",cycle)
 		b.clip_text = true
 		controls_by_key[key] = b
-	purchase = button("",func(): commit_look(mount,design))
+		b.focus_entered.connect(view_channel.bind(key))
+	purchase = button("",func(): commit_look(Livery.PLATE,design))
+	purchase.focus_entered.connect(view_channel.bind("design"))
 	button("Done",back)
 	purse = line(actions,"",20,ORANGE)
 	workshop_model = model(s.frame,sheet,Vector2i(696,304))
@@ -414,15 +414,21 @@ func workshop(s: Dictionary) -> void:
 	row.add_child(sample_image)
 	status = line(row,"",22)
 	status.size_flags_horizontal = SIZE_EXPAND_FILL
-	footer.text = "LEFT / RIGHT or click     Cycle options          Paint saves instantly. Buy a sticker once to use on either side."
+	footer.text = "LEFT / RIGHT or click     Cycle options          Paint saves instantly. Owned stickers can be swapped for free."
 	refresh_look()
 
+func view_channel(key: String) -> void:
+	if not is_instance_valid(preview): return
+	var cam := preview.get_child(0) as Camera3D
+	var front := key == "suit"
+	cam.position = Vector3(2.6,2.7,-7.7) if front else Vector3(0,3.5,8.4)
+	cam.look_at(Vector3(0,2.35,0))
+	preview.get_child(1).rotation_degrees = Vector3(-35,145 if front else 25,0)
+
 func cycle_option(delta: int, key: String) -> void:
+	view_channel(key)
 	var look: Dictionary = host.run.s.livery
-	if key=="mount":
-		mount = "Right" if mount=="Left" else "Left"
-		design = look.slots.get(mount,"")
-	elif key=="design":
+	if key=="design":
 		var items := [""]+Livery.designs().keys()
 		design = items[posmod(items.find(design)+delta,items.size())]
 	else:
@@ -439,7 +445,7 @@ func commit_look(key: String, value: String) -> void:
 		host.run.s = before
 		footer.text = host.notice
 	refresh_look()
-	if key in Livery.SLOTS: controls_by_key.design.grab_focus()
+	if key == Livery.PLATE: controls_by_key.design.grab_focus()
 
 func refresh_look() -> void:
 	var s: Dictionary = host.run.s
@@ -449,7 +455,7 @@ func refresh_look() -> void:
 	for key in Livery.CHANNELS:
 		var name_: String = look.paint.get(key,"Factory")
 		var b: Button = controls_by_key[key]
-		b.text = "  "+key.capitalize()+"     /     "+name_
+		b.text = "  "+("Pilot suit" if key=="suit" else key.capitalize())+"     /     "+name_
 		var chip := ColorRect.new() if not b.get_child_count() else b.get_child(0) as ColorRect
 		if not chip.get_parent():
 			b.add_child(chip)
@@ -457,23 +463,22 @@ func refresh_look() -> void:
 			chip.size = Vector2(28,26)
 			chip.mouse_filter = MOUSE_FILTER_IGNORE
 		chip.color = workshop_model.cfg.colors[key] if name_=="Factory" else Color(Livery.SWATCHES[name_])
-	controls_by_key.mount.text = "  Mount     /     "+mount+" rear"
 	controls_by_key.design.text = "  Sticker     /     "+("None" if design=="" else design.get_basename())
 	var owned: bool = design=="" or design in look.owned
-	var equipped: bool = look.slots.get(mount,"")==design
+	var equipped: bool = look.slots.get(Livery.PLATE,"")==design
 	var cost: int = s.config.get("sticker_price",25)
 	purchase.disabled = equipped or (not owned and cash<cost)
 	var action := "Remove" if design=="" else "Apply owned sticker"
 	if not owned: action = "Buy & apply     /     %d cr" % cost
-	if equipped: action = "Equipped" if design!="" else "Empty mount"
+	if equipped: action = "Equipped" if design!="" else "Factory number"
 	purchase.text = "  "+action
 	sample_image.texture = Livery.designs().get(design)
-	status.text = "Select Sticker to preview a design on the rear mount."
+	status.text = "Select Sticker to preview a design on the lower back number plate."
 	if design!="":
 		status.text = "Equipped" if equipped else "Preview only. Apply to keep this design."
 		if not owned:
 			status.text = ("Need %d more credits." % (cost-cash) if cash<cost else "Preview only. Purchase to keep this design.")
 			if s.phase=="decision": status.text += "\nSpends the same winnings as quick patches."
 	var sample := {"frame":s.frame,"livery":look.duplicate(true)}
-	sample.livery.slots[mount] = design
+	sample.livery.slots[Livery.PLATE] = design
 	Livery.apply(workshop_model,sample)
