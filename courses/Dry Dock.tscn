@@ -201,17 +201,110 @@ grade_percent = 26.79491924311227
 [node name="RoadPoint17" type="Marker3D" parent="." unique_id=321365216]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -481.40634, 429.6992, 440.13245)
 script = ExtResource("2_a8s1n")
-road_width = 50.0
+road_width = 100.0
 bank_deg = 30.0
 segment_mode = 1
 custom_grade = true
 grade_percent = -25.0
 
-[node name="RoadPoint18" type="Marker3D" parent="." unique_id=1457187739]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -353.82715, 410.9492, 446.15057)
+[node name="RoadPoint19" type="Marker3D" parent="." unique_id=1612409061]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -324.7932, 410.9492, 446.5302)
 script = ExtResource("2_a8s1n")
 road_width = 50.0
-bank_deg = 20.0
+bank_deg = -5.0
+segment_mode = 2
+arc_angle_deg = 60.0
+
+[node name="RoadPoint20" type="Marker3D" parent="." unique_id=289317531]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245.75934, 410.9492, 406.08167)
+script = ExtResource("2_a8s1n")
+road_width = 60.0
+bank_deg = -30.0
+segment_mode = 2
+arc_angle_deg = 30.0
+
+[node name="RoadPoint21" type="Marker3D" parent="." unique_id=1658978514]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -232.54774, 410.9492, 361.4068)
+script = ExtResource("2_a8s1n")
+road_width = 60.0
+bank_deg = -30.0
+segment_mode = 1
+
+[node name="RoadPoint22" type="Marker3D" parent="." unique_id=1545034880]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -228.61324, 410.9492, 239.05624)
+script = ExtResource("2_a8s1n")
+road_width = 60.0
+bank_deg = -10.0
+segment_mode = 1
+
+[node name="RoadPoint18" type="Marker3D" parent="." unique_id=1157681626]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -227.9571, 416.9492, 186.46701)
+script = ExtResource("2_a8s1n")
+road_width = 60.0
+segment_mode = 1
+
+[node name="RoadPoint23" type="Marker3D" parent="." unique_id=1535277047]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -227.30098, 410.9492, 161.47562)
+script = ExtResource("2_a8s1n")
+road_width = 60.0
+segment_mode = 1
+
+[node name="RoadPoint24" type="Marker3D" parent="." unique_id=1968590332]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -226.64485, 416.9492, 136.48422)
+script = ExtResource("2_a8s1n")
+road_width = 60.0
+segment_mode = 1
+
+[node name="RoadPoint25" type="Marker3D" parent="." unique_id=1914467951]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -225.98872, 410.9492, 111.492836)
+script = ExtResource("2_a8s1n")
+road_width = 60.0
+segment_mode = 1
+
+[node name="RoadPoint26" type="Marker3D" parent="." unique_id=1323874725]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -225.3326, 416.9492, 86.50145)
+script = ExtResource("2_a8s1n")
+road_width = 60.0
+segment_mode = 1
+
+[node name="RoadPoint27" type="Marker3D" parent="." unique_id=1098636429]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224.67647, 410.9492, 61.510063)
+script = ExtResource("2_a8s1n")
+road_width = 60.0
+segment_mode = 2
+arc_angle_deg = 30.0
+
+[node name="RoadPoint28" type="Marker3D" parent="." unique_id=669012107]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -235.54893, 400.9492, 16.209091)
+script = ExtResource("2_a8s1n")
+road_width = 60.0
+segment_mode = 2
+arc_angle_deg = -30.0
+
+[node name="RoadPoint29" type="Marker3D" parent="." unique_id=1159937261]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -246.4214, 390.9492, -29.09188)
+script = ExtResource("2_a8s1n")
+road_width = 60.0
+segment_mode = 2
+arc_angle_deg = 30.0
+
+[node name="RoadPoint30" type="Marker3D" parent="." unique_id=981460251]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -257.31674, 370.9492, -74.38736)
+script = ExtResource("2_a8s1n")
+road_width = 60.0
+segment_mode = 1
+
+[node name="RoadPoint31" type="Marker3D" parent="." unique_id=1191888453]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -328.8687, 350.9492, -206.22177)
+script = ExtResource("2_a8s1n")
+road_width = 60.0
+segment_mode = 2
+arc_angle_deg = 45.0
+
+[node name="RoadPoint32" type="Marker3D" parent="." unique_id=1873217874]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -382.39258, 330.9492, -249.58148)
+script = ExtResource("2_a8s1n")
+road_width = 60.0
 
 [node name="Environment" type="Node3D" parent="." unique_id=2111606593]
 
@@ -1075,12 +1168,32 @@ transform = Transform3D(1, 0, 0, 0, -4.816958e-08, -2, 0, 1.1019915, -8.7422784e
 material_override = ExtResource("8_4a0cx")
 
 [node name="Cube_003_Cube_007" type="MeshInstance3D" parent="Dam_wall" unique_id=1088328491]
-transform = Transform3D(-2, -1.7484557e-07, 7.642742e-15, 0, -8.7422784e-08, -2, 1.7484557e-07, -2, 8.7422784e-08, 72.538284, -20.063446, -39.968822)
+transform = Transform3D(-2, -1.7484557e-07, 7.642742e-15, 0, -8.7422784e-08, -2, 1.7484557e-07, -2, 8.7422784e-08, 72.538284, -20.063446, -34.1041)
+material_override = ExtResource("8_4a0cx")
+mesh = SubResource("ArrayMesh_lipsb")
+
+[node name="Cube_003_Cube_009" type="MeshInstance3D" parent="Dam_wall" unique_id=534629801]
+transform = Transform3D(-8.7422784e-08, 2, -8.7422784e-08, 0, -8.7422784e-08, -2, -2, -8.7422784e-08, 3.821371e-15, 124.259834, -20.063446, -46.710968)
 material_override = ExtResource("8_4a0cx")
 mesh = SubResource("ArrayMesh_lipsb")
 
 [node name="Cube_003_Cube_008" type="MeshInstance3D" parent="Dam_wall" unique_id=1067192425]
 transform = Transform3D(-2, -1.7484557e-07, 7.642742e-15, 0, -8.7422784e-08, -2, 1.7484557e-07, -2, 8.7422784e-08, 72.538284, -32.959003, -101.82337)
+material_override = ExtResource("8_4a0cx")
+mesh = SubResource("ArrayMesh_lipsb")
+
+[node name="Cube_003_Cube_011" type="MeshInstance3D" parent="Dam_wall" unique_id=830192255]
+transform = Transform3D(2, 0, 0, 0, -8.7422784e-08, -2, 0, 2, -8.7422784e-08, 81.29724, -32.959003, -63.705242)
+material_override = ExtResource("8_4a0cx")
+mesh = SubResource("ArrayMesh_lipsb")
+
+[node name="Cube_003_Cube_012" type="MeshInstance3D" parent="Dam_wall" unique_id=1927047810]
+transform = Transform3D(2, 0, 0, 0, -8.7422784e-08, -2, 0, 2, -8.7422784e-08, 81.29724, -48.95026, -128.03853)
+material_override = ExtResource("8_4a0cx")
+mesh = SubResource("ArrayMesh_lipsb")
+
+[node name="Cube_003_Cube_010" type="MeshInstance3D" parent="Dam_wall" unique_id=1343494940]
+transform = Transform3D(-2, -1.7484557e-07, 7.642742e-15, 0, -8.7422784e-08, -2, 1.7484557e-07, -2, 8.7422784e-08, 72.538284, -49.043568, -166.26447)
 material_override = ExtResource("8_4a0cx")
 mesh = SubResource("ArrayMesh_lipsb")
 
