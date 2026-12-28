@@ -34,6 +34,10 @@ const SHAPE_NAMES := ["Smooth (auto)", "Straight", "Exact arc", "Drag handles", 
 ## Drag handles only: pulls the road arriving at this point. Offset in metres (world X, world Z).
 @export var incoming_handle := Vector2(0, 30)
 
+## No road is built from here to the next point. Its shape and width stay as a guide for progress,
+## gates and rivals, and machines drive on whatever you place there. Ignored on a Gap.
+@export var open_ground := false
+
 @export_group("V2 — elevation")
 ## Off: the slope here is worked out from the neighbouring heights. On: use grade_percent.
 @export var custom_grade := false
@@ -41,4 +45,10 @@ const SHAPE_NAMES := ["Smooth (auto)", "Straight", "Exact arc", "Drag handles", 
 @export_range(-200.0, 200.0, 1.0, "or_less", "or_greater") var grade_percent := 0.0
 
 func v2_properties() -> Array:
-	return [segment_mode, arc_angle_deg, outgoing_handle, incoming_handle, custom_grade, grade_percent]
+	var all := [segment_mode, arc_angle_deg, outgoing_handle, incoming_handle, custom_grade, grade_percent]
+	# Only added when used, so every older track keeps its fingerprint and its ghosts.
+	if is_open(): all.append("open_ground")
+	return all
+
+func is_open() -> bool:
+	return open_ground and segment_mode != SHAPE_GAP

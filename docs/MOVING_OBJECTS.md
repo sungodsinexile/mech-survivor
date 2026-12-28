@@ -1,6 +1,6 @@
 # Making things move
 
-**Status:** slide and spin work, in Track Lab tracks and freeform worlds. This is step 1 of the [proposal](MOVING_OBJECTS_PROPOSAL.md). Rivals can't see movement yet.
+**Status:** slide and spin work, in Track Lab tracks and freeform worlds. This is step 1 of the [proposal](MOVING_OBJECTS_PROPOSAL.md). Rivals forecast it.
 
 Movement is something you add to an object. Take it off and the object is ordinary scenery again.
 
@@ -42,7 +42,7 @@ Track Lab also tells you how long it takes, how much road stays open, whether it
 
 ## Limits
 
-- **Rivals don't know it moves.** In Track Lab they ignore moving kit pieces, so they will run into them. Design and drive solo for now.
+- Rivals forecast moving objects from their timing and steer or brake for them. They do not plan to ride them. See [AI architecture](AI_ARCHITECTURE.md).
 - Road, gates and terrain can't move.
 - A slide faster than about 100 m/s, or a thin piece moving fast, may skip past a machine between two physics steps.
 - Keep pieces with fine collision, such as `hulk`, slow. Moving one is not tested.

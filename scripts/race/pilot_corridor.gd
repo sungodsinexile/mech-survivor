@@ -151,7 +151,13 @@ func _hit_candidates(a: Vector3,b: Vector3,pad: float,candidates: Array[Dictiona
 				return str(o.name)
 	return ""
 
+## On open ground: does the floor that was built there carry a machine from one spot to the other?
+func floor_blocks(s0: float,a: float,s1: float,b: float) -> String:
+	if not course is AuthoredCourse or course.ground==null: return ""
+	return course.ground.blocked(s0,a,s1,b)
+
 func link_clear(s: float, a: float, b: float, step: float) -> bool:
+	if not floor_blocks(s,a,s+step,b).is_empty(): return false
 	if absf(b) > limit(s + step) or (absf((a+b)*0.5) > limit(s+step*0.5) and absf(b)>=absf(a)):
 		return false
 	return (not course is FreeformCourse and obstacles.is_empty()) or blocker_hit(point(s,a), point(s+step,b), BODY_RADIUS+margin).is_empty()
@@ -262,6 +268,7 @@ func committed_preview(s: float, fresh: Dictionary, previous: Dictionary) -> Dic
 func _preferred(s: float, cap: float, bias: float) -> float:
 	var preferred := clampf(line.offset_at(s) if line != null else 0.0,-cap,cap)
 	preferred=lerpf(preferred,bias*cap,absf(bias)*0.55)
+	if course is AuthoredCourse and course.ground!=null: preferred=clampf(course.ground.nearest_clear(s,preferred),-cap,cap)
 	if not preview_hint.is_empty():
 		var ahead := course.delta_s(s,float(preview_hint.station))
 		var span := float(preview_hint.get("span",24.0))
@@ -287,6 +294,7 @@ func escape_waypoint(s: float, initial: float, desired: float, position: Vector3
 			if course.in_gap((s+at)*0.5) or absf((initial+lat)*0.5)>maxf(0.0,limit((s+at)*0.5)): continue
 			if target.distance_to(position)<3.5: continue
 			if not blocker_hit(position,target,BODY_RADIUS+0.25).is_empty(): continue
+			if not floor_blocks(at,lat,at,lat).is_empty(): continue
 			var score := (absf(initial-desired)-absf(lat-desired))*2.5+float(ds)*0.25-target.distance_to(position)*0.07
 			if score>best_score:
 				best_score=score
@@ -402,7 +410,7 @@ func plan(start: float, initial: float, slope: float, distance: float, bias: flo
 				if absf(dx) > 1.0:
 					continue
 				var cost := float(p.cost) + 14.0*pow(dx-float(p.slope),2) + 2.5*dx*dx + 0.012*pow(x-preferred,2)
-				if cost < best and (absf((float(p.x)+x)*0.5)<=mid_cap or absf(x)<absf(float(p.x))) and (course.link_blocked(from_points[j],end,BODY_RADIUS+margin).is_empty() if course is FreeformCourse else (blockers.is_empty() or _hit_candidates(from_points[j],end,BODY_RADIUS+margin,blockers).is_empty())):
+				if cost < best and (absf((float(p.x)+x)*0.5)<=mid_cap or absf(x)<absf(float(p.x))) and (course.link_blocked(from_points[j],end,BODY_RADIUS+margin).is_empty() if course is FreeformCourse else ((blockers.is_empty() or _hit_candidates(from_points[j],end,BODY_RADIUS+margin,blockers).is_empty()) and floor_blocks(s-STEP,float(p.x),s,x).is_empty())):
 					best = cost
 					parent = j
 					best_slope = dx

@@ -80,7 +80,10 @@ func setup(r: Race) -> void:
 	race.player.place_at(_grid_transform(player_s, player_slot.y))
 	race.last_cp_s = player_s
 	shared_line = Line.new(c) if c.gap1 <= c.gap0 else null
-	if Game.ai_skill in ["fast","momentum"] and shared_line!=null:
+	# The precomputed routes are built before anything placed on open ground can be read.
+	var is_open: bool = c is AuthoredCourse and not c.data.open_stretches.is_empty()
+	if is_open and Game.ai_skill!="predictive": print("[session] Open ground: rivals use the Predictive pilot here.")
+	if Game.ai_skill in ["fast","momentum"] and shared_line!=null and not is_open:
 		var start := Time.get_ticks_msec()
 		fast_route=FastRoute.new(c,shared_line)
 		print("[fast route] linked=",fast_route.linked," build_ms=",Time.get_ticks_msec()-start)
@@ -130,6 +133,7 @@ func setup(r: Race) -> void:
 
 func _grid_transform(s: float, lateral: float) -> Transform3D:
 	if race.course is FreeformCourse: return race.course.grid_transform(Vector2(s-race.course.start_s,lateral))
+	if race.course is AuthoredCourse and race.course.data.in_open(s): return race.course.respawn_beside(s,lateral)
 	var xf := race.course.respawn_xform(s)
 	xf.origin += race.course.lateral_dir(s) * lateral
 	return xf

@@ -39,6 +39,11 @@ func rails() -> Array[GrindRail]:
 func race_time() -> float:
 	return course.movement_time
 
+## Call once open ground has been read: rails were judged against the bare lane until then.
+func ground_was_read() -> void:
+	_rail_options_built=false
+	hazard_cache.clear()
+
 func rail_options(corridor: RefCounted) -> Array[Dictionary]:
 	if not _rail_options_built:
 		_rail_options_built=true

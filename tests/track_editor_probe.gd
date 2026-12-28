@@ -133,6 +133,54 @@ func run(plugin: EditorPlugin, root: TrackLayout) -> void:
 	check("and undo brings it back", Mover.on(block) == mover and mover.owner == root)
 	mover.toggle_preview()
 
+	# Open ground: no road, and the dock reads what was placed there with the editor's own collision.
+	var lane := TrackEdit.points_of(root)[2]
+	var runs := root.geometry.road_runs().size()
+	dock.pick(lane)
+	await tree.process_frame
+	dock._set_property([lane], "open_ground", true, "Open ground")
+	check("open ground takes the road out", root.geometry.errors.is_empty() and root.geometry.open_stretches.size() == 1 and root.geometry.road_runs().size() == maxi(runs, 1), str(root.geometry.errors))
+	var middle: float = root.geometry.open_stretches[0].s0 + 20.0
+	check("an empty stretch says so", TrackEdit.describe_open(root.read_floor(), middle).contains("nothing to drive on"), TrackEdit.describe_open(root.read_floor(), middle))
+	check("lane ends stay with the road", not TrackEdit.set_on_floor(root, [lane]).problem.is_empty(), TrackEdit.set_on_floor(root, [lane]).problem)
+	dock.commit(TrackEdit.split(root, lane))
+	var inside := TrackEdit.points_of(root)[3]
+	check("a point added to open ground stays open", inside.is_open())
+	var floor_piece: Node3D = load("res://kits/macro/elevated_deck.tscn").instantiate()
+	root.add_child(floor_piece)
+	floor_piece.owner = root
+	floor_piece.position = inside.position + Vector3.DOWN * 9.0
+	await tree.process_frame
+	var y := TrackEdit.floor_below(root, inside.position)
+	check("the editor finds a deck you placed", not is_nan(y), "%.2f m" % (y - inside.position.y))
+	var said := TrackEdit.describe_open(root.read_floor(), root.geometry.open_stretches[0].s0 + 20.0)
+	check("the dock describes it", said.contains("floor under") or said.contains("nothing"), said)
+	dock.commit(TrackEdit.set_on_floor(root, dock._open_run(lane)))
+	check("lane lands on the deck", is_equal_approx(inside.position.y, y), dock.notice.text)
+	said = TrackEdit.describe_open(root.read_floor(), root.geometry.open_stretches[0].s0 + 20.0)
+	check("and the readout follows", said.contains("floor under"), said)
+	dock.pick(inside)
+	for i in 3: await tree.process_frame
+	count = TrackEdit.points_of(root).size()
+	dock.draw_road_to(inside.position + Vector3(0, 60, 40), Vector3.DOWN)
+	for i in 3: await tree.process_frame
+	var drawn: Array = dock.selected_points
+	check("clicking on the deck puts the lane there", TrackEdit.points_of(root).size() == count + 1 and drawn.size() == 1 and drawn[0] != inside and drawn[0].is_open() and absf(drawn[0].position.y - y) < 0.1, str(drawn))
+	if TrackEdit.points_of(root).size() > count: history.undo()
+	root.refresh()
+	for i in 2: await tree.process_frame
+	dock.pick(inside)
+	for i in 3: await tree.process_frame
+	dock._sync_fields()
+	check("found floor is drawn in the 3D view", root._floor_tiles.mesh != null)
+	while root.geometry.open_stretches.size() > 0 and history.has_undo(): 
+		history.undo()
+		root.refresh()
+	check("all of it undoes", root.geometry.open_stretches.is_empty())
+	root.remove_child(floor_piece)
+	floor_piece.queue_free()
+	root.refresh()
+
 	# Saving keeps only the source.
 	dock.commit(TrackEdit.place_item(root, TrackEdit.Item.CYLINDER, 700.0, 5.0, 4.0))
 	var error := EditorInterface.save_scene()

@@ -48,6 +48,7 @@ var section_test := false
 var _previous_s := 0.0
 var _previous_position := Vector3.ZERO
 var _freeform_checked := false
+var _ground_read := false
 var _course_error := ""
 var section_exit_speed := 0.0
 # Point to point: "arrived" lets the machine roll to a stop behind the result.
@@ -333,6 +334,12 @@ func _process(dt: float) -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if course is AuthoredCourse and not _ground_read:
+		_ground_read=true
+		course.read_ground()
+		if course.ground!=null and pack!=null and pack.shared_line!=null: pack.shared_line.environment.ground_was_read()
+		# Driving from a point on open ground: stand on the floor that is really there.
+		if section_test and course.data.in_open(course.data.section_start): _grid()
 	if course is FreeformCourse and not _freeform_checked:
 		_freeform_checked=true
 		var diagnostics: Array[Dictionary]=course.spawn_clearance_diagnostics(pack.rivals.size()+1 if pack!=null else 1)

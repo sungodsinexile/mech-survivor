@@ -13,6 +13,7 @@ const JUMP_GRAVITY := 34.0
 const JUMP_TOP_SPEED := 94.0
 const JUMP_ACCELERATION := 10.0
 const LANDING_ROOM := 60.0
+const OPEN_RUN_UP := 60.0
 var version := 1
 var closed := true
 ## Kinked joins between stretches are rounded off instead of folding the road.
@@ -50,6 +51,10 @@ var kit_blocks: Array[Dictionary] = []
 ## road it needs to get there from a standstill.
 var gaps: Array[Dictionary] = []
 var over_gap := PackedByteArray()   # 1 for each sample over a hole; empty without gaps
+## Stretches with no road, where machines drive on whatever is placed there: {s0, s1}, in driving
+## order. Neighbouring ones are joined. What is really there is LaneFloor's job.
+var open_stretches: Array[Dictionary] = []
+var over_open := PackedByteArray()  # 1 for each sample on open ground; empty without any
 ## Diagnostics identify authored nodes, not just anonymous resampled metres.
 var diagnostic_nodes := {}
 var source_names: Array[String] = []
@@ -127,6 +132,8 @@ func compile(layout: Node) -> void:
 	for child in layout.get_children():
 		if child is TrackPoint or child is TrackMarker or child is TrackBlocker: continue
 		for mover in Mover.all_under(child): source.append([mover.target().transform if mover.target()!=null else Transform3D.IDENTITY,mover.settings()])
+	# What stands on open ground is part of the track there, so moving it starts new ghosts.
+	if version==2 and points.any(func(p: TrackPoint) -> bool: return p.is_open()): _note_scenery(layout,layout,source)
 	fingerprint = var_to_str(source).sha256_text().substr(0, 20)
 	if points.size() < (4 if version==1 else (3 if closed else 2)) or points.size() > (160 if version==1 else 512):
 		errors.append("Insufficient control points or compiler control-point budget exceeded.")
@@ -157,6 +164,12 @@ func compile(layout: Node) -> void:
 		errors.append("Road mesh exceeds vertex budget; split the experiment.")
 		return
 	_compile_features(layout,marks,bs,is_race_to_finish)
+
+func _note_scenery(node: Node, layout: Node, source: Array) -> void:
+	for child in node.get_children():
+		if child.owner!=layout or child is TrackPoint or child is TrackMarker or child is TrackBlocker or child is Mover: continue
+		if child is Node3D: source.append([child.scene_file_path,child.transform])
+		_note_scenery(child,layout,source)
 
 func _sample_v1(points: Array[TrackPoint]) -> void:
 	var dense := PackedVector3Array()
@@ -249,14 +262,15 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 		checkpoints = PackedFloat32Array(ordered)
 	var prev := 0.0
 	var prev_s := start_s
-	if automatic and not gaps.is_empty():
-		# Move a checkpoint back to where a restart can still make the jump, or drop it.
+	if automatic and not (gaps.is_empty() and open_stretches.is_empty()):
+		# Move a checkpoint back to where a restart can still make the jump, or drop it. On open ground
+		# only you know what a good restart is, so automatic ones stop short of it.
 		var kept := PackedFloat32Array()
 		var last_kept := 0.0
 		for s in checkpoints:
 			var d := distance_from_start(s)
-			while d>last_kept+40.0 and near_gap(start_s+d): d-=4.0
-			if d<last_kept+40.0 or near_gap(start_s+d): continue
+			while d>last_kept+40.0 and (near_gap(start_s+d) or near_open(start_s+d)): d-=4.0
+			if d<last_kept+40.0 or near_gap(start_s+d) or near_open(start_s+d): continue
 			kept.append(distances[idx(start_s+d)])
 			last_kept=d
 		checkpoints=kept
@@ -264,6 +278,7 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 		for s in checkpoints:
 			if near_gap(s): report("Checkpoint at %s is too close to a gap. A restart there may not reach the far side." % location(idx(s)),false,segment_nodes(idx(s)))
 	if not gaps.is_empty() and near_gap(start_s): report("The start is too close to a gap for a standing start to clear it.",false,segment_nodes(idx(start_s)))
+	if in_open(start_s): session_issue("The start is on open ground. The grid needs road under it.",solo_errors,segment_nodes(idx(start_s)))
 	for s in checkpoints:
 		var d := distance_from_start(s)
 		if d-prev < 40.0 or race_length-d < 40.0:
@@ -292,7 +307,7 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 		var q := idx(s)
 		var lateral := (b.position-pos[q]).dot(right[q])
 		var radius := maxf(b.size.x,b.size.z)*0.5 if b.shape == 1 else Vector2(b.size.x,b.size.z).length()*0.5
-		if absf(lateral) > widths[q]*0.5+radius or absf((b.position-pos[q]).dot(up[q])) > 4.0:
+		if not is_open_sample(q) and (absf(lateral) > widths[q]*0.5+radius or absf((b.position-pos[q]).dot(up[q])) > 4.0):
 			report("%s: bottom centre must be near road surface (%s)." % [b.name,location(q)],true,[str(b.name)]+segment_nodes(q))
 		blockers.append({"name":str(b.name),"position":b.position,"basis":b.basis,"size":b.size,"shape":b.shape,"s":s,"lat":lateral,"r":radius})
 		if Mover.on(b)!=null: blockers[-1]["mover"]=Mover.on(b).settings()
@@ -302,6 +317,8 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 		# Pieces off the road or up on a deck are scenery, not an error.
 		var s := nearest(b.position)
 		var q := idx(s)
+		# On open ground this may be the floor itself. LaneFloor finds what is really in the way.
+		if is_open_sample(q): continue
 		var lateral: float = (b.position-pos[q]).dot(right[q])
 		var radius := Vector2(b.size.x,b.size.z).length()*0.5
 		if absf(lateral)<=widths[q]*0.5+radius and absf((b.position-pos[q]).dot(up[q]))<=4.0:
@@ -323,7 +340,7 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 				for d in range(0,41,4):
 					for sign_i in [1.0,-1.0]:
 						var candidate := distances[idx(nominal+d*sign_i)]
-						if near_gap(candidate): continue
+						if near_gap(candidate) or near_open(candidate): continue
 						if fposmod(candidate-before,length)<40.0 or fposmod(after-candidate,length)<40.0 or absf(delta(nominal,candidate))>44.0: continue
 						if widths[idx(candidate)]>=room[0] and clear_spawn(candidate,room[1]):
 							checkpoints[i]=candidate
@@ -396,6 +413,23 @@ func begin_section_at(s: float, entry_speed: float) -> void:
 func is_gap_sample(i: int) -> bool:
 	return not over_gap.is_empty() and over_gap[i]==1
 
+func is_open_sample(i: int) -> bool:
+	return not over_open.is_empty() and over_open[i]==1
+
+func in_open(s: float) -> bool:
+	return n>0 and is_open_sample(idx(s))
+
+## No road surface here, whether it is a jump or open ground.
+func has_no_road(i: int) -> bool:
+	return is_gap_sample(i) or is_open_sample(i)
+
+## On open ground, or too close before it for a machine restarting from a standstill to get going.
+func near_open(s: float) -> bool:
+	for open in open_stretches:
+		var ahead := delta(s,open.s0)
+		if (ahead>=0.0 and ahead<OPEN_RUN_UP) or in_open(s): return true
+	return false
+
 func in_gap(s: float) -> bool:
 	return n>0 and is_gap_sample(idx(s))
 
@@ -417,18 +451,18 @@ func near_gap(s: float) -> bool:
 ## Unbroken stretches of road as [first sample, last sample]. The last can pass n on a circuit.
 func road_runs() -> Array[Vector2i]:
 	var runs: Array[Vector2i] = []
-	if gaps.is_empty():
+	if gaps.is_empty() and open_stretches.is_empty():
 		runs.append(Vector2i(0,n if closed else n-1))
 		return runs
 	var first := 0
 	if closed:
-		while first<n and not is_gap_sample(first): first+=1
+		while first<n and not has_no_road(first): first+=1
 	var i := first
 	var end := first+n if closed else n
 	while i<end:
-		while i<end and is_gap_sample(i%n): i+=1
+		while i<end and has_no_road(i%n): i+=1
 		var start := i
-		while i<end and not is_gap_sample(i%n): i+=1
+		while i<end and not has_no_road(i%n): i+=1
 		if i-1>start: runs.append(Vector2i(start,i-1))
 	return runs
 
@@ -482,7 +516,7 @@ func _validate_road() -> void:
 	var steepest := {}
 	var tilted := {}
 	for i in n:
-		if is_gap_sample(i): continue
+		if has_no_road(i): continue
 		if not tan[i].is_finite() or not right[i].is_finite() or right[i].length_squared()<0.9:
 			report("Road frame is undefined at %s (vertical or degenerate tangent)." % location(i),true,segment_nodes(i))
 			return
@@ -506,7 +540,7 @@ func _validate_road() -> void:
 	var overlap_reported := false
 	for i in (n if closed else n-1):
 		var q := (i+1)%n
-		if is_gap_sample(i) or is_gap_sample(q): continue
+		if has_no_road(i) or has_no_road(q): continue
 		for side in [-1.0,1.0]:
 			if (edge(q,side)-edge(i,side)).dot(tan[i]) <= 0.05:
 				report("Road folds at %s: widen turn radius or narrow road." % location(i),true,segment_nodes(i))
@@ -532,7 +566,7 @@ const TAPER := 0.35           # metres of width gained per metre of road either 
 ## True where the road's inside edge would run backwards between this sample and the next.
 func _folds(i: int) -> bool:
 	var q := (i+1)%n
-	if is_gap_sample(i) or is_gap_sample(q): return false
+	if has_no_road(i) or has_no_road(q): return false
 	return (edge(q,-1.0)-edge(i,-1.0)).dot(tan[i])<=0.05 or (edge(q,1.0)-edge(i,1.0)).dot(tan[i])<=0.05
 
 ## A corner tighter than half the road's width used to reject the whole track. Squeeze the road

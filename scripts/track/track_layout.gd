@@ -33,6 +33,7 @@ signal rebuilt
 @export var show_surface_normals := false
 var geometry: TrackGeometry
 var _preview: Node3D
+var _floor_tiles: MeshInstance3D
 var _last := ""
 var _wait := 0.0
 var _rebuild_seconds := 0.0
@@ -125,6 +126,7 @@ func refresh() -> void:
 			if geometry.section_end>=0: _gate(geometry.section_end,Color(0.9,0.4,1),"TEST END")
 			_direction_arrows()
 			_flight_lines()
+			_open_lanes()
 		var point_number := 0
 		for child in get_children():
 			if child is TrackPoint:
@@ -202,6 +204,82 @@ func _flight_lines() -> void:
 			var flat_out := is_equal_approx(speed,TrackGeometry.JUMP_TOP_SPEED)
 			_show_mesh(lines,Color.WHITE if flat_out else Color(1.0,0.6,0.15))
 		if is_finite(gap.speed): _label("%d km/h" % roundi(gap.speed*3.6),geometry.pos[geometry.idx(gap.s0-0.5)],Color(1.0,0.6,0.15),Vector2(0,80),20)
+
+## The guide lane over open ground: both edges, and a rung across every 20 m.
+func _open_lanes() -> void:
+	if geometry.open_stretches.is_empty(): return
+	var lines := ImmediateMesh.new()
+	lines.surface_begin(Mesh.PRIMITIVE_LINES)
+	var rung := maxi(1,roundi(20.0/(geometry.length/geometry.n)))
+	for i in geometry.n:
+		var j := (i+1)%geometry.n
+		if not (geometry.is_open_sample(i) and geometry.is_open_sample(j)) or (j==0 and not geometry.closed): continue
+		for side: float in [-1.0,1.0]:
+			lines.surface_add_vertex(geometry.edge(i,side)+Vector3.UP*0.3)
+			lines.surface_add_vertex(geometry.edge(j,side)+Vector3.UP*0.3)
+		if i%rung==0:
+			lines.surface_add_vertex(geometry.edge(i,-1.0)+Vector3.UP*0.3)
+			lines.surface_add_vertex(geometry.edge(i,1.0)+Vector3.UP*0.3)
+	lines.surface_end()
+	_show_mesh(lines,Color(0.3,0.95,0.8))
+	# Kept ready and only given a mesh later. Adding a node while the selection is changing makes the
+	# editor jump back to whatever was selected before.
+	_floor_tiles=_show_mesh(null,Color.WHITE)
+	var mat := _floor_tiles.material_override as StandardMaterial3D
+	mat.vertex_color_use_as_albedo=true
+	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+
+## Tiles on the lane for what a scan found: green to drive on, amber near an edge, red blocked.
+## Nothing is drawn where there is no floor. Gone again at the next rebuild.
+func show_floor(ground: LaneFloor) -> void:
+	hide_floor()
+	if not is_instance_valid(_floor_tiles) or ground==null: return
+	var tiles := ImmediateMesh.new()
+	tiles.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var any := false
+	for grid in ground.stretches:
+		for row in int(grid.rows):
+			var s: float = grid.s0+row*float(grid.step)
+			var i := geometry.idx(fposmod(s,geometry.length) if geometry.closed else s)
+			var along := TrackPathV2.flat(geometry.tan[i]).normalized()*float(grid.step)*0.38
+			var across := TrackPathV2.flat(geometry.right[i]).normalized()*geometry.widths[i]/(int(grid.cols)-1)*0.38
+			for col in int(grid.cols):
+				var state: int = grid.state[row*int(grid.cols)+col]
+				if state>=LaneFloor.NOTHING: continue
+				any=true
+				var at := geometry.edge(i,2.0*col/(int(grid.cols)-1)-1.0)
+				at.y=grid.y[row*int(grid.cols)+col]+0.15
+				tiles.surface_set_color([Color(0.25,0.95,0.45,0.45),Color(1.0,0.75,0.2,0.45),Color(1.0,0.25,0.2,0.55)][mini(state, 2)])
+				for corner in [-along-across,along-across,along+across,-along-across,along+across,-along+across]: tiles.surface_add_vertex(at+corner)
+	if not any:
+		tiles.surface_add_vertex(Vector3.ZERO)
+		tiles.surface_add_vertex(Vector3.ZERO)
+		tiles.surface_add_vertex(Vector3.ZERO)
+	tiles.surface_end()
+	_floor_tiles.mesh=tiles
+
+func hide_floor() -> void:
+	if is_instance_valid(_floor_tiles) and _floor_tiles.mesh!=null: _floor_tiles.mesh=null
+
+## Reads what is under the open stretches as they stand now. The same scan the race does.
+func read_floor() -> LaneFloor:
+	if geometry==null or geometry.open_stretches.is_empty() or geometry.right.size()!=geometry.n: return null
+	var ground := LaneFloor.new(geometry)
+	ground.scan(get_world_3d().direct_space_state)
+	return ground
+
+## Changes whenever something in the scene moves. Cheap enough to ask a few times a second.
+func scenery_signature() -> int:
+	var parts := []
+	_collect_scenery(self,parts)
+	return hash(parts)
+
+func _collect_scenery(node: Node, parts: Array) -> void:
+	for child in node.get_children():
+		if child==_preview or child.owner!=self: continue
+		if child is Node3D and not child is TrackMarker: parts.append(child.transform)
+		_collect_scenery(child,parts)
 
 ## Chevrons on the road, pointing the way the race runs.
 func _direction_arrows() -> void:

@@ -2,6 +2,8 @@ class_name AuthoredCourse
 extends Course
 ## Adapter from the authoring compiler to the existing physics/race/AI interface.
 var data: TrackGeometry
+## What is really under the open-ground lanes. Null until read_ground(), and on tracks without any.
+var ground: LaneFloor
 
 func _sample() -> void:
 	pos=data.pos
@@ -74,6 +76,22 @@ func _adopt_scenery() -> void:
 		add_child(child)
 	layout.free()
 
+## Reads the floor of every open stretch from collision. Needs one physics step after the course is
+## built, so Race calls it on its first tick. Moving things are left out: rivals track those apart.
+func read_ground() -> void:
+	if data.open_stretches.is_empty(): return
+	var began := Time.get_ticks_msec()
+	var moving: Array[RID] = []
+	for mover in movers:
+		for body in mover.target().find_children("*","CollisionObject3D",true,false): moving.append(body.get_rid())
+		if mover.target() is CollisionObject3D: moving.append((mover.target() as CollisionObject3D).get_rid())
+	ground=LaneFloor.new(data)
+	ground.scan(get_world_3d().direct_space_state,moving)
+	print("[open ground] %d stretches, %d holes, read in %d ms" % [ground.stretches.size(),ground.holes.size(),Time.get_ticks_msec()-began])
+
+func _floor_y(s: float, sideways: float) -> float:
+	return ground.height(s,sideways) if ground!=null else NAN
+
 func _build_start_gate() -> void:
 	_paint_gate(start_s,mat_strip)
 	if finish_s>=0.0: _paint_gate(finish_s,mat_strip)
@@ -81,6 +99,13 @@ func _build_start_gate() -> void:
 func _paint_gate(s: float,material: Material) -> void:
 	var i := idx(s)
 	var m := KitMesh.new()
+	if data.is_open_sample(i):
+		# No road to paint a line on, so a frame you drive through marks it instead.
+		var facing := Basis.looking_at(Vector3(tan[i].x,0,tan[i].z).normalized())
+		for side: float in [-1.0,1.0]: m.box(data.edge(i,side)+Vector3.UP*4.0,Vector3(0.8,16.0,0.8),facing)
+		m.box(pos[i]+Vector3.UP*12.0,Vector3(width[i],0.8,0.8),facing)
+		_chunk_body([[m.commit(),material,false]],"Gate")
+		return
 	m.box(pos[i]+upv[i]*0.08,Vector3(width[i],0.10,1.0),Basis.looking_at(tan[i],upv[i]))
 	_chunk_body([[m.commit(),material,false]],"Gate")
 
@@ -94,7 +119,9 @@ func crossed_gate(previous: float,current: float,p: Vector3,gate: float) -> bool
 	if travel<=0.0 or travel>(120.0 if is_race_to_finish else 25.0) or ahead<=0.0 or ahead>travel: return false
 	var i := idx(gate)
 	var offset := p-pos[i]
-	return absf(offset.dot(right[i]))<=width[i]*0.5+1.0 and offset.dot(upv[i])>=-3.0 and offset.dot(upv[i])<=(400.0 if is_race_to_finish else 30.0)
+	# The floor you built can sit a little under the lane.
+	var lowest := -LaneFloor.BELOW if data.is_open_sample(i) else -3.0
+	return absf(offset.dot(right[i]))<=width[i]*0.5+1.0 and offset.dot(upv[i])>=lowest and offset.dot(upv[i])<=(400.0 if is_race_to_finish else 30.0)
 
 # V2 interpolates reference stations and projects onto actual segments.
 # Keep the V1 query path unchanged for historical comparators.
@@ -113,7 +140,10 @@ func _pair(s: float) -> Vector3:
 func center(s: float) -> Vector3:
 	if data.version==1: return super.center(s)
 	var p:=_pair(s)
-	return pos[int(p.x)].lerp(pos[int(p.y)],p.z)
+	var at:=pos[int(p.x)].lerp(pos[int(p.y)],p.z)
+	var y:=_floor_y(s,0.0)
+	if not is_nan(y): at.y=y
+	return at
 
 func forward(s: float) -> Vector3:
 	if data.version==1: return super.forward(s)
@@ -135,11 +165,20 @@ func surface_at(s: float, lateral_offset: float) -> Vector3:
 	var a:=int(p.x)
 	var b:=int(p.y)
 	var u:=lateral_offset/maxf(road_width(s)*0.5,0.001)
-	return data.edge(a,u).lerp(data.edge(b,u),p.z)
+	var at:=data.edge(a,u).lerp(data.edge(b,u),p.z)
+	var y:=_floor_y(s,lateral_offset)
+	if not is_nan(y): at.y=y
+	return at
 
 func surface_normal(s: float, lateral_offset: float = 0.0) -> Vector3:
 	# The step at the edge of a hole is not a slope.
 	if data.crosses_gap(s-0.8,s+0.8): return Vector3.UP if data.in_gap(s) else upv[idx(s)]
+	if ground!=null and data.in_open(s):
+		# Readings are two metres apart; look that far, and don't mistake a step for a slope.
+		var along:=surface_at(s+2.0,lateral_offset)-surface_at(s-2.0,lateral_offset)
+		var across:=surface_at(s,lateral_offset+2.0)-surface_at(s,lateral_offset-2.0)
+		var n_:=across.cross(along).normalized()
+		return n_ if n_.y>0.75 else Vector3.UP
 	return lateral_dir(s).cross(surface_at(s+0.3,lateral_offset)-surface_at(s-0.3,lateral_offset)).normalized()
 
 func horizontal_curvature(s: float) -> float:
@@ -148,6 +187,7 @@ func horizontal_curvature(s: float) -> float:
 	return a.signed_angle_to(b,Vector3.UP)/2.0
 
 func vertical_curvature(s: float) -> float:
+	if data.in_open(s): return 0.0   # the lane is not the ground; paths carry their own heights here
 	return (asin(clampf(forward(s+1.0).y,-1,1))-asin(clampf(forward(s-1.0).y,-1,1)))/2.0
 
 func nearest_s(p: Vector3, hint_s := -1.0) -> float:
@@ -183,23 +223,35 @@ func nearest_s(p: Vector3, hint_s := -1.0) -> float:
 
 func respawn_xform(s: float) -> Transform3D:
 	if data.version==1: return super.respawn_xform(s)
+	if ground!=null and data.in_open(s): return respawn_beside(s,0.0)
 	var normal:=surface_normal(s)
 	return Transform3D(Basis.looking_at(forward(s),normal),center(s)+normal)
 
+## A restart as near as possible to `sideways` metres right of the middle. On open ground that means
+## a clear bit of floor, backing up along the lane if there is none right here.
+func respawn_beside(s: float, sideways: float) -> Transform3D:
+	var spot := ground.restart_near(s,sideways) if ground!=null and data.in_open(s) else {}
+	if not spot.is_empty():
+		var normal:=surface_normal(spot.s,spot.sideways)
+		return Transform3D(Basis.looking_at(forward(spot.s),normal),surface_at(spot.s,spot.sideways)+normal)
+	var normal:=surface_normal(s)
+	return Transform3D(Basis.looking_at(forward(s),normal),center(s)+normal+lateral_dir(s)*sideways)
+
 func kill_y(s: float) -> float:
 	if data.version==1: return super.kill_y(s)
+	if data.in_open(s): return data.pos[idx(s)].y-LaneFloor.BELOW-1.0
 	for gap in data.gaps:
 		if s>=gap.s0 and s<=gap.s1: return minf(gap.lip_y,gap.landing_y)-15.0
 	return center(s).y-15.0
 
 func in_gap(s: float) -> bool:
-	return data.in_gap(s)
+	return data.in_gap(s) or (ground!=null and ground.is_hole(s))
 
 func crosses_gap(from: float,to: float) -> bool:
-	return data.crosses_gap(from,to)
+	return data.crosses_gap(from,to) or (ground!=null and ground.crosses_hole(from,to))
 
 func ignores_height() -> bool:
-	return not data.gaps.is_empty()
+	return not (data.gaps.is_empty() and data.open_stretches.is_empty())
 
 ## Warnings a driver can read at speed, as on the descent: three, two, one lit bars beside the
 ## road, then tall pylons and a lit edge at the lip.

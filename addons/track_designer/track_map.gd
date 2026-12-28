@@ -95,8 +95,14 @@ func _draw() -> void:
 			fill.append(Vector2(line[-1].x, size.y - 1))
 			fill.append(Vector2(line[0].x, size.y - 1))
 			if not Geometry2D.triangulate_polygon(fill).is_empty(): draw_colored_polygon(fill, Color(ROAD, 0.13))
-		if g.gaps.is_empty(): draw_polyline(line, ROAD, 3.0, true)
+		if g.gaps.is_empty() and g.open_stretches.is_empty(): draw_polyline(line, ROAD, 3.0, true)
 		else:
+			# Open ground shows as dashes: the lane goes on, but no road is laid there.
+			for open in g.open_stretches:
+				var s: float = open.s0
+				while s < open.s1:
+					draw_line(_road_spot(g, g.idx(s)), _road_spot(g, g.idx(minf(s + 12.0, open.s1 - 1.0))), Color(0.3, 0.95, 0.8), 2.0, true)
+					s += 24.0
 			for run in g.road_runs():
 				var stretch := PackedVector2Array()
 				for i in range(run.x, run.y, maxi(1, g.n / 500)):

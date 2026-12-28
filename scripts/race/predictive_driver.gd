@@ -501,6 +501,7 @@ func _simulate(path: Dictionary, m: RacerMech, side: float) -> Dictionary:
 		if risk.is_empty():
 			var now := corridor.environment.race_time()+i*SIM_DT
 			risk=corridor.environment.dynamic.hit(p,next,Corridor.BODY_RADIUS+settings.margin,now,now+SIM_DT)
+		if risk.is_empty() and i>1: risk=corridor.floor_blocks(s,corridor.lateral(s,p),ns,lat)
 		if risk.is_empty() and clearance<0.0 and (i>1 or absf(lat)>=absf(corridor.lateral(s,p))):
 			risk = "road edge"
 		# Constant-velocity peer prediction, no private input data. Conservative
@@ -886,6 +887,7 @@ func safe_reset_lane(s: float, m: RacerMech, retry := false) -> float:
 		var x := cap*float(i)/8.0
 		var p := corridor.point(s,x)
 		if not corridor.blocker_hit(p,p,Corridor.BODY_RADIUS+settings.margin).is_empty(): continue
+		if not corridor.floor_blocks(s,x,s,x).is_empty(): continue
 		if not corridor.environment.dynamic.hit(p,p,Corridor.BODY_RADIUS+settings.margin,corridor.environment.race_time(),corridor.environment.race_time()).is_empty(): continue
 		var occupied := false
 		for peer in peers:

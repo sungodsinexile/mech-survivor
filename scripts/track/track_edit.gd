@@ -50,8 +50,9 @@ class PieceSize:
 	var gap_drop := 5.0       # how much lower the landing is than the lip
 	var ramp_deg := 8.0       # slope at the lip, 0 = level
 
-const PIECES := ["Straight", "Left turn", "Right turn", "S-bend", "Hill", "Rollers", "Gap"]
+const PIECES := ["Straight", "Left turn", "Right turn", "S-bend", "Hill", "Rollers", "Gap", "Open ground"]
 const GAP_PIECE := 6
+const OPEN_PIECE := 7
 const RAMP_LENGTH := 60.0
 const LANDING_LENGTH := 150.0
 const MIN_POINTS_CIRCUIT := 3
@@ -119,7 +120,7 @@ static func add_piece(layout: TrackLayout, after: TrackPoint, piece: int, size: 
 		return fail("A turn needs a radius of at least 2 m and an angle from 1° to 270°.")
 	if after.segment_mode == TrackPoint.SHAPE_GAP and i < points.size() - 1: return fail("There is no road after this point, only a gap. Pick the landing point instead.")
 	if piece == GAP_PIECE and size.gap_width < 2.0: return fail("Make the gap at least 2 m wide.")
-	if piece in [0, 4, 5] and size.length < 5.0: return fail("Make the piece at least 5 m long.")
+	if piece in [0, 4, 5, OPEN_PIECE] and size.length < 5.0: return fail("Make the piece at least 5 m long.")
 	var change := Change.new("Add " + PIECES[piece].to_lower())
 	var heading := heading_at(points, i, false)
 	var steps := _piece_steps(piece, size)
@@ -141,9 +142,12 @@ static func add_piece(layout: TrackLayout, after: TrackPoint, piece: int, size: 
 		if step.has("slope"):
 			point.custom_grade = true
 			point.grade_percent = step.slope
+		# A piece is road, except Open ground. The stretch it pushes along keeps what it was.
+		_set_on(change, previous, after, after, "open_ground", piece == OPEN_PIECE)
 		change.add(point, child_index)
 		child_index += 1
 		previous = point
+	if not is_last: previous.open_ground = after.open_ground
 	if is_last:
 		previous.segment_mode = TrackPoint.SHAPE_SMOOTH
 	else:
@@ -231,7 +235,7 @@ static func _copy_of(source: TrackPoint) -> TrackPoint:
 ## Adds a point at a clicked spot. Past the end of an open road the new stretch is a true arc that
 ## continues the way the road was heading, so clicking along never makes a kink. Between two
 ## points, the road bends through the spot instead.
-static func add_point_at(layout: TrackLayout, after: TrackPoint, position: Vector3) -> Change:
+static func add_point_at(layout: TrackLayout, after: TrackPoint, position: Vector3, open := false) -> Change:
 	var points := points_of(layout)
 	var i := points.find(after)
 	if i < 0: return fail("Pick a road point first.")
@@ -242,7 +246,9 @@ static func add_point_at(layout: TrackLayout, after: TrackPoint, position: Vecto
 	point.position = position
 	change.add(point, after.get_index() + 1)
 	change.select = [point]
+	if open != after.is_open() and not (layout.closed_circuit or i < points.size() - 1): change.set_value(after, "open_ground", open)
 	if layout.closed_circuit or i < points.size() - 1:
+		point.open_ground = after.open_ground
 		_bend_through(change, layout, after)
 		return change
 	var angle := rad_to_deg(heading_at(points, i, false).signed_angle_to(chord.normalized(), Vector3.UP)) * 2.0
@@ -316,6 +322,7 @@ static func split(layout: TrackLayout, from: TrackPoint, fractions: Array = [0.5
 		for property in ["road_width", "bank_deg", "left_wall", "right_wall"]:
 			point.set(property, lerpf(from.get(property), to.get(property), blend))
 		point.segment_mode = from.segment_mode
+		point.open_ground = from.open_ground
 		if from.segment_mode == TrackPoint.SHAPE_ARC:
 			_set_shape(change, previous, from, TrackPoint.SHAPE_ARC, from.arc_angle_deg * (fraction - done))
 			point.arc_angle_deg = from.arc_angle_deg * (1.0 - fraction)
@@ -699,6 +706,62 @@ static func road_under_ray(geometry: TrackGeometry, origin: Vector3, direction: 
 		nearest = t
 		hit = {"s": geometry.distances[i], "sideways": sideways, "position": origin + direction * t}
 	return hit
+
+
+# ------------------------------------------------------------------ open ground
+
+## Height of whatever stands under a spot: the first solid thing on the way down from `above` metres
+## over it, or NAN. Works in the editor, where placed pieces already have their collision.
+static func floor_below(layout: Node3D, spot: Vector3, above := 60.0, below := 200.0) -> float:
+	var ray := PhysicsRayQueryParameters3D.create(spot + Vector3.UP * above, spot + Vector3.DOWN * below, Game.LAYER_WORLD)
+	var hit := layout.get_world_3d().direct_space_state.intersect_ray(ray)
+	return NAN if hit.is_empty() or hit.normal.y < 0.5 else float(hit.position.y)
+
+
+## Sets points in open stretches to the height of the floor under them. Points where road begins or
+## ends stay put, so the road never moves by itself.
+static func set_on_floor(layout: TrackLayout, chosen: Array[TrackPoint]) -> Change:
+	var points := points_of(layout)
+	var change := Change.new("Set lane on the floor")
+	var fixed := 0
+	var missed := 0
+	for point in chosen:
+		var i := points.find(point)
+		var arrives := (i > 0 or layout.closed_circuit) and points[posmod(i - 1, points.size())].is_open()
+		if not arrives or not point.is_open():
+			fixed += 1
+			continue
+		# Search from just above the lane first, so a roof or crane overhead is not taken for the floor.
+		var y := floor_below(layout, point.position, LaneFloor.ABOVE, 200.0)
+		if is_nan(y): y = floor_below(layout, point.position)
+		if is_nan(y): missed += 1
+		elif absf(y - point.position.y) > 0.01: change.set_value(point, "position", Vector3(point.position.x, y, point.position.z))
+	if change.values.is_empty():
+		if missed > 0: return fail("There is no floor under the lane point%s here yet. Place something to drive on first." % ("s" if missed > 1 else ""))
+		if fixed == chosen.size(): return fail("Only points inside open ground can be set on the floor. This one is where the road begins or ends.")
+		return fail("Already on the floor.")
+	return change
+
+
+## What Track Lab says about the open ground leaving a point, from a fresh LaneFloor scan.
+static func describe_open(ground: LaneFloor, s: float) -> String:
+	var index := -1
+	for i in ground.stretches.size():
+		if s >= ground.stretches[i].s0 - 1.0 and s <= ground.stretches[i].s1 + 1.0: index = i
+	if index < 0: return ""
+	var grid := ground.stretches[index]
+	var found := ground.report(index)
+	var total: float = grid.s1 - grid.s0
+	if found.floor < 1.0: return "%d m of open ground with nothing to drive on yet. Place decks, ramps or terrain under the lane." % roundi(total)
+	var lines := PackedStringArray(["%d m of open ground, floor under %d m of it." % [roundi(total), roundi(found.floor)]])
+	if is_finite(found.narrowest): lines.append("Tightest way through is about %d m, %d m in." % [roundi(found.narrowest), roundi(found.narrowest_s - grid.s0)])
+	if found.shut_s >= 0.0: lines.append("Something blocks the whole lane %d m in." % roundi(found.shut_s - grid.s0))
+	for gap in found.holes:
+		var where := "Hole of %d m, %d m in" % [roundi(gap.s1 - gap.s0), roundi(gap.s0 - grid.s0)]
+		if gap.s1 - gap.s0 < 3.0: lines.append(where + ": a seam to close up.")
+		elif gap.speed > TrackGeometry.JUMP_TOP_SPEED: lines.append(where + ": too far to jump without a ramp or a lower landing. A rail or something moving can still cross it.")
+		else: lines.append(where + ": needs %d km/h to jump." % roundi(gap.speed * 3.6))
+	return "\n".join(lines)
 
 
 # ------------------------------------------------------------------ things that move

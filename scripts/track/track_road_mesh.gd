@@ -66,8 +66,8 @@ static func build(g: TrackGeometry) -> Array:
 			var i := rings[row]%g.n
 			var prev := posmod(i-1,g.n) if g.closed else maxi(0,i-1)
 			var next := (i+1)%g.n if g.closed else mini(g.n-1,i+1)
-			if g.is_gap_sample(prev): prev=i
-			if g.is_gap_sample(next): next=i
+			if g.has_no_road(prev): prev=i
+			if g.has_no_road(next): next=i
 			for col in range(columns+1):
 				var side := 2.0*float(col)/columns-1.0
 				vertices.append(g.edge(i,side))
@@ -93,7 +93,7 @@ static func build(g: TrackGeometry) -> Array:
 				strip.quad(ei-ri*0.2+g.up[old]*0.06,ej-rj*0.2+g.up[i]*0.06,ej-rj*0.6+g.up[i]*0.06,ei-ri*0.6+g.up[old]*0.06,g.pos[old]-g.up[old]*5)
 	# Solid faces at both edges of every hole. Without one, a machine that falls just short slides
 	# under the paper-thin road and hangs there.
-	if not g.gaps.is_empty():
+	if not (g.gaps.is_empty() and g.open_stretches.is_empty()):
 		for rings in runs:
 			for edge: int in [rings[0],rings[-1]]:
 				var i := edge%g.n

@@ -44,6 +44,7 @@ var _build_section: FoldableContainer
 var _open_road_tools: VBoxContainer
 var _circuit_note: Label
 var _draw_button: Button
+var _open_box: CheckBox
 var piece_size := TrackEdit.PieceSize.new()
 var item_choice: OptionButton
 var _item_help: Label
@@ -58,6 +59,7 @@ var _type_help: Label
 var carry_rest := true
 var bend_sideways := 10.0
 var crest_height := 6.0
+var draw_open := false
 
 var _bindings: Array[Dictionary] = []   # {control, read, scope}: keeps fields in step with the track
 var _syncing := false
@@ -188,14 +190,20 @@ func _build_road_tools() -> void:
 	var box: VBoxContainer = _build_section.get_child(0)
 	_draw_button = _button(box, "Draw road with clicks", "Then click in the 3D view. Road is added after the selected point, or at the end if none is selected, at the same height.", func() -> void: use_tool(Tool.DRAW_ROAD if _draw_button.button_pressed else Tool.NONE))
 	_draw_button.toggle_mode = true
+	var open_box := CheckBox.new()
+	open_box.text = "Draw open ground instead of road"
+	open_box.tooltip_text = "Your clicks lay down a guide lane with no road under it. Click on decks, ramps or terrain you have placed and the lane lands on them. Turn it off to start the road again from there."
+	open_box.toggled.connect(func(on: bool) -> void: draw_open = on)
+	box.add_child(open_box)
+	_open_box = open_box
 	_circuit_note = _text(box, "On a circuit, drawing bends the road after the selected point. To build with ready-made pieces, set Track type to “A to B race”, add pieces, then close the loop.", true)
 	_open_road_tools = VBoxContainer.new()
 	box.add_child(_open_road_tools)
 	var grid := GridContainer.new()
 	grid.columns = 4
 	_open_road_tools.add_child(grid)
-	var short_names := ["Straight", "Left", "Right", "S-bend", "Hill", "Rollers", "Gap"]
-	var help := ["Uses Length and Climb.", "Uses Turn radius, Turn angle and Climb.", "Uses Turn radius, Turn angle and Climb.", "A left turn, then the same turn right.", "Up and back down over Length. Uses Hill height.", "Three bumps in a row over Length. Uses Hill height.", "A ramp, a hole to jump and a landing. Uses Gap width, Gap drop and Ramp angle."]
+	var short_names := ["Straight", "Left", "Right", "S-bend", "Hill", "Rollers", "Gap", "Open"]
+	var help := ["Uses Length and Climb.", "Uses Turn radius, Turn angle and Climb.", "Uses Turn radius, Turn angle and Climb.", "A left turn, then the same turn right.", "Up and back down over Length. Uses Hill height.", "Three bumps in a row over Length. Uses Hill height.", "A ramp, a hole to jump and a landing. Uses Gap width, Gap drop and Ramp angle.", "No road, only a guide lane over Length. You place what machines drive on."]
 	for i in TrackEdit.PIECES.size():
 		_button(grid, short_names[i], TrackEdit.PIECES[i] + ". " + help[i] + "\nGoes after the selected point, or at the end if none is selected. The rest of the road moves to make room.", add_piece.bind(i)).size_flags_horizontal = SIZE_EXPAND_FILL
 	var sizes := GridContainer.new()
@@ -283,6 +291,7 @@ func _rebuild_selection(nodes: Array) -> void:
 	elif others.size() == 1 and others[0] is TrackMarker: _show_gate(_selection_box, others[0])
 	elif others.size() == 1 and others[0] is KitPiece: _show_kit_piece(_selection_box, others[0])
 	elif others.is_empty(): _text(_selection_box, "Nothing selected. Click a numbered point in the 3D view or on the map. Hold Shift to select several.", true)
+	if track.geometry != null and (selected_points.size() != 1 or not selected_points[0].is_open()): track.hide_floor()
 	if selected_points.is_empty() and others.size() == 1: _show_movement(_selection_box, others[0])
 	_binding_scope = ""
 
@@ -332,6 +341,19 @@ func _show_stretch(box: VBoxContainer, point: TrackPoint) -> void:
 	_choice(box, "Shape", "How the road gets to the next point.", TrackPoint.SHAPE_NAMES,
 		func() -> int: return point.segment_mode,
 		func(i: int) -> void: commit(TrackEdit.set_shape(track, point, i)))
+	var is_open := func() -> bool: return point.is_open()
+	var no_road := CheckBox.new()
+	no_road.text = "Open ground (no road)"
+	no_road.tooltip_text = "Leaves the road out from here to the next point. The lane stays as a guide for progress, gates and rivals. You place what machines drive on."
+	no_road.toggled.connect(func(on: bool) -> void:
+		if not _syncing:
+			_set_property([point], "open_ground", on, "Open ground" if on else "Road again")
+			_sync_fields())
+	box.add_child(no_road)
+	_bind(no_road, func() -> Variant: return point.open_ground)
+	_show_when(no_road, func() -> bool: return point.segment_mode != TrackPoint.SHAPE_GAP)
+	_show_when(_open_readout(box, point), is_open)
+	_show_when(_button(box, "Set lane on the floor", "Moves the lane points in this open ground up or down onto whatever is under them. Points where road begins or ends stay put.", func() -> void: commit(TrackEdit.set_on_floor(track, _open_run(point)))), is_open)
 	var is_arc := func() -> bool: return point.segment_mode == TrackPoint.SHAPE_ARC
 	var next := func() -> TrackPoint:
 		var now := TrackEdit.points_of(track)
@@ -380,6 +402,38 @@ func _show_stretch(box: VBoxContainer, point: TrackPoint) -> void:
 		_button(grid, ["Sweeper", "Chicane", "Crest"][i], help[i], func() -> void: commit(TrackEdit.reshape(track, point, i, bend_sideways, crest_height))).size_flags_horizontal = SIZE_EXPAND_FILL
 	_show_when(_number(box, "Sideways", "How far Sweeper and Chicane swing. Positive goes right first.", -300, 300, 1, "m", func() -> float: return bend_sideways, func(value: float) -> void: bend_sideways = value), func() -> bool: return not is_gap.call())
 	_show_when(_number(box, "Crest height", "How high Crest rises. Negative makes a dip.", -300, 300, 1, "m", func() -> float: return crest_height, func(value: float) -> void: crest_height = value), func() -> bool: return not is_gap.call())
+
+
+## Live report on what is under this open stretch. Reads it again when the lane or scenery moves.
+func _open_readout(box: VBoxContainer, point: TrackPoint) -> Label:
+	var label := _text(box, "")
+	var known := [0]
+	_bindings.append({"control": label, "scope": _binding_scope, "text": func() -> String:
+		if not point.is_open(): return ""
+		var now := hash([track.scenery_signature(), track.geometry.get_instance_id()])
+		if now != known[0]:
+			known[0] = now
+			var ground := track.read_floor()
+			track.show_floor(ground)
+			var sample := track.geometry.sample_at_point(TrackEdit.points_of(track).find(point))
+			label.set_meta("said", TrackEdit.describe_open(ground, track.geometry.distances[sample] + 1.0) if ground != null and sample >= 0 else "")
+		return label.get_meta("said", "")})
+	_sync_field(_bindings[-1])
+	return label
+
+
+## Every lane point of the open ground a point belongs to, however many stretches it has.
+func _open_run(point: TrackPoint) -> Array[TrackPoint]:
+	var points := TrackEdit.points_of(track)
+	var i := points.find(point)
+	var run: Array[TrackPoint] = []
+	var first := i
+	while (first > 0 or track.closed_circuit) and points[posmod(first - 1, points.size())].is_open() and i - first < points.size() - 1: first -= 1
+	for k in range(first, first + points.size()):
+		var at := points[posmod(k, points.size())]
+		if not at.is_open() or (k >= points.size() and not track.closed_circuit): break
+		run.append(at)
+	return run
 
 
 func _describe_gap(point: TrackPoint) -> String:
@@ -468,7 +522,6 @@ func _show_movement(box: VBoxContainer, node: Node) -> void:
 			facts.set_meta("said", TrackEdit.describe_mover(track.geometry, track, mover))
 		return facts.get_meta("said")})
 	_sync_field(_bindings[-1])
-	_text(box, "Rivals can't see it move yet, so try it solo first.", true)
 	var row := HBoxContainer.new()
 	box.add_child(row)
 	if node != mover: _button(row, "Show handles", "Selects the Mover, so you can drag its ends in the 3D view.", pick.bind(mover)).size_flags_horizontal = SIZE_EXPAND_FILL
@@ -559,10 +612,19 @@ func draw_road_to(origin: Vector3, direction: Vector3) -> void:
 	if not _ready_to_edit(): return
 	var after := build_from()
 	var hit: Variant = Plane(Vector3.UP, after.position).intersects_ray(origin, direction)
+	# Drawing over things you placed: land on what was clicked, when it is a floor.
+	var inside_open := after.is_open() and after != TrackEdit.points_of(track)[-1]
+	var open := inside_open or (draw_open and not track.closed_circuit and after == TrackEdit.points_of(track)[-1])
+	if open:
+		var ray := PhysicsRayQueryParameters3D.create(origin, origin + direction * 20000.0, Game.LAYER_WORLD)
+		var clicked := track.get_world_3d().direct_space_state.intersect_ray(ray)
+		if not clicked.is_empty() and clicked.normal.y > 0.5:
+			commit(TrackEdit.add_point_at(track, after, Vector3(snappedf(clicked.position.x, 0.5), clicked.position.y, snappedf(clicked.position.z, 0.5)), open))
+			return
 	if hit == null or origin.distance_to(hit) > 20000.0:
 		tell("Look down at the ground a little more, then click.", CAUTION)
 		return
-	commit(TrackEdit.add_point_at(track, after, (hit as Vector3).snappedf(0.5)))
+	commit(TrackEdit.add_point_at(track, after, (hit as Vector3).snappedf(0.5), open))
 
 
 func place_item_under(origin: Vector3, direction: Vector3) -> void:
@@ -866,6 +928,7 @@ func _refresh_all() -> void:
 	_with_rivals.disabled = type == TrackEdit.TrackType.TEST_ROAD
 	_upgrade_box.visible = track.geometry_version == 1
 	_open_road_tools.visible = not track.closed_circuit and track.geometry_version == 2
+	_open_box.visible = not track.closed_circuit and track.geometry_version == 2
 	_circuit_note.visible = track.closed_circuit and track.geometry_version == 2
 	_build_section.visible = track.geometry_version == 2
 	_type_help.text = TrackEdit.TRACK_TYPE_HELP[type]

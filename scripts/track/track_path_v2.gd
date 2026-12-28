@@ -174,6 +174,11 @@ static func compile(points: Array[TrackPoint], g: TrackGeometry) -> void:
 			props.append(Vector4(p.road_width,p.bank_deg,p.left_wall,p.right_wall).lerp(Vector4(q.road_width,q.bank_deg,q.left_wall,q.right_wall),blend))
 			source.append(i)
 	for gap in g.gaps: gap["s1"]=gap.s0+segments[gap.point].length
+	var open_from := PackedFloat64Array()
+	open_from.resize(segments.size())
+	open_from.fill(-1.0)
+	for k in source.size():
+		if open_from[source[k]]<0.0: open_from[source[k]]=acc[k]
 	if g.closed: acc.append(acc[-1]+dense[-1].distance_to(dense[0]))
 	g.length=acc[-1]
 	if not is_finite(g.length) or g.length < 2.0 or g.length/REFERENCE_STEP>MAX_SAMPLES:
@@ -181,13 +186,22 @@ static func compile(points: Array[TrackPoint], g: TrackGeometry) -> void:
 		return
 	var intervals := ceili(g.length/REFERENCE_STEP)
 	g.n=intervals if g.closed else intervals+1
+	for i in segments.size():
+		if not points[i].is_open(): continue
+		var from: float = open_from[i]
+		var to: float = open_from[i+1] if i+1<segments.size() else g.length
+		if not g.open_stretches.is_empty() and is_equal_approx(g.open_stretches[-1].s1,from): g.open_stretches[-1].s1=to
+		else: g.open_stretches.append({"s0":from,"s1":to})
 	var banks := PackedFloat32Array()
 	var j := 0
 	g.over_gap.resize(g.n if not g.gaps.is_empty() else 0)
+	g.over_open.resize(g.n if not g.open_stretches.is_empty() else 0)
 	for i in g.n:
 		var s := float(i)*g.length/intervals
 		for gap in g.gaps:
 			if s>gap.s0+0.001 and s<gap.s1-0.001: g.over_gap[i]=1
+		for open in g.open_stretches:
+			if s>open.s0+0.001 and s<open.s1-0.001: g.over_open[i]=1
 		while j<dense.size()-1 and j+1<acc.size()-1 and acc[j+1]<s: j+=1
 		var k := (j+1)%dense.size()
 		var f := clampf((s-acc[j])/maxf(0.00001,acc[j+1]-acc[j]),0,1)

@@ -40,6 +40,7 @@ The dock uses plain labels. Saved property names have not changed, so older cour
 | Left / Right wall height | `left_wall`, `right_wall` |
 | Slope, Slope amount | `custom_grade`, `grade_percent` |
 | Shape | `segment_mode` |
+| Open ground (no road) | `open_ground` |
 | Turns, Turn angle | `arc_angle_deg`, positive is left |
 | Track type | `closed_circuit`, `race_to_finish` |
 | Round off sharp corners | `round_sharp_joins` |
@@ -57,6 +58,10 @@ The **Gap** piece adds a 60 m ramp, a hole and a 150 m landing. **Gap width**, *
 - Automatic checkpoints keep out of the run-up, the hole and the first 60 m of the landing, so a restart can always make the jump. You get a warning if you place one there yourself.
 - In the race, three, two and one lit bars count down to the lip, which has tall pylons and a lit edge, as on the descent.
 - Rivals jump gaps at whatever speed the road gives them. They do not plan a flight, so give them a straight run-up.
+
+### Open ground
+
+A stretch where Track Lab lays no road and you build what machines drive on. The road picks up again wherever you put the next point. See [Open ground](OPEN_GROUND.md).
 
 ### Sharp corners
 
