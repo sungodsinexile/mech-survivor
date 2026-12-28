@@ -25,6 +25,7 @@ buses/default_bus_layout="uid://cg3v7npj6kh4j"
 Game="*res://scripts/game.gd"
 Sfx="*res://scripts/audio/sfx.gd"
 DevMenu="*res://scripts/ui/dev_menu.gd"
+Campaign="*res://campaign/controller.gd"
 
 [editor_plugins]
 

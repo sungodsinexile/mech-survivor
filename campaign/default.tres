@@ -1,0 +1,8 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://campaign/config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+pool = {"custom_Shipyard%20%281st%20level%29": 3, "ridgeline": 3, "descent": 3}
+targets = {"custom_Shipyard%20%281st%20level%29": [138.15, 152.0, 166.0], "ridgeline": [101.0, 111.1, 121.2], "descent": [104.767, 115.25, 125.75]}

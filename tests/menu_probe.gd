@@ -29,7 +29,7 @@ func _run() -> void:
 	DevMenu.open()
 	check("menu opens and blocks gameplay", DevMenu.visible and Game.ui_open)
 	check("five main tabs including AI", DevMenu._tabs.get_tab_count() == 5)
-	check("Predictive default with both reactive comparisons", Game.ai_skill == "predictive" and DevMenu._selectors.has("ai") and DevMenu._selectors["ai"].item_count == 3)
+	check("Predictive default with all registered comparisons", Game.ai_skill == "predictive" and DevMenu._selectors.has("ai") and DevMenu._selectors["ai"].item_count == Game.AI_POLICIES.size())
 	check("race context and current selections", DevMenu._race_controls.visible and not DevMenu._lab_controls.visible and DevMenu._selectors["frame"].selected == 0)
 	check("racer count is disabled in solo", DevMenu._selectors["racer_count"].disabled)
 	for retired in ["handling", "resource", "boost", "charge_hud"]:

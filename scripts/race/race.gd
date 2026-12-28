@@ -59,7 +59,12 @@ var arrival_first := true
 var _off_t := 0.0
 
 
+var trial_targets := []
+
 func _ready() -> void:
+	if Campaign.begin_scene(self):
+		process_mode = Node.PROCESS_MODE_DISABLED
+		return
 	Game.race_profile.reset()
 	if "--profile-ai" in OS.get_cmdline_user_args():
 		Game.set_ai_profile(true)
@@ -174,7 +179,7 @@ func _ready() -> void:
 	ghost_model.visible = false
 	add_child(ghost_model)
 	_initial_recharge_scale = Game.boost_recharge_scale
-	_load_best()
+	if trial_targets.is_empty(): _load_best()
 	hud = RaceHud.new()
 	hud.race = self
 	hud.player = player
@@ -192,9 +197,10 @@ func _ready() -> void:
 	_profile_label.add_theme_constant_override("shadow_offset_y",2)
 	_profile_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	_profile_label.hide()
-	var tp := TuningPanel.new()
-	tp.player = player
-	add_child(tp)
+	if not Campaign.active:
+		var tp := TuningPanel.new()
+		tp.player = player
+		add_child(tp)
 	add_child(StyleDirector.new())
 	player.fell.connect(_on_fell)
 	player.destroyed.connect(_on_destroyed)
@@ -292,7 +298,7 @@ func _testing() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if Game.ui_open:
+	if Game.ui_open or Campaign.active:
 		return
 	if event.is_action_pressed("restart"):
 		Sfx.play("race_reset")
@@ -393,7 +399,7 @@ func _physics_process(dt: float) -> void:
 	run_t += dt
 	course.move_things(run_t)
 	_frame_i += 1
-	if not section_test and _frame_i % GHOST_EVERY == 0:
+	if not section_test and trial_targets.is_empty() and _frame_i % GHOST_EVERY == 0:
 		_rec.append([lap_t, player.model.global_transform])
 	if pack != null:
 		pack.tick(dt)
@@ -422,7 +428,7 @@ func _physics_process(dt: float) -> void:
 			safe_recovery.record(player,course,dt,laps_done,next_cp,last_cp_s)
 	_previous_s = player.progress_s
 	_previous_position = player.global_position
-	if pack == null and not section_test:
+	if pack == null and not section_test and trial_targets.is_empty():
 		_play_ghost()
 	telemetry.capture(self, dt)
 
@@ -479,6 +485,15 @@ func _finish_lap() -> void:
 	last_lap = lap_t
 	laps_done += 1
 	if player.bot!=null and "completed_laps" in player.bot: player.bot.completed_laps=laps_done
+	if not trial_targets.is_empty():
+		if course.finish_s >= 0.0 or laps_done >= RacePack.LAPS:
+			state = "finished"
+			player.locked = true
+			player.set_physics_process(false)
+		else:
+			Sfx.play("lap")
+			_next_lap()
+		return
 	if course.finish_s>=0.0 and pack!=null:
 		print("[finish] %s  crashes %d falls %d" % [fmt_time(lap_t),player.crashes,player.falls])
 		pack.finish_player()
@@ -509,6 +524,15 @@ func _finish_lap() -> void:
 		player.locked = true
 		return
 	print("[resources] cumulative thrust %.2f impact %.2f regained %.2f contacts %d" % [player.boost_spent, player.impact_spent, player.fuel_regained, player.contact_hits])
+	_next_lap()
+	if pack != null and laps_done >= RacePack.LAPS:
+		pack.finish_player()
+		state = "finished"
+		player.locked = true
+		player.set_physics_process(false)
+
+
+func _next_lap() -> void:
 	lap += 1
 	lap_t = 0.0
 	next_cp = 0
@@ -517,11 +541,6 @@ func _finish_lap() -> void:
 	last_cp_s = course.start_s
 	lap_crashes = player.crashes
 	lap_falls = player.falls
-	if pack != null and laps_done >= RacePack.LAPS:
-		pack.finish_player()
-		state = "finished"
-		player.locked = true
-		player.set_physics_process(false)
 
 
 func _play_ghost() -> void:

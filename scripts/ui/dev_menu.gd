@@ -122,6 +122,7 @@ func _ready() -> void:
 	_help(layout, "L1/R1: switch tabs   •   Esc / Select: close")
 
 	var session := _tab("Session")
+	_button(session, "Export campaign report", func(): _telemetry_status.text = Campaign.export_saved())
 	_help(session, "Set up your next run, then launch once. Resume / Esc discards unlaunched session choices.")
 	_select(session, "environment", "Environment", ["Race", "Piloting laboratory"], _select_environment)
 	_select(session, "frame", "Frame", ["Light", "Medium", "Heavy"], func(_i): _refresh_session())
@@ -918,6 +919,7 @@ func _any_panel_open() -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	if Campaign.active: return
 	# Popup windows own their own navigation/cancel actions.
 	if is_instance_valid(_ghost_dialog) and _ghost_dialog.visible:
 		return

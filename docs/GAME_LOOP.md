@@ -1,6 +1,6 @@
 # Game loop
 
-**Status:** design direction, nothing built. 27 Dec 2026.
+**Status** — The [five-day prototype](CAMPAIGN.md) implements the first economic loop. The broader design below includes future ideas.
 
 **Decided** means the owner said it or chose it in the design interview. **Active testing** means the idea is wanted, but how it works is not agreed and will change with playtests. **Proposed** is a suggestion to keep, change or throw out. **Open** still needs an answer. Names like "night" and "ranker" are placeholders.
 
@@ -153,7 +153,7 @@ Rankers follow the same physics and resource rules as everyone else. Their edge 
 
 ## First prototype
 
-The plan is to build this once the Trieste/shipyard chapter has five enjoyable tracks. The smallest version that tests the idea needs:
+The original proposal follows. The five-day prototype uses three benchmark courses and defers the named rival. The smallest version that tests the idea needs:
 
 - Three races in a row on existing tracks
 - One value for lasting damage that carries over, as a first test of the third stat

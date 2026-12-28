@@ -222,11 +222,20 @@ func _draw_standing(size: Vector2, unit: float) -> void:
 		else:
 			_text(Vector2(size.x - margin, line), "LAP %d/%d" % [mini(race.lap, RacePack.LAPS), RacePack.LAPS], 26 * unit, 1.0)
 		return
-	_text(Vector2(margin, line), Race.fmt_time(race.lap_t), 44 * unit)
+	if race.trial_targets.is_empty():
+		_text(Vector2(margin, line), Race.fmt_time(race.lap_t), 44 * unit)
+	else:
+		_text(Vector2(margin, line), Race.fmt_time(race.run_t), 44 * unit)
+		var goal := "FINISH"
+		for i in 3:
+			if race.run_t <= race.trial_targets[i]:
+				goal = "%s  %.3f s" % [["GOLD","SILVER","BRONZE"][i],race.trial_targets[i]]
+				break
+		_text(Vector2(margin,line+30*unit),goal,24*unit,0.0,ENERGY)
 	if race.course.finish_s >= 0.0:
 		_text(Vector2(size.x - margin, line), "%.1f km" % (maxf(0.0, race.course.finish_s - player.progress_s) / 1000.0), 26 * unit, 1.0)
 	elif not race.section_test:
-		_text(Vector2(size.x - margin, line), "LAP %d" % race.lap, 26 * unit, 1.0)
+		_text(Vector2(size.x - margin, line), "LAP %d" % race.lap + ("/%d" % RacePack.LAPS if not race.trial_targets.is_empty() else ""), 26 * unit, 1.0)
 
 
 ## Shown only while they matter: wrong way, the gap at a checkpoint, a finished lap.

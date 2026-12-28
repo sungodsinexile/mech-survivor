@@ -1,0 +1,99 @@
+extends Node
+## Launch the scene with -- --demo. Use a disposable slot, never the player's campaign.
+const PATH = "user://campaign_flow_probe.json"
+var failed := 0
+
+func check(label: String, ok: bool) -> void:
+	if not ok: failed += 1
+	print("PASS " if ok else "FAIL ",label)
+
+func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
+	go.call_deferred()
+
+func wait_frames() -> void:
+	for i in 5: await get_tree().process_frame
+
+func layout_check() -> void:
+	await wait_frames()
+	var ui = Campaign.menu
+	print(ui.page," sheet ",ui.sheet.size," actions ",ui.actions.size)
+	check("layout "+ui.page,ui.sheet.size.y<440 and ui.actions.size.y<435 and ui.sheet.size.x<=696 and ui.actions.size.x<=318 and ui.get_viewport().gui_get_focus_owner()!=null)
+
+func tap(index: JoyButton) -> void:
+	for down in [true,false]:
+		var input := InputEventJoypadButton.new()
+		input.button_index = index
+		input.pressed = down
+		Input.parse_input_event(input)
+		await wait_frames()
+
+func go() -> void:
+	if "--demo" not in OS.get_cmdline_user_args():
+		get_tree().quit(1)
+		return
+	Campaign.save_path = PATH
+	if FileAccess.file_exists(PATH): DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+	get_tree().current_scene = null
+	get_tree().change_scene_to_file("res://scenes/race.tscn")
+	await wait_frames()
+	var ui = Campaign.menu
+	check("demo title",Campaign.active and ui.page=="title")
+	await layout_check()
+	await tap(JOY_BUTTON_DPAD_DOWN)
+	await tap(JOY_BUTTON_A)
+	check("controller navigates to help",ui.page=="help")
+	await tap(JOY_BUTTON_B)
+	check("controller back",ui.page=="title")
+	for screen in ["help","settings","frame"]:
+		ui.show_page(screen)
+		await layout_check()
+		ui.back()
+	Campaign.start("medium")
+	await layout_check()
+	ui.show_page("calendar")
+	await layout_check()
+	ui.back()
+	var s := Campaign.run.s
+	var c: Dictionary = s.config
+	var ship := TrackCatalog.id_for("res://courses/Shipyard (1st level).tscn")
+	var i := 0
+	for id in ["ridgeline","descent",ship]:
+		for mode in ["trial","pack"]:
+			var event := {"id":id,"title":c.courses[id].title,"laps":c.courses[id].laps,"mode":mode,
+				"payout":c.prizes[i%3] if mode=="pack" else c.medals[i%3],"targets":[] if mode=="pack" else c.targets[id]}
+			s.schedule[i/3][i%3] = event
+			Campaign.decide("start" if i%3==0 else "continue")
+			await wait_frames()
+			var r = Campaign.race
+			check("launch "+id+mode,r!=null and not Campaign.launching and Game.course_id==id and Game.race_mode==mode and not DevMenu.visible)
+			if not r:
+				get_tree().quit(1)
+				return
+			check("correct field",r.pack.rivals.size()==5 if mode=="pack" else r.pack==null)
+			await tap(JOY_BUTTON_START)
+			check("Start pauses without retry",get_tree().paused and Campaign.race==r)
+			await layout_check()
+			await tap(JOY_BUTTON_A)
+			check("pad resume",not get_tree().paused)
+			r.count_t = 0.001
+			await wait_frames()
+			for lap in event.laps:
+				check("running",r.state=="run")
+				r._finish_lap()
+			check("finite finish",r.state=="finished")
+			await layout_check()
+			check("automatic telemetry",s.results.size()==i+1 and s.results.back().race.has("telemetry"))
+			Campaign.run.s = Campaign.Storage.read(PATH)
+			s = Campaign.run.s
+			check("save boundary",s.phase==ui.page)
+			if s.phase=="night": Campaign.advance()
+			i += 1
+	for day in 3:
+		Campaign.run.decide("start")
+		Campaign.run.finish({"place":1,"time":90,"crashes":0,"deaths":5,"armor":0})
+		Campaign.advance()
+	await layout_check()
+	check("summary",ui.page=="summary" and s.totals.entered==9)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+	get_tree().quit(1 if failed else 0)
