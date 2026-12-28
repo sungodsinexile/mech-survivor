@@ -1,0 +1,146 @@
+# Competitive AI — campaign readiness
+
+The December 28 campaign experiment makes competitive momentum preservation
+and economical propulsion the next AI priority. Freeze further rail-following,
+branch selection and general freeform navigation work; retain the existing
+traversal architecture and behavior. Track Lab remains the authoring workflow.
+No player physics, frame balance, resource costs, geometry or campaign changes.
+
+## Phase 1 — isolate and measure
+
+Session → Opponent frames: choose each rival by grid slot, or use **All match
+player** (copies the pending selected player frame) / **Auto rotation**.
+Auto retains the original Light/Heavy alternation. Launch applies pending
+choices; resume discards unlaunched edits. Overrides are session-local, not
+changes to shared frame resources. Existing driver comparisons remain intact.
+
+Headless commands (from the imported Godot project root):
+
+```sh
+godot --headless --fixed-fps 60 --path . -- --course=ridgeline --pack --racers=6 --frame=medium --rival-frames=medium --shared-tuning --ai=momentum --bench-seconds=30 --bench-output=/tmp/ridge --test=res://tests/competitive_ai_benchmark.gd
+godot --headless --fixed-fps 60 --path . -- --course=custom_Shipyard%20%281st%20level%29 --pack --racers=6 --frame=medium --rival-frames=medium --shared-tuning --ai=momentum --bench-seconds=40 --bench-output=/tmp/ship --test=res://tests/competitive_ai_benchmark.gd
+godot --headless --fixed-fps 60 --path . -- --course=descent --pack --racers=6 --frame=medium --rival-frames=medium --shared-tuning --ai=momentum --bench-seconds=30 --bench-output=/tmp/mountain --test=res://tests/competitive_ai_benchmark.gd
+python tools/analyze_race.py /tmp/ridge/*.json --sector 850:1100 --checkpoint-sector 8:16
+python tools/analyze_race.py /tmp/ship/*.json --checkpoint-sector 11:16
+python tools/analyze_race.py /tmp/mountain/*.json
+python -m unittest discover -s tests -p test_analyze_race.py
+```
+
+Use a comma-separated roster (e.g. `--rival-frames=light,heavy,medium,auto,heavy`)
+or a single frame for the entire field. When comparing complete runs, use
+identical shared tuning, course revision, frame roster, policy, propulsion
+mode, armor restrictions and starting resources; inspect settings_history
+and actual driver IDs in each export. The benchmark runs full racing physics
+and normal AI logic, with a scripted no-jets CourseDriver for P1. This is
+a consistent traffic participant, **not a human pace reference**. Fixed
+physics ticks and configuration enable repetition, not guaranteed bitwise
+determinism. The ordinary race ends at P1 finish; other racers can be censored.
+A partial window is not a full lap or race result.
+
+Schema 11 records validated progress, drift starts, spinout/destruction
+recovery duration, and gate-transition speed/station. Offline analysis includes
+per-racer resources, progress per cost unit, ignition/sustain share, time near
+rivals, rank changes, checkpoint/lap gaps, and first clean station-sector
+traversals. Use `--json` for full metrics and nearest-gap history. Physical
+proximity alone can confuse layers and adjacent hairpins; racing proximity
+requires both world and validated progress separation within the threshold,
+and vertical separation <=7 m. Excludes first five seconds by default,
+finished racers and unmatched samples. This is an observation, never a
+runtime catch-up target. It is an approximation, not a connectivity solver.
+Gate numbers are the count of checkpoints cleared, not zero-based indices.
+Checkpoint sectors use lap one; incomplete/reset traversals are null.
+Station sectors use sampled crossing times, at 10 Hz; interval min speed
+can include part of the entering sample. Cost and recovery counters show
+exposure, not a causal estimate of seconds lost. Older missing fields are null.
+
+## Initial controlled baseline
+
+Code base abf9fa4 plus Phase 1 instrumentation, Godot 4.8 headless; six Medium
+frames, Momentum, committed shared tuning, hybrid, resource-limited speed,
+armor-backed propulsion without active-only ignition, recharge scale 0.05.
+No AI policy changes. [Machine-readable baseline summary](benchmarks/competitive_ai_phase1.json). Ranges below are the five AI rivals only, not P1. A second Ridgeline run reproduced the displayed sector, pace and resource metrics to the reported precision.
+
+| Course | Simulated window | Mean speed km/h | Ignitions | Armor propulsion cost | Drift s | Resets |
+|---|---:|---:|---:|---:|---:|---:|
+| Ridgeline | 30.017 s | 330–363 | 20–21 | 3.92–5.05 | 4.1–6.2 | 0 |
+| Shipyard | 40.017 s | 218–378 | 11–28 | 3.4–6.4 | 2.7–7.5 | 0–4 |
+| Mountain | 30.017 s | 438–487 | 9–11 | 3.40–4.08 | 0–0.5 | 0 |
+
+Ridgeline 850–1100 m, first pass:
+
+| Rival | Entry km/h | Minimum km/h | Exit km/h | Sector s |
+|---|---:|---:|---:|---:|
+| AI01 | 501 | 234 | 243 | 3.2 |
+| AI02 | 463 | 144 | 206 | 3.4 |
+| AI03 | 472 | 201 | 233 | 3.1 |
+| AI04 | 469 | 232 | 237 | 2.8 |
+| AI05 | 496 | 244 | 250 | 3.2 |
+
+Shipyard CP11–16: four clean completions (7.1–13.3 s), minimum
+speeds 0.7–361.7 km/h. AI03 repeatedly reset (four times) before
+completing the sector. Mountain is a useful guard against needless
+conservatism: little drift, no resets, lower ignition rate.
+
+Initial profiling (ms/physics tick, inputs including AI / AI planning
+average): Ridgeline 0.49/0.03, Shipyard 0.60/0.04, Mountain 0.45/0.02.
+Headless hardware and import state differ from the player's laptop;
+Shipyard/Mountain overlapped other checks. These are diagnostic timings,
+not evidence of laptop frame-rate compliance.
+
+Human references from the campaign test summary, not reprocessed raw files:
+Shipyard player 138.15 s, 29 ignitions, 8.79 armor vs 109–137 ignitions /
+16.06–17.17 armor for mixed-frame rivals; first-lap gap 16.9 s.
+Ridgeline player 101 s, 14 ignitions, zero armor, 0.2 s drift; CP8–16
+mean/minimum 411/350 km/h vs rivals 201–279/0–170. Mountain two Heavy rivals
+beat the Medium player. Match the original mixed roster as a secondary
+regression; the same-frame test isolates driving, not frame balance.
+Obtain original exports for matched full-race comparison.
+
+## Phase 2 — momentum and corner anticipation (next)
+
+Current FastMovementControl uses a speed-scaled lookahead clamped to 12–50 m.
+At 500 km/h, 50 m is only 0.36 s. FastRoute already caches a reference-line
+speed envelope per frame, but Momentum treats it as advisory and starts
+coasting when steering demand rises rather than anticipating a future
+trajectory loss. Drift can begin from steering demand even when momentum
+conservation would be preferable. FastDriver also periodically changes the
+local lane target; this may increase corrections. These are likely causes,
+not an attribution of every individual slowdown.
+
+Test a bounded time/distance preview using the existing shared route and
+current frame's grip/braking. Approach with a feasible line and entry
+velocity; avoid drift/recovery until justified by actual trajectory error.
+Avoid blanket lower speed caps: improve sector elapsed time and minimum/exit
+speed together, with whole-window progress and reset checks. Retain the
+existing policy comparison so changes can be A/B tested. Keep Mountain's
+successful behavior and measure Shipyard separately. Do not touch traversal.
+
+## Phase 3 — economical propulsion
+
+The current Momentum vector intent is recomputed every physics tick.
+Neutral-to-active hybrid thrust can incur another ignition after rearm
+and cooldown; short pulses and reactive correction pay repeatedly.
+Predictive's existing efficient_propulsion setting does not cover
+Momentum. After Phase 2, examine intent continuity, useful hold duration,
+frame-specific impulse/sustain payoff and an explicit armor risk preference.
+Do not simply lower boost frequency: compare progress/elapsed time,
+ignition fraction, resource cost per validated kilometre, recovery and
+late-race reserves. No changes to physical input costs.
+
+## Phase 4 — competence versus personality
+
+Expose grouped, understandable competence settings for anticipation,
+line precision, resource planning and recovery. Keep that separate from
+aggression, willingness to spend armor and style preferences. All entrants
+have identical physics for a given frame. Six entrants are the primary
+profile target; share route information and bound expensive queries.
+
+## Human acceptance
+
+Use same-frame six-racer runs first, then repeat the exact mixed-frame
+campaign tests. Save telemetry from the menu after each race. Compare
+Ridgeline CP8–16 and station 850–1100, Shipyard CP11–16 and lap-one deficit,
+Mountain's Heavy finishing pace and Light performance. Evaluate pack
+proximity after the first 5 s (30–60% is an observational target, never
+a runtime objective), progress, collisions, recovery, propulsion spend
+and laptop frame time. Exceptional driving must still permit escape.

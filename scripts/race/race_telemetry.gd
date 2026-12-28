@@ -29,7 +29,8 @@ const COLUMNS := [
 	"grinding", "grind_rail", "grind_mounts", "grind_station_m", "grind_distance_m", "grind_entry_speed_mps", "grind_exit_speed_mps", "grind_exit",
 	"ai_rail_state", "ai_rail_attempts", "ai_rail_successes", "ai_rail_last_reason",
 	"ai_route_comparisons", "ai_route_rail", "ai_route_alternative", "ai_route_prefers_rail",
-	"ai_route_rail_eta_s", "ai_route_alternative_eta_s", "ai_route_cost_gain_s"
+	"ai_route_rail_eta_s", "ai_route_alternative_eta_s", "ai_route_cost_gain_s",
+	"validated_progress_m", "drift_initiations", "spinout_s", "destruction_recovery_s"
 ]
 
 var metadata := {}
@@ -76,11 +77,13 @@ func note_settings(r) -> void:
 func begin(r) -> void:
 	_started = true
 	var c: Course = r.course
-	metadata = {"schema_version": 10, "course_id": Game.course_id,
+	metadata = {"schema_version": 11, "course_id": Game.course_id,
 		"course_title": Game.course_id.trim_prefix(TrackCatalog.PREFIX).uri_decode() if c is AuthoredCourse else Race.course_name(Game.course_id),
 		"track_revision": (c as AuthoredCourse).data.fingerprint if c is AuthoredCourse else "",
 		"length_m": c.length, "start_s_m": c.start_s, "finish_s_m": c.finish_s,
 		"checkpoints_m": Array(c.checkpoints), "race_mode": Game.race_mode, "ai_policy_requested": Game.ai_skill,
+		"racer_count_requested": Game.racer_count if r.pack!=null else 1,
+		"rival_frame_overrides": Array(Game.rival_frames),
 		"section_test": r.section_test, "sample_hz": 1.0/PERIOD,
 		"section_start_m": (c as AuthoredCourse).data.section_start if r.section_test and c is AuthoredCourse else null,
 		"section_end_m": (c as AuthoredCourse).data.section_end if r.section_test and c is AuthoredCourse else null,
@@ -106,7 +109,8 @@ func begin(r) -> void:
 				info["traversal_caution"]=m.bot.pilot_profile.traversal_caution
 			info["initial_lane_m"] = m.bot.lane
 		var entry := {"id": info.id, "body": m, "info": info, "samples": [],
-			"window": _window(), "last_progress": {}, "last_time": -1.0, "done": false}
+			"window": _window(), "last_progress": {}, "last_time": -1.0, "done": false,
+			"was_drifting": m.drifting, "drift_initiations": 0}
 		racers.append(entry)
 		_reset_counts[m] = 0
 		_observe_progress(r, entry)
@@ -118,7 +122,7 @@ func _window() -> Dictionary:
 		"brake": 0.0, "full": 0.0, "ground": 0.0, "ground_full": 0.0, "ground_coast": 0.0, "brake_time": 0.0,
 		"braking": 0.0, "drift": 0.0, "boost_req": 0.0, "boost": 0.0,
 		"jet": 0.0, "vector": 0.0, "side_ticks": 0, "jump_ticks": 0,
-		"propulsion": 0.0, "empty": 0.0, "lift_reasons": {}, "min_speed": INF, "max_speed": 0.0}
+		"propulsion": 0.0, "empty": 0.0, "spinout": 0.0, "destruction_recovery": 0.0, "lift_reasons": {}, "min_speed": INF, "max_speed": 0.0}
 
 func _progress(r, m: RacerMech) -> Dictionary:
 	if m == r.player:
@@ -133,7 +137,8 @@ func _observe_progress(r, e: Dictionary) -> void:
 	if p != e.last_progress:
 		events.append({"time_s": _q(r.run_t), "racer": e.id, "type": "progress",
 			"laps_completed": p.laps, "next_checkpoint": p.cp,
-			"resets": p.resets, "finished": p.finished})
+			"resets": p.resets, "finished": p.finished,
+			"station_m": _q(e.body.progress_s), "speed_mps": _q(e.body.speed())})
 		e.last_progress = p
 
 ## Called by real reset paths; player counters are not otherwise kept by Race.
@@ -172,7 +177,12 @@ func capture(r, dt: float) -> void:
 		if m.brake_in > 0.05:
 			w.brake_time += dt
 			if m.grounded and not m.drifting: w.braking += dt
-		if m.drifting: w.drift += dt
+		if m.drifting:
+			w.drift += dt
+			if not e.was_drifting: e.drift_initiations+=1
+		e.was_drifting=m.drifting
+		if m.spin_t>0.0: w.spinout+=dt
+		if m.race_recovering: w.destruction_recovery+=dt
 		if m.boost_held: w.boost_req += dt
 		if m.boosting: w.boost += dt
 		if m.propulsion_active_tick and not m.race_recovering: w.propulsion += dt
@@ -252,7 +262,9 @@ func _row(r, e: Dictionary) -> Array:
 		ai.rail_control.state if has_rail else "", ai.rail_control.attempts if has_rail else null,
 		ai.rail_control.successes if has_rail else null, ai.rail_control.last_reason if has_rail else "",
 		ai.rail_control.comparison_count if has_rail else null, comparison.get("rail",""), comparison.get("other_mode",""),
-		comparison.get("take_rail",null), comparison.get("rail_eta",null), comparison.get("other_eta",null) if float(comparison.get("other_eta",-1.0))>=0.0 else null, comparison.get("gain",null)
+		comparison.get("take_rail",null), comparison.get("rail_eta",null), comparison.get("other_eta",null) if float(comparison.get("other_eta",-1.0))>=0.0 else null, comparison.get("gain",null),
+		_q(r.pack._distance(m,p.laps,p.cp)) if r.pack!=null else null,
+		e.drift_initiations, _q(w.spinout), _q(w.destruction_recovery)
 	]
 
 func _emit_row(r, e: Dictionary) -> void:

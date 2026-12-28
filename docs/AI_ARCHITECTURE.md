@@ -2,6 +2,10 @@
 Track Lab is the active authoring workflow for both circuits and point-to-point races.
 Freeform navigation remains an experiment, not a dependency of the racing roadmap.
 
+Current priority: [competitive AI and momentum preservation](COMPETITIVE_AI.md).
+Further traversal work (rails, branches, generalized freeform) is frozen;
+retain its existing components and behavior while validating racing competence.
+
 - Course / authored track: actual road, gates, collision, race-clock movers and rails.
 - RacingLine: shared geometric reference. PilotEnvironment: race-local static index,
   dynamic perception and scheduling. PilotCorridor: local route geometry.

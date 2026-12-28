@@ -52,6 +52,8 @@ var _ghost_dialog: ConfirmationDialog
 var _course_ids: Array = []
 var _section_button: Button
 var _grid_notice: Label
+var _roster_controls: VBoxContainer
+var _roster_rows: Array[Control] = []
 var _export_trial: Button
 var _launch: Button
 var _pending_section := false
@@ -142,6 +144,17 @@ func _ready() -> void:
 		counts.append("%d racers (%d AI)" % [count,count-1])
 	_select(_race_controls, "racer_count", "Starting grid size", counts, func(i): _select_racer_count(Game.MIN_RACERS+i))
 	_grid_notice = _help(_race_controls, "")
+	_roster_controls = VBoxContainer.new()
+	_race_controls.add_child(_roster_controls)
+	_help(_roster_controls, "Rival frames — Auto retains the alternating Light / Heavy field.")
+	var roster_buttons := HBoxContainer.new()
+	_roster_controls.add_child(roster_buttons)
+	_button(roster_buttons,"All match player",func(): _set_pending_roster(_selectors["frame"].selected+1))
+	_button(roster_buttons,"Auto rotation",func(): _set_pending_roster(0))
+	for i in range(Game.MAX_RACERS-1):
+		var key := "rival_frame_%d" % i
+		_select(_roster_controls,key,"Rival %02d" % (i+1),["Auto","Light","Medium","Heavy"],func(_i): pass)
+		_roster_rows.append(_selectors[key].get_parent())
 	_ai_debug_check = _check(_race_controls, "Predictive AI trajectory overlay", func(on): Game.ai_debug = on)
 	_clear_ghost = _button(_race_controls, "Clear solo best + ghost for current setup", _confirm_clear_ghost)
 	_button(session, "Quit game", func(): get_tree().quit())
@@ -656,6 +669,8 @@ func _sync_session() -> void:
 	_selectors["race"].select(maxi(0, RACE_MODES.find(Game.race_mode)))
 	_selectors["ai"].select(maxi(0, Game.AI_POLICIES.find(Game.ai_skill)))
 	_selectors["racer_count"].select(Game.racer_count - Game.MIN_RACERS)
+	for i in _roster_rows.size():
+		_selectors["rival_frame_%d" % i].select(Game.RIVAL_FRAME_CHOICES.find(Game.rival_frame_choice(i)))
 	var scenario: int = lab.scenario if lab != null else Game.lab_scenario
 	_selectors["scenario"].select(scenario)
 	_selectors["wing"].select(LAB.wing_for(scenario))
@@ -708,6 +723,9 @@ func _refresh_session() -> void:
 		grid.set_item_disabled(i, i + Game.MIN_RACERS > capacity)
 	if pack and known and capacity >= Game.MIN_RACERS and grid.selected + Game.MIN_RACERS > capacity:
 		grid.select(capacity - Game.MIN_RACERS)
+	_roster_controls.visible = pack and capacity>=Game.MIN_RACERS
+	var requested := grid.selected+Game.MIN_RACERS-1
+	for i in _roster_rows.size(): _roster_rows[i].visible=i<requested
 	_grid_notice.visible = pack or freeform
 	_grid_notice.text = ("Safe grid capacity: %d." % capacity) if known else "Safe grid capacity is checked on launch. Smaller grids may reduce the field."
 	if freeform: _grid_notice.text += " Freeform Phase 1 supports Predictive only; other policies launch solo."
@@ -717,6 +735,10 @@ func _refresh_session() -> void:
 		_grid_notice.text += " Original proving ground uses the legacy flight driver for all policies."
 	var same_setup: bool = not in_lab and race != null and id == Game.course_id and RigFrames.ORDER[_selectors["frame"].selected] == Game.frame_id and not pack and not _pending_section
 	_clear_ghost.disabled = not same_setup or Game.race_mode != "trial" or Game.section_test
+
+
+func _set_pending_roster(index: int) -> void:
+	for i in _roster_rows.size(): _selectors["rival_frame_%d" % i].select(index)
 
 
 func _select_environment(i: int) -> void:
@@ -772,6 +794,9 @@ func _launch_session() -> void:
 		Game.race_mode = RACE_MODES[_selectors["race"].selected]
 		Game.ai_skill = Game.AI_POLICIES[_selectors["ai"].selected]
 		Game.racer_count = _selectors["racer_count"].selected + Game.MIN_RACERS
+		Game.rival_frames.clear()
+		for i in _roster_rows.size():
+			Game.rival_frames.append(Game.RIVAL_FRAME_CHOICES[_selectors["rival_frame_%d" % i].selected])
 		Game.section_test = _pending_section
 		if not _pending_section: Game.drive_from = {}
 	close()
