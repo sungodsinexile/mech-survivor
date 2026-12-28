@@ -34,6 +34,16 @@ func _run() -> void:
 		print("[rail pilot] ",m.name," attempts ",m.bot.rail_control.attempts," intentional captures ",m.bot.rail_control.successes," physical mounts ",m.grind_mounts," last ",m.bot.rail_control.last_reason)
 	check("pack deliberately mounts at least one rail",mounts>0,str([attempts,mounts,names]))
 	check("rail policy controls actual traversal",rail_modes)
+	var columns: Array = race.telemetry.COLUMNS
+	var comparisons: int=columns.find("ai_route_comparisons")
+	var alternative: int=columns.find("ai_route_alternative")
+	var eta: int=columns.find("ai_route_rail_eta_s")
+	var observed := false
+	for entry in race.telemetry.racers:
+		for row in entry.samples:
+			if comparisons>=0 and alternative>=0 and eta>=0 and row[comparisons]!=null and int(row[comparisons])>0 and row[alternative]!="" and row[eta]!=null:
+				observed=true
+	check("telemetry records actual route choice estimates",observed)
 	check("at least one rival finishes with validated gates",race.pack.rivals.any(func(m):return int(race.pack.records[m].laps)>0))
 	check("all rivals finish without resets or falls",race.pack.rivals.all(func(m):return int(race.pack.records[m].laps)>0 and race.pack.records[m].resets==0 and m.falls==0))
 	print("[rail pack] hop seen ",hop_seen," rail names ",names)

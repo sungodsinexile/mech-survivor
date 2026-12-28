@@ -578,3 +578,48 @@ finish/checkpoint probes passed. Existing headless shutdown warnings and
 the local imported Creeper UID warning remain. These are regression
 observations, not proof of human difficulty or a controlled A/B attribution
 of the lap improvement to familiarity alone.
+
+## Local traversal choices (Track Lab)
+
+The rail catalogue caches a bounded set of candidate ground lanes over the
+same entry-to-exit progress interval as each rail. It uses the existing
+reference line, fixed lateral alternatives, static obstacle footprints and
+the scanned open-ground surface (including unsupported spans). Both fast
+and predictive pilots compare the cached geometry with the rail using
+their own frame's ordinary acceleration, speed, braking and cornering
+limits. Approach time and lateral maneuver cost are included. Hard
+rail access, clearance, moving-obstacle, traffic, map-out, gate and landing
+checks still apply before selection; no special AI capture or speed is
+granted.
+
+The comparison includes naturally airborne crossings where estimated
+momentum clears the lip-to-landing opening with room to come down. It does
+not command an active ground-to-ground jump, invent a route outside the
+guide, or replace the existing ground/air controller. The ground alternatives
+are bounded samples, not an exhaustive graph search. Unknown ground geometry
+uses an optimistic uninterrupted-ground comparison rather than an invented
+shortcut advantage. A proven full-width hole that has no viable estimated
+ground/flight crossing prioritizes a valid rail.
+
+Pilot resource parameters:
+- `rail_interest`: preference for a rail at comparable traversal cost;
+  zero disables deliberate rail approaches.
+- `traversal_caution`: relative weight of entry, hop, off-road and airborne
+  traversal risk. Zero ignores the soft risk penalty, not safety checks.
+  Existing pilots retain the default of 1; no balance changes to their
+  physics, personality assignment or boost economy.
+
+Telemetry schema 10 appends the comparison count, last considered rail,
+best alternative type, preference decision, raw estimated rail and alternative
+seconds, and risk-adjusted cost advantage. A positive advantage favors the
+rail; a null alternative ETA means no reachable candidate was found over
+a proven hole (the positive advantage then acts as a priority, not a measured
+time saving). These are estimates, not elapsed race times. The comparison is
+only evaluated when a catalogue rail passes the approach filters, not on
+every movement tick.
+
+Headless regression fixture: run `tests/pilot_route_choice_probe.gd` with
+`--course=speedway --shared-tuning --build`, then with
+`--course=custom__route_choice_probe --shared-tuning` (without build).
+Remove the temporary generated scene afterward. Existing rail and
+world-recovery probes exercise real mounting, traversal and release.

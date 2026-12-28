@@ -759,7 +759,7 @@ func drive(m: RacerMech) -> Dictionary:
 	if m.drifting:
 		drift_seconds += dt
 		if m.boosting: vector_boost_seconds += dt
-	var rail_cmd := rail_control.controls(m,corridor,peers,dt,pilot_profile.rail_interest)
+	var rail_cmd := rail_control.controls(m,corridor,peers,dt,pilot_profile.rail_interest,pilot_profile.traversal_caution)
 	if not rail_cmd.is_empty():
 		_rail_active=true
 		_launch_remaining=0.0

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Race-local, immutable catalogue of simple stationary rail opportunities.
 ## Geometry only; no racer-specific physics or controller instructions here.
+const RouteChoice := preload("res://scripts/race/pilot_route_choice.gd")
 const STEP := 4.0
 const MIN_PROGRESS := 24.0
 
@@ -78,7 +79,9 @@ static func build(course: Course, corridor: RefCounted) -> Array[Dictionary]:
 			if not _gates_clear(course,samples,stations,world): continue
 			if not corridor.blocker_hit(exit,landing,1.5).is_empty(): continue
 			if length>progress*1.12: continue
-			out.append({"rail":rail,"entry":entry,"tangent":tangent,"station":station,"height":height,"length":length,"progress":progress,"samples":samples,"stations":stations,"direction":direction,"crosses_hole":crosses_hole,"off_road":off_road})
+			var option := {"rail":rail,"entry":entry,"tangent":tangent,"station":station,"height":height,"length":length,"progress":progress,"samples":samples,"stations":stations,"direction":direction,"crosses_hole":crosses_hole,"off_road":off_road}
+			option["ground_comparison"]=RouteChoice.build_ground(course,corridor,option)
+			out.append(option)
 	return out
 
 

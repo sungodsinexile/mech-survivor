@@ -166,7 +166,7 @@ func drive(m: RacerMech) -> Dictionary:
 	var dt := m.get_physics_process_delta_time()
 	var s := policy_route.corridor.racer_station(m)
 	var lateral := policy_route.corridor.lateral(s,m.global_position)
-	var rail_cmd := rail_control.controls(m,policy_route.corridor,peers,dt,pilot_profile.rail_interest)
+	var rail_cmd := rail_control.controls(m,policy_route.corridor,peers,dt,pilot_profile.rail_interest,pilot_profile.traversal_caution)
 	if not rail_cmd.is_empty():
 		_rail_active=true
 		_launch_remaining=0.0

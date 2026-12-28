@@ -313,6 +313,23 @@ func is_hole(s: float) -> bool:
 	return not grid.is_empty() and _route_state(grid, roundi(_row(grid, s))) >= NOTHING
 
 
+## True only if an entire sampled cross-section has no driveable floor.
+## A hole on the cheapest reference lane is not necessarily unavoidable.
+func full_width_hole(from: float,to: float) -> bool:
+	for grid in stretches:
+		var cols: int=grid.cols
+		for row in int(grid.rows):
+			var station: float=grid.s0+row*float(grid.step)
+			var ahead: float=geometry.delta(from,station)
+			if ahead<0.0 or ahead>to-from: continue
+			var unsupported := true
+			for col in cols:
+				if int(grid.state[row*cols+col])<NOTHING:
+					unsupported=false
+					break
+			if unsupported: return true
+	return false
+
 func crosses_hole(from: float, to: float) -> bool:
 	for gap in holes:
 		var start: float = from + geometry.delta(from, gap.s0)

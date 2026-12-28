@@ -1,7 +1,10 @@
 extends RefCounted
 ## Optional movement policy. Returns ordinary controller inputs or {} to defer
 ## to the established ground/air driver. Never attaches a racer itself.
+const RouteChoice := preload("res://scripts/race/pilot_route_choice.gd")
 var choice := {}
+var last_comparison := {}
+var comparison_count := 0
 var state := ""
 var attempts := 0
 var successes := 0
@@ -13,6 +16,7 @@ var _mounted := false
 
 func reset() -> void:
 	choice={}
+	last_comparison={}
 	state=""
 	_scan=0.0
 	_cooldown=0.0
@@ -69,9 +73,11 @@ func _clear(m: RacerMech,corridor: RefCounted,option: Dictionary,speed: float,al
 		t=next_t
 	return true
 
-func _select(m: RacerMech,corridor: RefCounted,peers: Array[RacerMech],interest: float) -> Dictionary:
+func _select(m: RacerMech,corridor: RefCounted,peers: Array[RacerMech],interest: float,caution := 1.0) -> Dictionary:
 	var best := -INF
 	var selected := {}
+	var scan_best := {}
+	var selected_comparison := {}
 	var spd := _flat(m.velocity).length()
 	var station: float=corridor.racer_station(m)
 	for option in corridor.environment.rail_options(corridor):
@@ -93,27 +99,19 @@ func _select(m: RacerMech,corridor: RefCounted,peers: Array[RacerMech],interest:
 		if hop and (_hop_time(m,float(option.height))<=0.0 or m.floor_n.y<0.96): continue
 		if spd>m.tuning.top_speed*1.2 and side>5.0: continue
 		if _has_traffic(m,peers,option) or not _clear(m,corridor,option,spd,d): continue
-		# Small preference for an equivalent rail, not a mandate to take
-		# every rail. Extra approach distance and a hop consume the margin.
-		var gain: float=option.progress-option.length+minf(9.0,option.progress*0.10)*interest-side*0.35-(2.0 if hop else 0.0)
-		# Estimate the road's corner pace from the shared reference, while
-		# a rail can preserve longitudinal speed through the same section.
-		if corridor.line!=null:
-			var reference_speed := maxf(18.0,minf(m.tuning.top_speed,spd))
-			var corner_bonus := 0.0
-			for i in range(1,option.stations.size()):
-				var ds: float=maxf(0.0,corridor.course.delta_s(option.stations[i-1],option.stations[i]))
-				var k: float=absf(corridor.line.curvature_at(option.stations[i]))
-				var road_speed := minf(reference_speed,sqrt(m.tuning.grip*0.75/maxf(k,0.00001)))
-				corner_bonus+=ds*(reference_speed/maxf(road_speed,10.0)-1.0)
-			gain+=minf(18.0,corner_bonus)
-		# Avoiding a hole is a genuine racing advantage, not a preference for rails.
-		if option.get("crosses_hole",false): gain+=30.0
-		if gain<0.0: continue
-		var score := gain-d*0.012
+		var comparison := RouteChoice.compare(m,corridor,option,side,hop,interest,caution)
+		comparison_count+=1
+		comparison["rail"]=str(option.rail.name)
+		if scan_best.is_empty() or float(comparison.gain)>float(scan_best.gain):
+			scan_best=comparison
+		if not comparison.take_rail: continue
+		var score := float(comparison.gain)-d*0.0002
 		if score>best:
 			best=score
 			selected=option
+			selected_comparison=comparison
+	if not selected_comparison.is_empty(): last_comparison=selected_comparison
+	elif not scan_best.is_empty(): last_comparison=scan_best
 	return selected
 
 func _hop_clear(m: RacerMech,corridor: RefCounted,t: float) -> bool:
@@ -137,7 +135,7 @@ func _abandon(reason: String) -> Dictionary:
 	_flight=0.0
 	return {}
 
-func controls(m: RacerMech,corridor: RefCounted,peers: Array[RacerMech],dt: float,interest: float) -> Dictionary:
+func controls(m: RacerMech,corridor: RefCounted,peers: Array[RacerMech],dt: float,interest: float,caution := 1.0) -> Dictionary:
 	# Even an incidental capture needs dedicated rail controls, not road
 	# steering or drift/braking commands while constrained to the track.
 	if m.grinding():
@@ -165,7 +163,7 @@ func controls(m: RacerMech,corridor: RefCounted,peers: Array[RacerMech],dt: floa
 		_scan-=dt
 		if _scan>0.0: return {}
 		_scan=0.2
-		choice=_select(m,corridor,peers,interest)
+		choice=_select(m,corridor,peers,interest,caution)
 		if choice.is_empty(): return {}
 		state="approach"
 		attempts+=1

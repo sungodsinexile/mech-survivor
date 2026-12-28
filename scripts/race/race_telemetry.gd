@@ -27,7 +27,9 @@ const COLUMNS := [
 	"slope_speed_gained_mps", "slope_speed_lost_mps", "landing_speed_retained_mps", "floor_normal_y",
 	"nav_reason", "nav_plan_ms", "nav_world_queries_total", "nav_cache_hits_total", "nav_links_total", "nav_blocked_links_total",
 	"grinding", "grind_rail", "grind_mounts", "grind_station_m", "grind_distance_m", "grind_entry_speed_mps", "grind_exit_speed_mps", "grind_exit",
-	"ai_rail_state", "ai_rail_attempts", "ai_rail_successes", "ai_rail_last_reason"
+	"ai_rail_state", "ai_rail_attempts", "ai_rail_successes", "ai_rail_last_reason",
+	"ai_route_comparisons", "ai_route_rail", "ai_route_alternative", "ai_route_prefers_rail",
+	"ai_route_rail_eta_s", "ai_route_alternative_eta_s", "ai_route_cost_gain_s"
 ]
 
 var metadata := {}
@@ -74,7 +76,7 @@ func note_settings(r) -> void:
 func begin(r) -> void:
 	_started = true
 	var c: Course = r.course
-	metadata = {"schema_version": 9, "course_id": Game.course_id,
+	metadata = {"schema_version": 10, "course_id": Game.course_id,
 		"course_title": Game.course_id.trim_prefix(TrackCatalog.PREFIX).uri_decode() if c is AuthoredCourse else Race.course_name(Game.course_id),
 		"track_revision": (c as AuthoredCourse).data.fingerprint if c is AuthoredCourse else "",
 		"length_m": c.length, "start_s_m": c.start_s, "finish_s_m": c.finish_s,
@@ -99,6 +101,9 @@ func begin(r) -> void:
 		if m.is_rival and m.bot != null:
 			info["ai_policy"] = m.bot.driver_kind if "driver_kind" in m.bot else ("predictive" if r.course.gap1<=r.course.gap0 else "legacy_jump")
 			info["aggression"] = m.bot.aggression
+			if "pilot_profile" in m.bot:
+				info["rail_interest"]=m.bot.pilot_profile.rail_interest
+				info["traversal_caution"]=m.bot.pilot_profile.traversal_caution
 			info["initial_lane_m"] = m.bot.lane
 		var entry := {"id": info.id, "body": m, "info": info, "samples": [],
 			"window": _window(), "last_progress": {}, "last_time": -1.0, "done": false}
@@ -205,6 +210,7 @@ func _row(r, e: Dictionary) -> Array:
 	var lateral: float = (pos-r.course.center(s)).dot(r.course.lateral_dir(s))
 	var ai: Object = m.bot
 	var has_rail: bool = ai != null and "rail_control" in ai
+	var comparison: Dictionary=ai.rail_control.last_comparison if has_rail else {}
 	var predictive: bool = ai != null and "corridor" in ai and ai.corridor != null
 	var freeform: bool = r.course is FreeformCourse
 	var has_stats: bool = predictive or (ai != null and "policy_route" in ai and ai.policy_route != null)
@@ -244,7 +250,9 @@ func _row(r, e: Dictionary) -> Array:
 		m.grinding(), str(r.course.grind_rail_root().get_path_to(m.grind_rail)) if m.grinding() else "", m.grind_mounts,
 		_q(m.grind_station), _q(m.grind_distance), _q(m.grind_entry_speed), _q(m.grind_exit_speed), m.grind_exit,
 		ai.rail_control.state if has_rail else "", ai.rail_control.attempts if has_rail else null,
-		ai.rail_control.successes if has_rail else null, ai.rail_control.last_reason if has_rail else ""
+		ai.rail_control.successes if has_rail else null, ai.rail_control.last_reason if has_rail else "",
+		ai.rail_control.comparison_count if has_rail else null, comparison.get("rail",""), comparison.get("other_mode",""),
+		comparison.get("take_rail",null), comparison.get("rail_eta",null), comparison.get("other_eta",null) if float(comparison.get("other_eta",-1.0))>=0.0 else null, comparison.get("gain",null)
 	]
 
 func _emit_row(r, e: Dictionary) -> void:
