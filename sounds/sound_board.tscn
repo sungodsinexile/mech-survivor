@@ -714,7 +714,7 @@ also = PackedStringArray()
 
 [node name="crash" type="AudioStreamPlayer" parent="Flight" unique_id=1852786122]
 stream = SubResource("AudioStreamRandomizer_u1c4w")
-volume_db = 2.0
+volume_db = 6.0
 max_polyphony = 2
 bus = &"Flight"
 script = ExtResource("4_056b5")
@@ -910,7 +910,7 @@ also = PackedStringArray()
 
 [node name="quick_boost" type="AudioStreamPlayer" parent="Flight" unique_id=64610125]
 stream = SubResource("AudioStreamRandomizer_ins8l")
-volume_db = -1.5
+volume_db = 5.0
 pitch_scale = 1.35
 max_polyphony = 2
 bus = &"Flight"
@@ -929,7 +929,7 @@ also = PackedStringArray("dodge")
 
 [node name="boost_end" type="AudioStreamPlayer" parent="Flight" unique_id=2131770934]
 stream = SubResource("AudioStreamRandomizer_wjqsy")
-volume_db = -2.0
+volume_db = -19.5
 bus = &"Flight"
 script = ExtResource("4_056b5")
 key = "boost_end"
@@ -975,7 +975,7 @@ also = PackedStringArray()
 
 [node name="jet_start" type="AudioStreamPlayer" parent="Flight" unique_id=1752854485]
 stream = SubResource("AudioStreamRandomizer_lg76m")
-volume_db = -2.0
+volume_db = 6.5
 pitch_scale = 0.62
 bus = &"Flight"
 script = ExtResource("4_056b5")
