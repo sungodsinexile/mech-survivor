@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/track/track_layout.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/track/track_point.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/track/track_marker.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/world/grind_rail.gd" id="4"]
+
+[sub_resource type="Curve3D" id="Curve3D_rail"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -105),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[node name="AIRailLab" type="Node3D"]
+script = ExtResource("1")
+display_name = "AI Rail Lab"
+geometry_version = 2
+closed_circuit = false
+race_to_finish = true
+checkpoint_spacing = 120.0
+
+[node name="RoadStart" type="Marker3D" parent="."]
+script = ExtResource("2")
+segment_mode = 1
+road_width = 60.0
+
+[node name="RoadEnd" type="Marker3D" parent="."]
+position = Vector3(0, 0, -1700)
+script = ExtResource("2")
+road_width = 60.0
+
+[node name="Start" type="Marker3D" parent="."]
+position = Vector3(0, 0, -100)
+script = ExtResource("3")
+kind = 0
+
+[node name="Finish" type="Marker3D" parent="."]
+position = Vector3(0, 0, -1300)
+script = ExtResource("3")
+kind = 4
+
+[node name="DirectRail" type="Path3D" parent="."]
+position = Vector3(0, 0.12, -240)
+curve = SubResource("Curve3D_rail")
+script = ExtResource("4")
+generate_beam = true
+
+[node name="OffsetRail" type="Path3D" parent="."]
+position = Vector3(7, 0.12, -580)
+curve = SubResource("Curve3D_rail")
+script = ExtResource("4")
+generate_beam = true
+
+[node name="HopRail" type="Path3D" parent="."]
+position = Vector3(-5, 1.15, -980)
+curve = SubResource("Curve3D_rail")
+script = ExtResource("4")
+generate_beam = true

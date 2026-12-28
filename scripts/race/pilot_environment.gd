@@ -3,6 +3,9 @@ extends RefCounted
 const BlockerIndex := preload("res://scripts/race/pilot_blocker_index.gd")
 const DynamicHazards := preload("res://scripts/race/pilot_dynamic_hazards.gd")
 var dynamic: DynamicHazards
+const RailOptions := preload("res://scripts/race/pilot_rail_options.gd")
+var _rail_options: Array[Dictionary] = []
+var _rail_options_built := false
 var course: Course
 var blocker_index: BlockerIndex
 var hazard_cache := {}
@@ -35,3 +38,9 @@ func rails() -> Array[GrindRail]:
 
 func race_time() -> float:
 	return course.movement_time
+
+func rail_options(corridor: RefCounted) -> Array[Dictionary]:
+	if not _rail_options_built:
+		_rail_options_built=true
+		_rail_options=RailOptions.build(course,corridor)
+	return _rail_options

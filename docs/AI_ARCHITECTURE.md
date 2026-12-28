@@ -36,3 +36,41 @@ airborne landing forecasts, moving-platform riding, grind entry/exit and
 personality tuning are future work. Existing legacy jump policy is unchanged.
 Use the shipyard obstacle test for real playtesting and
 tests/dynamic_hazard_probe.gd for isolated time/clearance/lane regression.
+
+## Intentional rail opportunities (first pass)
+
+Stationary authored rails can be discovered without adding new Track Lab markers.
+The race-local catalogue tests both directions, samples progress and road width,
+checks static collision, and rejects steep/reversing rails, gaps, long detours
+and unaligned exits. It is prewarmed during driver setup and shared by the two ground-policy
+families. This deliberately supports simple forward rails within the race volume,
+not arbitrary off-road shortcuts or checkpoint skipping.
+
+The per-pilot rail controller evaluates approach distance and lateral correction,
+estimated relative path length, ordinary hop feasibility for the pilot's frame,
+moving-obstacle timing and local traffic. A comparable-time option has a small
+rail preference controlled by PilotProfile.rail_interest (zero disables deliberate
+approaches). This is an initial heuristic, not a full race-time route solver.
+
+Approach uses normal steering/throttle/brake, with an ordinary one-tick jump
+request for a low elevated rail only when the expected hop trajectory
+can reach its entry. The existing RacerMech capture, momentum projection,
+collision and natural exit are untouched. During grinding, ordinary throttle
+and a following-distance cap apply. A missed or blocked attempt releases
+control back to the established road/air policy with a short retry cooldown.
+
+Telemetry appends intent state, attempt and capture counts, and last fallback
+reason to the existing physical rail-mount/exit records. Test:
+`--course=speedway --shared-tuning --test=res://tests/pilot_rail_probe.gd`.
+No moving rails, big jumps, corkscrews, powered airborne approaches, transfers
+or general branch planning are promised by this first pass.
+
+Playtest course: **AI Rail Lab** (`courses/ai_rail_lab.tscn`) is a straight
+A-to-B race with a centered rail, an offset rail and a low elevated rail.
+No existing course or rail asset is changed. The larger Shipyard test's
+off-road/high/descending rails are intentionally out of scope for this
+conservative catalogue and remain available to players.
+Run the pack regression with
+`--course=custom_ai_rail_lab --pack --racers=5 --shared-tuning --ai=momentum --test=res://tests/pilot_rail_pack_probe.gd`
+or replace momentum with predictive. The regression checks catalogue size,
+intentional capture, actual traversal and checkpoint-validated finishes.

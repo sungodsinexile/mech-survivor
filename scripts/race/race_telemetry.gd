@@ -26,7 +26,8 @@ const COLUMNS := [
 	"ranged_presses", "ranged_shots", "ranged_hits", "ranged_spent", "ranged_ready_windows", "ranged_ready_seconds", "ranged_lock_acquisitions", "ranged_lateral_delta_v",
 	"slope_speed_gained_mps", "slope_speed_lost_mps", "landing_speed_retained_mps", "floor_normal_y",
 	"nav_reason", "nav_plan_ms", "nav_world_queries_total", "nav_cache_hits_total", "nav_links_total", "nav_blocked_links_total",
-	"grinding", "grind_rail", "grind_mounts", "grind_station_m", "grind_distance_m", "grind_entry_speed_mps", "grind_exit_speed_mps", "grind_exit"
+	"grinding", "grind_rail", "grind_mounts", "grind_station_m", "grind_distance_m", "grind_entry_speed_mps", "grind_exit_speed_mps", "grind_exit",
+	"ai_rail_state", "ai_rail_attempts", "ai_rail_successes", "ai_rail_last_reason"
 ]
 
 var metadata := {}
@@ -203,6 +204,7 @@ func _row(r, e: Dictionary) -> Array:
 	var s := m.progress_s
 	var lateral: float = (pos-r.course.center(s)).dot(r.course.lateral_dir(s))
 	var ai: Object = m.bot
+	var has_rail: bool = ai != null and "rail_control" in ai
 	var predictive: bool = ai != null and "corridor" in ai and ai.corridor != null
 	var freeform: bool = r.course is FreeformCourse
 	var has_stats: bool = predictive or (ai != null and "policy_route" in ai and ai.policy_route != null)
@@ -240,7 +242,9 @@ func _row(r, e: Dictionary) -> Array:
 		r.course.query_count if freeform else null, r.course.cache_hits if freeform else null,
 		r.course.link_count if freeform else null, r.course.blocked_count if freeform else null,
 		m.grinding(), str(r.course.grind_rail_root().get_path_to(m.grind_rail)) if m.grinding() else "", m.grind_mounts,
-		_q(m.grind_station), _q(m.grind_distance), _q(m.grind_entry_speed), _q(m.grind_exit_speed), m.grind_exit
+		_q(m.grind_station), _q(m.grind_distance), _q(m.grind_entry_speed), _q(m.grind_exit_speed), m.grind_exit,
+		ai.rail_control.state if has_rail else "", ai.rail_control.attempts if has_rail else null,
+		ai.rail_control.successes if has_rail else null, ai.rail_control.last_reason if has_rail else ""
 	]
 
 func _emit_row(r, e: Dictionary) -> void:

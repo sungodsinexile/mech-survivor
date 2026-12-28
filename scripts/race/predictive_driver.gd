@@ -3,6 +3,9 @@ const GroundControl := preload("res://scripts/race/predictive_ground_control.gd"
 var ground_control := GroundControl.new()
 const AirControl := preload("res://scripts/race/predictive_air_control.gd")
 var air_control := AirControl.new()
+const RailControl := preload("res://scripts/race/pilot_rail_control.gd")
+var rail_control := RailControl.new()
+var _rail_active := false
 ## Grounded receding-horizon pilot. Predicts ordinary inputs; never changes the mech.
 ## Original jump course retains the tested bespoke driver as a compatibility mode.
 const Line := preload("res://scripts/race/racing_line.gd")
@@ -82,6 +85,7 @@ func configure(shared_line: Line = null) -> void:
 		line = shared_line if shared_line != null else Line.new(course)
 		corridor = Corridor.new(course,line)
 		corridor.margin = settings.margin
+		if not corridor.environment.rails().is_empty(): corridor.environment.rail_options(corridor)
 
 func _normal_limit(t: FrameStats, k: float, confidence: float, top: float) -> float:
 	if k < 0.00012:
@@ -98,6 +102,8 @@ func _normal_limit(t: FrameStats, k: float, confidence: float, top: float) -> fl
 
 
 func reset_plan() -> void:
+	rail_control.reset()
+	_rail_active=false
 	selected.clear()
 	_timer = 0.0
 	_side_request = 0.0
@@ -752,6 +758,23 @@ func drive(m: RacerMech) -> Dictionary:
 	if m.drifting:
 		drift_seconds += dt
 		if m.boosting: vector_boost_seconds += dt
+	var rail_cmd := rail_control.controls(m,corridor,peers,dt,pilot_profile.rail_interest)
+	if not rail_cmd.is_empty():
+		_rail_active=true
+		_launch_remaining=0.0
+		reason=""
+		target_speed=m.tuning.top_speed
+		selected["mode"]=rail_cmd.mode
+		rail_cmd["limit_reason"]=rail_cmd.mode
+		_record_command(rail_cmd,dt,m.grounded)
+		return rail_cmd
+	if _rail_active:
+		_rail_active=false
+		_timer=0.0
+		selected.clear()
+		air_control.reset()
+		_stall_t=0.0
+		_escape_remaining=0.0
 	_timer -= dt
 	_update_preview(m,dt)
 	if not m.grounded:

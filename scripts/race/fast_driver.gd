@@ -35,12 +35,16 @@ var _retry_checkpoint := -INF
 var _retry_count := 0
 const MovementControl := preload("res://scripts/race/fast_movement_control.gd")
 var movement_control := MovementControl.new()
+const RailControl := preload("res://scripts/race/pilot_rail_control.gd")
+var rail_control := RailControl.new()
+var _rail_active := false
 
 func configure(shared: Route, stats: FrameStats) -> void:
 	policy_route=shared
 	if shared==null:
 		driver_kind="legacy_jump"
 		return
+	if not shared.corridor.environment.rails().is_empty(): shared.corridor.environment.rail_options(shared.corridor)
 	profile=shared.speed_profile(stats)
 	_profile_key=shared.profile_key(stats)
 
@@ -53,6 +57,8 @@ func reset_plan() -> void:
 	_launch_remaining=0.0
 	_blocked=false
 	movement_control.reset()
+	rail_control.reset()
+	_rail_active=false
 
 func begin_launch() -> void:
 	reset_plan()
@@ -160,6 +166,23 @@ func drive(m: RacerMech) -> Dictionary:
 	var dt := m.get_physics_process_delta_time()
 	var s := policy_route.corridor.racer_station(m)
 	var lateral := policy_route.corridor.lateral(s,m.global_position)
+	var rail_cmd := rail_control.controls(m,policy_route.corridor,peers,dt,pilot_profile.rail_interest)
+	if not rail_cmd.is_empty():
+		_rail_active=true
+		_launch_remaining=0.0
+		selected["mode"]=rail_cmd.mode
+		target_speed=m.tuning.top_speed
+		throttle_reason=str(rail_cmd.mode) if float(rail_cmd.throttle)<0.99 else ""
+		brake_reason=str(rail_cmd.mode) if float(rail_cmd.brake)>0.05 else ""
+		if m.grounded:
+			grounded_input_seconds+=dt
+			if float(rail_cmd.throttle)>=0.99: full_throttle_seconds+=dt
+		return rail_cmd
+	if _rail_active:
+		_rail_active=false
+		_decision_timer=0.0
+		_lane_extra=lateral-policy_route.offset_at(s)
+		movement_control.reset()
 	var v := _flat(m.velocity)
 	var speed := v.length()
 	var h := _flat(m.heading).normalized()
