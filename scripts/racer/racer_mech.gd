@@ -713,6 +713,12 @@ func _physics_process(dt: float) -> void:
 		Game.race_profile.add("body",Time.get_ticks_usec()-tick)
 		tick=Time.get_ticks_usec()
 	_track(dt)
+	if course!=null and is_alive():
+		var mapped_out := (course as AuthoredCourse).out_of_bounds(old_position,global_position) if course is AuthoredCourse and course.uses_world_bounds() else global_position.y<course.kill_y(progress_s)
+		if mapped_out:
+			falls+=1
+			fell.emit()
+			return
 	if profiling:
 		Game.race_profile.add("tracking",Time.get_ticks_usec()-tick)
 		tick=Time.get_ticks_usec()
@@ -1389,9 +1395,7 @@ func _after_move(pre_v: Vector3, dt: float) -> void:
 			if heading.dot(wn) < 0.0 and along.length() > 0.1:
 				heading = heading.slerp(along, 0.5).normalized()
 	_on_wall = touching
-	if is_alive() and course != null and global_position.y < course.kill_y(progress_s):
-		falls += 1
-		fell.emit()
+	# Map-out is checked after motion (including grind travel) and updated progress.
 
 
 ## Modest symmetric normal impulse and relative-speed-based contact cost.

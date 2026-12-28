@@ -49,6 +49,8 @@ var _previous_s := 0.0
 var _previous_position := Vector3.ZERO
 var _freeform_checked := false
 var _ground_read := false
+const SafeRecovery := preload("res://scripts/race/safe_recovery.gd")
+var safe_recovery := SafeRecovery.new()
 var _course_error := ""
 var section_exit_speed := 0.0
 # Point to point: "arrived" lets the machine roll to a stop behind the result.
@@ -414,6 +416,8 @@ func _physics_process(dt: float) -> void:
 			player.falls += 1
 			_on_fell()
 		_checkpoints()
+		if course is AuthoredCourse and course.uses_world_bounds():
+			safe_recovery.record(player,course,dt,laps_done,next_cp,last_cp_s)
 	_previous_s = player.progress_s
 	_previous_position = player.global_position
 	if pack == null and not section_test:
@@ -438,7 +442,8 @@ func _checkpoints() -> void:
 	if course is AuthoredCourse:
 		var last_gate := course.finish_s if course.finish_s >= 0.0 else course.start_s
 		var gate := course.checkpoints[next_cp] if next_cp < course.checkpoints.size() else last_gate
-		if not (course as AuthoredCourse).crossed_gate(_previous_s,s,player.global_position,gate): return
+		var valid: bool = course.world_gate_crossed(_previous_position,player.global_position,gate) if course.uses_world_bounds() else course.crossed_gate(_previous_s,s,player.global_position,gate)
+		if not valid: return
 		if next_cp >= course.checkpoints.size():
 			_finish_lap()
 		else:
@@ -565,7 +570,10 @@ func _respawn_destroyed_player() -> void:
 	var s := last_cp_s
 	if section_test and course is AuthoredCourse:
 		s = (course as AuthoredCourse).data.section_start
-	player.place_at(course.respawn_xform(s), 0.0, true)
+	var xf := course.respawn_xform(s)
+	if not section_test and course is AuthoredCourse and course.uses_world_bounds():
+		xf=safe_recovery.choose(player,course,laps_done,next_cp,xf)
+	player.place_at(xf, 0.0, true)
 	player._propulsion_release_required=true
 	if player.bot!=null and player.bot.has_method("reset_plan"): player.bot.reset_plan()
 	_previous_s = player.progress_s
@@ -581,7 +589,11 @@ func _on_fell() -> void:
 	if section_test and (course as AuthoredCourse).data.version==2:
 		_apply_section_entry()
 	else:
-		player.place_at(course.respawn_xform(s), 0.0, false)
+		var xf := course.respawn_xform(s)
+		if course is AuthoredCourse and course.uses_world_bounds():
+			xf=safe_recovery.choose(player,course,laps_done,next_cp,xf)
+		player.place_at(xf, 0.0, false)
+	if player.bot!=null and player.bot.has_method("reset_plan"): player.bot.reset_plan()
 	_previous_s = player.progress_s
 	_previous_position = player.global_position
 	Game.style_event.emit("BACK ON TRACK", 0.0)

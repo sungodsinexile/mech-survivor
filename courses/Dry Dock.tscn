@@ -91,6 +91,8 @@ geometry_version = 2
 closed_circuit = false
 race_to_finish = true
 round_sharp_joins = true
+world_boundaries = true
+world_reset_y = -293.0
 
 [node name="RoadPoint" type="Marker3D" parent="." unique_id=1333165753]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1515.9235, 668.8672, 940.4123)

@@ -26,7 +26,7 @@ In the 3D view, green tiles are clear floor, amber is close to a drop, red is bl
 ## How the lane is read
 
 - Floor counts from 3 m above the lane to 15 m below it. So **the lane picks the level**: run it along the upper deck and the deck underneath is ignored.
-- Falling more than 16 m below the lane puts you back at the last checkpoint.
+- In legacy boundary mode, falling more than 16 m below the lane puts you back at the last checkpoint. World boundaries can override this (below).
 - **Rivals stay inside the lane's width.** Make it as wide as the part you want them to use.
 - You can leave the lane yourself. You only have to pass each gate within its width.
 
@@ -34,7 +34,7 @@ In the 3D view, green tiles are clear floor, amber is close to a drop, red is bl
 
 They read the floor once, before the start. They steer round what stands on it, keep off the edges, drop down steps, and hop short holes or drops. They take a hole the whole lane has to cross at whatever speed they arrive with, so give them a run at it. If a hole cannot be jumped, they will fall in it.
 
-They can choose simple rails that run above floor, as on road, but not rails that cross a hole, and they do not plan to ride something that moves. A crossing that only works by rail or lift is for you, not for them. Open ground always uses the Predictive pilot.
+They can choose simple rails above floor or spanning a hole, provided the approach and exit have suitable ground, but they do not plan to ride something that moves. A crossing that only works by lift is for you, not for them. Open ground always uses the Predictive pilot.
 
 ## Checkpoints
 
@@ -63,3 +63,46 @@ godot --headless --path . -- --test=res://tests/open_ground_probe.gd --build --c
 ```
 
 The editor side is covered by the Track Lab editor test in [the track guide](TRACK_DESIGNER.md).
+
+## World-boundary courses (V2)
+
+For a multilevel course, turn on **World boundaries** in Track Lab → Track settings.
+The lane still guides progress and rivals, but falling below the lane no longer resets
+a racer. Set **Reset below world Y** to your water/abyss elevation (absolute metres).
+Use **Add reset volume** to place an invisible, non-solid box; move/rotate it in the
+3D view and adjust its sizes in the selection panel. Crossings are swept, so fast
+machines cannot skip thin boxes. This applies to player, AI, flight and grinding.
+Existing layouts retain their previous lane-relative boundary until opted in.
+Dry Dock opts in, using Y = -293, approximately the top of its water mesh.
+
+World-boundary courses use directional, world-space race gates. **Gate extra
+width / side**, **Gate depth below**, and **Gate height above** set the size for the
+course's gates. The viewport draws their rectangular opening. Gates still count in
+order and determine race validity, rank and sector timing. They do not dictate
+where a racer can drive; they are not collision walls. Test section boundaries
+retain their previous behavior.
+
+Recovery uses a small per-racer history (5 samples/s, up to 50); only grounded,
+non-grinding, upright positions in the currently credited race sector qualify.
+On reset, the newest candidate with clear stable floor and body clearance is used,
+otherwise the existing checkpoint/grid recovery applies. An AI that missed a gate
+still goes back to its last credited gate. No gate credit is created by a reset.
+Moving surfaces and dangerous edges are rejected when selecting a recovery pose.
+
+Simple stationary rail opportunities can cross holes, with grounded approach and
+safe exit/landing, and receive a routing benefit for bypassing a hole. On world
+boundary courses their interior can also leave the lane provided the rail advances
+through the reference route, crosses required gates legally and avoids reset boxes.
+These are still conservative, forward-aligned rails; arbitrary branched routes,
+moving platforms, rail-to-rail transfers and complex off-road entry/exit planning
+remain future work. The open-ground lane scan still has its original height window
+for AI route planning (3 m above, 15 m below); world boundaries do not magically
+make AI discover other decks outside that window. Set the guide on the intended
+surface, especially at drops.
+
+Regression fixture (generates a temporary course; delete after testing):
+
+```sh
+godot --headless --path . -- --test=res://tests/world_recovery_probe.gd --build
+godot --headless --fixed-fps 60 --path . -- --course=custom__world_recovery_probe --shared-tuning --test=res://tests/world_recovery_probe.gd
+```

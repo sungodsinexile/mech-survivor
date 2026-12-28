@@ -122,7 +122,7 @@ func setup(r: Race) -> void:
 		m.model.mat_trim.albedo_color = color
 		m.model.mat_glow.albedo_color = color
 		rivals.append(m)
-		records[m] = {"laps": 0, "cp": 0, "last_s": station, "previous_s": m.progress_s, "previous_position":m.global_position, "finish": -1.0, "stuck": 0.0, "peak": 0.0, "lap_start": 0.0, "best_lap": 0.0, "resets": 0, "off_t": 0.0, "missed_gate": false, "missed_t": 0.0}
+		records[m] = {"laps": 0, "cp": 0, "last_s": station, "previous_s": m.progress_s, "previous_position":m.global_position, "finish": -1.0, "stuck": 0.0, "peak": 0.0, "lap_start": 0.0, "best_lap": 0.0, "resets": 0, "off_t": 0.0, "missed_gate": false, "missed_t": 0.0, "recovery": Race.SafeRecovery.new()}
 		m.fell.connect(_respawn.bind(m))
 		m.destroyed.connect(_destroyed_rival.bind(m))
 	var peers: Array[RacerMech] = [race.player]
@@ -166,6 +166,11 @@ func _respawn(m: RacerMech, reason := "fall/reset", destroyed := false) -> void:
 	var reset := race.course.respawn_xform(float(rec["last_s"])) if race.course is FreeformCourse else _grid_transform(float(rec["last_s"]), reset_lane)
 	if race.course is FreeformCourse and int(rec.cp)==0:
 		reset=race.course.grid_transform(Vector2(float(rec.last_s)-race.course.start_s,float(m.bot.lane)))
+	if race.course is AuthoredCourse and race.course.uses_world_bounds():
+		if reason=="missed checkpoint" or reason.begins_with("no forward progress"):
+			rec.recovery.samples.clear()
+		else:
+			reset=rec.recovery.choose(m,race.course,int(rec.laps),int(rec.cp),reset)
 	m.place_at(reset, 0.0, destroyed)
 	if m.bot.has_method("reset_plan"):
 		m.bot.reset_plan()
@@ -208,7 +213,8 @@ func tick(dt: float) -> void:
 				_respawn(m,"off course")
 				continue
 		var no_progress := m.speed()<5.0
-		no_progress = no_progress or c.delta_s(previous,s)<=0.1
+		# A valid rail may cross the guide at an oblique angle without losing forward motion.
+		no_progress = no_progress or (not m.grinding() and c.delta_s(previous,s)<=0.1)
 		rec["stuck"] = float(rec["stuck"]) + dt if no_progress else 0.0
 		if float(rec["stuck"]) > 6.0:
 			_respawn(m,"no forward progress / "+str(m.bot.reason) if c is FreeformCourse and not str(m.bot.reason).is_empty() else "no forward progress")
@@ -219,12 +225,15 @@ func tick(dt: float) -> void:
 		var gate_crossed := (c as AuthoredCourse).crossed_gate(previous,s,m.global_position,gate) if c is AuthoredCourse else (d>=0.0 and d<80.0)
 		var valid := gate_crossed and m.global_position.y>c.center(s).y-6.0 and not m.wrong_way
 		if c is FreeformCourse: valid=c.crossed_gate_volume(cp,previous_position,m.global_position)
+		if c is AuthoredCourse and c.uses_world_bounds(): valid=c.world_gate_crossed(previous_position,m.global_position,gate)
 		# An invalid physical pass must never award a checkpoint. But it should
 		# not send the pilot around an entire extra lap either. Wait for a safe
 		# landing, then use the existing last-valid-gate recovery.
 		var travel := c.delta_s(previous,s)
 		var ahead := c.delta_s(previous,gate)
 		var missed: bool = c.crossed_gate_plane(cp,previous_position,m.global_position) if c is FreeformCourse else travel>0.0 and ahead>0.0 and ahead<=travel
+		if c is AuthoredCourse and c.uses_world_bounds():
+			missed=c.world_gate_crossed(previous_position,m.global_position,gate,false) and travel>0.0 and absf(c.delta_s(gate,s))<80.0
 		if not valid and missed:
 			rec["missed_gate"]=true
 		if bool(rec["missed_gate"]):
@@ -236,7 +245,10 @@ func tick(dt: float) -> void:
 				if (m.grounded and (d>20.0 or float(rec["missed_t"])>1.0)) or float(rec["missed_t"])>8.0:
 					_respawn(m,"missed checkpoint")
 					continue
-		if not valid: continue
+		if not valid:
+			if c is AuthoredCourse and c.uses_world_bounds() and not rec.missed_gate:
+				rec.recovery.record(m,c,dt,int(rec.laps),cp,float(rec.last_s))
+			continue
 		if cp < c.checkpoints.size():
 			rec["last_s"] = gate
 			rec["cp"] = cp + 1

@@ -78,6 +78,11 @@ func _select(m: RacerMech,corridor: RefCounted,peers: Array[RacerMech],interest:
 		var rail: GrindRail=option.rail
 		var d: float=corridor.course.delta_s(station,option.station)
 		if d<15.0 or d>clampf(spd*1.8,55.0,200.0): continue
+		if corridor.course.crosses_gap(station,station+d): continue
+		if corridor.course is AuthoredCourse and corridor.course.ground!=null:
+			var from_lat: float=corridor.lateral(station,m.global_position)
+			var to_lat: float=corridor.lateral(option.station,option.entry)
+			if not corridor.floor_blocks(station,from_lat,station+d,to_lat).is_empty(): continue
 		var entry: Vector3=option.entry
 		var tangent := _flat(option.tangent).normalized()
 		var rel := entry-m.global_position
@@ -102,6 +107,8 @@ func _select(m: RacerMech,corridor: RefCounted,peers: Array[RacerMech],interest:
 				var road_speed := minf(reference_speed,sqrt(m.tuning.grip*0.75/maxf(k,0.00001)))
 				corner_bonus+=ds*(reference_speed/maxf(road_speed,10.0)-1.0)
 			gain+=minf(18.0,corner_bonus)
+		# Avoiding a hole is a genuine racing advantage, not a preference for rails.
+		if option.get("crosses_hole",false): gain+=30.0
 		if gain<0.0: continue
 		var score := gain-d*0.012
 		if score>best:

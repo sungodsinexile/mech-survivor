@@ -255,6 +255,12 @@ func _build_track_settings() -> void:
 			if i != TrackEdit.type_of(track): commit(TrackEdit.set_type(track, i)))
 	_type_help = _text(box, "", true)
 	_track_number(box, "Checkpoint every", "Distance between automatic checkpoints. Ignored once you place your own.", "checkpoint_spacing", 60, 250, 5, "m")
+	_track_toggle(box, "World boundaries", "Use explicit world Y and reset boxes instead of the road's height. Allows landing below the guide.", "world_boundaries")
+	_track_number(box, "Reset below world Y", "Absolute elevation of water or abyss.", "world_reset_y", -20000, 20000, 1, "m")
+	_track_number(box, "Gate extra width / side", "Additional space beyond each side of the lane.", "gate_extra_width", 0, 500, 1, "m")
+	_track_number(box, "Gate depth below", "How far below the reference guide a gate reaches.", "gate_below", 0, 500, 1, "m")
+	_track_number(box, "Gate height above", "How far above the reference guide a gate reaches.", "gate_above", 1, 500, 1, "m")
+	_button(box, "Add reset volume", "Adds a non-solid box at the selected road point. Move it with the normal 3D transform gizmo.", _add_reset_volume)
 	_track_toggle(box, "Round off sharp corners", "Smooths the road where two stretches meet at an angle. Without it, a small kink makes the track undrivable.", "round_sharp_joins")
 	_track_number(box, "Section start speed", "Speed the machine already has when a test section starts.", "section_speed_kmh", 0, 500, 10, "km/h")
 	_track_number(box, "Section start boost", "Boost energy at the start of a test section. 1 is full.", "section_charge_fraction", 0, 1, 0.05, "")
@@ -289,10 +295,11 @@ func _rebuild_selection(nodes: Array) -> void:
 	if not selected_points.is_empty(): _show_points(_selection_box)
 	elif others.size() == 1 and others[0] is TrackBlocker: _show_blocker(_selection_box, others[0])
 	elif others.size() == 1 and others[0] is TrackMarker: _show_gate(_selection_box, others[0])
+	elif others.size() == 1 and others[0] is TrackResetVolume: _show_reset_volume(_selection_box,others[0])
 	elif others.size() == 1 and others[0] is KitPiece: _show_kit_piece(_selection_box, others[0])
 	elif others.is_empty(): _text(_selection_box, "Nothing selected. Click a numbered point in the 3D view or on the map. Hold Shift to select several.", true)
 	if track.geometry != null and (selected_points.size() != 1 or not selected_points[0].is_open()): track.hide_floor()
-	if selected_points.is_empty() and others.size() == 1: _show_movement(_selection_box, others[0])
+	if selected_points.is_empty() and others.size() == 1 and not others[0] is TrackResetVolume: _show_movement(_selection_box, others[0])
 	_binding_scope = ""
 
 
@@ -457,6 +464,28 @@ func _show_blocker(box: VBoxContainer, blocker: TrackBlocker) -> void:
 	_button(box, "Set down on the road", "Move it straight onto the nearest road surface.", _set_down.bind(blocker))
 	_button(box, "Delete obstacle", "", _delete_node.bind(blocker))
 
+
+func _add_reset_volume() -> void:
+	var zone := TrackResetVolume.new()
+	zone.name="ResetVolume"
+	var points := TrackEdit.points_of(track)
+	if not selected_points.is_empty(): zone.position=selected_points[0].position
+	elif not points.is_empty(): zone.position=points[0].position
+	zone.position.y-=20.0
+	var edit := TrackEdit.Change.new("Add reset volume")
+	edit.set_value(track,"world_boundaries",true)
+	edit.add(zone)
+	edit.select=[zone]
+	commit(edit)
+
+func _show_reset_volume(box: VBoxContainer,zone: TrackResetVolume) -> void:
+	_text(box,"Crossing this invisible box resets a racer. Move or rotate with the 3D gizmo.",true)
+	for axis: String in ["x","y","z"]:
+		_number(box,"Size "+axis.to_upper(),"Box dimensions in local metres.",1,20000,1,"m",func() -> float: return zone.size[axis],func(value: float) -> void:
+			var size := zone.size
+			size[axis]=value
+			_set_property([zone],"size",size,"Resize reset volume"))
+	_button(box,"Delete reset volume","",_delete_node.bind(zone))
 
 func _show_gate(box: VBoxContainer, gate: TrackMarker) -> void:
 	_choice(box, "Gate type", "What this line across the road does.", ["Start line", "Checkpoint", "Test section start", "Test section end", "Finish line (A to B)"], func() -> int: return gate.kind, func(i: int) -> void: _set_property([gate], "kind", i, "Change gate type"))

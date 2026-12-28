@@ -23,6 +23,15 @@ signal rebuilt
 ## Round off the road wherever two stretches meet at an angle. Without it a kink sharper than
 ## about 5° folds the road and the track cannot be driven. On for tracks made in Track Lab.
 @export var round_sharp_joins := false
+@export_group("World boundaries (V2)")
+## Use world-space bounds instead of resetting below the reference road.
+@export var world_boundaries := false
+## Absolute world Y below which any racer resets (water or abyss).
+@export var world_reset_y := -100.0
+## Extra gate width on EACH side of the guide, not extra driveable road.
+@export_range(0.0,500.0,1.0) var gate_extra_width := 20.0
+@export_range(0.0,500.0,1.0) var gate_below := 80.0
+@export_range(1.0,500.0,1.0) var gate_above := 80.0
 @export_group("Section experiment (V2)")
 ## Speed the machine already has when a test section starts.
 @export_range(0.0,500.0,1.0,"or_greater") var section_speed_kmh := 0.0
@@ -70,11 +79,12 @@ func _process(dt: float) -> void:
 	# Follow edits closely on a normal track, and back off when one takes long to rebuild.
 	if _wait < maxf(0.12,_rebuild_seconds*4.0): return
 	_wait=0.0
-	var signature := str([checkpoint_spacing,global_transform,geometry_version,closed_circuit,race_to_finish,round_sharp_joins,section_speed_kmh,section_charge_fraction,show_surface_normals])
+	var signature := str([checkpoint_spacing,global_transform,geometry_version,closed_circuit,race_to_finish,round_sharp_joins,section_speed_kmh,section_charge_fraction,show_surface_normals,world_boundaries,world_reset_y,gate_extra_width,gate_below,gate_above])
 	for c in get_children():
 		if c is TrackPoint: signature+=str([c.name,c.position,c.road_width,c.bank_deg,c.left_wall,c.right_wall,c.v2_properties()])
 		elif c is TrackBlocker: signature+=str([c.name,c.transform,c.shape,c.size])
 		elif c is TrackMarker: signature+=str([c.name,c.position,c.kind])
+		elif c is TrackResetVolume: signature+=str([c.name,c.transform,c.size])
 		elif c != _preview:
 			for piece in KitPiece.all_under(c):
 				if piece.obstacle and not Mover.moves(piece,self): signature+=str(piece.block_in(self))
@@ -107,6 +117,13 @@ func refresh() -> void:
 				if b.has("kit"): continue
 				var mi := _show_mesh(TrackGeometry.blocker_mesh(b),Color(1,0.48,0.13))
 				mi.transform=Transform3D(b.basis,b.position+Vector3.UP*b.size.y*0.5)
+			for zone in geometry.reset_volumes:
+				var wire := BoxMesh.new()
+				wire.size=zone.size
+				var marker := _show_mesh(wire,Color(1.0,0.18,0.18,0.17))
+				marker.transform=zone.transform
+				(marker.material_override as StandardMaterial3D).transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+				_label("RESET",zone.transform.origin,Color(1.0,0.25,0.25))
 			if show_surface_normals and geometry.version==2:
 				var lines:=ImmediateMesh.new()
 				lines.surface_begin(Mesh.PRIMITIVE_LINES)
@@ -301,6 +318,21 @@ func _direction_arrows() -> void:
 
 func _gate(s: float,color: Color,title: String,label_size := 26) -> void:
 	var i := geometry.idx(s)
+	if geometry.world_boundaries and not title.begins_with("TEST"):
+		var front := Vector3(geometry.tan[i].x,0,geometry.tan[i].z).normalized()
+		if front.length_squared()>0.01:
+			var side := front.cross(Vector3.UP).normalized()
+			var half := geometry.widths[i]*0.5+geometry.gate_extra_width
+			var low := geometry.pos[i]-Vector3.UP*geometry.gate_below
+			var high := geometry.pos[i]+Vector3.UP*geometry.gate_above
+			var corners := [low-side*half,low+side*half,high+side*half,high-side*half]
+			var wire := ImmediateMesh.new()
+			wire.surface_begin(Mesh.PRIMITIVE_LINES)
+			for k in 4:
+				wire.surface_add_vertex(corners[k])
+				wire.surface_add_vertex(corners[(k+1)%4])
+			wire.surface_end()
+			_show_mesh(wire,color)
 	var m := BoxMesh.new()
 	m.size=Vector3(geometry.widths[i],0.18,0.8)
 	var mi := _show_mesh(m,color)

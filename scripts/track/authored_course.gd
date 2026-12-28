@@ -70,7 +70,7 @@ func _adopt_scenery() -> void:
 	var layout := TrackCatalog.layout(data.source_id)
 	if layout==null: return
 	for child in layout.get_children():
-		if child is TrackPoint or child is TrackBlocker or child is TrackMarker: continue
+		if child is TrackPoint or child is TrackBlocker or child is TrackMarker or child is TrackResetVolume: continue
 		layout.remove_child(child)
 		child.owner=null
 		add_child(child)
@@ -237,7 +237,37 @@ func respawn_beside(s: float, sideways: float) -> Transform3D:
 	var normal:=surface_normal(s)
 	return Transform3D(Basis.looking_at(forward(s),normal),center(s)+normal+lateral_dir(s)*sideways)
 
+## The reference lane remains a routing guide, not a collision boundary.
+func uses_world_bounds() -> bool:
+	return data.world_boundaries
+
+func out_of_bounds(from: Vector3,to: Vector3) -> bool:
+	if not uses_world_bounds(): return to.y<kill_y(nearest_s(to))
+	if minf(from.y,to.y)<data.world_reset_y: return true
+	for zone in data.reset_volumes:
+		var inverse: Transform3D=zone.inverse
+		var size: Vector3=zone.size
+		var box := AABB(-size*0.5,size)
+		var a := inverse*from
+		var b := inverse*to
+		if box.has_point(a) or box.has_point(b) or box.intersects_segment(a,b)!=null: return true
+	return false
+
+## Actual directed plane intersection, not nearest-lane station projection.
+func world_gate_crossed(from: Vector3,to: Vector3,gate: float,check_bounds := true) -> bool:
+	var i := idx(gate)
+	var front := Vector3(tan[i].x,0,tan[i].z).normalized()
+	if front.length_squared()<0.01: front=tan[i]
+	var a := (from-pos[i]).dot(front)
+	var b := (to-pos[i]).dot(front)
+	if a>=0.0 or b<0.0 or b<=a: return false
+	if not check_bounds: return true
+	var offset := from.lerp(to,-a/(b-a))-pos[i]
+	var side := front.cross(Vector3.UP).normalized()
+	return absf(offset.dot(side))<=width[i]*0.5+data.gate_extra_width and offset.y>=-data.gate_below and offset.y<=data.gate_above
+
 func kill_y(s: float) -> float:
+	if uses_world_bounds(): return data.world_reset_y
 	if data.version==1: return super.kill_y(s)
 	if data.in_open(s): return data.pos[idx(s)].y-LaneFloor.BELOW-1.0
 	for gap in data.gaps:

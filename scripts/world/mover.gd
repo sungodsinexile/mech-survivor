@@ -112,7 +112,7 @@ func _get_configuration_warnings() -> PackedStringArray:
 static func problem_with(node: Node, except: Mover = null) -> String:
 	if not node is Node3D: return "Put the Mover on an object in the 3D view."
 	if node is Mover: return "This is already a Mover. Select the object instead."
-	if node is TrackPoint or node is TrackMarker or node is TrackLayout: return "Road, gates and the track itself can't move. Pick an object placed on or beside the road."
+	if node is TrackPoint or node is TrackMarker or node is TrackLayout or node is TrackResetVolume: return "Road, gates and the track itself can't move. Pick an object placed on or beside the road."
 	if node is FreeformTerrain or node is TerrainStamp: return "Terrain can't move. Pick an object placed on it."
 	if node.owner == null and node.is_inside_tree() and Engine.is_editor_hint(): return "The whole scene can't move. Pick an object inside it."
 	var other := on(node)

@@ -18,6 +18,12 @@ var version := 1
 var closed := true
 ## Kinked joins between stretches are rounded off instead of folding the road.
 var round_sharp_joins := false
+var world_boundaries := false
+var world_reset_y := -100.0
+var gate_extra_width := 20.0
+var gate_below := 80.0
+var gate_above := 80.0
+var reset_volumes: Array[Dictionary] = []
 var section_speed := 0.0
 var section_charge := 1.0
 var solo_errors: Array[String] = []
@@ -106,6 +112,15 @@ func compile(layout: Node) -> void:
 	# Only added for A to B races, so every older track keeps its fingerprint and its ghosts.
 	if is_race_to_finish: source.append("race_to_finish")
 	if round_sharp_joins: source.append("round_sharp_joins")
+	world_boundaries=version==2 and bool(layout.get("world_boundaries"))
+	if world_boundaries:
+		world_reset_y=float(layout.get("world_reset_y"))
+		gate_extra_width=float(layout.get("gate_extra_width"))
+		gate_below=float(layout.get("gate_below"))
+		gate_above=float(layout.get("gate_above"))
+		if not is_finite(world_reset_y) or not is_finite(gate_extra_width) or not is_finite(gate_below) or not is_finite(gate_above) or minf(gate_extra_width,gate_below)<0.0 or gate_above<=0.0:
+			errors.append("Invalid world boundary or gate dimensions.")
+		source.append(["world_boundaries",world_reset_y,gate_extra_width,gate_below,gate_above])
 	for child in layout.get_children():
 		if child is TrackPoint:
 			points.append(child)
@@ -119,6 +134,14 @@ func compile(layout: Node) -> void:
 		elif child is TrackMarker:
 			marks.append(child)
 			source.append([child.position, child.kind])
+		elif child is TrackResetVolume:
+			if world_boundaries:
+				if not child.size.is_finite() or minf(child.size.x,minf(child.size.y,child.size.z))<=0.0 or not child.transform.is_finite() or absf(child.basis.determinant())<0.0001:
+					errors.append("Invalid reset volume: "+str(child.name))
+				else:
+					reset_volumes.append({"transform":child.transform,"inverse":child.transform.affine_inverse(),"size":child.size})
+					source.append(["reset",child.transform,child.size])
+			else: warnings.append(str(child.name)+": enable World boundaries to use this reset volume.")
 		else:
 			# Kit pieces marked as obstacles, at any depth. Other scenery is ignored here.
 			for piece in KitPiece.all_under(child):
