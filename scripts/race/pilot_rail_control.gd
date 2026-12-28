@@ -26,7 +26,7 @@ func reset() -> void:
 func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x,0,v.z)
 
-func _hop_time(m: RacerMech,height: float) -> float:
+func _hop_time(m: RacerMech,height: float,descending := false) -> float:
 	var v := m.tuning.jump_speed
 	var g := m.tuning.gravity
 	# A low rail only needs enough height to capture; prefer the rising
@@ -35,8 +35,9 @@ func _hop_time(m: RacerMech,height: float) -> float:
 	var disc := v*v-2.0*g*h
 	if disc<=0.0: return -1.0
 	var rising := (v-sqrt(disc))/g
-	# The physics ignores rail capture on the jump-press tick.
-	return rising if rising>=2.0/Engine.physics_ticks_per_second else (v+sqrt(disc))/g
+	# A gap entry needs runway before the lip, so target the descending
+	# intersection instead. The physics ignores capture on the jump-press tick.
+	return rising if not descending and rising>=2.0/Engine.physics_ticks_per_second else (v+sqrt(disc))/g
 
 func _has_traffic(m: RacerMech, peers: Array[RacerMech], option: Dictionary) -> bool:
 	var rail: GrindRail=option.rail
@@ -44,7 +45,10 @@ func _has_traffic(m: RacerMech, peers: Array[RacerMech], option: Dictionary) -> 
 	var entry: Vector3=option.entry
 	for peer in peers:
 		if peer==m or not is_instance_valid(peer) or not peer.is_physics_processing(): continue
-		if peer.grind_rail==rail: return true
+		if peer.grind_rail==rail:
+			var advance := peer.grind_station if option.direction>0.0 else rail.length_m()-peer.grind_station
+			if peer.grind_direction!=option.direction or advance<12.0: return true
+			continue
 		var rel := peer.global_position-entry
 		# Short synchronized approach check, not a blanket exclusion zone
 		# for all opponents in the vicinity of the rail.
@@ -56,8 +60,40 @@ func _has_traffic(m: RacerMech, peers: Array[RacerMech], option: Dictionary) -> 
 				var other := peer.global_position+peer.velocity*arrival*f
 				var ours := m.global_position+travel*f
 				if absf(other.y-ours.y)<4.0 and _flat(other-ours).length()<3.8: return true
-		if absf(rel.dot(forward))<18.0 and absf(rel.dot(forward.cross(Vector3.UP)))<4.0 and absf(rel.y)<4.0: return true
+		if absf(rel.dot(forward))<18.0 and absf(rel.dot(forward.cross(Vector3.UP)))<4.0 and absf(rel.y)<4.0 and rel.dot(forward)>(m.global_position-entry).dot(forward): return true
 	return false
+
+## A required crossing must not be abandoned just because another pilot
+## is using it. Follow a slower pilot into the capture window, with a speed
+## cap based on spacing. Do not yield to a racer behind us.
+func _required_traffic_cap(m: RacerMech,peers: Array[RacerMech],option: Dictionary) -> float:
+	var tangent := _flat(option.tangent).normalized()
+	var entry: Vector3=option.entry
+	var rail: GrindRail=option.rail
+	var along := (entry-m.global_position).dot(tangent)
+	var right := tangent.cross(Vector3.UP)
+	var cap := INF
+	for peer in peers:
+		if peer==m or not is_instance_valid(peer) or not peer.is_physics_processing(): continue
+		var gap := (peer.global_position-m.global_position).dot(tangent)
+		var other_speed := maxf(0.0,peer.velocity.dot(tangent))
+		if peer.grind_rail==rail:
+			var progress := peer.grind_station if option.direction>0.0 else rail.length_m()-peer.grind_station
+			gap=along+progress
+			if peer.grind_direction!=option.direction:
+				cap=minf(cap,maxf(0.0,(along-8.0)*0.9))
+				continue
+			other_speed=peer.speed()
+		else:
+			if absf(peer.global_position.y-m.global_position.y)>4.0: continue
+			# Compare with the intended turn-in, not an entire road-width
+			# exclusion zone. An adjacent pilot on another rail is not traffic.
+			var f := clampf(gap/maxf(along,1.0),0.0,1.0)
+			var lane := m.global_position.lerp(entry,f)
+			if absf((peer.global_position-lane).dot(right))>4.0: continue
+		if gap<=0.0 or gap>maxf(60.0,m.speed()*1.4): continue
+		cap=minf(cap,maxf(0.0,other_speed+(gap-9.0)*0.9))
+	return cap
 
 func _clear(m: RacerMech,corridor: RefCounted,option: Dictionary,speed: float,along: float) -> bool:
 	var entry: Vector3=option.entry
@@ -83,32 +119,60 @@ func _select(m: RacerMech,corridor: RefCounted,peers: Array[RacerMech],interest:
 	for option in corridor.environment.rail_options(corridor):
 		var rail: GrindRail=option.rail
 		var d: float=corridor.course.delta_s(station,option.station)
-		if d<15.0 or d>clampf(spd*1.8,55.0,200.0): continue
-		if corridor.course.crosses_gap(station,station+d): continue
+		# Compare a near-lip hop with adjacent grounded entries in the
+		# same scan; it needs an earlier launch despite a later rail start.
+		var gap_entry: bool=option.get("gap_entry",false)
+		var horizon := clampf(spd*1.8,55.0,200.0)+(20.0 if gap_entry else 0.0)
+		if d<15.0 or d>horizon: continue
+		var launch_s: float=option.get("launch_s",option.station)
+		var approach_d: float=corridor.course.delta_s(station,launch_s)
+		if approach_d<6.0 or corridor.course.crosses_gap(station,station+approach_d): continue
 		if corridor.course is AuthoredCourse and corridor.course.ground!=null:
 			var from_lat: float=corridor.lateral(station,m.global_position)
 			var to_lat: float=corridor.lateral(option.station,option.entry)
-			if not corridor.floor_blocks(station,from_lat,station+d,to_lat).is_empty(): continue
+			if not corridor.floor_blocks(station,from_lat,station+approach_d,to_lat).is_empty(): continue
 		var entry: Vector3=option.entry
 		var tangent := _flat(option.tangent).normalized()
 		var rel := entry-m.global_position
 		var side := absf(rel.dot(tangent.cross(Vector3.UP)))
-		if rel.dot(tangent)<12.0 or side>minf(20.0,d*0.25): continue
+		var spans_hole: bool=option.ground_comparison.mandatory_hole
+		var max_side := minf(40.0 if spans_hole else 20.0,d*0.25)
+		if rel.dot(tangent)<12.0 or side>max_side: continue
 		if _flat(m.heading).normalized().dot(tangent)<0.80: continue
-		var hop: bool=float(option.height)>0.40
-		if hop and (_hop_time(m,float(option.height))<=0.0 or m.floor_n.y<0.96): continue
-		if spd>m.tuning.top_speed*1.2 and side>5.0: continue
-		if _has_traffic(m,peers,option) or not _clear(m,corridor,option,spd,d): continue
+		var hop: bool=float(option.height)>0.40 or gap_entry
+		if hop and (_hop_time(m,float(option.get("launch_height",option.height)),gap_entry)<=0.0 or m.floor_n.y<0.96): continue
+		if not _clear(m,corridor,option,spd,d): continue
 		var comparison := RouteChoice.compare(m,corridor,option,side,hop,interest,caution)
+		var required: bool=comparison.other_mode=="unreachable hole"
+		if not required and side>20.0: continue
+		if spd>m.tuning.top_speed*1.2 and side>5.0:
+			var braking_distance := (spd*spd-pow(m.tuning.top_speed,2.0))/(2.0*maxf(m.tuning.brake*0.8,1.0))
+			if not required or approach_d<braking_distance+20.0: continue
+		if not required and _has_traffic(m,peers,option): continue
 		comparison_count+=1
 		comparison["rail"]=str(option.rail.name)
 		if scan_best.is_empty() or float(comparison.gain)>float(scan_best.gain):
 			scan_best=comparison
 		if not comparison.take_rail: continue
+		var traffic_cap := _required_traffic_cap(m,peers,option) if required else INF
+		# Among equally necessary rails prefer the one we can reach fastest,
+		# and whose entry is not already congested.
+		var queue_cost := maxf(0.0,d/maxf(traffic_cap,10.0)-d/maxf(spd,10.0)) if is_finite(traffic_cap) else 0.0
 		var score := float(comparison.gain)-d*0.0002
+		if required:
+			# Route choice is spatial as well as temporal. Keep an accessible
+			# crossing near the current lane ahead of a long cross-pack merge.
+			var reservations := 0
+			for peer in peers:
+				if peer==m or not is_instance_valid(peer) or peer.bot==null or not "rail_control" in peer.bot: continue
+				var other: Dictionary=peer.bot.rail_control.choice
+				if not other.is_empty() and other.rail==rail: reservations+=1
+			score-=float(comparison.rail_eta)*0.12+queue_cost+side*0.015+reservations*0.10
 		if score>best:
 			best=score
-			selected=option
+			selected=option.duplicate()
+			selected["required"]=required
+			selected["max_approach_side"]=maxf(24.0,side+4.0) if required else 24.0
 			selected_comparison=comparison
 	if not selected_comparison.is_empty(): last_comparison=selected_comparison
 	elif not scan_best.is_empty(): last_comparison=scan_best
@@ -180,7 +244,7 @@ func controls(m: RacerMech,corridor: RefCounted,peers: Array[RacerMech],dt: floa
 	var h := _flat(m.heading).normalized()
 	var along_speed := v.dot(tangent)
 	var side_speed := v.dot(right)
-	if along< -maxf(16.0,speed*0.22) or absf(side)>24.0 or h.dot(tangent)<0.45:
+	if along< -maxf(16.0,speed*0.22) or absf(side)>float(choice.get("max_approach_side",24.0)) or h.dot(tangent)<0.45:
 		return _abandon("missed or misaligned entry")
 	if state=="hop":
 		_flight+=dt
@@ -191,7 +255,7 @@ func controls(m: RacerMech,corridor: RefCounted,peers: Array[RacerMech],dt: floa
 		_scan-=dt
 		if _scan<=0.0:
 			_scan=0.16
-			if _has_traffic(m,peers,choice) or not _clear(m,corridor,choice,speed,along):
+			if (not choice.get("required",false) and _has_traffic(m,peers,choice)) or not _clear(m,corridor,choice,speed,along):
 				return _abandon("approach blocked")
 	var aim := (tangent+right*clampf((side-side_speed*0.15)/clampf(maxf(along,0.0)*0.65,12.0,65.0),-0.40,0.40)).normalized()
 	var demand := -h.signed_angle_to(aim,Vector3.UP)
@@ -205,16 +269,22 @@ func controls(m: RacerMech,corridor: RefCounted,peers: Array[RacerMech],dt: floa
 		# Allow turn-in time without drifting or igniting a lateral shunt.
 		if absf(side)>1.5:
 			desired_speed=minf(desired_speed,maxf(22.0,sqrt(maxf(0.0,m.tuning.grip*0.55*remaining*remaining/maxf(absf(side)*2.0,1.0)))))
+		if choice.get("required",false):
+			desired_speed=minf(desired_speed,_required_traffic_cap(m,peers,choice))
 		if speed>desired_speed+2.0:
 			throttle=0.0
 			brake=0.0 if m.drifting else clampf((speed-desired_speed)/10.0,0.0,1.0)
-		if float(choice.height)>0.40:
+		if float(choice.height)>0.40 or choice.get("gap_entry",false):
 			var height := entry.y-m.global_position.y
-			var flight_time := _hop_time(m,height)
+			var flight_time := _hop_time(m,height,choice.get("gap_entry",false))
 			if flight_time<=0.0: return _abandon("hop exceeds frame capability")
 			var arrival := along/maxf(1.0,along_speed)
 			if arrival<=flight_time+dt*1.5:
 				if absf(side-side_speed*flight_time)>rail.capture_radius*0.8 or along_speed<rail.min_entry_speed or absf(demand)>0.12 or m.jump_held:
+					# While there is still safe runway, align and retry instead
+					# of throwing away the only crossing at the first window.
+					if choice.get("gap_entry",false) and corridor.course.delta_s(corridor.racer_station(m),float(choice.launch_s))>4.0:
+						return {"throttle":0.0,"brake":maxf(brake,0.35),"steer":steer,"jump":false,"boost":false,"mode":"rail align"}
 					return _abandon("hop launch window missed")
 				if not _hop_clear(m,corridor,flight_time): return _abandon("hop path blocked")
 				state="hop"

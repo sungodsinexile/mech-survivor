@@ -4,6 +4,7 @@ extends RefCounted
 const RouteChoice := preload("res://scripts/race/pilot_route_choice.gd")
 const STEP := 4.0
 const MIN_PROGRESS := 24.0
+const MAX_GAP_ENTRY := 12.0
 
 static func build(course: Course, corridor: RefCounted) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -22,8 +23,21 @@ static func build(course: Course, corridor: RefCounted) -> Array[Dictionary]:
 			var lat: float = corridor.lateral(station,entry)
 			var height: float = entry.y-corridor.point(station,lat).y
 			if absf(lat)>corridor.limit(station)-0.5 or height < -0.4 or height>3.0: continue
-			if not _ground_safe(course,station,lat): continue
-			var approach_s := station-12.0
+			# A rail can start a few metres beyond a lip; its entry does not
+			# need road underneath if a grounded launch is available nearby.
+			# More distant airborne transfers still require a separate planner.
+			var launch_s := station
+			var gap_entry := not _ground_safe(course,station,lat)
+			if gap_entry:
+				if not course.in_gap(station): continue
+				for back in range(2,int(MAX_GAP_ENTRY)+1,2):
+					var candidate := station-float(back)
+					if _ground_safe(course,candidate,lat) and _ground_safe(course,candidate-2.0,lat):
+						launch_s=candidate-2.0
+						break
+				if launch_s==station: continue
+			var launch_height: float=entry.y-corridor.point(launch_s,lat).y
+			var approach_s := launch_s-12.0
 			if not _ground_safe(course,approach_s,lat): continue
 			var samples: Array[Vector3] = [entry]
 			var stations := PackedFloat32Array([station])
@@ -42,7 +56,7 @@ static func build(course: Course, corridor: RefCounted) -> Array[Dictionary]:
 				crosses_hole=crosses_hole or hole
 				var outside: bool = absf(local_lat)>corridor.limit(s)
 				off_road=off_road or outside
-				if d< -0.2 or d>STEP*1.8 or (outside and not world):
+				if d< -0.2 or d>STEP*1.8 or (outside and not course is AuthoredCourse):
 					valid=false
 					break
 				var local_height: float=p.y-corridor.point(s,local_lat).y
@@ -77,13 +91,36 @@ static func build(course: Course, corridor: RefCounted) -> Array[Dictionary]:
 			if world and course.out_of_bounds(exit,landing): continue
 			if not corridor.floor_blocks(last,exit_lat,land_s,land_lat).is_empty(): continue
 			if not _gates_clear(course,samples,stations,world): continue
+			if off_road and course is AuthoredCourse and not _road_walls_clear(course,corridor,samples,stations): continue
 			if not corridor.blocker_hit(exit,landing,1.5).is_empty(): continue
-			if length>progress*1.12: continue
-			var option := {"rail":rail,"entry":entry,"tangent":tangent,"station":station,"height":height,"length":length,"progress":progress,"samples":samples,"stations":stations,"direction":direction,"crosses_hole":crosses_hole,"off_road":off_road}
+			if not course is AuthoredCourse and length>progress*1.12: continue
+			var option := {"rail":rail,"entry":entry,"tangent":tangent,"station":station,"height":height,"length":length,"progress":progress,"samples":samples,"stations":stations,"direction":direction,"crosses_hole":crosses_hole,"off_road":off_road,"gap_entry":gap_entry,"launch_s":launch_s,"launch_height":launch_height}
 			option["ground_comparison"]=RouteChoice.build_ground(course,corridor,option)
 			out.append(option)
 	return out
 
+
+## Generated walls are not authored blocker boxes. A rail may leave the
+## guide where there is an opening, but not pass through an intact sidewall.
+## Check the body clearance along the cached path, not just its endpoints.
+static func _road_walls_clear(course: AuthoredCourse,corridor: RefCounted,samples: Array[Vector3],stations: PackedFloat32Array) -> bool:
+	for i in range(1,samples.size()):
+		var count := maxi(1,ceili(samples[i-1].distance_to(samples[i])))
+		for k in range(count+1):
+			var f := float(k)/count
+			var s := stations[i-1]+course.delta_s(stations[i-1],stations[i])*f
+			var index := course.data.idx(s)
+			if course.data.has_no_road(index): continue
+			var p := samples[i-1].lerp(samples[i],f)
+			var lat: float=corridor.lateral(s,p)
+			var half := course.road_width(s)*0.5
+			if absf(absf(lat)-half)>1.4: continue
+			var side := signf(lat)
+			var wall := course.data.left_walls[index] if side<0.0 else course.data.right_walls[index]
+			if wall<=0.01: continue
+			var base: float=corridor.point(s,side*half).y
+			if p.y+0.1<base+wall and p.y+4.3>base: return false
+	return true
 
 static func _ground_safe(course: Course,s: float,lat: float) -> bool:
 	if course.in_gap(s): return false

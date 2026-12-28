@@ -22,8 +22,8 @@ static func _unsupported(course: Course,s: float,lat: float) -> bool:
 ## The ground planner still owns execution. These are alternatives for costing,
 ## never directives that override the tactical planner or promise a safe route.
 static func build_ground(course: Course,corridor: RefCounted,option: Dictionary) -> Dictionary:
-	var start: float=option.station
-	var span: float=option.progress
+	var start: float=option.get("launch_s",option.station)
+	var span: float=option.progress+course.delta_s(start,float(option.station))
 	var count := clampi(ceili(span/STEP),2,MAX_STEPS)
 	var routes: Array[Dictionary]=[]
 	var signatures := {}
@@ -97,7 +97,7 @@ static func build_ground(course: Course,corridor: RefCounted,option: Dictionary)
 				last_lat=lat
 		if opened: continue
 		routes.append({"points":points,"offsets":offsets,"stations":stations,"flights":flights})
-	return {"routes":routes,"mandatory_hole":mandatory}
+	return {"routes":routes,"mandatory_hole":mandatory,"start":start,"span":span}
 
 ## Estimate a physically attainable speed/time trace. No boost is assumed.
 ## Brake backward into corners, accelerate forward with a conservative
@@ -176,6 +176,8 @@ static func compare(m: RacerMech,corridor: RefCounted,option: Dictionary,side: f
 	var credit := minf(0.22,float(option.progress)*0.0025)*interest
 	var rail_cost := rail_eta+rail_risk*risk_aversion-credit
 	var alternatives: Dictionary=option.get("ground_comparison",{})
+	var ground_start: float=alternatives.get("start",start)
+	var ground_d: float=corridor.course.delta_s(s,ground_start)
 	var best := INF
 	var best_eta := INF
 	var best_mode := ""
@@ -185,7 +187,7 @@ static func compare(m: RacerMech,corridor: RefCounted,option: Dictionary,side: f
 		var points: PackedVector3Array=route.points
 		var lat: float=route.offsets[0]
 		if not corridor.blocker_hit(m.global_position,points[0],BODY_PAD).is_empty(): continue
-		if not corridor.floor_blocks(s,current_lat,s+d,lat).is_empty(): continue
+		if not corridor.floor_blocks(s,current_lat,s+ground_d,lat).is_empty(): continue
 		var access := _approach(t,m.global_position,points[0],speed,absf(lat-current_lat))
 		var ground := pace(t,points,float(access.speed),false)
 		var viable := true
