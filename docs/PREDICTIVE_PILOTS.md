@@ -623,3 +623,44 @@ Headless regression fixture: run `tests/pilot_route_choice_probe.gd` with
 `--course=custom__route_choice_probe --shared-tuning` (without build).
 Remove the temporary generated scene afterward. Existing rail and
 world-recovery probes exercise real mounting, traversal and release.
+
+## Gap rail commitment and launch windows
+
+The designer's `rail gap confidence test` revealed a distinction between
+physical captures and deliberate approaches: the old catalogue recognized
+only the edge rail, and a pack's traffic veto abandoned its chosen route
+even when there was no viable ground alternative. The capture counter could
+therefore increase without the pilot success counter increasing.
+
+- A simple rail may now begin a short distance beyond a gap lip (up to
+  12 m to a supported sample). Its catalogue entry records a grounded
+  launch station; the controller uses the frame's normal descending-hop
+  intersection to acquire the rail. Ground alternatives are priced from
+  the supported launch station, not the middle of the hole.
+- When the comparison finds an unavoidable hole, pilots keep their
+  selected rail approach through ordinary traffic, using forward
+  headway and rail occupancy to slow behind another racer. Selection
+  favors nearby available rails and accounts for other pilots already
+  committed to the same rail. Optional rail approaches still yield.
+- Wider turn-in and a controlled overspeed approach are allowed for
+  required crossings if the available braking distance is sufficient.
+  No capture, boost, steering or collision physics is overridden.
+- Authored rails can leave the road guide even with legacy reset rules,
+  provided the path meets map-out and gate rules, clears generated
+  sidewalls and rejoins safe ground. The cost comparison, rather than
+  a fixed length-ratio cutoff, ranks these alternatives.
+
+The confidence lab regression (`tests/pilot_rail_confidence_probe.gd`)
+runs directly on the committed course, with `--course=custom_rail%20gap%20confidence%20test
+--shared-tuning --pack --racers=5 --ai=predictive` (also tested at nine
+entrants). Omit `--pack` for controlled opposite-edge overspeed and off-road
+bow tests, including rejection of an intact sidewall and a missed gate.
+No course is changed. Open-ground sessions automatically use Predictive.
+
+The rising rail in that fixture ends approximately 15 m above the deck;
+deliberate high-release/landing planning is still outside this policy.
+The edge rail ends approximately 0.15 m below the deck, so normal body
+collision may release it slightly early at the far lip. The physical
+crossing remains possible; the regression measures intentional capture,
+actual traversal and a reset-free return to the road, rather than
+requiring the edge rail to report a clean endpoint release.
