@@ -27,6 +27,10 @@ Sfx="*res://scripts/audio/sfx.gd"
 DevMenu="*res://scripts/ui/dev_menu.gd"
 Campaign="*res://campaign/controller.gd"
 
+[editor]
+
+run/main_run_args="-- --demo"
+
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/track_designer/plugin.cfg")
