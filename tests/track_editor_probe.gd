@@ -41,6 +41,29 @@ func run(plugin: EditorPlugin, root: TrackLayout) -> void:
 	history.redo()
 	root.refresh()
 
+	# Scatter must survive the real selection and undo stack.
+	dock.pick(points[1])
+	await tree.process_frame
+	var previous_count := root.get_child_count()
+	for button in dock._selection_box.find_children("*","Button",true,false):
+		if button.text == "Add scatter": button.pressed.emit()
+		if button.text == "Generate scatter": button.pressed.emit()
+	await tree.process_frame
+	var placed := root.get_child_count()==previous_count+1 and root.get_child(-1).has_method("build_scatter")
+	# The generated preview can also be the last child.
+	for child in root.get_children():
+		if child.has_method("build_scatter"): placed = true
+	check("scatter from selected road point",placed)
+	if placed:
+		for button in dock._selection_box.find_children("*","Button",true,false):
+			if button.text == "Rebuild scatter": button.pressed.emit()
+		await tree.process_frame
+		check("one scatter layer after rebuild",root.get_child_count()==previous_count+1)
+		history.undo()
+		history.undo()
+		await tree.process_frame
+		check("undo scatter leaves original scene",root.get_child_count()==previous_count)
+
 	# Selected point fields, including several at once.
 	before = root.geometry.fingerprint
 	dock.pick(points[1])

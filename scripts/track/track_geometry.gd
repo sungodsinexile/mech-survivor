@@ -146,6 +146,7 @@ func compile(layout: Node) -> void:
 					source.append(["reset",child.transform,child.size])
 			else: warnings.append(str(child.name)+": enable World boundaries to use this reset volume.")
 		else:
+			if child.has_method("build_scatter"): child.build_scatter()
 			# Kit pieces marked as obstacles, at any depth. Other scenery is ignored here.
 			for piece in KitPiece.all_under(child):
 				# Rivals remember one place for each obstacle, so a moving piece is left out for now.

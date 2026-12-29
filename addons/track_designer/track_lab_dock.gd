@@ -4,6 +4,7 @@ extends VBoxContainer
 ## track, drive it, select and edit road points, build ahead, place obstacles and gates, and fix
 ## problems. Edits come from TrackEdit and are all undoable.
 
+const Scatter := preload("res://addons/track_designer/scatter_edit.gd")
 const TrackMap := preload("res://addons/track_designer/track_map.gd")
 enum Tool { NONE, DRAW_ROAD, PLACE_ITEM }
 const GOOD := Color(0.5, 0.95, 0.6)
@@ -297,9 +298,11 @@ func _rebuild_selection(nodes: Array) -> void:
 	elif others.size() == 1 and others[0] is TrackMarker: _show_gate(_selection_box, others[0])
 	elif others.size() == 1 and others[0] is TrackResetVolume: _show_reset_volume(_selection_box,others[0])
 	elif others.size() == 1 and others[0] is KitPiece: _show_kit_piece(_selection_box, others[0])
+	elif others.size() == 1 and others[0].has_method("build_scatter"):
+		_scatter_panel(_selection_box,track.get_node_or_null(NodePath(others[0].recipe.point)) as TrackPoint,others[0])
 	elif others.is_empty(): _text(_selection_box, "Nothing selected. Click a numbered point in the 3D view or on the map. Hold Shift to select several.", true)
 	if track.geometry != null and (selected_points.size() != 1 or not selected_points[0].is_open()): track.hide_floor()
-	if selected_points.is_empty() and others.size() == 1 and not others[0] is TrackResetVolume: _show_movement(_selection_box, others[0])
+	if selected_points.is_empty() and others.size() == 1 and not others[0] is TrackResetVolume and not others[0].has_method("build_scatter"): _show_movement(_selection_box, others[0])
 	_binding_scope = ""
 
 
@@ -331,10 +334,76 @@ func _show_points(box: VBoxContainer) -> void:
 		func(i: int) -> void: _set_property(selected_points, "custom_grade", i == 1, "Change slope"))
 	var slope := _point_number(box, "Slope amount", "Metres climbed for every 100 m of road. Negative goes downhill.", "grade_percent", -200, 200, 1, "%")
 	_show_when(slope, func() -> bool: return one.custom_grade)
-	if single: _show_stretch(box, one)
+	if single:
+		_scatter_panel(box,one)
+		_show_stretch(box, one)
 	box.add_child(HSeparator.new())
 	if single: _button(box, "Copy to every point", "Gives every road point this one's width, bank and wall heights.", copy_cross_section)
 	_button(box, "Delete point" if single else "Delete %d points" % selected_points.size(), "The road joins up across the gap.", delete_selected)
+
+
+func _scatter_panel(box: VBoxContainer, point: TrackPoint, old: Node3D = null) -> void:
+	var opts: Dictionary = Scatter.DEFAULTS.duplicate()
+	if old != null: opts.merge(old.get("recipe"),true)
+	var panel := VBoxContainer.new()
+	if old == null:
+		_button(box,"Add scatter","Dress the stretch leaving this point.",func() -> void: panel.visible = not panel.visible)
+	else:
+		_text(box,"%d pieces from %s. Rebuild after editing the road." % [old.get("placements").size(),opts.point])
+		_button(box,"Remove scatter","Remove the whole layer.",_delete_node.bind(old))
+		if point == null:
+			_text(box,"Source point missing. This layer keeps its saved positions.")
+			panel.free()
+			return
+	box.add_child(panel)
+	panel.visible = old != null
+	var path := LineEdit.new()
+	path.text = opts.path
+	path.placeholder_text = "res:// folder or mesh"
+	path.text_changed.connect(func(value: String) -> void: opts.path = value.strip_edges())
+	panel.add_child(path)
+	var row := HBoxContainer.new()
+	panel.add_child(row)
+	for folder: bool in [false,true]:
+		_button(row,"Kit folder" if folder else "Mesh","Choose a project asset.",func() -> void:
+			var dialog := EditorFileDialog.new()
+			dialog.access = EditorFileDialog.ACCESS_RESOURCES
+			dialog.file_mode = EditorFileDialog.FILE_MODE_OPEN_DIR if folder else EditorFileDialog.FILE_MODE_OPEN_FILE
+			if not folder: dialog.filters = PackedStringArray(["*.obj,*.mesh,*.res,*.tres ; Mesh"])
+			panel.add_child(dialog)
+			dialog.current_dir = opts.path if DirAccess.dir_exists_absolute(opts.path) else String(opts.path).get_base_dir()
+			var choose := func(value: String) -> void:
+				opts.path = value
+				path.text = value
+			dialog.file_selected.connect(choose)
+			dialog.dir_selected.connect(choose)
+			dialog.visibility_changed.connect(func() -> void:
+				if not dialog.visible: dialog.queue_free())
+			dialog.popup_centered_ratio(0.6))
+	var pattern := LineEdit.new()
+	pattern.placeholder_text = "Folder filter, e.g. post,box"
+	pattern.tooltip_text = "Include names containing any comma-separated term. Blank includes the entire kit."
+	pattern.text = opts.filter
+	pattern.text_changed.connect(func(value: String) -> void: opts.filter = value.strip_edges())
+	panel.add_child(pattern)
+	_choice(panel,"Placement","Edge offsets use positive right.",Scatter.RULES,func(): return opts.rule,func(i): opts.rule=i)
+	_choice(panel,"Finish","Override the mesh material.",Scatter.FINISHES,func(): return opts.finish,func(i): opts.finish=i)
+	_choice(panel,"Collision","Box obstacles for solid props only.",["Decoration","Box obstacle"],func(): return int(opts.solid),func(i): opts.solid=i==1)
+	var joined := func() -> bool: return opts.rule>=5
+	var yaw := _choice(panel,"Turn","Rotate around road normal.",["0°","90°","180°","270°"],func(): return opts.yaw,func(i): opts.yaw=i)
+	_show_when(yaw,func(): return not joined.call())
+	var flip := _choice(panel,"Facing","Reverse wall facing.",["Default","Reverse"],func(): return int(opts.get("reverse",false)),func(i): opts.reverse=i==1)
+	_show_when(flip,joined)
+	_show_when(_text(panel,"Joined runs fit one mesh end to end along its longest horizontal axis. Choose Decoration.",true),joined)
+	for spec in [["segments","Stretches",1,32,1,""],["spacing","Spacing",1,200,1,"m"],["density","Density",1,100,1,"%"],["seed","Seed",0,9999,1,""],["scale","Scale",0.1,20,0.1,"×"],["offset","Right offset",-100,100,0.25,"m"],["lift","Height",-50,50,0.25,"m"]]:
+		var key: String = spec[0]
+		var field := _number(panel,spec[1],"",spec[2],spec[3],spec[4],spec[5],func(): return opts[key],func(v): opts[key]=int(v) if key in ["segments","seed"] else v)
+		if key in ["spacing","density","seed"]: _show_when(field,func(): return not joined.call())
+		if key=="offset": _show_when(field,func(): return opts.rule!=4)
+	_text(panel,"Built roads only. Skips open ground and gaps. Inspect box obstacles before racing.",true)
+	_button(panel,"Rebuild scatter" if old else "Generate scatter","Undo as one edit.",func() -> void:
+		var change := Scatter.generate(track,point,opts,old)
+		if commit(change): tell("Placed %d pieces." % change.added[0].get("placements").size(),GOOD))
 
 
 ## The road between this point and the next.

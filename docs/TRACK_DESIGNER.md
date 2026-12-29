@@ -17,6 +17,24 @@ Track Lab makes closed circuits, A to B races and test roads. Everything happens
 
 Change the type at any time under **Track settings**. The road stays where it is. **Copy of the open track** in the New track list makes a variant to experiment on.
 
+## Dress a road with scatter
+
+Select one V2 road point and open **Add scatter**. **Stretches** counts outgoing segments from that point. Choose **Mesh** for a single imported OBJ or **Kit folder** for a seeded mix of meshes directly inside a project folder. Use the optional name filter to include any matching term, such as `post,box`. Press **Generate scatter** and save the course. Each layer is a single undoable edit.
+
+| Try this with the Dry Dock kit | Placement | Settings |
+|---|---|---|
+| Speed cues on the freeway | Both edges | `res://kits/dry_dock`, filter `post`, spacing 28 m, density 85%, structural steel, decoration |
+| Repeating wall | Joined left or right | `highway_wall_side.obj`, stained concrete, decoration. Reverse the facing if necessary. |
+| Reaction test | Random across road | `small_box.obj`, spacing 65 m, density 60%, safety paint, box obstacle |
+
+Spacing divides the run into approximately equal slots. Density gives the chance of filling each slot. Change Seed for another arrangement. **Right offset** is signed relative to travel. Zero puts edge props directly on the boundary. For clearance outside both edges, create separate left and right layers with negative and positive offsets respectively. Height follows the road normal. **Original** keeps mesh materials. Other finishes override every surface.
+
+Select the generated **Scatter_…** node in the Scene tree to rebuild or remove it. Saved poses and mesh references stay fixed during races and when the folder changes. Rebuild after moving points or changing asset dimensions. Keep the source point name stable. Pivots can move because the layer places the bottom centre of each mesh's bounds. Joined runs automatically align the longer horizontal axis, then fit each panel between adjacent anchors. Very tight curves can open the outer corners of thick panels.
+
+**Decoration** has no collision. **Box obstacle** creates one solid oriented box per prop and uses the existing kit obstacle system for rival avoidance. Use solid, compact meshes. An arch or gantry would block the opening. The generator skips sites near start, finish and checkpoint stations for solids and checks basic passing width. It cannot guarantee a route around overlapping layers or hand-placed objects. Test with a pack. Joined walls are decorative. Use road wall height for continuous barriers.
+
+The first version follows generated road surfaces only. It skips gaps and open ground, including custom decks where the guide can be above the actual floor. Each layer supports up to 256 slots. Split longer runs or increase spacing. Folders support imported OBJ and Mesh resources, including mesh .tres and .res files. Packed scenes are excluded.
+
 ## The dock, top to bottom
 
 - **Status.** Type, length, height range and whether it can be raced. **Drive from point** starts at the selected point, at **Point speed**. It needs no markers and does not change the track.
