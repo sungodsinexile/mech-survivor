@@ -300,7 +300,9 @@ func _rebuild_selection(nodes: Array) -> void:
 	elif others.size() == 1 and others[0] is KitPiece: _show_kit_piece(_selection_box, others[0])
 	elif others.size() == 1 and others[0].has_method("build_scatter"):
 		_scatter_panel(_selection_box,track.get_node_or_null(NodePath(others[0].recipe.point)) as TrackPoint,others[0])
-	elif others.is_empty(): _text(_selection_box, "Nothing selected. Click a numbered point in the 3D view or on the map. Hold Shift to select several.", true)
+	elif others.is_empty():
+		_layers(_selection_box,null)
+		_text(_selection_box, "Nothing selected. Click a numbered point in the 3D view or on the map. Hold Shift to select several.", true)
 	if track.geometry != null and (selected_points.size() != 1 or not selected_points[0].is_open()): track.hide_floor()
 	if selected_points.is_empty() and others.size() == 1 and not others[0] is TrackResetVolume and not others[0].has_method("build_scatter"): _show_movement(_selection_box, others[0])
 	_binding_scope = ""
@@ -335,11 +337,63 @@ func _show_points(box: VBoxContainer) -> void:
 	var slope := _point_number(box, "Slope amount", "Metres climbed for every 100 m of road. Negative goes downhill.", "grade_percent", -200, 200, 1, "%")
 	_show_when(slope, func() -> bool: return one.custom_grade)
 	if single:
+		_layers(box,one)
 		_scatter_panel(box,one)
 		_show_stretch(box, one)
 	box.add_child(HSeparator.new())
 	if single: _button(box, "Copy to every point", "Gives every road point this one's width, bank and wall heights.", copy_cross_section)
 	_button(box, "Delete point" if single else "Delete %d points" % selected_points.size(), "The road joins up across the gap.", delete_selected)
+
+
+# Keep layer links separate from the input bindings. Undo can restore a layer
+# without changing selection, and must not clear an in-progress recipe.
+var _layer_box: VBoxContainer
+var _layer_point: TrackPoint
+var _layer_ids: Array = []
+
+
+func _layers(box: VBoxContainer, point: TrackPoint) -> void:
+	_layer_point = point
+	_layer_box = VBoxContainer.new()
+	box.add_child(_layer_box)
+	_layer_ids = []
+	_sync_layers()
+
+
+func _sync_layers() -> void:
+	if not is_instance_valid(track) or not is_instance_valid(_layer_box) or not _layer_box.is_inside_tree(): return
+	var points := TrackEdit.points_of(track)
+	var selected := points.find(_layer_point)
+	var layers: Array[Node3D] = []
+	for node in track.get_children():
+		if not node.has_method("build_scatter"): continue
+		var opts: Dictionary = node.recipe
+		var start := points.find(track.get_node_or_null(NodePath(opts.point)))
+		if selected>=0:
+			if start<0: continue
+			var delta := selected-start
+			if track.closed_circuit: delta=posmod(delta,points.size())
+			if delta<0 or delta>=opts.segments: continue
+		layers.append(node)
+	var ids := layers.map(func(n: Node): return n.get_instance_id())
+	if ids==_layer_ids: return
+	_layer_ids=ids
+	for child in _layer_box.get_children():
+		_layer_box.remove_child(child)
+		child.queue_free()
+	if layers.is_empty(): return
+	_text(_layer_box,"Scatter layers (%d)" % layers.size())
+	for layer in layers:
+		var opts: Dictionary = layer.recipe
+		var profile := int(opts.get("profile",0))
+		var label := "%s · %s" % [String(opts.path).get_file(),Scatter.RULES[opts.rule]]
+		if profile:
+			label = "%s · %s · %.2f m" % [Scatter.PROFILES[profile],Scatter.RULES[opts.edge],opts.height]
+		_text(_layer_box,"%s — %s" % [layer.name,label],true)
+		var row := HBoxContainer.new()
+		_layer_box.add_child(row)
+		_button(row,"Edit layer","Select this layer and change its recipe.",pick.bind(layer))
+		_button(row,"Delete layer","Remove only this layer. Undo restores it.",_delete_node.bind(layer))
 
 
 func _scatter_panel(box: VBoxContainer, point: TrackPoint, old: Node3D = null) -> void:
@@ -355,22 +409,37 @@ func _scatter_panel(box: VBoxContainer, point: TrackPoint, old: Node3D = null) -
 			_text(box,"Source point missing. This layer keeps its saved positions.")
 			panel.free()
 			return
+		_button(box,"Back to road point","See all layers on this stretch.",pick.bind(point))
 	box.add_child(panel)
 	panel.visible = old != null
+	_choice(panel,"Source","Build a profile or place imported meshes.",Scatter.PROFILES,func(): return opts.profile,func(i): opts.profile=i)
+	var built := func() -> bool: return opts.profile!=0
+	var assets := VBoxContainer.new()
+	panel.add_child(assets)
+	_show_when(assets,func(): return not built.call())
+	var profile := VBoxContainer.new()
+	panel.add_child(profile)
+	_show_when(profile,built)
+	_choice(profile,"Side","",Scatter.RULES.slice(0,3),func(): return opts.edge,func(i): opts.edge=i)
+	for spec in [["height","Profile height",0.2,30],["thickness","Thickness",0.1,5],["outset","Outward offset",-20,20],["pitch","Post interval",1,30]]:
+		var key: String = spec[0]
+		var field := _number(profile,spec[1],"",spec[2],spec[3],0.05,"m",func(): return opts[key],func(v): opts[key]=v)
+		if key=="pitch": _show_when(field,func(): return opts.profile==2)
+	_text(profile,"Visual profile follows the road. Use road wall heights for collision. Original uses structural steel.",true)
 	var path := LineEdit.new()
 	path.text = opts.path
 	path.placeholder_text = "res:// folder or mesh"
 	path.text_changed.connect(func(value: String) -> void: opts.path = value.strip_edges())
-	panel.add_child(path)
+	assets.add_child(path)
 	var row := HBoxContainer.new()
-	panel.add_child(row)
+	assets.add_child(row)
 	for folder: bool in [false,true]:
 		_button(row,"Kit folder" if folder else "Mesh","Choose a project asset.",func() -> void:
 			var dialog := EditorFileDialog.new()
 			dialog.access = EditorFileDialog.ACCESS_RESOURCES
 			dialog.file_mode = EditorFileDialog.FILE_MODE_OPEN_DIR if folder else EditorFileDialog.FILE_MODE_OPEN_FILE
 			if not folder: dialog.filters = PackedStringArray(["*.obj,*.mesh,*.res,*.tres ; Mesh"])
-			panel.add_child(dialog)
+			assets.add_child(dialog)
 			dialog.current_dir = opts.path if DirAccess.dir_exists_absolute(opts.path) else String(opts.path).get_base_dir()
 			var choose := func(value: String) -> void:
 				opts.path = value
@@ -385,25 +454,30 @@ func _scatter_panel(box: VBoxContainer, point: TrackPoint, old: Node3D = null) -
 	pattern.tooltip_text = "Include names containing any comma-separated term. Blank includes the entire kit."
 	pattern.text = opts.filter
 	pattern.text_changed.connect(func(value: String) -> void: opts.filter = value.strip_edges())
-	panel.add_child(pattern)
-	_choice(panel,"Placement","Edge offsets use positive right.",Scatter.RULES,func(): return opts.rule,func(i): opts.rule=i)
+	assets.add_child(pattern)
+	_choice(assets,"Placement","Edge offsets use positive right.",Scatter.RULES,func(): return opts.rule,func(i): opts.rule=i)
 	_choice(panel,"Finish","Override the mesh material.",Scatter.FINISHES,func(): return opts.finish,func(i): opts.finish=i)
-	_choice(panel,"Collision","Box obstacles for solid props only.",["Decoration","Box obstacle"],func(): return int(opts.solid),func(i): opts.solid=i==1)
+	_choice(assets,"Collision","Box obstacles for solid props only.",["Decoration","Box obstacle"],func(): return int(opts.solid),func(i): opts.solid=i==1)
 	var joined := func() -> bool: return opts.rule>=5
-	var yaw := _choice(panel,"Turn","Rotate around road normal.",["0°","90°","180°","270°"],func(): return opts.yaw,func(i): opts.yaw=i)
+	var yaw := _choice(assets,"Turn","Rotate around road normal.",["0°","90°","180°","270°"],func(): return opts.yaw,func(i): opts.yaw=i)
 	_show_when(yaw,func(): return not joined.call())
-	var flip := _choice(panel,"Facing","Reverse wall facing.",["Default","Reverse"],func(): return int(opts.get("reverse",false)),func(i): opts.reverse=i==1)
+	var flip := _choice(assets,"Facing","Reverse wall facing.",["Default","Reverse"],func(): return int(opts.get("reverse",false)),func(i): opts.reverse=i==1)
 	_show_when(flip,joined)
-	_show_when(_text(panel,"Joined runs fit one mesh end to end along its longest horizontal axis. Choose Decoration.",true),joined)
-	for spec in [["segments","Stretches",1,32,1,""],["spacing","Spacing",1,200,1,"m"],["density","Density",1,100,1,"%"],["seed","Seed",0,9999,1,""],["scale","Scale",0.1,20,0.1,"×"],["offset","Right offset",-100,100,0.25,"m"],["lift","Height",-50,50,0.25,"m"]]:
+	_show_when(_text(assets,"Joined runs fit one mesh end to end along its longest horizontal axis. Choose Decoration.",true),joined)
+	for spec in [["segments","Stretches",1,32,1,""],["spacing","Spacing",1,200,1,"m"],["density","Density",1,100,1,"%"],["seed","Seed",0,9999,1,""],["scale","Scale",0.1,20,0.1,"×"],["offset","Right offset",-100,100,0.25,"m"],["lift","Vertical offset",-50,50,0.25,"m"]]:
 		var key: String = spec[0]
-		var field := _number(panel,spec[1],"",spec[2],spec[3],spec[4],spec[5],func(): return opts[key],func(v): opts[key]=int(v) if key in ["segments","seed"] else v)
+		var field := _number(panel if key in ["segments","lift"] else assets,spec[1],"",spec[2],spec[3],spec[4],spec[5],func(): return opts[key],func(v): opts[key]=int(v) if key in ["segments","seed"] else v)
 		if key in ["spacing","density","seed"]: _show_when(field,func(): return not joined.call())
 		if key=="offset": _show_when(field,func(): return opts.rule!=4)
 	_text(panel,"Built roads only. Skips open ground and gaps. Inspect box obstacles before racing.",true)
 	_button(panel,"Rebuild scatter" if old else "Generate scatter","Undo as one edit.",func() -> void:
 		var change := Scatter.generate(track,point,opts,old)
-		if commit(change): tell("Placed %d pieces." % change.added[0].get("placements").size(),GOOD))
+		if commit(change):
+			var layer := change.added[0] as Scatter.Layer
+			var n := layer.placements.size()
+			var target := int(layer.recipe.get("target",n))
+			if n<target: tell("Placed %d of %d. Other sites failed road or clearance checks." % [n,target],CAUTION)
+			else: tell("Generated %d %s." % [n,"runs" if opts.profile else "pieces"],GOOD))
 
 
 ## The road between this point and the next.
@@ -980,6 +1054,7 @@ func _process(dt: float) -> void:
 	if _sync_wait < 0.2: return
 	_sync_wait = 0.0
 	look_for_track()
+	_sync_layers()
 	_sync_fields()
 
 

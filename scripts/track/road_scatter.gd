@@ -1,5 +1,6 @@
 @tool
 extends Node3D
+const Profile = preload("res://scripts/track/road_profile.gd")
 ## A saved layer stores the selected meshes and road poses. Folder changes never
 ## reshuffle a race. Re-evaluate mesh bounds on load so pivot fixes are harmless.
 @export_storage var recipe: Dictionary
@@ -15,6 +16,12 @@ func _ready() -> void:
 func build_scatter() -> void:
 	if get_child_count() > 0: return
 	for item in placements:
+		if item.has("frames"):
+			var run := MeshInstance3D.new()
+			run.mesh = Profile.build(item.frames,recipe)
+			run.material_override = finish
+			add_child(run)
+			continue
 		var mesh := item.mesh as Mesh
 		if mesh == null: continue
 		var bounds := mesh.get_aabb()

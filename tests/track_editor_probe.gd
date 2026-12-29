@@ -59,6 +59,31 @@ func run(plugin: EditorPlugin, root: TrackLayout) -> void:
 			if button.text == "Rebuild scatter": button.pressed.emit()
 		await tree.process_frame
 		check("one scatter layer after rebuild",root.get_child_count()==previous_count+1)
+		dock.pick(points[1])
+		await tree.process_frame
+		var original: int = dock._layer_ids[0] if not dock._layer_ids.is_empty() else 0
+		for button in dock._selection_box.find_children("*","Button",true,false):
+			if button.text=="Generate scatter": button.pressed.emit()
+		await tree.process_frame
+		dock.pick(points[1])
+		await tree.process_frame
+		check("both scatter layers listed",dock._layer_ids.size()==2)
+		if dock._layer_ids.size()==2:
+			var buttons: Array = dock._layer_box.find_children("*","Button",true,false)
+			buttons[0].pressed.emit()
+			await tree.process_frame
+			check("edit first layer",EditorInterface.get_selection().get_selected_nodes().has(instance_from_id(original)))
+			dock.pick(points[1])
+			await tree.process_frame
+			dock._layer_box.find_children("*","Button",true,false)[-1].pressed.emit()
+			await tree.process_frame
+			dock._sync_layers()
+			check("delete only second layer",dock._layer_ids==[original])
+			history.undo()
+			await tree.process_frame
+			dock._sync_layers()
+			check("undo restores both layers",dock._layer_ids.size()==2)
+		history.undo()
 		history.undo()
 		history.undo()
 		await tree.process_frame

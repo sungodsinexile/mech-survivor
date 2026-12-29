@@ -5,7 +5,8 @@ const Layer = preload("res://scripts/track/road_scatter.gd")
 const RULES := ["Left edge", "Right edge", "Both edges", "Centre", "Random across road", "Joined left", "Joined right"]
 const LIMIT := 256
 const FINISHES := ["Original", "structural_steel", "painted_steel", "rusty_steel", "damaged_steel", "scratched_steel", "concrete", "stained_concrete", "stone_ground", "dirt", "safety_paint", "machinery"]
-const DEFAULTS := {"path":"res://kits/dry_dock/small_post.obj", "filter":"", "rule":2, "spacing":30.0, "density":100.0,
+const PROFILES := ["Mesh / kit","Highway barrier","Three-rail fence"]
+const DEFAULTS := {"profile":0,"edge":2,"height":2.0,"thickness":0.65,"pitch":6.0,"outset":0.0,"path":"res://kits/dry_dock/small_post.obj", "filter":"", "rule":2, "spacing":30.0, "density":100.0,
 	"scale":1.0, "offset":0.0, "lift":0.0, "yaw":0, "seed":1, "solid":false, "finish":1, "segments":1}
 
 
@@ -63,19 +64,28 @@ static func generate(layout: TrackLayout, point: TrackPoint, opts: Dictionary, o
 	if start < 0 or end < 0: return TrackEdit.fail("No samples for this stretch.")
 	var a := g.distances[start]
 	var b := g.distances[end] + (g.length if end<=start else 0.0)
-	var meshes := sources(opts.path,opts.filter)
-	if meshes.is_empty(): return TrackEdit.fail("Choose a project mesh or folder of imported 3D meshes.")
-	var joined: bool = opts.rule >= 5
-	if joined and meshes.size()!=1: return TrackEdit.fail("Choose one wall or fence mesh to join.")
-	if joined and opts.solid: return TrackEdit.fail("Joined walls are visual. Use road wall heights for collision.")
+	var profile := int(opts.get("profile",0))
+	var joined: bool = profile==0 and opts.rule >= 5
 	var layer := Layer.new()
-	layer.name = "Scatter_" + str(point.name)
+	layer.name = old.name if old else "Scatter_" + str(point.name)
 	layer.recipe = opts.duplicate()
 	layer.recipe.point = str(point.name)
+	layer.recipe.erase("target")
 	if opts.finish > 0:
 		layer.finish = load("res://materials/illustrated/"+FINISHES[opts.finish]+".tres")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = opts.seed
+	var meshes: Array[Mesh] = []
+	if profile:
+		layer.recipe.solid = false
+		layer.recipe.path = ""
+		if layer.finish == null: layer.finish=load("res://materials/illustrated/structural_steel.tres")
+		_profiles(g,start,end if end>start else end+g.n,layer)
+	else:
+		meshes = sources(opts.path,opts.filter)
+		if meshes.is_empty() or (joined and (meshes.size()!=1 or opts.solid)):
+			layer.free()
+			return TrackEdit.fail("Joined runs need one mesh and Decoration collision." if joined else "Choose an imported mesh or check the folder filter.")
 	if joined:
 		var mesh := meshes[0]
 		var size := mesh.get_aabb().size
@@ -99,42 +109,100 @@ static func generate(layout: TrackLayout, point: TrackPoint, opts: Dictionary, o
 				if opts.get("reverse",false): basis = basis * Basis(Vector3.UP,PI)
 				layer.placements.append({"mesh":mesh,"pose":Transform3D(basis,(last+pos)*0.5)})
 			last = pos
-	else:
-		var sides := [[-1.0],[1.0],[-1.0,1.0],[0.0],[0.0]]
+	elif not profile:
+		var sides: Array = [[-1.0],[1.0],[-1.0,1.0],[0.0],[0.0]][opts.rule]
 		var slots := maxi(1,floori((b-a)/opts.spacing))
-		if slots*sides[opts.rule].size()>LIMIT:
+		var total := slots*sides.size()
+		var target := maxi(1,roundi(total*float(opts.density)/100.0))
+		# Sample without replacement. Retry unsuitable sites until the requested
+		# count is met or all candidates have been considered.
+		var order := range(total)
+		var occupied: Array[Vector3] = []
+		var rejected := {"gap or open ground":0,"too wide":0,"near gate":0,"passing width":0,"overlap":0}
+		for k in total:
+			if layer.placements.size()>=target: break
+			var j := rng.randi_range(k,total-1)
+			var site: int = order[j]
+			order[j] = order[k]
+			var side: float = sides[site%sides.size()]
+			var s := lerpf(a,b,(floorf(float(site)/sides.size())+0.5)/slots)
+			var mesh := meshes[rng.randi_range(0,meshes.size()-1)]
+			var size := mesh.get_aabb().size * float(opts.scale)
+			if opts.yaw%2: size = Vector3(size.z,size.y,size.x)
+			var radius := Vector2(size.x,size.z).length()*0.5
+			var half := g.widths[g.idx(s)]*0.5
+			var lateral := half*side + float(opts.offset)
+			if opts.rule==4:
+				var room := half-size.x*0.5-1.0
+				if room<=0:
+					rejected["too wide"]+=1
+					continue
+				lateral = rng.randf_range(-room,room)
+			if not _road(g,s-size.z*0.5,s+size.z*0.5):
+				rejected["gap or open ground"]+=1
+				continue
+			if opts.solid:
+				if protected(g,s,radius):
+					rejected["near gate"]+=1
+					continue
+				if half+absf(lateral)-radius < 9.0 or (opts.rule==2 and (absf(lateral)-radius < 4.5 or lateral*side<=0)):
+					rejected["passing width"]+=1
+					continue
+				var overlaps := false
+				for other in occupied:
+					if Vector2(g.delta(s,other.x),lateral-other.y).length() < radius+other.z+2.0:
+						overlaps=true
+						break
+				if overlaps:
+					rejected["overlap"]+=1
+					continue
+				occupied.append(Vector3(s,lateral,radius))
+			if layer.placements.size()>=LIMIT:
+				layer.free()
+				return TrackEdit.fail("More than 256 objects fit. Lower density, increase spacing or split the layer.")
+			var pose := frame(g,s).translated_local(Vector3(lateral,opts.lift,0))
+			pose.basis = pose.basis * Basis(Vector3.UP,opts.yaw*PI/2) * float(opts.scale)
+			layer.placements.append({"mesh":mesh,"pose":pose})
+		layer.recipe.target = target
+		if layer.placements.is_empty():
+			var reasons := PackedStringArray()
+			for reason in rejected:
+				if rejected[reason]>0: reasons.append("%d %s" % [rejected[reason],reason])
 			layer.free()
-			return TrackEdit.fail("Over 256 slots. Increase spacing or shorten this layer.")
-		for k in slots:
-			var s := lerpf(a,b,(k+0.5)/slots)
-			for side: float in sides[opts.rule]:
-				if rng.randf()*100.0 > opts.density: continue
-				var mesh := meshes[rng.randi_range(0,meshes.size()-1)]
-				var size := mesh.get_aabb().size * float(opts.scale)
-				if opts.yaw%2: size = Vector3(size.z,size.y,size.x)
-				var radius := Vector2(size.x,size.z).length()*0.5
-				var half := g.widths[g.idx(s)]*0.5
-				var lateral := half*side + float(opts.offset)
-				if opts.rule==4:
-					var room := half-size.x*0.5-1.0
-					if room<=0: continue
-					lateral = rng.randf_range(-room,room)
-				if not _road(g,s-size.z*0.5,s+size.z*0.5): continue
-				if opts.solid:
-					if protected(g,s,radius) or size.z+2.0 > (b-a)/slots: continue
-					if half+absf(lateral)-radius < 9.0: continue
-					if opts.rule==2 and (absf(lateral)-radius < 4.5 or lateral*side<=0): continue
-				var pose := frame(g,s).translated_local(Vector3(lateral,opts.lift,0))
-				pose.basis = pose.basis * Basis(Vector3.UP,opts.yaw*PI/2) * float(opts.scale)
-				layer.placements.append({"mesh":mesh,"pose":pose})
+			return TrackEdit.fail("No usable sites. " + ", ".join(reasons))
 	if layer.placements.is_empty():
 		layer.free()
-		return TrackEdit.fail("No sites fit. Check road, spacing, density and clearance from gates.")
+		return TrackEdit.fail("No continuous built road here. Check for gaps or open ground.")
 	var change := TrackEdit.Change.new("Generate road scatter")
 	if old != null: change.removed.append(old)
-	change.add(layer)
+	change.add(layer,old.get_index() if old else -1)
 	change.select.append(layer)
 	return change
+
+
+# Share the road renderer's adaptive rings. Clip the runs to the requested
+# point span, including selections across the circuit seam.
+static func _profiles(g: TrackGeometry, start: int, end: int, layer: Layer) -> void:
+	var recipe := layer.recipe
+	var sides: Array = [[-1.0],[1.0],[-1.0,1.0]][recipe.edge]
+	for rings in TrackRoadMesh.ring_runs(g):
+		for shift: int in ([-g.n,0,g.n] if g.closed else [0]):
+			var lo := maxi(start,rings[0]+shift)
+			var hi := mini(end,rings[-1]+shift)
+			if hi<=lo: continue
+			var indices := PackedInt32Array([lo])
+			for r in rings:
+				if lo<r+shift and r+shift<hi: indices.append(r+shift)
+			indices.append(hi)
+			for side: float in sides:
+				var frames: Array[Transform3D] = []
+				for r in indices:
+					var i := r%g.n
+					var axis := g.right[i]*side
+					var up := g.up[i]
+					var base := g.edge(i,side)+axis*float(recipe.outset)+up*float(recipe.lift)
+					frames.append(Transform3D(Basis(axis,up,axis.cross(up)).orthonormalized(),base))
+				layer.placements.append({"frames":frames})
 
 
 static func _road(g: TrackGeometry, a: float, b: float) -> bool:
