@@ -1,8 +1,20 @@
-[gd_resource type="Resource" load_steps=2 format=3]
+[gd_resource type="Resource" format=3 uid="uid://cxglswvhgrowl"]
 
-[ext_resource type="Script" path="res://campaign/config.gd" id="1"]
+[ext_resource type="Script" uid="uid://bri1ne30jw2ca" path="res://campaign/config.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-pool = {"custom_Shipyard%20%281st%20level%29": 3, "ridgeline": 3, "descent": 3}
-targets = {"custom_Shipyard%20%281st%20level%29": [138.15, 152.0, 166.0], "ridgeline": [101.0, 111.1, 121.2], "descent": [104.767, 115.25, 125.75]}
+sticker_price = null
+targets = {
+"custom_Shipyard%20%281st%20level%29": [138.15, 152.0, 166.0],
+"descent": [104.767, 115.25, 125.75],
+"ridgeline": [101.0, 111.1, 121.2]
+}
+pool = {
+"custom_Shipyard%20%281st%20level%29": 3,
+"custom_hill%20test": 1,
+"descent": 3,
+"ridgeline": 3,
+"speedway": 1,
+"technical": 2
+}

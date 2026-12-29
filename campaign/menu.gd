@@ -126,8 +126,7 @@ func show_page(next: String) -> void:
 			common()
 			button("Quit",get_tree().quit)
 			model("medium" if s.is_empty() else s.frame)
-			line(sheet,"WINNING, OR YOUR MECH?",36,ORANGE)
-			line(sheet,"Race for credits. Pay for damage. Decide when to go home.")
+			line(sheet,"AMATEUR MECH SUIT RACING",36,ORANGE)
 		"frame":
 			header.text = "SELECT YOUR FRAME"
 			for id in FRAMES:
@@ -275,7 +274,7 @@ func results(s: Dictionary) -> void:
 		var n: Dictionary = s.nights.back()
 		line(sheet,{"completed":"Night complete","left":"Went home early","failure":"Frame failed. Last prize forfeited.","retired":"Retired. Last prize forfeited."}[n.reason],29,ORANGE)
 		line(sheet,"NET  %+d CR     /     BALANCE  %d CR" % [n.net,s.balance],32,CYAN)
-		line(sheet,"Repaired to %d integrity. Debt never blocks entry." % s.integrity)
+		line(sheet,"Repaired to %d integrity." % s.integrity)
 		button("Campaign summary" if s.day==s.config.days else "Return to garage",host.advance)
 	else:
 		line(sheet,"GO HOME NOW    %+d CR NET" % host.run.net(),32,CYAN)
@@ -310,19 +309,15 @@ func help() -> void:
 	header.text = "HOW TO PLAY"
 	button("Back",back)
 	var c: Dictionary = host.run.s.config if host.run.s.size() else host.Config.snapshot()
-	line(actions,"THE WAGER",26,ORANGE)
-	line(actions,"Crashes cost %d integrity. Destruction adds %d. Each armor unit burned for thrust costs %.2f." % [c.crash,c.death,c.armor],22)
-	line(actions,"Leave and pay %d cr per lost point. Stay and risk losing the next prize at zero integrity." % c.repair,22)
-	line(actions,"Spend %d cr from tonight to restore up to %d and enter immediately." % [c.patch_cost,c.patch_gain],22)
+	
 	var sticks := Game.boost_input_mode != "buttons"
 	line(sheet,"PILOT CONTROLS     /     PAD   +   KEYBOARD",26,CYAN)
 	line(sheet,("RT or left stick up" if sticks else "RT")+" / W to accelerate. Left stick / A D to steer.")
 	line(sheet,"Brake with LT / S. Steer hard, then tap the brake to drift.")
-	line(sheet,"Right stick / Q forward, Z left, C right, X back. Combine for diagonals." if sticks else "Hold Square / X button or Q for boost. L1 and R1 / Z and C for side thrust.")
-	if Game.boost_input_mode == "hybrid": line(sheet,"Flick for a kick. Hold for sustained thrust.")
-	line(sheet,"Cross / A / Space to hop. Hold for jets and steer in flight. Hold Triangle / Y / R to reset.")
+	line(sheet,"Right stick boosts you in the direction pressed")
+	line(sheet,"X / A / Space to hop. Hold for flight. Hold Triangle / Y / R to reset.")
 	line(sheet,("R1" if sticks and Game.ranged_enabled else "Circle / B")+" / F to attack. Select / Esc to pause.")
-	line(sheet,"Cyan energy powers thrust. Emergency overdraw burns white armor when energy runs out. Empty armor destroys the frame. Both refill each race. Integrity carries over.",23,ORANGE)
+	line(sheet,"Use energy to boost, when out of energy you will burn armor",23,ORANGE)
 
 func settings() -> void:
 	header.text = "SETTINGS     /     THIS SESSION"
