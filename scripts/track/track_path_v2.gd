@@ -148,6 +148,8 @@ static func compile(points: Array[TrackPoint], g: TrackGeometry) -> void:
 		if span < 0.01:
 			g.report("Horizontal segment collapses.",true,[str(p.name),str(q.name)])
 			return
+		if p.is_open() and p.position.y-q.position.y>span*LaneFloor.STEEPEST:
+			g.report("%s → %s drops %.0f m in %.0f m horizontally. Too steep for scanned driving. For a jump, mark the lip and actual landing using Gap. For a ramp, follow the deck with more horizontal run." % [p.name,q.name,p.position.y-q.position.y,span],false,[str(p.name),str(q.name)])
 		var ga := grade(points,segments,i,g.closed)
 		var gb := grade(points,segments,(i+1)%points.size(),g.closed)
 		var samples: PackedVector3Array = seg.points

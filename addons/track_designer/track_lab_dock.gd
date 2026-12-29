@@ -321,7 +321,7 @@ func _show_points(box: VBoxContainer) -> void:
 					_set_property([one], "position", moved, "Move road point"))
 	else:
 		_text(box, "Changes here apply to all %d points." % selected_points.size(), true)
-	_point_number(box, "Road width", "Width of the road at this point. You can also drag the road's edges in the 3D view.", "road_width", 2, 200, 1, "m")
+	_point_number(box, "Road width", "Width of the road at this point. You can also drag the road's edges in the 3D view.", "road_width", 2, TrackPoint.MAX_WIDTH, 1, "m")
 	_point_number(box, "Bank", "Sideways tilt. Positive lowers the right edge, which helps right turns; negative helps left turns.", "bank_deg", -85, 85, 1, "°")
 	_point_number(box, "Left wall height", "On the left when driving forward. 0 is an open edge you can fall off.", "left_wall", 0, 100, 0.5, "m")
 	_point_number(box, "Right wall height", "On the right when driving forward. 0 is an open edge you can fall off.", "right_wall", 0, 100, 0.5, "m")
@@ -489,7 +489,19 @@ func _show_reset_volume(box: VBoxContainer,zone: TrackResetVolume) -> void:
 
 func _show_gate(box: VBoxContainer, gate: TrackMarker) -> void:
 	_choice(box, "Gate type", "What this line across the road does.", ["Start line", "Checkpoint", "Test section start", "Test section end", "Finish line (A to B)"], func() -> int: return gate.kind, func(i: int) -> void: _set_property([gate], "kind", i, "Change gate type"))
-	_text(box, "Gates snap to the nearest point on the road.", true)
+	var world := func() -> bool: return gate.kind==1 and track.world_boundaries
+	var custom := func() -> bool: return world.call() and gate.custom_gate
+	_show_when(_text(box, "Gates snap to the nearest point on the road.", true),func() -> bool: return not custom.call())
+	_show_when(_choice(box,"Opening","World checkpoints keep their order along the guide.",["Snap to guide","Use marker position"],
+		func() -> int: return int(gate.custom_gate),
+		func(i: int) -> void: _set_property([gate],"custom_gate",i==1,"Change checkpoint opening")),world)
+	_show_when(_text(box,"Move the marker to the base of the opening. Blue shows the crossing limits. The nearest guide point sets order and heading. A manual checkpoint replaces automatic spacing.",true),custom)
+	for spec in [["Width","gate_width",1,2000,"m"],["Above","gate_above",1,1000,"m"],["Below","gate_below",0,1000,"m"],["Yaw from guide","gate_yaw",-89,89,"°"],["Restart side","restart_side",-500,500,"m"]]:
+		var property: String = spec[1]
+		_show_when(_number(box,spec[0],"",spec[2],spec[3],1,spec[4],
+			func() -> float: return gate.get(property),
+			func(value: float) -> void: _set_property([gate],property,value,"Adjust checkpoint")),custom)
+	_show_when(_text(box,"Open ground only. Restart side measures from the guide, positive right. Orange marks the preferred fallback. Select an open point to check the scanned floor.",true),custom)
 	_button(box, "Set down on the road", "Move the marker onto the road centre line.", _set_down.bind(gate))
 	_button(box, "Delete gate", "", _delete_node.bind(gate))
 

@@ -752,12 +752,27 @@ static func describe_open(ground: LaneFloor, s: float) -> String:
 	var grid := ground.stretches[index]
 	var found := ground.report(index)
 	var total: float = grid.s1 - grid.s0
-	if found.floor < 1.0: return "%d m of open ground with nothing to drive on yet. Place decks, ramps or terrain under the lane." % roundi(total)
 	var lines := PackedStringArray(["%d m of open ground, floor under %d m of it." % [roundi(total), roundi(found.floor)]])
+	lines.append("Keep points on the deck. Scan reaches %.0f m above and %.0f m below. Cyan tiles show the clearest route, not a guaranteed AI line." % [LaneFloor.ABOVE,LaneFloor.BELOW])
+	if grid.step>LaneFloor.SPACING*1.1:
+		lines.append("Coarse scan (%.1f m). Narrow the guide to the usable corridor to improve resolution." % grid.step)
+	for station in ground.geometry.checkpoints:
+		if station<=grid.s0 or station>=grid.s1: continue
+		var opening: Dictionary = ground.geometry.custom_gates.get(ground.geometry.idx(station),{})
+		var spot := ground.restart_near(station,opening.get("side",0.0))
+		if spot.is_empty():
+			lines.append("No clear reset floor at %.0f m in. Move the checkpoint onto the landing." % (station-grid.s0))
+		else:
+			lines.append("Fallback at %.0f m in, %+.1f m right of guide." % [spot.s-grid.s0,spot.sideways])
+	if found.floor < 1.0:
+		lines.append("There is nothing to drive on here. Check guide height and deck collision. Use Gap for an airborne crossing.")
+		return "\n".join(lines)
 	if is_finite(found.narrowest): lines.append("Tightest way through is about %d m, %d m in." % [roundi(found.narrowest), roundi(found.narrowest_s - grid.s0)])
 	if found.shut_s >= 0.0: lines.append("Something blocks the whole lane %d m in." % roundi(found.shut_s - grid.s0))
 	for gap in found.holes:
 		var where := "Hole of %d m, %d m in" % [roundi(gap.s1 - gap.s0), roundi(gap.s0 - grid.s0)]
+		if not ground.geometry.source_segments.is_empty():
+			where += " near " + ground.geometry.location(ground.geometry.idx(gap.s0))
 		if gap.s1 - gap.s0 < 3.0: lines.append(where + ": a seam to close up.")
 		elif gap.speed > TrackGeometry.JUMP_TOP_SPEED: lines.append(where + ": too far to jump without a ramp or a lower landing. A rail or something moving can still cross it.")
 		else: lines.append(where + ": needs %d km/h to jump." % roundi(gap.speed * 3.6))

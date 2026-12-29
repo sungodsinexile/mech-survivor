@@ -87,7 +87,7 @@ func _set_handle(gizmo: EditorNode3DGizmo, id: int, _secondary: bool, camera: Ca
 	var offset: Vector3 = hit - point.position
 	if id <= RIGHT_EDGE:
 		var across := TrackPathV2.flat(_across(point, _layout(gizmo))).normalized()
-		point.road_width = clampf(snappedf(absf(offset.dot(across)) * 2.0, 0.5), 2.0, 200.0)
+		point.road_width = clampf(snappedf(absf(offset.dot(across)) * 2.0, 0.5), 2.0, TrackPoint.MAX_WIDTH)
 	else:
 		point.set(_property(id), Vector2(offset.x, offset.z).snappedf(0.5))
 	point.update_gizmos()

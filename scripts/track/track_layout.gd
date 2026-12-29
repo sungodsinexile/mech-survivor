@@ -83,7 +83,7 @@ func _process(dt: float) -> void:
 	for c in get_children():
 		if c is TrackPoint: signature+=str([c.name,c.position,c.road_width,c.bank_deg,c.left_wall,c.right_wall,c.v2_properties()])
 		elif c is TrackBlocker: signature+=str([c.name,c.transform,c.shape,c.size])
-		elif c is TrackMarker: signature+=str([c.name,c.position,c.kind])
+		elif c is TrackMarker: signature+=str([c.name,c.position,c.kind,c.gate_settings()])
 		elif c is TrackResetVolume: signature+=str([c.name,c.transform,c.size])
 		elif c != _preview:
 			for piece in KitPiece.all_under(c):
@@ -267,7 +267,10 @@ func show_floor(ground: LaneFloor) -> void:
 				any=true
 				var at := geometry.edge(i,2.0*col/(int(grid.cols)-1)-1.0)
 				at.y=grid.y[row*int(grid.cols)+col]+0.15
-				tiles.surface_set_color([Color(0.25,0.95,0.45,0.45),Color(1.0,0.75,0.2,0.45),Color(1.0,0.25,0.2,0.55)][mini(state, 2)])
+				if col==grid.route[row] and state==LaneFloor.CLEAR:
+					tiles.surface_set_color(Color(0.0,0.85,1.0,0.95))
+				else:
+					tiles.surface_set_color([Color(0.25,0.95,0.45,0.45),Color(1.0,0.75,0.2,0.45),Color(1.0,0.25,0.2,0.55)][mini(state, 2)])
 				for corner in [-along-across,along-across,along+across,-along-across,along+across,-along+across]: tiles.surface_add_vertex(at+corner)
 	if not any:
 		tiles.surface_add_vertex(Vector3.ZERO)
@@ -319,12 +322,18 @@ func _direction_arrows() -> void:
 func _gate(s: float,color: Color,title: String,label_size := 26) -> void:
 	var i := geometry.idx(s)
 	if geometry.world_boundaries and not title.begins_with("TEST"):
+		var custom: Dictionary = geometry.custom_gates.get(i,{}) if title.begins_with("CP ") else {}
 		var front := Vector3(geometry.tan[i].x,0,geometry.tan[i].z).normalized()
 		if front.length_squared()>0.01:
 			var side := front.cross(Vector3.UP).normalized()
 			var half := geometry.widths[i]*0.5+geometry.gate_extra_width
 			var low := geometry.pos[i]-Vector3.UP*geometry.gate_below
 			var high := geometry.pos[i]+Vector3.UP*geometry.gate_above
+			if not custom.is_empty():
+				side=custom.basis.x
+				half=custom.half
+				low=custom.origin-Vector3.UP*float(custom.below)
+				high=custom.origin+Vector3.UP*float(custom.above)
 			var corners := [low-side*half,low+side*half,high+side*half,high-side*half]
 			var wire := ImmediateMesh.new()
 			wire.surface_begin(Mesh.PRIMITIVE_LINES)
@@ -333,6 +342,13 @@ func _gate(s: float,color: Color,title: String,label_size := 26) -> void:
 				wire.surface_add_vertex(corners[(k+1)%4])
 			wire.surface_end()
 			_show_mesh(wire,color)
+			if not custom.is_empty():
+				_label(title,high,color,Vector2.ZERO,label_size)
+				if geometry.in_open(s):
+					var target := geometry.pos[i]+geometry.right[i]*float(custom.side)
+					_dot(target,Color.ORANGE,0.016)
+					_label("RESET TARGET",target,Color.ORANGE,Vector2(0,24),15)
+				return
 	var m := BoxMesh.new()
 	m.size=Vector3(geometry.widths[i],0.18,0.8)
 	var mi := _show_mesh(m,color)
