@@ -6,6 +6,7 @@ extends Marker3D
 ## The Track Lab dock edits all of this with plainer labels.
 
 ## How the road gets from this point to the next one (segment_mode).
+const MAX_WIDTH := 1000.0
 const SHAPE_SMOOTH := 0
 const SHAPE_STRAIGHT := 1
 const SHAPE_ARC := 2
@@ -15,7 +16,7 @@ const SHAPE_NAMES := ["Smooth (auto)", "Straight", "Exact arc", "Drag handles", 
 
 @export_group("Cross-section")
 ## Width of the road here, in metres. It blends smoothly to the next point's width.
-@export_range(2.0, 200.0, 1.0, "or_greater") var road_width := 44.0
+@export_range(2.0, MAX_WIDTH, 1.0) var road_width := 44.0
 ## Sideways tilt in degrees. Positive lowers the right edge, which helps right turns.
 @export_range(-85.0, 85.0, 0.5) var bank_deg := 0.0
 ## Height of the wall on the left when driving forward, in metres. 0 is an open edge.

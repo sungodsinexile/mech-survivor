@@ -21,7 +21,7 @@ Select a point in the stretch. The dock reads the collision that is really there
 - each hole on the easiest way through, and the speed a jump needs
 - whether something blocks the whole lane
 
-In the 3D view, green tiles are clear floor, amber is close to a drop, red is blocked, and nothing is drawn where there is no floor. **None of this stops you driving the track.** Unlike a Gap, a hole here is never refused.
+In the 3D view, cyan tiles trace the scan’s easiest clear route, green tiles are other clear floor, amber is close to a drop, red is blocked, and nothing is drawn where there is no floor. **None of this stops you driving the track.** Unlike a Gap, a hole here is never refused.
 
 ## How the lane is read
 
@@ -73,7 +73,7 @@ Use **Add reset volume** to place an invisible, non-solid box; move/rotate it in
 3D view and adjust its sizes in the selection panel. Crossings are swept, so fast
 machines cannot skip thin boxes. This applies to player, AI, flight and grinding.
 Existing layouts retain their previous lane-relative boundary until opted in.
-Dry Dock opts in, using Y = -293, approximately the top of its water mesh.
+Dry Dock opts in, using Y = -300.
 
 World-boundary courses use directional, world-space race gates. **Gate extra
 width / side**, **Gate depth below**, and **Gate height above** set the size for the
@@ -81,6 +81,14 @@ course's gates. The viewport draws their rectangular opening. Gates still count 
 order and determine race validity, rank and sector timing. They do not dictate
 where a racer can drive; they are not collision walls. Test section boundaries
 retain their previous behavior.
+
+### Authoring a drop onto a ship deck
+
+1. Put the last approach point at the lip. Put the next point **where racers land**, several frames of travel down the deck. At 400 km/h a racer covers about 111 m each second. A point directly under a cliff can send the guide almost vertically downward. Track Lab flags open descents steeper than the floor scanner accepts.
+2. For a measured jump use **Gap** from lip to landing. For a drivable ramp keep **Open ground** on and follow its surface. Place intermediate points at changes of slope. Keep the guide on the deck beneath overhead rails so rivals can scan a grounded route.
+3. V2 road width accepts up to 1,000 m in the dock, Inspector and edge gizmo. Keep the guide only as wide as the useful racing corridor. A very large scan makes the grid coarser, and tight bends can narrow the compiled width. Select an open point to see scan resolution warnings, cyan route tiles and checkpoint fallback reports. The cyan path estimates clearance. The pilot also considers speed, rivals and rails.
+4. On a world-boundary track select a **Checkpoint** and choose **Opening → Use marker position**. Move the marker to the deck at the base of the opening. Set width and reach above and below it to cover both routes. Yaw turns the opening relative to guide heading. The blue rectangle shows where forward crossings count. The nearest guide sample sets order. Check this order after moving a marker near stacked routes. Adding the first manual checkpoint replaces all automatic ones.
+5. Put checkpoints on settled floor after the landing. **Restart side** biases the fallback on open ground in metres from the guide, positive to the right. Orange marks the request. Select an open point to see the actual scanned fallback or a warning. The scan looks for clear floor up to 60 m back. If none exists, move the checkpoint before testing, since the default guide fallback may be airborne. A marker that excludes the ordinary driving line can still strand rivals. Test both routes in a pack.
 
 Recovery uses a small per-racer history (5 samples/s, up to 50); only grounded,
 non-grinding, upright positions in the currently credited race sector qualify.

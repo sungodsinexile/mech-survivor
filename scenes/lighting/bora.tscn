@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://shaders/style/sky.gdshader" id="1_t8iyi"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ymwhd"]
+shader = ExtResource("1_t8iyi")
+shader_parameter/top_color = Color(0.02, 0.24, 0.5, 1)
+shader_parameter/horizon_color = Color(0.62, 0.93, 0.9, 1)
+shader_parameter/bottom_color = Color(0.5, 0.6, 0.62, 1)
+shader_parameter/horizon_sharpness = 0.45
+shader_parameter/sun_color = Color(1, 0.97, 0.9, 1)
+shader_parameter/sun_size = 0.045
+shader_parameter/sun_energy = 2.5
+shader_parameter/cloud_color = Color(0.98, 0.99, 0.97, 1)
+shader_parameter/cloud_shade = Color(0.72, 0.84, 0.88, 1)
+shader_parameter/cloud_amount = 0.26
+shader_parameter/cloud_stretch = 4.5
+shader_parameter/cloud_soft = 0.02
+
+[sub_resource type="Sky" id="Sky_8bnkk"]
+sky_material = SubResource("ShaderMaterial_ymwhd")
+
+[sub_resource type="Environment" id="Environment_gws75"]
+background_mode = 2
+sky = SubResource("Sky_8bnkk")
+ambient_light_source = 2
+ambient_light_color = Color(0.68, 0.64, 0.88, 1)
+ambient_light_energy = 0.75
+tonemap_mode = 1
+tonemap_white = 1.5
+glow_intensity = 0.7
+glow_bloom = 0.12
+glow_hdr_threshold = 0.85
+fog_enabled = true
+fog_light_color = Color(0.62, 0.86, 0.9, 1)
+fog_density = 0.0006
+fog_sky_affect = 0.35
+adjustment_enabled = true
+adjustment_contrast = 1.06
+adjustment_saturation = 1.2
+
+[node name="BoraSun" type="DirectionalLight3D" unique_id=1303291781]
+transform = Transform3D(0.81915206, -0.45198438, 0.35312894, 0, 0.6156615, 0.7880107, -0.57357645, -0.6455006, 0.5043204, 0, 0, 0)
+light_color = Color(1, 0.97, 0.9, 1)
+light_energy = 1.45
+shadow_enabled = true
+directional_shadow_max_distance = 300.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=277079668]
+environment = SubResource("Environment_gws75")

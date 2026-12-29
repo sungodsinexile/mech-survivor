@@ -30,6 +30,7 @@ var ink_mode := INK_SELECTIVE
 ## How solid the HUD gauges are while nothing is happening to them.
 const HUD_OPACITY := 0.65
 var hud_opacity := HUD_OPACITY
+var illustrated_materials := false
 const INK_NAMES := ["FULL INK", "SELECTIVE", "NO INK", "HAND DRAWN"]
 # key, label, default, minimum, maximum, step, tooltip
 const INK_FIELDS := [
@@ -39,6 +40,7 @@ const INK_FIELDS := [
 	["threshold", "Edge threshold", 0.025, 0.001, 0.15, 0.001, "Higher values ignore smaller depth changes."],
 	["softness", "Edge softness", 0.025, 0.001, 0.15, 0.001, "Width of the soft threshold transition."],
 	["ink_alpha", "Opacity", 0.85, 0.0, 1.0, 0.05, "Strength of palette-coloured ink."],
+	["surface_ink", "Surface ink mix", 0.0, 0.0, 1.0, 0.05, "Tint Hand Drawn lines from the nearest visible opaque surface. Zero uses palette ink."],
 	["jitter_pixels", "Jitter (px)", 1.0, 0.0, 3.0, 0.05, "Irregular, centred displacement of the depth taps."],
 	["jitter_speed", "Jitter motion", 0.15, 0.0, 2.0, 0.05, "Zero freezes the noise pattern in screen space."],
 	["boost_shake", "Boost shake (px)", 0.0, 0.0, 6.0, 0.1, "Added while boosting near top speed, on top of the jitter above. Zero turns it off."],
@@ -270,6 +272,7 @@ func save_visual_defaults() -> Error:
 	cfg.set_value("visuals", "style", STYLE_NAMES[style])
 	cfg.set_value("visuals", "palette", StyleDirector.PALETTES[palette]["name"])
 	cfg.set_value("visuals", "ink", INK_NAMES[ink_mode])
+	cfg.set_value("visuals", "illustrated_materials", illustrated_materials)
 	cfg.set_value("visuals", "hud_opacity", hud_opacity)
 	for row in INK_FIELDS:
 		cfg.set_value("hand_drawn_ink", row[0], ink_settings[row[0]])
@@ -281,6 +284,7 @@ func load_visual_defaults(dev: bool, shared_only := false) -> void:
 	style = STYLE_HAZE_INK
 	palette = 1
 	ink_mode = INK_SELECTIVE
+	illustrated_materials = false
 	hud_opacity = HUD_OPACITY
 	reset_ink_settings()
 	fx_settings.reset_defaults()
@@ -310,6 +314,9 @@ func _apply_visual_defaults(path: String) -> bool:
 	stored = cfg.get_value("visuals", "ink", "")
 	if stored is String and stored in INK_NAMES:
 		ink_mode = INK_NAMES.find(stored)
+	stored = cfg.get_value("visuals", "illustrated_materials", illustrated_materials)
+	if stored is bool:
+		illustrated_materials = stored
 	stored = cfg.get_value("visuals", "hud_opacity", hud_opacity)
 	if (stored is float or stored is int) and is_finite(float(stored)):
 		hud_opacity = clampf(float(stored), 0.2, 1.0)

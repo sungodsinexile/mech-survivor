@@ -99,6 +99,15 @@ func _build_start_gate() -> void:
 func _paint_gate(s: float,material: Material) -> void:
 	var i := idx(s)
 	var m := KitMesh.new()
+	if data.custom_gates.has(i):
+		var gate: Dictionary = data.custom_gates[i]
+		var facing: Basis = gate.basis
+		var base: Vector3 = gate.origin
+		for sign_: float in [-1.0,1.0]:
+			m.box(base+facing.x*sign_*float(gate.half)+Vector3.UP*(gate.above-gate.below)*0.5,Vector3(0.8,gate.above+gate.below,0.8),facing)
+		m.box(base+Vector3.UP*float(gate.above),Vector3(gate.half*2.0,0.8,0.8),facing)
+		_chunk_body([[m.commit(),material,false]],"Gate")
+		return
 	if data.is_open_sample(i):
 		# No road to paint a line on, so a frame you drive through marks it instead.
 		var facing := Basis.looking_at(Vector3(tan[i].x,0,tan[i].z).normalized())
@@ -230,7 +239,10 @@ func respawn_xform(s: float) -> Transform3D:
 ## A restart as near as possible to `sideways` metres right of the middle. On open ground that means
 ## a clear bit of floor, backing up along the lane if there is none right here.
 func respawn_beside(s: float, sideways: float) -> Transform3D:
-	var spot := ground.restart_near(s,sideways) if ground!=null and data.in_open(s) else {}
+	var preferred := sideways
+	if data.custom_gates.has(idx(s)) and data.in_open(s):
+		preferred+=float(data.custom_gates[idx(s)].side)
+	var spot := ground.restart_near(s,preferred) if ground!=null and data.in_open(s) else {}
 	if not spot.is_empty():
 		var normal:=surface_normal(spot.s,spot.sideways)
 		return Transform3D(Basis.looking_at(forward(spot.s),normal),surface_at(spot.s,spot.sideways)+normal)
@@ -256,6 +268,15 @@ func out_of_bounds(from: Vector3,to: Vector3) -> bool:
 ## Actual directed plane intersection, not nearest-lane station projection.
 func world_gate_crossed(from: Vector3,to: Vector3,gate: float,check_bounds := true) -> bool:
 	var i := idx(gate)
+	if data.custom_gates.has(i):
+		var opening: Dictionary = data.custom_gates[i]
+		var inverse := Transform3D(opening.basis,opening.origin).inverse()
+		var start := inverse*from
+		var end := inverse*to
+		if start.z<=0.0 or end.z>0.0: return false
+		if not check_bounds: return true
+		var hit := start.lerp(end,start.z/(start.z-end.z))
+		return absf(hit.x)<=opening.half and hit.y>=-opening.below and hit.y<=opening.above
 	var front := Vector3(tan[i].x,0,tan[i].z).normalized()
 	if front.length_squared()<0.01: front=tan[i]
 	var a := (from-pos[i]).dot(front)

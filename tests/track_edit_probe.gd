@@ -32,7 +32,64 @@ func _no_sharp_joins(g: TrackGeometry) -> bool:
 	return not g.warnings.any(func(w: String) -> bool: return w.begins_with("Sharp"))
 
 
+func _world_checkpoint() -> void:
+	var layout := TrackLayout.new()
+	layout.geometry_version=2
+	layout.closed_circuit=false
+	layout.race_to_finish=true
+	layout.world_boundaries=true
+	for i in 4:
+		var point := TrackPoint.new()
+		point.position=Vector3(0,0,-250*i)
+		point.road_width=360.0
+		point.open_ground=i==1
+		layout.add_child(point)
+	var gate := TrackMarker.new()
+	gate.position=Vector3(60,0,-350)
+	layout.add_child(gate)
+	var legacy := _compiled(layout)
+	gate.gate_width=24
+	check("inactive opening does not change ghosts",legacy.fingerprint==_compiled(layout).fingerprint)
+	gate.custom_gate=true
+	gate.gate_above=12
+	gate.gate_below=2
+	gate.gate_yaw=30
+	gate.restart_side=60
+	var g := _compiled(layout)
+	check("wide open lane with an independent world gate",g.errors.is_empty() and g.solo_errors.is_empty() and g.pack_errors.is_empty() and g.widths[g.idx(350)]==360.0 and g.custom_gates.size()==1,str(g.errors+g.solo_errors+g.pack_errors))
+	if not g.custom_gates.is_empty():
+		var c := AuthoredCourse.new()
+		c.data=g
+		var station := g.checkpoints[0]
+		var side := Vector3.RIGHT.rotated(Vector3.UP,deg_to_rad(30))
+		var advance := Vector3.FORWARD.rotated(Vector3.UP,deg_to_rad(30))*40
+		var edge := gate.position+side*11.0
+		check("angled high-speed forward crossing",c.world_gate_crossed(edge-advance,edge+advance,station))
+		check("reverse crossing rejected",not c.world_gate_crossed(edge+advance,edge-advance,station))
+		for offset in [side*2,Vector3.UP*13,Vector3.DOWN*3]:
+			var outside: Vector3 = edge+offset
+			check("outside opening only crosses infinite plane",not c.world_gate_crossed(outside-advance,outside+advance,station) and c.world_gate_crossed(outside-advance,outside+advance,station,false))
+		c._sample()
+		c.ground=LaneFloor.new(g)
+		var cells := PackedByteArray()
+		cells.resize(4*7)
+		var heights := PackedFloat32Array()
+		heights.resize(cells.size())
+		c.ground.stretches.append({"s0":300.0,"s1":450.0,"rows":4,"cols":7,"step":50.0,"y":heights,"state":cells,"route":[4,4,4,4]})
+		check("open restart preference and rival stagger",is_equal_approx(c.respawn_xform(station).origin.x,60.0) and is_equal_approx(c.respawn_beside(station,6.0).origin.x,66.0))
+		check("open scan reports fallback",TrackEdit.describe_open(c.ground,station).contains("Fallback"))
+		cells.fill(LaneFloor.NOTHING)
+		check("missing restart floor reported",TrackEdit.describe_open(c.ground,station).contains("No clear reset"))
+		gate.restart_side=15
+		check("restart preference invalidates previous ghost",g.fingerprint!=_compiled(layout).fingerprint)
+		c.free()
+	gate.gate_width=0
+	check("zero width rejected",not _compiled(layout).solo_errors.is_empty())
+	layout.free()
+
+
 func _run() -> void:
+	_world_checkpoint()
 	await _frames(2)
 	for type in 3:
 		var layout := TrackEdit.new_layout(type, "Template")

@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/style/illustrated.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://materials/illustrated/grain.tres" id="2"]
+
+[resource]
+resource_name = "Pavement"
+shader = ExtResource("1")
+shader_parameter/paint = Color(0.875, 0.784, 0.659, 1)
+shader_parameter/shadow = Color(0.141, 0.118, 0.196, 1)
+shader_parameter/ambient_fill = 0.42
+shader_parameter/highlight = 0.02
+shader_parameter/rim = 0.0
+shader_parameter/wear = 0.15
+shader_parameter/grain = ExtResource("2")
+shader_parameter/repeat_m = 24.0

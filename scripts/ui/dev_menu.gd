@@ -29,6 +29,7 @@ var _rig_lod_check: CheckBox
 var _rig_pose_check: CheckBox
 var _visual_controls: VBoxContainer
 var _ink_controls: VBoxContainer
+var _illustrated: CheckBox
 var _ink_notice: Label
 var _ink_rows := {}
 var _recovery: CheckBox
@@ -314,10 +315,15 @@ func _ready() -> void:
 		_apply_style()
 		_sync_ink()
 		_sync_visual_status())
+	_illustrated = _check(_visual_controls, "Illustrated materials", func(on: bool):
+		Game.illustrated_materials = on
+		_apply_style()
+		_sync_visual_status())
+	_help(_visual_controls, "Race photos • F10 save PNG • Shift+F10 clean • F11 HUD • F12 freeze / resume • WASD + mouse, Q/E height, Shift fast, wheel zoom")
 	_ink_notice = _help(_visual_controls, "")
 	_ink_controls = VBoxContainer.new()
 	_visual_controls.add_child(_ink_controls)
-	_help(_ink_controls, "Depth-only outlines — tune at track speed.")
+	_help(_ink_controls, "Depth edges • Surface ink adds an opaque screen read.")
 	for row in Game.INK_FIELDS:
 		_ink_slider(row)
 	_button(_ink_controls, "Reset hand-drawn ink", func():
@@ -443,6 +449,7 @@ func _sync(sync_session := true) -> void:
 	if in_lab:
 		_recovery.set_pressed_no_signal(lab.player.active_recovery)
 		_alignment.set_pressed_no_signal(lab.player.air_alignment_rate > 0.0)
+	_illustrated.set_pressed_no_signal(Game.illustrated_materials)
 	_hud_opacity.set_value_no_signal(Game.hud_opacity)
 	_sync_hud_opacity()
 	_sync_effects()
@@ -505,6 +512,7 @@ func _ink_slider(row: Array) -> void:
 func _sync_ink() -> void:
 	var supported := Game.full_ink_supported()
 	_selectors["ink"].set_item_disabled(Game.INK_FULL, not supported)
+	_illustrated.visible = Game.style == Game.STYLE_HAZE_INK
 	_ink_notice.visible = Game.style == Game.STYLE_HAZE_INK and not supported
 	_ink_notice.text = "Full Ink requires Forward+. Using Hand Drawn instead." if Game.ink_mode == Game.INK_FULL else "Full Ink requires Forward+."
 	_ink_controls.visible = Game.style == Game.STYLE_HAZE_INK and Game.effective_ink_mode() == Game.INK_HAND_DRAWN
@@ -621,7 +629,7 @@ func _save_experiment_defaults() -> void:
 
 
 func _visual_snapshot() -> Array:
-	return [Game.style, Game.palette, Game.ink_mode, Game.hud_opacity, Game.ink_settings.duplicate(), Game.fx_settings.snapshot()]
+	return [Game.style, Game.palette, Game.ink_mode, Game.hud_opacity, Game.illustrated_materials, Game.ink_settings.duplicate(), Game.fx_settings.snapshot()]
 
 
 func _sync_visual_status() -> void:

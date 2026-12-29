@@ -68,7 +68,6 @@ func _ready() -> void:
 	Game.race_profile.reset()
 	if "--profile-ai" in OS.get_cmdline_user_args():
 		Game.set_ai_profile(true)
-	_environment()
 	if not Game.race_startup_applied:
 		Game.race_startup_applied = true
 		if "--technical" in OS.get_cmdline_user_args():
@@ -145,6 +144,7 @@ func _ready() -> void:
 	if not section_test: Game.section_test = false
 	course.name = "Course"
 	add_child(course)
+	_environment()
 	course.register_grind_rails()
 	course.register_movers()
 	add_child(SpeedRefs.new(course))
@@ -202,6 +202,8 @@ func _ready() -> void:
 		tp.player = player
 		add_child(tp)
 	add_child(StyleDirector.new())
+	if not Campaign.active:
+		add_child(preload("res://scripts/ui/race_photo.gd").new())
 	player.fell.connect(_on_fell)
 	player.destroyed.connect(_on_destroyed)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -219,26 +221,30 @@ func _ready() -> void:
 		add_child(probe)
 
 
+## Run after course scenery enters the tree. A stage can supply either component
+## independently. StyleDirector manages only the defaults here under Race.
 func _environment() -> void:
-	var we := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	var sky := Sky.new()
-	sky.sky_material = ProceduralSkyMaterial.new()
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.fog_enabled = true
-	env.fog_density = 0.0012
-	env.glow_enabled = false
-	we.environment = env
-	add_child(we)
-	var sun := DirectionalLight3D.new()
-	#sun.rotation = Vector3(deg_to_rad(-52), deg_to_rad(35), 0)
-	sun.rotation = Vector3(deg_to_rad(randi_range(-360, 360)), deg_to_rad(randi_range(-360, 360)), 0)
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 300.0
-	add_child(sun)
+	var worlds := course.find_children("*", "WorldEnvironment", true, false)
+	if not worlds.any(func(world: WorldEnvironment) -> bool: return world.environment != null):
+		var we := WorldEnvironment.new()
+		var env := Environment.new()
+		env.background_mode = Environment.BG_SKY
+		var sky := Sky.new()
+		sky.sky_material = ProceduralSkyMaterial.new()
+		env.sky = sky
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+		env.tonemap_mode = Environment.TONE_MAPPER_ACES
+		env.fog_enabled = true
+		env.fog_density = 0.0012
+		env.glow_enabled = false
+		we.environment = env
+		add_child(we)
+	if course.find_children("*", "DirectionalLight3D", true, false).is_empty():
+		var sun := DirectionalLight3D.new()
+		sun.rotation_degrees = Vector3(-52, 35, 0)
+		sun.shadow_enabled = true
+		sun.directional_shadow_max_distance = 300.0
+		add_child(sun)
 
 
 func _grid() -> void:

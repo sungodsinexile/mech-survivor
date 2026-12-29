@@ -41,6 +41,8 @@ var length := 0.0
 var n := 0
 var start_s := 0.0
 var checkpoints := PackedFloat32Array()
+## Explicit world openings indexed by their guide sample. Default checkpoints have no entry.
+var custom_gates: Dictionary = {}
 ## A to B races only: where the run ends, in metres along the road. -1 on every other track.
 var finish_s := -1.0
 var section_start := -1.0
@@ -134,6 +136,7 @@ func compile(layout: Node) -> void:
 		elif child is TrackMarker:
 			marks.append(child)
 			source.append([child.position, child.kind])
+			if world_boundaries and not child.gate_settings().is_empty(): source.append(child.gate_settings())
 		elif child is TrackResetVolume:
 			if world_boundaries:
 				if not child.size.is_finite() or minf(child.size.x,minf(child.size.y,child.size.z))<=0.0 or not child.transform.is_finite() or absf(child.basis.determinant())<0.0001:
@@ -168,7 +171,7 @@ func compile(layout: Node) -> void:
 			report("%s: non-finite position." % p.name,true,[str(p.name)])
 		elif (closed or i<points.size()-1) and p.position.distance_to(next.position) < (12.0 if version==1 else 0.05):
 			report("%s → %s: adjacent points are too close for this compiler." % [p.name,next.name],true,[str(p.name),str(next.name)])
-		if not is_finite(p.road_width) or p.road_width < (18.0 if version==1 else 0.1) or p.road_width > (160.0 if version==1 else 1000.0) or not is_finite(p.bank_deg) or absf(p.bank_deg) > (15.0 if version==1 else 89.9) or not is_finite(p.left_wall) or not is_finite(p.right_wall) or minf(p.left_wall,p.right_wall) < 0.0 or maxf(p.left_wall,p.right_wall) > (40.0 if version==1 else 1000.0):
+		if not is_finite(p.road_width) or p.road_width < (18.0 if version==1 else 0.1) or p.road_width > (160.0 if version==1 else TrackPoint.MAX_WIDTH) or not is_finite(p.bank_deg) or absf(p.bank_deg) > (15.0 if version==1 else 89.9) or not is_finite(p.left_wall) or not is_finite(p.right_wall) or minf(p.left_wall,p.right_wall) < 0.0 or maxf(p.left_wall,p.right_wall) > (40.0 if version==1 else 1000.0):
 			report("Invalid width/bank/wall at %s." % p.name,true,[str(p.name)])
 		if version==2 and (not p.outgoing_handle.is_finite() or not p.incoming_handle.is_finite() or not is_finite(p.grade_percent) or not is_finite(p.arc_angle_deg) or absf(p.arc_angle_deg)>=359.0 or p.segment_mode not in [0,1,2,3,4]):
 			report("Invalid V2 segment profile at %s." % p.name,true,[str(p.name)])
@@ -238,6 +241,19 @@ func _sample_v1(points: Array[TrackPoint]) -> void:
 		right.append(r)
 		up.append(r.cross(f).normalized())
 
+func _compile_opening(mark: TrackMarker, i: int) -> void:
+	var front := TrackPathV2.flat(tan[i]).normalized()
+	if not mark.position.is_finite() or front.is_zero_approx() or not mark.gate_settings().all(func(value: float) -> bool: return is_finite(value)) or mark.gate_width<=0.0 or mark.gate_above<=0.0 or mark.gate_below<0.0 or absf(mark.gate_yaw)>=90.0:
+		session_issue("Invalid world checkpoint dimensions or direction at "+str(mark.name),solo_errors,[str(mark.name)])
+		return
+	var basis := Basis.looking_at(front).rotated(Vector3.UP,deg_to_rad(mark.gate_yaw))
+	custom_gates[i]={"origin":mark.position,"basis":basis,"half":mark.gate_width*0.5,"above":mark.gate_above,"below":mark.gate_below,"side":mark.restart_side}
+	if absf((pos[i]-mark.position).dot(basis.x))>mark.gate_width*0.5:
+		report("%s misses the guide centre. Check the rival route." % mark.name,false,[str(mark.name)])
+	if mark.restart_side!=0.0 and (not is_open_sample(i) or absf(mark.restart_side)>widths[i]*0.5):
+		report("%s restart preference falls outside open ground." % mark.name,false,[str(mark.name)])
+
+
 func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackBlocker], is_race_to_finish := false) -> void:
 	# Single start marker; otherwise start at the first point. Explicit checkpoints
 	# replace automatic spacing, and are ordered by forward distance from start.
@@ -245,7 +261,9 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 	var finishes := 0
 	for mark in marks:
 		var s := nearest(mark.position)
-		if mark.position.distance_to(pos[idx(s)]) > widths[idx(s)]*0.5+5.0 or absf((mark.position-pos[idx(s)]).dot(up[idx(s)]))>8.0:
+		if world_boundaries and mark.kind==1 and mark.custom_gate:
+			_compile_opening(mark,idx(s))
+		elif mark.position.distance_to(pos[idx(s)]) > widths[idx(s)]*0.5+5.0 or absf((mark.position-pos[idx(s)]).dot(up[idx(s)]))>8.0:
 			session_issue("%s is not on/near the road; closest %s." % [mark.name,location(idx(s))],solo_errors if mark.kind in [0,1,4] else section_errors,[str(mark.name)]+segment_nodes(idx(s)))
 		match mark.kind:
 			0:

@@ -104,6 +104,13 @@ func setup(id: String, as_ghost := false) -> void:
 	mat_suit = Game.standard_mat(c["suit"], 0.0, 0.75)
 	mat_stripe = Game.standard_mat(c["stripe"], 0.0, 0.7)
 	mat_glow = Game.glow_mat(c["glow"], 3.0)
+	# Roles survive live paint edits. Keep the source materials for the rig and FX.
+	mat_shell.set_meta("illustrated", "lacquer")
+	mat_metal.set_meta("illustrated", "alloy")
+	mat_dark.set_meta("illustrated", "machinery")
+	mat_trim.set_meta("illustrated", "lacquer")
+	mat_stripe.set_meta("illustrated", "lacquer")
+	mat_suit.set_meta("illustrated", "suit")
 	if ghost:
 		for m: StandardMaterial3D in [mat_shell, mat_metal, mat_dark, mat_trim, mat_suit, mat_stripe, mat_glow]:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
