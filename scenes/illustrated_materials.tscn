@@ -10,6 +10,12 @@
 [ext_resource type="Material" path="res://materials/illustrated/alloy.tres" id="alloy"]
 [ext_resource type="Material" path="res://materials/illustrated/suit.tres" id="suit"]
 
+[ext_resource type="Material" path="res://materials/illustrated/stone_ground.tres" id="stone_ground"]
+[ext_resource type="Material" path="res://materials/illustrated/dirt.tres" id="dirt"]
+[ext_resource type="Material" path="res://materials/illustrated/rusty_steel.tres" id="rusty_steel"]
+[ext_resource type="Material" path="res://materials/illustrated/damaged_steel.tres" id="damaged_steel"]
+[ext_resource type="Material" path="res://materials/illustrated/scratched_steel.tres" id="scratched_steel"]
+[ext_resource type="Material" path="res://materials/illustrated/stained_concrete.tres" id="stained_concrete"]
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
 background_color = Color(0.082, 0.09, 0.155, 1)
@@ -41,10 +47,10 @@ light_energy = 1.45
 shadow_enabled = true
 
 [node name="Camera" type="Camera3D" parent="."]
-position = Vector3(0, 6.9, 14)
+position = Vector3(0, 9.47, 14)
 rotation_degrees = Vector3(-15, 0, 0)
 projection = 1
-size = 8.35
+size = 14.0
 current = true
 
 [node name="pavement" type="Node3D" parent="."]
@@ -270,4 +276,159 @@ position = Vector3(0, 0, 0.94)
 pixel_size = 0.006
 text = "SUIT"
 font_size = 36
+outline_size = 0
+
+[node name="stone_ground" type="Node3D" parent="."]
+position = Vector3(-3.23, 6.15, -5)
+
+[node name="Stand" type="MeshInstance3D" parent="stone_ground"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="stone_ground"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("stone_ground")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="stone_ground"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("stone_ground")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="stone_ground"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "STONE GROUND"
+font_size = 29
+outline_size = 0
+
+
+[node name="dirt" type="Node3D" parent="."]
+position = Vector3(0.0, 6.15, -5)
+
+[node name="Stand" type="MeshInstance3D" parent="dirt"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="dirt"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("dirt")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="dirt"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("dirt")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="dirt"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "DIRT"
+font_size = 29
+outline_size = 0
+
+
+[node name="rusty_steel" type="Node3D" parent="."]
+position = Vector3(3.23, 6.15, -5)
+
+[node name="Stand" type="MeshInstance3D" parent="rusty_steel"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="rusty_steel"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("rusty_steel")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="rusty_steel"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("rusty_steel")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="rusty_steel"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "RUSTY STEEL"
+font_size = 29
+outline_size = 0
+
+
+[node name="damaged_steel" type="Node3D" parent="."]
+position = Vector3(-3.23, 8.2, -7)
+
+[node name="Stand" type="MeshInstance3D" parent="damaged_steel"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="damaged_steel"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("damaged_steel")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="damaged_steel"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("damaged_steel")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="damaged_steel"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "DAMAGED STEEL"
+font_size = 29
+outline_size = 0
+
+
+[node name="scratched_steel" type="Node3D" parent="."]
+position = Vector3(0.0, 8.2, -7)
+
+[node name="Stand" type="MeshInstance3D" parent="scratched_steel"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="scratched_steel"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("scratched_steel")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="scratched_steel"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("scratched_steel")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="scratched_steel"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "SCRATCHED STEEL"
+font_size = 29
+outline_size = 0
+
+
+[node name="stained_concrete" type="Node3D" parent="."]
+position = Vector3(3.23, 8.2, -7)
+
+[node name="Stand" type="MeshInstance3D" parent="stained_concrete"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="stained_concrete"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("stained_concrete")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="stained_concrete"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("stained_concrete")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="stained_concrete"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "STAINED CONCRETE"
+font_size = 29
 outline_size = 0

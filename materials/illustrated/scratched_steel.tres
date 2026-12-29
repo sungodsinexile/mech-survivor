@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/style/illustrated.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://materials/illustrated/grain.tres" id="2"]
+
+[resource]
+resource_name = "Scratched Steel"
+shader = ExtResource("1")
+shader_parameter/paint = Color(0.451, 0.5176, 0.6, 1)
+shader_parameter/shadow = Color(0.082, 0.073, 0.15, 1)
+shader_parameter/patina = Color(0.251, 0.2902, 0.3569, 1)
+shader_parameter/runoff = Color(0.5765, 0.6235, 0.6745, 1)
+shader_parameter/pigment = 0.29
+shader_parameter/scratches = 0.97
+shader_parameter/ambient_fill = 0.29
+shader_parameter/highlight = 0.68
+shader_parameter/rim = 0.06
+shader_parameter/wear = 0.18
+shader_parameter/grain = ExtResource("2")
+shader_parameter/repeat_m = 6.0

@@ -3,6 +3,12 @@ extends "res://tests/probe_base.gd"
 
 func _run() -> void:
 	await _frames(3)
+	var gallery := load("res://scenes/illustrated_materials.tscn").instantiate() as Node3D
+	for kind in ["stone_ground","dirt","rusty_steel","damaged_steel","scratched_steel","stained_concrete"]:
+		var sample := gallery.get_node(kind+"/PlaneStudy") as MeshInstance3D
+		var finish := sample.material_override as ShaderMaterial
+		check(kind,finish.get_shader_parameter("pigment")>0 and finish.get_shader_parameter("grain")!=null)
+	gallery.free()
 	var director := get_tree().get_first_node_in_group("style_director") as StyleDirector
 	Game.style = Game.STYLE_HAZE_INK
 	Game.ink_mode = Game.INK_HAND_DRAWN

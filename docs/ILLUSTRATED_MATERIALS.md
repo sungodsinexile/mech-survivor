@@ -23,6 +23,14 @@ Open `res://scenes/illustrated_materials.tscn` and press F6 to see each material
 | alloy | Exposed joints and polished edges |
 | machinery | Recesses, vents and dark mechanical parts |
 | suit | Flexible matte sections |
+| stone_ground | Broken cool grey tones for exposed ground |
+| dirt | Earth and ochre patches for shoulders |
+| rusty_steel | Oxidized orange plating with dark streaks |
+| damaged_steel | Dark pitting, exposed metal and corrosion |
+| scratched_steel | Bright hairline wear across cooler steel |
+| stained_concrete | Rust and green runoff on dock walls |
+
+These six presets use world-space texture projection for static scenery. **Pigment** controls the strength of the **Patina** and **Runoff** colors. **Scratches** exposes the glint color. Keep **Wear** above zero to enable these effects. **Fade M** controls where detail disappears. Existing clean finishes keep the original shading. Duplicate a preset before tuning it for a single asset.
 
 Duplicate a preset before changing one prop. Editing the original changes every user of that resource. **Paint** sets the main color. **Shadow** sets an additive color floor and **Ambient Fill** controls the environment contribution. **Highlight** controls the hard reflection and **Rim** the silhouette accent. Use the same light as the rest of the scene when judging these values.
 
