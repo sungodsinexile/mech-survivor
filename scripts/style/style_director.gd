@@ -23,6 +23,12 @@ const LEVEL_MATS := {
 	"res://materials/kit_leaf.tres": "leaf",
 }
 
+# Only explicitly known scenery and frame roles participate in the preview.
+const ILLUSTRATED := {
+	"sand": "pavement", "concrete": "concrete", "steel": "structural_steel",
+	"paint": "safety_paint", "hull": "painted_steel", "rust": "painted_steel",
+}
+
 ## HAZE INK palettes. Not blue/orange.
 const PALETTES := [
 	{"name": "ARZACH", "sky_top": Color(0.5, 0.86, 0.74), "horizon": Color(1.0, 0.87, 0.8), "bottom": Color(0.78, 0.55, 0.6),
@@ -78,11 +84,13 @@ var _tex := {}
 
 func _ready() -> void:
 	add_to_group("style_director")
-	for n in get_tree().current_scene.find_children("*", "WorldEnvironment", true, false):
+	# Only Race's direct children are palette-controlled. Leave lights and
+	# environments inside the course as the designer saw them in the editor.
+	for n in get_parent().find_children("*", "WorldEnvironment", false, false):
 		_env = n
 		_orig_env = _env.environment
 		break
-	for n in get_tree().current_scene.find_children("*", "DirectionalLight3D", true, false):
+	for n in get_parent().find_children("*", "DirectionalLight3D", false, false):
 		_sun = n
 		_orig_sun = {"color": _sun.light_color, "energy": _sun.light_energy, "blur": _sun.shadow_blur}
 		break
@@ -193,21 +201,23 @@ func _sky(params: Dictionary) -> Sky:
 
 
 func _apply_env() -> void:
-	if _env == null:
-		return
 	get_viewport().scaling_3d_scale = 1.0
 	if Game.style == Game.STYLE_PROTOTYPE:
-		_env.environment = _orig_env
+		if _env != null:
+			_env.environment = _orig_env
 		if _sun != null:
 			_sun.light_color = _orig_sun["color"]
 			_sun.light_energy = _orig_sun["energy"]
 			_sun.shadow_blur = _orig_sun["blur"]
 		return
+	var P: Dictionary = PALETTES[Game.palette]
+	_set_sun(P["sun"], 1.45, 0.0)
+	if _env == null:
+		return
 	var e: Environment = _orig_env.duplicate()
 	e.background_mode = Environment.BG_SKY
 	e.adjustment_enabled = true
 	e.ssil_enabled = false
-	var P: Dictionary = PALETTES[Game.palette]
 	e.sky = _sky({"top_color": P["sky_top"], "horizon_color": P["horizon"], "bottom_color": P["bottom"],
 		"horizon_sharpness": 0.45, "sun_color": P["sun"], "sun_size": 0.045, "sun_energy": 2.5,
 		"cloud_color": P.get("cloud", P["horizon"]), "cloud_shade": P.get("cloud_shade", P["fog"]),
@@ -226,7 +236,6 @@ func _apply_env() -> void:
 	e.fog_sky_affect = 0.35
 	e.adjustment_saturation = P.get("saturation", 1.2)
 	e.adjustment_contrast = 1.06
-	_set_sun(P["sun"], 1.45, 0.0)
 	_env.environment = e
 
 
@@ -259,18 +268,18 @@ func _apply_post() -> void:
 		_edge_mode = -1
 	if _edge_mode != mode:
 		var m := ShaderMaterial.new()
-		m.shader = load("res://shaders/style/hand_drawn_ink.gdshader" if mode == Game.INK_HAND_DRAWN else "res://shaders/style/edges.gdshader")
+		if mode == Game.INK_FULL:
+			m.shader = load("res://shaders/style/edges.gdshader")
 		# Draw onto the opaque scene before translucent machine effects.
 		m.render_priority = Material.RENDER_PRIORITY_MIN
 		_edges.material_override = m
 		_edge_mode = mode
 	_edges.show()
 	var em := _edges.material_override as ShaderMaterial
-	em.set_shader_parameter("ink", PALETTES[Game.palette]["ink"])
 	if mode == Game.INK_HAND_DRAWN:
-		em.set_shader_parameter("jitter_tex", _tex["ink_noise"])
 		apply_ink_settings()
 	else:
+		em.set_shader_parameter("ink", PALETTES[Game.palette]["ink"])
 		em.set_shader_parameter("near_width", 1.6)
 		em.set_shader_parameter("far_width", 0.7)
 		em.set_shader_parameter("ink_alpha", 0.85)
@@ -278,11 +287,18 @@ func _apply_post() -> void:
 		em.set_shader_parameter("saturation", 1.0)
 
 
-# Slider edits only update uniforms; no mesh/material/environment rebuild.
+# Switch variants at zero so the default avoids the screen-color copy.
 func apply_ink_settings() -> void:
 	if not is_instance_valid(_edges) or _edge_mode != Game.INK_HAND_DRAWN:
 		return
 	var m := _edges.material_override as ShaderMaterial
+	var path := "res://shaders/style/hand_drawn_ink.gdshader"
+	if Game.ink_settings["surface_ink"] > 0.0:
+		path = "res://shaders/style/surface_ink.gdshader"
+	if m.shader == null or m.shader.resource_path != path:
+		m.shader = load(path)
+	m.set_shader_parameter("jitter_tex", _tex["ink_noise"])
+	m.set_shader_parameter("ink", PALETTES[Game.palette]["ink"])
 	for key: String in Game.ink_settings:
 		if key.begins_with("boost_shake"):
 			continue   # see _process
@@ -398,12 +414,28 @@ func _styled(base: Material) -> Material:
 		kind = "glow" if sm.emission_enabled and sm.emission_energy_multiplier >= 1.0 else "solid"
 	else:
 		return null
-	var key := "%d:%d:%d" % [base.get_instance_id(), Game.style, Game.palette if Game.style == Game.STYLE_HAZE_INK else 0]
+	var preset := ""
+	if Game.illustrated_materials:
+		preset = ILLUSTRATED.get(kind, "")
+		if kind == "solid":
+			preset = base.get_meta("illustrated", "")
+			if base.resource_path == "res://materials/kit_dark.tres":
+				preset = "machinery"
+	var key := "%d:%d:%d:%s" % [base.get_instance_id(), Game.style, Game.palette, preset]
 	if _cache.has(key):
 		return _cache[key]
-	var m := _make(kind, base)
+	var m := _make(kind, base) if preset.is_empty() else _illustrate(preset, kind, base)
 	_cache[key] = m
 	return m
+
+
+func _illustrate(preset: String, kind: String, base: Material) -> Material:
+	var source := load("res://materials/illustrated/%s.tres" % preset) as ShaderMaterial
+	if kind in ["solid", "hull", "rust"]:
+		var painted := source.duplicate() as ShaderMaterial
+		painted.set_shader_parameter("paint", _base_color(base))
+		return painted
+	return source
 
 
 func _base_color(base: Material) -> Color:

@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/style/illustrated.gdshader" id="1"]
+
+[resource]
+resource_name = "Machinery"
+shader = ExtResource("1")
+shader_parameter/paint = Color(0.137, 0.122, 0.2, 1)
+shader_parameter/shadow = Color(0.016, 0.016, 0.055, 1)
+shader_parameter/ambient_fill = 0.16
+shader_parameter/highlight = 0.17
+shader_parameter/rim = 0.08

@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/style/illustrated.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://materials/illustrated/grain.tres" id="2"]
+
+[resource]
+resource_name = "Painted Steel"
+shader = ExtResource("1")
+shader_parameter/paint = Color(0.678, 0.231, 0.153, 1)
+shader_parameter/shadow = Color(0.129, 0.059, 0.129, 1)
+shader_parameter/ambient_fill = 0.3
+shader_parameter/highlight = 0.17
+shader_parameter/rim = 0.04
+shader_parameter/wear = 0.17
+shader_parameter/grain = ExtResource("2")
+shader_parameter/repeat_m = 14.0
