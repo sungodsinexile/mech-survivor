@@ -31,7 +31,9 @@ func _run() -> void:
 		check("freeform worlds are left alone", refs.get_child_count() == 0)
 		get_tree().quit(fails)
 		return
-	check("every kind is there", refs.stats["joints"] > 50 and refs.stats["dashes"] > 50 and refs.stats["posts"] > 20, "%s" % refs.stats)
+	# A road with a surface of its own draws its joints and dashes itself.
+	var plain := not race.course is AuthoredCourse or (race.course as AuthoredCourse).data.surfaces.has(null)
+	check("every kind is there", not plain or refs.stats["joints"] > 50 and refs.stats["dashes"] > 50 and refs.stats["posts"] > 20, "%s" % refs.stats)
 	check("nothing solid", refs.find_children("*", "CollisionObject3D", true, false).is_empty() and refs.find_children("*", "CollisionShape3D", true, false).is_empty())
 
 	var adrift := 0

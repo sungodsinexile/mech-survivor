@@ -51,6 +51,8 @@ var blockers: Array[Dictionary] = []
 var errors: Array[String] = []
 var warnings: Array[String] = []
 var fingerprint := ""
+## Look of the road leaving each road point. Null is the standard road.
+var surfaces: Array[ShaderMaterial] = []
 ## Course this was compiled from; AuthoredCourse reloads its scenery from here.
 var source_id := ""
 var kit_blocks: Array[Dictionary] = []
@@ -123,9 +125,12 @@ func compile(layout: Node) -> void:
 		if not is_finite(world_reset_y) or not is_finite(gate_extra_width) or not is_finite(gate_below) or not is_finite(gate_above) or minf(gate_extra_width,gate_below)<0.0 or gate_above<=0.0:
 			errors.append("Invalid world boundary or gate dimensions.")
 		source.append(["world_boundaries",world_reset_y,gate_extra_width,gate_below,gate_above])
+	# Looks only, so surfaces stay out of `source` and never start new ghosts.
+	var whole: ShaderMaterial = layout.get("road_surface") if version==2 else null
 	for child in layout.get_children():
 		if child is TrackPoint:
 			points.append(child)
+			surfaces.append(child.road_surface if child.road_surface!=null and version==2 else whole)
 			source_names.append(str(child.name))
 			source.append([child.position, child.road_width, child.bank_deg, child.left_wall, child.right_wall])
 			if version==2: source.append(child.v2_properties())
@@ -462,6 +467,10 @@ func in_open(s: float) -> bool:
 	return n>0 and is_open_sample(idx(s))
 
 ## No road surface here, whether it is a jump or open ground.
+func surface_of(i: int) -> ShaderMaterial:
+	if surfaces.is_empty() or i<0 or i>=source_segments.size(): return null
+	return surfaces[clampi(source_segments[i],0,surfaces.size()-1)]
+
 func has_no_road(i: int) -> bool:
 	return is_gap_sample(i) or is_open_sample(i)
 

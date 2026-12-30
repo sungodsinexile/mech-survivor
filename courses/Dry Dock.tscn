@@ -1,5 +1,6 @@
 [gd_scene format=4 uid="uid://fecnyihuo4sf"]
 
+[ext_resource type="Material" path="res://materials/surfaces/drone_deck.tres" id="99_deck"]
 [ext_resource type="Script" uid="uid://3bl5og1k3jxt" path="res://scripts/track/track_layout.gd" id="1_m8epv"]
 [ext_resource type="Script" uid="uid://c73ypy4ukqjbl" path="res://scripts/track/track_point.gd" id="2_a8s1n"]
 [ext_resource type="PackedScene" uid="uid://4mvvy8t333my" path="res://scenes/lighting/bora.tscn" id="2_dhyl4"]
@@ -9,7 +10,7 @@
 [ext_resource type="Material" path="res://materials/illustrated/structural_steel.tres" id="6_nd7n3"]
 [ext_resource type="ArrayMesh" uid="uid://rtwturoxbpju" path="res://kits/macro/crane.fbx" id="7_qf4a2"]
 [ext_resource type="Material" path="res://materials/illustrated/machinery.tres" id="8_4dqdi"]
-[ext_resource type="Material" uid="uid://cyg30kcgws3rr" path="res://materials/illustrated/concrete.tres" id="8_ykyxg"]
+[ext_resource type="Material" path="res://materials/surfaces/sluice_concrete.tres" id="8_ykyxg"]
 [ext_resource type="Shape3D" uid="uid://bcroipxn8jrkc" path="res://courses/Dry Dock_collision/groundcollision.res" id="9_5rt62"]
 [ext_resource type="ArrayMesh" uid="uid://r2b4ob3m20s" path="res://kits/Landscapes/Format+1.blend" id="9_ym0np"]
 [ext_resource type="Material" uid="uid://v422b0wtdyfx" path="res://materials/bunny_poster.tres" id="10_evlqh"]
@@ -609,6 +610,7 @@ world_reset_y = -300.0
 gate_extra_width = 50.0
 gate_below = 500.0
 gate_above = 500.0
+road_surface = ExtResource("99_deck")
 
 [node name="BoraSun" parent="." unique_id=1303291781 instance=ExtResource("2_dhyl4")]
 transform = Transform3D(0.9825325, 0.14664105, -0.11456855, 4.174096e-08, 0.61566144, 0.7880108, 0.18609017, -0.77424634, 0.60490745, 0, 0, 0)

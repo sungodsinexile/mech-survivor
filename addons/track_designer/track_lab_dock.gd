@@ -410,6 +410,13 @@ func _show_points(box: VBoxContainer) -> void:
 	_point_number(box, "Left wall height", "On the left when driving forward. 0 is an open edge you can fall off.", "left_wall", 0, 100, 0.5, "m")
 	_point_number(box, "Right wall height", "On the right when driving forward. 0 is an open edge you can fall off.", "right_wall", 0, 100, 0.5, "m")
 	if track.geometry_version == 1: return
+	var looks := _road_surfaces()
+	_choice(box, "Surface", "Look of the road from here to the next point. Select several points to cover a longer stretch. Looks only: grip and ghosts don't change.", ["Same as track"] + looks.map(_surface_name),
+		func() -> int: return looks.find(one.road_surface) + 1,
+		func(i: int) -> void: _set_property(selected_points, "road_surface", looks[i - 1] if i > 0 else null, "Change road surface"))
+	_choice(box, "Whole track", "Look of every stretch set to Same as track.", ["Standard road"] + looks.map(_surface_name),
+		func() -> int: return looks.find(track.road_surface) + 1,
+		func(i: int) -> void: _set_property([track], "road_surface", looks[i - 1] if i > 0 else null, "Change track surface"))
 	_choice(box, "Slope", "Automatic follows the heights of the points around it. By hand fixes the slope at this point.", ["Automatic", "Set by hand"],
 		func() -> int: return int(one.custom_grade),
 		func(i: int) -> void: _set_property(selected_points, "custom_grade", i == 1, "Change slope"))
@@ -422,6 +429,21 @@ func _show_points(box: VBoxContainer) -> void:
 	box.add_child(HSeparator.new())
 	if single: _button(box, "Copy to every point", "Gives every road point this one's width, bank and wall heights.", copy_cross_section)
 	_button(box, "Delete point" if single else "Delete %d points" % selected_points.size(), "The road joins up across the gap.", delete_selected)
+
+
+## Materials in materials/surfaces/ made for roads. Copy one there under a new name to add a look.
+func _road_surfaces() -> Array:
+	var folder := "res://materials/surfaces/"
+	var found := []
+	for file in DirAccess.get_files_at(folder):
+		if file.get_extension() != "tres": continue
+		var look := load(folder + file) as ShaderMaterial
+		if look != null and look.shader != null and look.shader.resource_path.get_file().begins_with("track_"): found.append(look)
+	return found
+
+
+func _surface_name(look: ShaderMaterial) -> String:
+	return look.resource_name if not look.resource_name.is_empty() else look.resource_path.get_file().get_basename().capitalize()
 
 
 # Keep layer links separate from the input bindings. Undo can restore a layer

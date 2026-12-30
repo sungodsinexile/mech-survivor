@@ -31,6 +31,7 @@ func _build_road() -> void:
 	var i := 0
 	for chunk in data.mesh_chunks():
 		_chunk_body([[chunk[0],mat_road,true],[chunk[1],mat_steel,true],[chunk[2],mat_strip,false]],"AuthoredRoad%d"%i)
+		if chunk.size()>3: TrackRoadMesh.dress(get_node("AuthoredRoad%d"%i).get_child(0),chunk[3],mat_road)
 		i+=1
 
 func _build_extras() -> void:
