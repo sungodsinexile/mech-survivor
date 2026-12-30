@@ -253,9 +253,23 @@ func _build_items() -> void:
 	_place_button.toggle_mode = true
 
 
+func _optimize_scene() -> void:
+	const Optimizer = preload("res://addons/track_designer/collision_optimizer.gd")
+	if not is_instance_valid(track) or track != EditorInterface.get_edited_scene_root(): return
+	var change := Optimizer.prepare(track)
+	if not change.problem.is_empty():
+		tell(change.problem,BAD)
+	elif change.values.is_empty():
+		tell("No large embedded collision shapes to extract.", GOOD)
+	elif commit(change):
+		EditorInterface.get_resource_filesystem().scan()
+		tell("Optimized %d collision nodes. Save the scene and commit %s with it. Undo keeps the files." % [change.values.size(),Optimizer.folder_for(track)], GOOD)
+
+
 func _build_track_settings() -> void:
 	var section := _section("Track settings")
 	var box: VBoxContainer = section.get_child(0)
+	_button(box,"Optimize scene","Write large local collision shapes to .res files beside this course. Save the scene to keep the new references. Undo leaves the files on disk.",_optimize_scene)
 	var display := LineEdit.new()
 	display.text_submitted.connect(func(text: String) -> void: _set_property([track], "display_name", text, "Rename track"))
 	display.focus_exited.connect(func() -> void:

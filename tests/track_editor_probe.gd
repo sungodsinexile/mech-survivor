@@ -19,6 +19,10 @@ func run(plugin: EditorPlugin, root: TrackLayout) -> void:
 	check("toolbar button opens the dock", plugin.toolbar_button.pressed.is_connected(plugin._show_dock) and dock.track == root)
 	var history := plugin.get_undo_redo().get_history_undo_redo(plugin.get_undo_redo().get_object_history_id(root))
 
+	if root.scene_file_path.get_file() == "_editor_probe_optimize.tscn":
+		_collision_test(plugin,root,history)
+		return
+
 	# An old V1 course: tools explain themselves, upgrading is undoable.
 	var points := TrackEdit.points_of(root)
 	var before := root.geometry.fingerprint
@@ -323,3 +327,46 @@ func run(plugin: EditorPlugin, root: TrackLayout) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(copy.get_base_dir()))
 	print("=== TRACK EDITOR DONE: %d failures ===" % failed)
 	tree.quit(failed)
+
+## Run only against a disposable copy of a real, collision-heavy course.
+func _collision_test(plugin: EditorPlugin, root: TrackLayout, history: UndoRedo) -> void:
+	const Optimizer = preload("res://addons/track_designer/collision_optimizer.gd")
+	var groups := Optimizer.candidates(root)
+	var ids := {}
+	var fingerprint := root.geometry.fingerprint
+	for shape in groups:
+		for n in groups[shape]: ids[root.get_path_to(n)] = shape
+	check("large inline shapes found",not groups.is_empty(),str(groups.size()))
+	if groups.is_empty():
+		plugin.get_tree().quit(1)
+		return
+	var start := Time.get_ticks_msec()
+	plugin.dock._optimize_scene()
+	check("all shapes externalized",Optimizer.candidates(root).is_empty(),str(Time.get_ticks_msec()-start)+" ms")
+	var files := {}
+	for path in ids:
+		var resource: Shape3D = root.get_node(path).shape
+		files[resource.resource_path] = true
+	check("shared shapes stay shared",files.size()==groups.size() and not files.has(""))
+	check("second run skips external resources",Optimizer.prepare(root).values.is_empty())
+	history.undo()
+	check("one undo restores original shared resources",ids.keys().all(func(path): return root.get_node(path).shape==ids[path]))
+	history.redo()
+	start = Time.get_ticks_msec()
+	var err := EditorInterface.save_scene()
+	check("save optimized course",err==OK,str(Time.get_ticks_msec()-start)+" ms")
+	start = Time.get_ticks_msec()
+	var loaded := TrackCatalog.layout(TrackCatalog.id_for(root.scene_file_path))
+	check("reload course",loaded!=null,str(Time.get_ticks_msec()-start)+" ms")
+	if loaded:
+		var geometry := TrackGeometry.new()
+		geometry.compile(loaded)
+		check("same course fingerprint",geometry.fingerprint==fingerprint)
+		var same := true
+		for path in ids:
+			var node := loaded.get_node_or_null(path) as CollisionShape3D
+			if not node or not node.shape or node.shape.is_built_in() or node.shape.get_faces()!=ids[path].get_faces(): same=false
+		check("same collision triangles after save and reload",same,str(ids.size())+" colliders")
+		loaded.free()
+	print("OPTIMIZE SCENE: ",failed," failures")
+	plugin.get_tree().quit(failed)

@@ -17,6 +17,17 @@ Track Lab makes closed circuits, A to B races and test roads. Use the **Track La
 
 Change the type at any time under **Track settings**. The road stays where it is. **Copy of the open track** in the New track list makes a variant to experiment on.
 
+## Speed up large course saves and loads
+
+Save the course under `res://courses/`, then choose **Track Lab → Track settings → Optimize scene**.
+Save again with **Ctrl+S** and commit both the `.tscn` and its sibling `<course>_collision/` folder.
+Keep the course in text format so Track Lab can discover it and Git can show layout edits.
+
+The button writes large embedded concave collision shapes to binary `.res` files and verifies
+their triangles before swapping references. Shared shapes stay shared. Already external shapes
+are skipped, so run it again only after adding more embedded collision. Undo restores the scene
+references and leaves the files on disk for redo. Keep files referenced by any course.
+
 ## Rework an existing V2 layout
 
 ### Make room for an encounter

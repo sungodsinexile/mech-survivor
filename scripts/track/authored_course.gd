@@ -2,6 +2,8 @@ class_name AuthoredCourse
 extends Course
 ## Adapter from the authoring compiler to the existing physics/race/AI interface.
 var data: TrackGeometry
+## Consumed during _ready. Direct geometry-only callers can still load by ID.
+var source_layout: TrackLayout
 ## What is really under the open-ground lanes. Null until read_ground(), and on tracks without any.
 var ground: LaneFloor
 
@@ -67,7 +69,8 @@ func _build_extras() -> void:
 ## Everything in the course scene that is not a road point, blocker or marker: kit pieces,
 ## assemblies, lights, anything. Moved over as is.
 func _adopt_scenery() -> void:
-	var layout := TrackCatalog.layout(data.source_id)
+	var layout := source_layout if source_layout != null else TrackCatalog.layout(data.source_id)
+	source_layout = null
 	if layout==null: return
 	for child in layout.get_children():
 		if child is TrackPoint or child is TrackBlocker or child is TrackMarker or child is TrackResetVolume: continue

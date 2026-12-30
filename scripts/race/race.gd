@@ -94,7 +94,8 @@ func _ready() -> void:
 		"descent": course = DescentCourse.new()
 		_:
 			if Game.course_id.begins_with(TrackCatalog.PREFIX):
-				var data := TrackCatalog.compile(Game.course_id)
+				var source := TrackCatalog.layout(Game.course_id)
+				var data := TrackCatalog.compile_layout(Game.course_id,source)
 				if data != null and data.errors.is_empty():
 					var authored := AuthoredCourse.new()
 					authored.data = data
@@ -125,6 +126,8 @@ func _ready() -> void:
 					push_error(_course_error)
 					Game.course_id = "original"
 					Game.section_test = false
+				if course is AuthoredCourse: course.source_layout = source
+				elif source != null: source.free()
 			if Game.course_id.begins_with(FreeformCatalog.PREFIX):
 				var layout := FreeformCatalog.layout(Game.course_id)
 				if layout != null:
