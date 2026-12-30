@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dtva1cjng1w5d"]
+
+[ext_resource type="Shader" uid="uid://dnpst5f2rwdke" path="res://shaders/noise/painted_ground.gdshader" id="1_md5f0"]
+[ext_resource type="FastNoiseLite" uid="uid://c6ogxbb12b8en" path="res://shaders/noise/watercolor_paint_noise.tres" id="2_w5jjf"]
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_cnbj1"]
+noise = ExtResource("2_w5jjf")
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_md5f0")
+shader_parameter/paint = Color(0.46759456, 0.50220716, 0.4225496, 1)
+shader_parameter/shadow = Color(0.095, 0.09, 0.16, 1)
+shader_parameter/glint = Color(1, 0.93, 0.77, 1)
+shader_parameter/ambient_fill = 0.26
+shader_parameter/highlight = 0.0
+shader_parameter/rim = 0.0
+shader_parameter/wear = 0.5
+shader_parameter/patina = Color(0.45, 0.2, 0.09, 1)
+shader_parameter/runoff = Color(0.16, 0.29, 0.19, 1)
+shader_parameter/pigment = 0.6190000294025
+shader_parameter/scratches = 0.0
+shader_parameter/grain = SubResource("NoiseTexture2D_cnbj1")
+shader_parameter/repeat_m = 100.0
+shader_parameter/fade_m = 300.0

@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://v422b0wtdyfx"]
+
+[ext_resource type="Texture2D" uid="uid://bwdfgojya6bge" path="res://campaign/stickers/Bunny.svg" id="1_f88sl"]
+[ext_resource type="Texture2D" uid="uid://c7gsxph7ci37q" path="res://materials/TexturePics/rusty_metal_04_nor_dx_4k.jpg" id="2_bvkjf"]
+
+[resource]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0, 1, 0.6999998, 1)
+albedo_texture = ExtResource("1_f88sl")
+roughness = 0.57
+normal_texture = ExtResource("2_bvkjf")
+uv1_offset = Vector3(3.005, 0, 0)
