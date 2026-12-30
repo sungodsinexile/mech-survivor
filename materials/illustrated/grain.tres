@@ -1,4 +1,4 @@
-[gd_resource type="NoiseTexture2D" format=3]
+[gd_resource type="NoiseTexture2D" format=3 uid="uid://d4ij7mefpj0hg"]
 
 [sub_resource type="FastNoiseLite" id="Grain"]
 seed = 97
@@ -8,6 +8,5 @@ fractal_octaves = 4
 [resource]
 width = 256
 height = 256
-seamless = true
-generate_mipmaps = true
 noise = SubResource("Grain")
+seamless = true
