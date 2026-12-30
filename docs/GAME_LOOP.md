@@ -1,5 +1,7 @@
 # Game loop
 
+See the [Dry Dock playtest notes](DRY_DOCK_PLAYTEST.md) for the feedback from two playtesters on the five-night prototype and the proposed rally direction.
+
 **Status** — The [five-day prototype](CAMPAIGN.md) implements the first economic loop. The broader design below includes future ideas.
 
 **Decided** means the owner said it or chose it in the design interview. **Active testing** means the idea is wanted, but how it works is not agreed and will change with playtests. **Proposed** is a suggestion to keep, change or throw out. **Open** still needs an answer. Names like "night" and "ranker" are placeholders.
