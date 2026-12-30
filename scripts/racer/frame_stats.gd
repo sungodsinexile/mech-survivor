@@ -129,8 +129,10 @@ extends Resource
 @export_range(0, 1.8, 0.001) var grind_charge_cost := 0.096
 
 @export_group("Weight")
-## Into-the-wall speed that wrecks you (below it you scrape along).
+## Minimum speed into the wall for a crash.
 @export_range(5, 80, 1) var crash_speed := 24.0
+## Minimum approach angle from the wall, measured in plan view. Zero restores speed-only crashes.
+@export_range(0, 80, 1) var crash_angle_deg := 45.0
 ## A scrape right at the crash threshold costs this fraction of your speed.
 @export_range(0, 0.6, 0.01) var scrape_loss := 0.14
 ## Grinding along a wall slows you this much (m/s²).

@@ -857,12 +857,42 @@ func _move_grind(dt: float) -> void:
 				_grind_collision(hit)
 
 
+# At race speeds a shallow drift can exceed the inward-speed threshold.
+# Use actual travel, independent of the nose angle and vertical suspension speed.
+func _wall_crash(incoming: Vector3, normal: Vector3) -> bool:
+	if -incoming.dot(normal) < tuning.crash_speed:
+		return false
+	if absf(normal.y) > 0.6 or tuning.crash_angle_deg <= 0.0:
+		return true
+	var planar := Vector2(incoming.x, incoming.z)
+	var inward := -planar.dot(Vector2(normal.x, normal.z).normalized())
+	return inward >= planar.length() * sin(deg_to_rad(tuning.crash_angle_deg))
+
+
+# A grounded slide can lose its whole tangent in the solver. Only recover
+# motion common to the floor and one wall. Never undo a pack hit or a corner.
+func _recover_scrape_tangent(incoming: Vector3, wall: Vector3) -> void:
+	var axis := floor_n.cross(wall).normalized()
+	var along := incoming.dot(axis)
+	if absf(along) < 1.0 or absf(velocity.dot(axis)) >= 0.5 * absf(along):
+		return
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		for j in hit.get_collision_count():
+			if hit.get_collider(j) is RacerMech:
+				return
+			var n := hit.get_normal(j)
+			if n.dot(wall) < 0.999 and n.dot(floor_n) < 0.999:
+				return
+	velocity = axis * along
+
+
 func _grind_collision(hit: KinematicCollision3D) -> void:
 	var pre := velocity
 	var normal := hit.get_normal()
 	_leave_grind("blocked")
 	var into := -pre.dot(normal)
-	if into >= tuning.crash_speed:
+	if _wall_crash(pre, normal):
 		_crash(hit.get_position(), normal, pre, true)
 	else:
 		velocity = pre.slide(normal)
@@ -1363,13 +1393,15 @@ func _after_move(pre_v: Vector3, dt: float) -> void:
 		if contact < 0:
 			continue
 		var wn := c.get_normal(contact)
-		if into >= t.crash_speed and spin_t <= 0.0:
+		if spin_t <= 0.0 and _wall_crash(pre_v, wn):
 			model.hit_steel = MachineFx.of(self).surface(c.get_collider(contact)) == "steel"
 			_crash(c.get_position(contact), wn, pre_v, true)
 			_on_wall = true
 			return
 		if spin_t <= 0.0:
 			touching = true
+			if was and grounded and not charged_contact:
+				_recover_scrape_tangent(pre_v, wn)
 			if not _on_wall and not charged_contact:
 				var severity := clampf(into / t.crash_speed, 0.0, 1.0)
 				var covered := _pay_impact(t.impact_charge_cost * severity)
