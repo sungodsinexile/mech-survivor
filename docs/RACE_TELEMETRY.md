@@ -127,3 +127,34 @@ optional `--sector 850:1100 --checkpoint-sector 8:16 --json` returns sector
 metrics, lap/gate gaps, resource costs and nearest-rival sample history.
 No extra live all-pairs proximity computation is required. Side event
 counts mean hybrid ignitions only when hybrid mode is active.
+
+## Where did the pack go?
+
+Save a race on an authored Track Lab course and open the JSON's `route_summary`.
+Entries use the same IDs as the samples (`P1`, `AI01`, etc.). The recorder
+computes this optional summary at export from the existing schema 11 rows.
+There is no extra work on driving ticks.
+
+- **Who emerged from the ship?** Match the deck's station range in `open_ground`.
+  Each stretch has its first observed sample inside (`first_seen_s`), first
+  observed forward exit (`first_exit_s`), and total resets where the preceding
+  sample was inside. A reset past the boundary does not count as an exit.
+  Times are approximate and combine attempts across laps. A null value means
+  the recording did not observe that event. A short stretch can fall between
+  samples, and the race may have ended before the rival got there.
+- **Where should I start testing?** Look at `longest_stall`. This flags the
+  longest period of at least two seconds without another five metres of new
+  forward progress. It includes time regaining ground after a reset. Pack races
+  use checkpoint-constrained ranking distance. Solo runs use guide distance.
+  Check the listed `road_points` in Track Lab, then inspect resets and samples
+  around `from_s`. A stall can also mean a player stopped voluntarily.
+- **Where was each racer at the cutoff?** `last_station_m`, `road_points`,
+  `next_checkpoint`, `resets` and `finished` reflect the last exported sample.
+  Check `truncated` before interpreting a short run.
+
+The open-ground summary follows guide stations. An airborne racer or a rail
+rider can pass an exit without landing. Check `grounded`, `grinding` and
+actual gate events for that distinction.
+
+Run the focused check with
+`godot --headless --fixed-fps 60 -- --course=custom_Dry%20Dock --pack --racers=3 --test=res://tests/route_summary_probe.gd`.

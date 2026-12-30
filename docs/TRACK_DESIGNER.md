@@ -27,6 +27,10 @@ Change the type at any time under **Track settings**. The road stays where it is
 4. Select the point before the newly opened space. Set the count beside **Insert after selected** and insert 1–16 points. One inserts at the midpoint. Intervals divide the curve parameter, so actual distances can vary. The road may smooth itself again. Open stretches stay open. Gaps need a road shape before subdivision.
 5. Drive from the preceding bend. At 400 km/h, 1,100 m buys about ten seconds. Test the approach before adding scenery.
 
+### Estimate how long a section plays
+
+Open **Speed preview → Show seconds ahead in 3D** and set a speed (default 400 km/h). Pick a point for the distance, time and elevation change to its neighbour. Shift-select more points to measure from the first to the last in road order. Pink marks show where 1, 2, 3 and 5 seconds of travel would take you from the first point. They stop at the guide end or one lap. This assumes constant speed along the guide, including through open ground and jumps. Verify the actual racing line in Drive Track. The preview stays out of saved scenes.
+
 ### Shape land around the road
 
 Select a road point, then **Build road → Add terrain region**. A separate 1 km square is centered on that point. This leaves imported landscapes untouched. Hide or move overlapping scenery and disable its collision on a test copy if needed. A region is a new surface, not a modifier for a Blender mesh.
@@ -55,13 +59,15 @@ Spacing divides the run into approximately equal slots. Density sets the target 
 
 **Manage layers.** Select a road point to see **Scatter layers** covering its outgoing stretch. Select the layout root for the complete list. Use **Edit layer → Rebuild scatter** to replace just that layer, **Back to road point** to add another, or **Delete layer** to remove one. Undo restores a deleted layer. Existing **Scatter_…** nodes in the Scene tree still work.
 
+**Rebuild listed layers** appears below a list of two or more layers. Select the root for all layers or a point for the layers spanning that stretch. The button reruns their recipes with the current geometry, kit contents and collision. A failed recipe leaves all original layers in place. Undo once to restore the group. A valid layer can still have fewer objects than requested. Check clearance between overlapping layers after rebuilding. Splitting a stretch with **Insert after selected** expands crossing recipes to keep their former endpoint. It does not move existing placements until you rebuild.
+
 **Procedural walls.** The **Highway barrier** and **Three-rail fence** sources sweep original cross-sections along the generated road edges, including curves, changes in width and banked climbs. Neither needs a model file. Adjust Side, Profile height, Thickness, Outward offset, Vertical offset and the fence post interval. Try a 1.2 m concrete barrier, then add a steel fence with 1.2 m vertical offset on the same stretch. Both are visual. Set the road point wall heights separately for gameplay collision. Existing imported props remain in the course until you replace or remove their layers.
 
 **Rebuilding.** Saved poses and mesh references stay fixed during races and when the folder changes. Rebuild after moving points or changing asset dimensions. Keep the source point name stable. Pivots can move because the layer places the bottom centre of each mesh's bounds. Joined runs automatically align the longer horizontal axis, then fit each panel between adjacent anchors. Very tight curves can open the outer corners of thick panels.
 
 **Decoration** has no collision. **Box obstacle** creates one solid oriented box per prop and uses the existing kit obstacle system for rival avoidance. Use solid, compact meshes. An arch or gantry would block the opening. The generator skips sites near start, finish and checkpoint stations for solids and checks basic passing width. It cannot guarantee a route around overlapping layers or hand-placed objects. Test with a pack. Joined walls are decorative. Use road wall height for continuous barriers.
 
-The first version follows generated road surfaces only. It skips gaps and open ground, including custom decks where the guide can be above the actual floor. Each mesh layer supports up to 256 placed objects. Split longer runs, lower density or increase spacing. Swept profiles follow the road mesh sampling independently of that limit. Folders support imported OBJ and Mesh resources, including mesh .tres and .res files. Packed scenes are excluded.
+For individual mesh props, **Surface** defaults to **Built road**. Pick **Road + open ground** or **Open ground only** to place props on static deck or terrain collision. See [Open ground](OPEN_GROUND.md) for guide height and support requirements. Gaps are always skipped. Joined runs and procedural profiles need a built road. Each mesh layer supports up to 256 placed objects. Split longer runs, lower density or increase spacing. Swept profiles follow the road mesh sampling independently of that limit. Folders support imported OBJ and Mesh resources, including mesh .tres and .res files. Packed scenes are excluded.
 
 ## The dock, top to bottom
 

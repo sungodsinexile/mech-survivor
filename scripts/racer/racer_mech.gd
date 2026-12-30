@@ -1876,7 +1876,7 @@ func _try_ranged() -> bool:
 	pulse.global_position = ranged_origin()
 	var color := Color(1.0, 0.62, 0.22) if concussive else Color(0.35, 0.9, 1.0)
 	MachineFx.of(self).blast(ranged_origin(), direction, color, 1.3 if concussive else 0.6, velocity)
-	Sfx.play("attack_boost", ranged_origin(), -1.0 if concussive else -5.0, 0.85 if concussive else 1.4)
+	Sfx.play("dash", ranged_origin(), -1.0 if concussive else -5.0, 0.85 if concussive else 1.4)
 	if concussive and rig != null:
 		rig.add_shake(0.23, -direction * 3.0)
 	_melee_feedback("SHELL FIRED" if concussive else "PULSE FIRED")

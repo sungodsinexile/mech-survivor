@@ -232,6 +232,22 @@ static func _copy_of(source: TrackPoint) -> TrackPoint:
 	return point
 
 
+## Keep the original end of each scatter recipe when its source interval is divided.
+## Placements are still baked until the designer explicitly rebuilds the layers.
+static func _extend_scatter(change: Change, layout: TrackLayout, points: Array[TrackPoint], index: int, added: int) -> void:
+	for child in layout.get_children():
+		if not child.has_method("build_scatter"): continue
+		var recipe: Dictionary = child.recipe
+		var first := points.find(layout.get_node_or_null(NodePath(recipe.point)))
+		if first < 0: continue
+		var delta := posmod(index-first,points.size()) if layout.closed_circuit else index-first
+		var effective := mini(recipe.segments,points.size() if layout.closed_circuit else points.size()-1-first)
+		if delta < 0 or delta >= effective: continue
+		var revised := recipe.duplicate()
+		revised.segments = effective + added
+		change.set_value(child,"recipe",revised)
+
+
 ## Adds a point at a clicked spot. Past the end of an open road the new stretch is a true arc that
 ## continues the way the road was heading, so clicking along never makes a kink. Between two
 ## points, the road bends through the spot instead.
@@ -248,6 +264,7 @@ static func add_point_at(layout: TrackLayout, after: TrackPoint, position: Vecto
 	change.select = [point]
 	if open != after.is_open() and not (layout.closed_circuit or i < points.size() - 1): change.set_value(after, "open_ground", open)
 	if layout.closed_circuit or i < points.size() - 1:
+		_extend_scatter(change,layout,points,i,1)
 		point.open_ground = after.open_ground
 		_bend_through(change, layout, after)
 		return change
@@ -306,6 +323,7 @@ static func split(layout: TrackLayout, from: TrackPoint, fractions: Array = [0.5
 	if from.segment_mode == TrackPoint.SHAPE_GAP: return fail("This stretch is a gap. Give it another shape before adding points.")
 	var to := points[(i + 1) % points.size()]
 	var change := Change.new("Add road point")
+	_extend_scatter(change,layout,points,i,fractions.size())
 	var start := TrackPathV2.flat(from.position)
 	var finish := TrackPathV2.flat(to.position)
 	var geometry := TrackGeometry.new()
@@ -380,7 +398,7 @@ static func reshape(layout: TrackLayout, from: TrackPoint, kind: int, sideways: 
 	var offsets := [sideways, sideways] if kind == 0 else [sideways, 0.0, -sideways]
 	for k in change.added.size(): change.added[k].position += right * float(offsets[k])
 	# Bending the road means giving up an exact straight or arc here.
-	change.values.clear()
+	change.values = change.values.filter(func(entry): return entry[1] == "recipe")
 	_bend_through(change, layout, from)
 	return change
 

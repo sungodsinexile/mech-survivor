@@ -56,6 +56,13 @@ func run(plugin: EditorPlugin, root: TrackLayout) -> void:
 	dock.pick(points[1])
 	dock.pick(points[3],true)
 	await tree.process_frame
+	plugin.speed_preview.enabled.button_pressed = true
+	plugin.speed_preview.speed.value = 360
+	await tree.process_frame
+	await tree.process_frame
+	check("editor speed ruler draws temporary guide",is_instance_valid(plugin.speed_preview.markers) and plugin.speed_preview.markers.owner==null and not plugin.speed_preview.readout.text.is_empty())
+	plugin.speed_preview.enabled.button_pressed = false
+	check("speed ruler clears",plugin.speed_preview.markers==null)
 	var old_pos := points[2].position
 	var after := points[4].position
 	for button in dock._selection_box.find_children("*","Button",true,false):
@@ -107,13 +114,30 @@ func run(plugin: EditorPlugin, root: TrackLayout) -> void:
 		await tree.process_frame
 		check("both scatter layers listed",dock._layer_ids.size()==2)
 		if dock._layer_ids.size()==2:
+			var prior: Array = dock._layer_ids.duplicate()
+			dock.commit(TrackEdit.split(root, points[1], [0.25,0.5,0.75]))
+			await tree.process_frame
+			check("inserting points preserves layer endpoints",prior.all(func(id): return instance_from_id(id).recipe.segments==4))
+			history.undo()
+			await tree.process_frame
+			check("undo restores layer spans",prior.all(func(id): return instance_from_id(id).recipe.segments==1))
+			dock.pick(points[1])
+			await tree.process_frame
+			dock._layer_box.find_children("*","Button",true,false)[-1].pressed.emit()
+			await tree.process_frame
+			dock._sync_layers()
+			check("both layers rebuilt",dock._layer_ids.size()==2 and not dock._layer_ids.has(prior[0]) and not dock._layer_ids.has(prior[1]))
+			history.undo()
+			await tree.process_frame
+			dock._sync_layers()
+			check("one undo restores saved layers in order",dock._layer_ids==prior)
 			var buttons: Array = dock._layer_box.find_children("*","Button",true,false)
 			buttons[0].pressed.emit()
 			await tree.process_frame
 			check("edit first layer",EditorInterface.get_selection().get_selected_nodes().has(instance_from_id(original)))
 			dock.pick(points[1])
 			await tree.process_frame
-			dock._layer_box.find_children("*","Button",true,false)[-1].pressed.emit()
+			dock._layer_box.find_children("*","Button",true,false)[3].pressed.emit()
 			await tree.process_frame
 			dock._sync_layers()
 			check("delete only second layer",dock._layer_ids==[original])

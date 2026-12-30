@@ -3,10 +3,11 @@ extends RefCounted
 
 const Layer = preload("res://scripts/track/road_scatter.gd")
 const RULES := ["Left edge", "Right edge", "Both edges", "Centre", "Random across road", "Joined left", "Joined right"]
+const SURFACES := ["Built road","Road + open ground","Open ground only"]
 const LIMIT := 256
 const FINISHES := ["Original", "structural_steel", "painted_steel", "rusty_steel", "damaged_steel", "scratched_steel", "concrete", "stained_concrete", "stone_ground", "dirt", "safety_paint", "machinery"]
 const PROFILES := ["Mesh / kit","Highway barrier","Three-rail fence","Chevron boards"]
-const DEFAULTS := {"interval":30.0,"arrow":0,"profile":0,"edge":2,"height":2.0,"thickness":0.65,"pitch":6.0,"outset":0.0,"path":"res://kits/dry_dock/small_post.obj", "filter":"", "rule":2, "spacing":30.0, "density":100.0,
+const DEFAULTS := {"surface":0,"interval":30.0,"arrow":0,"profile":0,"edge":2,"height":2.0,"thickness":0.65,"pitch":6.0,"outset":0.0,"path":"res://kits/dry_dock/small_post.obj", "filter":"", "rule":2, "spacing":30.0, "density":100.0,
 	"scale":1.0, "offset":0.0, "lift":0.0, "yaw":0, "seed":1, "solid":false, "finish":1, "segments":1}
 
 
@@ -48,6 +49,59 @@ static func protected(g: TrackGeometry, s: float, radius: float) -> bool:
 	if g.finish_s >= 0 and absf(g.delta(s,g.finish_s)) < 20+radius: return true
 	for cp in g.checkpoints:
 		if absf(g.delta(s,cp)) < 14+radius: return true
+	return false
+
+
+# The guide chooses the search height. Keep the same search window and grade
+# limit as LaneFloor, but query the exact site instead of an interpolated grid.
+class FloorProbe:
+	var space: PhysicsDirectSpaceState3D
+	var ray := PhysicsRayQueryParameters3D.new()
+	var root: TrackLayout
+
+	func _init(layout: TrackLayout, old: Node3D) -> void:
+		root = layout
+		space = layout.get_world_3d().direct_space_state
+		ray.collision_mask = Game.LAYER_WORLD
+		if old != null:
+			var ignore: Array[RID] = []
+			for body: CollisionObject3D in old.find_children("*","CollisionObject3D",true,false):
+				ignore.append(body.get_rid())
+			ray.exclude = ignore
+
+	func floor_at(site: Vector3) -> Dictionary:
+		ray.from = site + Vector3.UP * LaneFloor.ABOVE
+		ray.to = site + Vector3.DOWN * LaneFloor.BELOW
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty(): return {}
+		var normal: Vector3 = hit.normal
+		if normal.y <= 0 or Vector2(normal.x,normal.z).length() > LaneFloor.STEEPEST*normal.y: return {}
+		var node := hit.collider as Node
+		if not node is StaticBody3D or not root.is_ancestor_of(node) or Mover.moves(node,root): return {}
+		while node != root:
+			if node is Layer or (node is KitPiece and node.obstacle): return {}
+			node = node.get_parent()
+		return hit
+
+	func snap(guide: Transform3D, size: Vector3, lift: float) -> Variant:
+		var hit := floor_at(guide.origin)
+		if hit.is_empty(): return null
+		var forward := (-guide.basis.z).slide(hit.normal)
+		if forward.is_zero_approx(): return null
+		var surface := Transform3D(Basis.looking_at(forward.normalized(),hit.normal),hit.position)
+		# Test the yaw-adjusted footprint before applying intentional vertical offset.
+		for x: float in [-0.5,0.5]:
+			for z: float in [-0.5,0.5]:
+				var corner := surface * Vector3(x*size.x,0,z*size.z)
+				var support := floor_at(corner)
+				if support.is_empty() or absf(support.position.y-corner.y)>LaneFloor.STEP_UP: return null
+		return surface.translated_local(Vector3.UP*lift)
+
+
+static func _inside_open(g: TrackGeometry, s: float, half_length: float) -> bool:
+	var at := fposmod(s,g.length) if g.closed else s
+	for run in g.open_stretches:
+		if at-half_length >= run.s0 and at+half_length <= run.s1: return true
 	return false
 
 
@@ -118,7 +172,14 @@ static func generate(layout: TrackLayout, point: TrackPoint, opts: Dictionary, o
 		# count is met or all candidates have been considered.
 		var order := range(total)
 		var occupied: Array[Vector3] = []
-		var rejected := {"gap or open ground":0,"too wide":0,"near gate":0,"passing width":0,"overlap":0}
+		var surface := int(opts.get("surface",0))
+		var probe: FloorProbe
+		if surface != 0 and not g.open_stretches.is_empty():
+			if not layout.is_inside_tree():
+				layer.free()
+				return TrackEdit.fail("Open the course in the editor to scan collision for open ground.")
+			probe = FloorProbe.new(layout,old)
+		var rejected := {"gap or excluded surface":0,"without supported floor":0,"too wide":0,"near gate":0,"passing width":0,"overlap":0}
 		for k in total:
 			if layer.placements.size()>=target: break
 			var j := rng.randi_range(k,total-1)
@@ -138,8 +199,17 @@ static func generate(layout: TrackLayout, point: TrackPoint, opts: Dictionary, o
 					rejected["too wide"]+=1
 					continue
 				lateral = rng.randf_range(-room,room)
-			if not _road(g,s-size.z*0.5,s+size.z*0.5):
-				rejected["gap or open ground"]+=1
+			var pose := frame(g,s).translated_local(Vector3(lateral,0,0))
+			if probe != null and _inside_open(g,s,size.z*0.5):
+				var snapped: Variant = probe.snap(pose,size,opts.lift)
+				if snapped == null:
+					rejected["without supported floor"]+=1
+					continue
+				pose = snapped
+			elif surface != 2 and _road(g,s-size.z*0.5,s+size.z*0.5):
+				pose = frame(g,s).translated_local(Vector3(lateral,opts.lift,0))
+			else:
+				rejected["gap or excluded surface"]+=1
 				continue
 			if opts.solid:
 				if protected(g,s,radius):
@@ -160,7 +230,6 @@ static func generate(layout: TrackLayout, point: TrackPoint, opts: Dictionary, o
 			if layer.placements.size()>=LIMIT:
 				layer.free()
 				return TrackEdit.fail("More than 256 objects fit. Lower density, increase spacing or split the layer.")
-			var pose := frame(g,s).translated_local(Vector3(lateral,opts.lift,0))
 			pose.basis = pose.basis * Basis(Vector3.UP,opts.yaw*PI/2) * float(opts.scale)
 			layer.placements.append({"mesh":mesh,"pose":pose})
 		layer.recipe.target = target
@@ -169,7 +238,8 @@ static func generate(layout: TrackLayout, point: TrackPoint, opts: Dictionary, o
 			for reason in rejected:
 				if rejected[reason]>0: reasons.append("%d %s" % [rejected[reason],reason])
 			layer.free()
-			return TrackEdit.fail("No usable sites. " + ", ".join(reasons))
+			var hint := ". Check static collision and guide height (+3 m / −15 m)." if rejected["without supported floor"] else ""
+			return TrackEdit.fail("No usable sites. " + ", ".join(reasons) + hint)
 	if layer.placements.is_empty():
 		layer.free()
 		return TrackEdit.fail("No continuous built road here. Check for gaps or open ground.")

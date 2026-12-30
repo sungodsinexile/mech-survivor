@@ -9,6 +9,7 @@ const TrackPointGizmo := preload("res://addons/track_designer/track_point_gizmo.
 const MoverGizmo := preload("res://addons/track_designer/mover_gizmo.gd")
 const PICK_RADIUS := 14.0
 
+var speed_preview := preload("res://addons/track_designer/speed_preview.gd").new()
 var dock: TrackLabDock
 var editor_dock: Control
 var toolbar_button: Button
@@ -58,7 +59,12 @@ func _enter_tree() -> void:
 	set_force_draw_over_forwarding_enabled()
 
 
+func add_timing_controls(box: VBoxContainer) -> void:
+	speed_preview.attach(box)
+
+
 func _exit_tree() -> void:
+	speed_preview.clear()
 	remove_node_3d_gizmo_plugin(gizmo)
 	remove_node_3d_gizmo_plugin(mover_gizmo)
 	EditorInterface.get_selection().selection_changed.disconnect(_update_move_button)
@@ -143,6 +149,7 @@ func _show_dock() -> void:
 
 
 func _process(_dt: float) -> void:
+	speed_preview.update(dock.track,dock.selected_points)
 	if _probe != null or not "--track-editor-probe" in OS.get_cmdline_user_args(): return
 	var track := dock.track
 	if is_instance_valid(track) and track.scene_file_path.get_file().begins_with("_editor_probe_") and track.geometry != null:

@@ -279,20 +279,78 @@ func status() -> String:
 	return "Race data: %.1fs • %d racers • %d samples%s" % [elapsed, racers.size(), row_count,
 		" • recording limit reached" if truncated else ""]
 
+## Derived only when saving. Keep the existing rows, events and live tick cost unchanged.
+## Open stretches are in station order. One summary per stretch, even on repeated laps.
+func _route_summary(g: TrackGeometry, rows: Array) -> Dictionary:
+	if rows.is_empty(): return {}
+	var time := COLUMNS.find("time_s")
+	var station := COLUMNS.find("station_m")
+	var validated := COLUMNS.find("validated_progress_m")
+	var resets := COLUMNS.find("resets")
+	var cp := COLUMNS.find("next_checkpoint")
+	var starts := PackedFloat64Array()
+	var visits := []
+	for stretch in g.open_stretches:
+		starts.append(stretch.s0)
+		visits.append({"from_m": _q(stretch.s0), "to_m": _q(stretch.s1),
+			"first_seen_s": null, "first_exit_s": null, "resets": 0})
+	var previous: Array = rows[0]
+	var active := -1
+	var anchor: Array = rows[0]
+	var longest: Variant = null
+	var distance := 0.0
+	var high := 0.0
+	for row: Array in rows:
+		var s: float = row[station]
+		var advance := g.delta(previous[station], s)
+		var reset_count := int(row[resets]) - int(previous[resets])
+		if active >= 0:
+			var visit: Dictionary = visits[active]
+			if reset_count > 0:
+				visit.resets += reset_count
+			elif visit.first_exit_s == null and float(previous[station])+advance >= g.open_stretches[active].s1:
+				visit.first_exit_s = row[time]
+		active = starts.bsearch(s, false)-1
+		if active >= 0:
+			if s >= g.open_stretches[active].s1: active = -1
+			elif visits[active].first_seen_s == null: visits[active].first_seen_s = row[time]
+		# Count time spent stuck or regaining lost ground. Prefer the same
+		# checkpoint-constrained progress as live ranking when a pack exists.
+		if row[validated] != null:
+			advance = float(row[validated])-float(previous[validated])
+		distance += advance
+		if distance >= high+5.0:
+			high = distance
+			anchor = row
+		var duration := _q(float(row[time])-float(anchor[time]))
+		if duration >= 2.0 and (longest == null or duration > longest.duration_s):
+			longest = {"from_s": anchor[time], "duration_s": duration, "station_m": anchor[station],
+				"road_points": g.segment_nodes(g.idx(anchor[station])), "next_checkpoint": anchor[cp],
+				"resets": int(row[resets])-int(anchor[resets])}
+		previous = row
+	return {"finished": previous[COLUMNS.find("finished")], "last_time_s": previous[time],
+		"last_station_m": previous[station], "road_points": g.segment_nodes(g.idx(previous[station])),
+		"next_checkpoint": previous[cp], "resets": previous[resets],
+		"longest_stall": longest, "open_ground": visits}
+
 func export_data(r, directory := DIRECTORY) -> Dictionary:
 	if not _started: return {"ok": false, "message": "Start a race before saving data."}
 	note_settings(r)
 	var records: Array = []
+	var route_summary := {}
 	for e in racers:
 		var samples: Array = e.samples.duplicate()
 		# Include unsampled interval on a mid-race pause without consuming it.
 		if not truncated and not e.done and r.run_t > float(e.last_time)+0.00001:
 			samples.append(_row(r, e))
 		records.append({"racer": e.info, "samples": samples})
+		if r.course is AuthoredCourse:
+			route_summary[e.id] = _route_summary(r.course.data, samples)
 	var payload := {"metadata": metadata, "columns": COLUMNS, "settings_history": settings_history,
 		"events": events, "racers": records, "recorded_duration_s": _q(elapsed),
 		"race_elapsed_s": _q(r.run_t), "race_state": r.state, "truncated": truncated,
 		"recorder_cpu": {"capture_ticks": capture_ticks, "mean_usec": float(capture_usec)/maxi(1, capture_ticks), "peak_usec": peak_capture_usec}}
+	if not route_summary.is_empty(): payload["route_summary"] = route_summary
 	var absolute := ProjectSettings.globalize_path(directory)
 	var err := DirAccess.make_dir_recursive_absolute(absolute)
 	if err != OK: return {"ok": false, "message": "Cannot create telemetry folder: "+error_string(err)}

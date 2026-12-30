@@ -114,3 +114,12 @@ Regression fixture (generates a temporary course; delete after testing):
 godot --headless --path . -- --test=res://tests/world_recovery_probe.gd --build
 godot --headless --fixed-fps 60 --path . -- --course=custom__world_recovery_probe --shared-tuning --test=res://tests/world_recovery_probe.gd
 ```
+
+## Scatter props on a deck or terrain
+
+Select the road point where the guide enters the deck. In **Selected → Add scatter → Mesh / kit**, choose a mesh or kit folder and an individual placement rule. Set **Surface** to **Open ground only** for the deck or **Road + open ground** for a layer crossing both surfaces. Existing layers default to **Built road**. Joined runs, swept barriers, fences and chevron boards remain on built road.
+
+1. Start with **Centre** and **Decoration**. Choose **Stretches** to cover the deck, then **Generate scatter**. If you use edge placement, the edges follow the guide width. Narrow the guide or adjust the offset if the deck ends sooner.
+2. The tool looks for static world collision from 3 m above the guide to 15 m below it. It aligns each base to the floor normal and applies **Vertical offset** along that normal. Keep the guide near the intended level on stacked decks. Unmarked static roofs can count as floor.
+3. Missing floor, steep faces, moving supports, other scatter props, marked kit obstacles and unsupported base corners are skipped. The test samples the centre and four corners of the mesh bounds. Check long pieces visually for smaller holes or clipping between samples.
+4. For **Box obstacle**, recheck the cyan route after placing the layer. The guide's nominal passing width can exceed the usable deck. Layers save fixed placements. After moving the deck, open **Edit layer → Rebuild scatter**. The previous layer's boxes are ignored in the support test. A failed rebuild leaves that layer intact.

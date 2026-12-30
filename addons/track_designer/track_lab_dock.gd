@@ -89,6 +89,7 @@ func _ready() -> void:
 	# Build road sits above everything that changes height, so its buttons stay under the mouse
 	# while you add one piece after another.
 	_build_maps()
+	plugin.call("add_timing_controls", _section("Speed preview").get_child(0))
 	_build_road_tools()
 	_build_problems()
 	_selection_section = _section("Selected")
@@ -458,6 +459,34 @@ func _sync_layers() -> void:
 		_layer_box.add_child(row)
 		_button(row,"Edit layer","Select this layer and change its recipe.",pick.bind(layer))
 		_button(row,"Delete layer","Remove only this layer. Undo restores it.",_delete_node.bind(layer))
+	if layers.size() > 1:
+		_button(_layer_box,"Rebuild listed layers","Regenerate these layers from current geometry and source folders. Undo together.",_rebuild_layers.bind(layers))
+
+
+func _rebuild_layers(layers: Array[Node3D]) -> void:
+	# Stage replacements in original sibling order. If one recipe fails, leave
+	# the authored group intact rather than committing a partial rebuild.
+	track.refresh()
+	var batch := TrackEdit.Change.new("Rebuild scatter layers")
+	var shortfalls := 0
+	for layer in layers:
+		var opts: Dictionary = Scatter.DEFAULTS.duplicate()
+		opts.merge(layer.recipe,true)
+		var source := track.get_node_or_null(NodePath(opts.point)) as TrackPoint
+		var edit := Scatter.generate(track,source,opts,layer) if source else TrackEdit.fail("Missing source point " + str(opts.point))
+		if not edit.problem.is_empty():
+			for pending in batch.added: pending.free()
+			tell("No layers changed. %s — %s" % [layer.name,edit.problem],CAUTION)
+			return
+		var replacement := edit.added[0] as Scatter.Layer
+		if replacement.placements.size() < replacement.recipe.get("target",0): shortfalls += 1
+		batch.removed.append(layer)
+		batch.add(replacement,layer.get_index())
+	if commit(batch):
+		_sync_layers()
+		var msg := "Rebuilt %d layers." % layers.size()
+		if shortfalls: msg += " %d below target density." % shortfalls
+		tell(msg,CAUTION if shortfalls else GOOD)
 
 
 func _scatter_panel(box: VBoxContainer, point: TrackPoint, old: Node3D = null) -> void:
@@ -527,6 +556,8 @@ func _scatter_panel(box: VBoxContainer, point: TrackPoint, old: Node3D = null) -
 	_show_when(finish_field,func(): return opts.profile!=3)
 	_choice(assets,"Collision","Box obstacles for solid props only.",["Decoration","Box obstacle"],func(): return int(opts.solid),func(i): opts.solid=i==1)
 	var joined := func() -> bool: return opts.rule>=5
+	var surface := _choice(assets,"Surface","Open ground samples static world collision within 3 m above to 15 m below the guide.",Scatter.SURFACES,func(): return opts.surface,func(i): opts.surface=i)
+	_show_when(surface,func(): return not joined.call())
 	var yaw := _choice(assets,"Turn","Rotate around road normal.",["0°","90°","180°","270°"],func(): return opts.yaw,func(i): opts.yaw=i)
 	_show_when(yaw,func(): return not joined.call())
 	var flip := _choice(assets,"Facing","Reverse wall facing.",["Default","Reverse"],func(): return int(opts.get("reverse",false)),func(i): opts.reverse=i==1)
@@ -537,7 +568,9 @@ func _scatter_panel(box: VBoxContainer, point: TrackPoint, old: Node3D = null) -
 		var field := _number(panel if key in ["segments","lift"] else assets,spec[1],"",spec[2],spec[3],spec[4],spec[5],func(): return opts[key],func(v): opts[key]=int(v) if key in ["segments","seed"] else v)
 		if key in ["spacing","density","seed"]: _show_when(field,func(): return not joined.call())
 		if key=="offset": _show_when(field,func(): return opts.rule!=4)
-	_text(panel,"Built roads only. Skips open ground and gaps. Inspect box obstacles before racing.",true)
+	_show_when(_text(panel,"Built roads only. Skips gaps and open ground.",true),func(): return built.call() or joined.call())
+	_show_when(_text(assets,"Open ground needs static collision under the guide. Skips gaps and unsupported corners. Rebuild after moving the floor.",true),func(): return not joined.call() and opts.surface!=0)
+	_show_when(_text(assets,"Inspect box obstacles before racing.",true),func(): return opts.solid)
 	_button(panel,"Rebuild scatter" if old else "Generate scatter","Undo as one edit.",func() -> void:
 		var change := Scatter.generate(track,point,opts,old)
 		if commit(change):
