@@ -9,7 +9,7 @@ var ground: LaneFloor
 
 func _sample() -> void:
 	pos=data.pos
-	tan=data.tan
+	tangents=data.tangents
 	right=data.right
 	upv=data.up
 	width=data.widths
@@ -113,12 +113,12 @@ func _paint_gate(s: float,material: Material) -> void:
 		return
 	if data.is_open_sample(i):
 		# No road to paint a line on, so a frame you drive through marks it instead.
-		var facing := Basis.looking_at(Vector3(tan[i].x,0,tan[i].z).normalized())
+		var facing := Basis.looking_at(Vector3(tangents[i].x,0,tangents[i].z).normalized())
 		for side: float in [-1.0,1.0]: m.box(data.edge(i,side)+Vector3.UP*4.0,Vector3(0.8,16.0,0.8),facing)
 		m.box(pos[i]+Vector3.UP*12.0,Vector3(width[i],0.8,0.8),facing)
 		_chunk_body([[m.commit(),material,false]],"Gate")
 		return
-	m.box(pos[i]+upv[i]*0.08,Vector3(width[i],0.10,1.0),Basis.looking_at(tan[i],upv[i]))
+	m.box(pos[i]+upv[i]*0.08,Vector3(width[i],0.10,1.0),Basis.looking_at(tangents[i],upv[i]))
 	_chunk_body([[m.commit(),material,false]],"Gate")
 
 ## Directed crossing, not merely proximity. Same gate test for player and rivals.
@@ -160,7 +160,7 @@ func center(s: float) -> Vector3:
 func forward(s: float) -> Vector3:
 	if data.version==1: return super.forward(s)
 	var p:=_pair(s)
-	return tan[int(p.x)].lerp(tan[int(p.y)],p.z).normalized()
+	return tangents[int(p.x)].lerp(tangents[int(p.y)],p.z).normalized()
 
 func lateral_dir(s: float) -> Vector3:
 	if data.version==1: return super.lateral_dir(s)
@@ -247,8 +247,8 @@ func respawn_beside(s: float, sideways: float) -> Transform3D:
 		preferred+=float(data.custom_gates[idx(s)].side)
 	var spot := ground.restart_near(s,preferred) if ground!=null and data.in_open(s) else {}
 	if not spot.is_empty():
-		var normal:=surface_normal(spot.s,spot.sideways)
-		return Transform3D(Basis.looking_at(forward(spot.s),normal),surface_at(spot.s,spot.sideways)+normal)
+		var surface_up:=surface_normal(spot.s,spot.sideways)
+		return Transform3D(Basis.looking_at(forward(spot.s),surface_up),surface_at(spot.s,spot.sideways)+surface_up)
 	var normal:=surface_normal(s)
 	return Transform3D(Basis.looking_at(forward(s),normal),center(s)+normal+lateral_dir(s)*sideways)
 
@@ -280,8 +280,8 @@ func world_gate_crossed(from: Vector3,to: Vector3,gate: float,check_bounds := tr
 		if not check_bounds: return true
 		var hit := start.lerp(end,start.z/(start.z-end.z))
 		return absf(hit.x)<=opening.half and hit.y>=-opening.below and hit.y<=opening.above
-	var front := Vector3(tan[i].x,0,tan[i].z).normalized()
-	if front.length_squared()<0.01: front=tan[i]
+	var front := Vector3(tangents[i].x,0,tangents[i].z).normalized()
+	if front.length_squared()<0.01: front=tangents[i]
 	var a := (from-pos[i]).dot(front)
 	var b := (to-pos[i]).dot(front)
 	if a>=0.0 or b<0.0 or b<=a: return false
@@ -317,18 +317,18 @@ func _build_gap_signs() -> void:
 			var s: float = gap.s0-k*80.0
 			if (not data.closed and s<5.0) or data.in_gap(s): continue
 			var i := idx(s)
-			var facing := Basis.looking_at(Vector3(tan[i].x,0,tan[i].z).normalized())
+			var surface_facing := Basis.looking_at(Vector3(tangents[i].x,0,tangents[i].z).normalized())
 			for side: float in [-1.0,1.0]:
 				var foot := data.edge(i,side)+right[i]*side*1.5
-				posts.box(foot+Vector3.UP*5.0,Vector3(0.6,10.0,0.6),facing)
-				for bar in k: lit.box(foot+Vector3.UP*(9.4-bar*2.0),Vector3(5.0,1.1,0.5),facing)
+				posts.box(foot+Vector3.UP*5.0,Vector3(0.6,10.0,0.6),surface_facing)
+				for bar in k: lit.box(foot+Vector3.UP*(9.4-bar*2.0),Vector3(5.0,1.1,0.5),surface_facing)
 		var lip := idx(gap.s0-1.0)
-		var facing := Basis.looking_at(Vector3(tan[lip].x,0,tan[lip].z).normalized())
+		var facing := Basis.looking_at(Vector3(tangents[lip].x,0,tangents[lip].z).normalized())
 		for side: float in [-1.0,1.0]:
 			var foot := data.edge(lip,side)+right[lip]*side*1.5
 			posts.box(foot+Vector3.UP*11.0,Vector3(1.4,22.0,1.4),facing)
 			lit.box(foot+Vector3.UP*22.6,Vector3(2.6,1.6,2.6),facing)
-		lit.box(center(gap.s0-2.0)+upv[lip]*0.08,Vector3(width[lip]-2.0,0.1,3.0),Basis.looking_at(tan[lip],upv[lip]))
+		lit.box(center(gap.s0-2.0)+upv[lip]*0.08,Vector3(width[lip]-2.0,0.1,3.0),Basis.looking_at(tangents[lip],upv[lip]))
 	_chunk_body([[posts.commit(),mat_steel,false],[lit.commit(),Game.glow_mat(Color(1.0,0.55,0.12),1.0),false]],"GapSigns")
 
 func delta_s(a: float,b: float) -> float:

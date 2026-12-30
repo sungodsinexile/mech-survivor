@@ -30,7 +30,7 @@ var solo_errors: Array[String] = []
 var pack_errors: Array[String] = []
 var section_errors: Array[String] = []
 var pos := PackedVector3Array()
-var tan := PackedVector3Array()
+var tangents := PackedVector3Array()
 var right := PackedVector3Array()
 var up := PackedVector3Array()
 var widths := PackedFloat32Array()
@@ -238,12 +238,12 @@ func _sample_v1(points: Array[TrackPoint]) -> void:
 	for i in n:
 		var f := (pos[(i+1)%n]-pos[posmod(i-1,n)]).normalized()
 		var r := f.cross(Vector3.UP).normalized().rotated(f,deg_to_rad(banks[i]))
-		tan.append(f)
+		tangents.append(f)
 		right.append(r)
 		up.append(r.cross(f).normalized())
 
 func _compile_opening(mark: TrackMarker, i: int) -> void:
-	var front := TrackPathV2.flat(tan[i]).normalized()
+	var front := TrackPathV2.flat(tangents[i]).normalized()
 	if not mark.position.is_finite() or front.is_zero_approx() or not mark.gate_settings().all(func(value: float) -> bool: return is_finite(value)) or mark.gate_width<=0.0 or mark.gate_above<=0.0 or mark.gate_below<0.0 or absf(mark.gate_yaw)>=90.0:
 		session_issue("Invalid world checkpoint dimensions or direction at "+str(mark.name),solo_errors,[str(mark.name)])
 		return
@@ -559,21 +559,21 @@ func _validate_road() -> void:
 	var tilted := {}
 	for i in n:
 		if has_no_road(i): continue
-		if not tan[i].is_finite() or not right[i].is_finite() or right[i].length_squared()<0.9:
+		if not tangents[i].is_finite() or not right[i].is_finite() or right[i].length_squared()<0.9:
 			report("Road frame is undefined at %s (vertical or degenerate tangent)." % location(i),true,segment_nodes(i))
 			return
 		if version==2 and up[i].dot(Vector3.UP)<cos(deg_to_rad(48.0)):
 			var segment:=source_segments[i]
 			if not tilted.has(segment) or up[i].y<up[tilted[segment]].y: tilted[segment]=i
-		if absf(tan[i].y)>0.36:
+		if absf(tangents[i].y)>0.36:
 			var segment := source_segments[i]
-			if not steepest.has(segment) or absf(tan[i].y)>absf(tan[steepest[segment]].y):
+			if not steepest.has(segment) or absf(tangents[i].y)>absf(tangents[steepest[segment]].y):
 				steepest[segment]=i
 	for sample in steepest.values():
 		var i: int = sample
-		var angle := rad_to_deg(asin(clampf(absf(tan[i].y),0.0,1.0)))
-		var grade := absf(tan[i].y)/maxf(Vector2(tan[i].x,tan[i].z).length(),0.0001)*100.0
-		report("Steep %s at %s: %.0f%% grade (%.1f°). Playtest traction and landing." % ["uphill" if tan[i].y>0 else "downhill",location(i),grade,angle],false,segment_nodes(i))
+		var angle := rad_to_deg(asin(clampf(absf(tangents[i].y),0.0,1.0)))
+		var grade := absf(tangents[i].y)/maxf(Vector2(tangents[i].x,tangents[i].z).length(),0.0001)*100.0
+		report("Steep %s at %s: %.0f%% grade (%.1f°). Playtest traction and landing." % ["uphill" if tangents[i].y>0 else "downhill",location(i),grade,angle],false,segment_nodes(i))
 	for sample in tilted.values():
 		var i:int=sample
 		report("Surface tilt %.1f° at %s exceeds current floor angle. Test contact; geometry is allowed." % [rad_to_deg(acos(clampf(up[i].y,-1,1))),location(i)],false,segment_nodes(i))
@@ -584,7 +584,7 @@ func _validate_road() -> void:
 		var q := (i+1)%n
 		if has_no_road(i) or has_no_road(q): continue
 		for side in [-1.0,1.0]:
-			if (edge(q,side)-edge(i,side)).dot(tan[i]) <= 0.05:
+			if (edge(q,side)-edge(i,side)).dot(tangents[i]) <= 0.05:
 				report("Road folds at %s: widen turn radius or narrow road." % location(i),true,segment_nodes(i))
 				return
 		if version==2 and (i%8!=0 or overlap_reported): continue
@@ -609,7 +609,7 @@ const TAPER := 0.35           # metres of width gained per metre of road either 
 func _folds(i: int) -> bool:
 	var q := (i+1)%n
 	if has_no_road(i) or has_no_road(q): return false
-	return (edge(q,-1.0)-edge(i,-1.0)).dot(tan[i])<=0.05 or (edge(q,1.0)-edge(i,1.0)).dot(tan[i])<=0.05
+	return (edge(q,-1.0)-edge(i,-1.0)).dot(tangents[i])<=0.05 or (edge(q,1.0)-edge(i,1.0)).dot(tangents[i])<=0.05
 
 ## A corner tighter than half the road's width used to reject the whole track. Squeeze the road
 ## there instead and say so. Roads that never fold are returned exactly as they were.
@@ -722,21 +722,21 @@ func mesh_chunks() -> Array:
 
 static func blocker_mesh(b: Dictionary) -> PrimitiveMesh:
 	if b.shape == 1:
-		var m := CylinderMesh.new()
-		m.top_radius=maxf(b.size.x,b.size.z)*0.5
-		m.bottom_radius=m.top_radius
-		m.height=b.size.y
-		return m
+		var cylinder := CylinderMesh.new()
+		cylinder.top_radius=maxf(b.size.x,b.size.z)*0.5
+		cylinder.bottom_radius=cylinder.top_radius
+		cylinder.height=b.size.y
+		return cylinder
 	var m := BoxMesh.new()
 	m.size=b.size
 	return m
 
 static func blocker_shape(b: Dictionary) -> Shape3D:
 	if b.shape == 1:
-		var s := CylinderShape3D.new()
-		s.radius=maxf(b.size.x,b.size.z)*0.5
-		s.height=b.size.y
-		return s
+		var cylinder := CylinderShape3D.new()
+		cylinder.radius=maxf(b.size.x,b.size.z)*0.5
+		cylinder.height=b.size.y
+		return cylinder
 	var s := BoxShape3D.new()
 	s.size=b.size
 	return s

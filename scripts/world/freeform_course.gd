@@ -73,7 +73,7 @@ func grind_rail_root() -> Node3D:
 func _sample() -> void:
 	pos.clear()
 	s_of.clear()
-	tan.clear()
+	tangents.clear()
 	right.clear()
 	upv.clear()
 	width.clear()
@@ -103,7 +103,7 @@ func _sample() -> void:
 		var direction := (pos[mini(i+1,n-1)]-pos[maxi(i-1,0)]).normalized()
 		var lateral := direction.cross(Vector3.UP).normalized()
 		if lateral.length_squared()<0.01: lateral = Vector3.RIGHT
-		tan.append(direction)
+		tangents.append(direction)
 		right.append(lateral)
 		upv.append(lateral.cross(direction).normalized())
 		width.append(maxf(layout.guide_width,1.0))

@@ -29,7 +29,6 @@ var _music: Array[AudioStreamPlayer] = []
 var _music_i := 0
 var _music_last := -1
 var _now := 0.0
-var _threat_prev := {}
 var _prev_over := 0.0
 var enabled := true
 var mixer: CanvasLayer
@@ -117,37 +116,41 @@ func save_mix(board_to := "", bus_to := "") -> String:
 	var bp := board_to if board_to != "" else (BOARD_PATH if _editor_build() else USER_BOARD)
 	var lp := bus_to if bus_to != "" else (BUS_PATH if _editor_build() else USER_BUS)
 	err = ResourceSaver.save(ps, bp)
+	# Runtime saves can strip the project reference from a freshly generated layout.
+	var layout_uid := ResourceLoader.get_resource_uid(lp) if FileAccess.file_exists(lp) else -1
 	var err2 := ResourceSaver.save(AudioServer.generate_bus_layout(), lp)
+	if err2 == OK and layout_uid != -1:
+		err2 = ResourceSaver.set_uid(lp, layout_uid)
 	if err != OK or err2 != OK:
 		return "Save failed (errors %d, %d)." % [err, err2]
 	return "Saved to %s and %s." % [bp, lp]
 
 
-func ev(name: String) -> SoundEvent:
-	return events.get(name)
+func ev(event_name: String) -> SoundEvent:
+	return events.get(event_name)
 
 
-func has_sound(name: String) -> bool:
-	var e := ev(name)
+func has_sound(event_name: String) -> bool:
+	var e := ev(event_name)
 	if e == null or e.stream == null:
 		return false
 	return not (e.stream is AudioStreamRandomizer) or (e.stream as AudioStreamRandomizer).streams_count > 0
 
 
 ## A one-shot. pos: where it happens, for positional sounds (ignored otherwise).
-func play(name: String, pos: Variant = null, extra_db := 0.0, pitch := 1.0) -> Node:
-	if not has_sound(name) and FALLBACK.has(name):
-		name = FALLBACK[name]
-	if not enabled or not has_sound(name):
+func play(event_name: String, pos: Variant = null, extra_db := 0.0, pitch := 1.0) -> Node:
+	if not has_sound(event_name) and FALLBACK.has(event_name):
+		event_name = FALLBACK[event_name]
+	if not enabled or not has_sound(event_name):
 		return null
-	var e := ev(name)
+	var e := ev(event_name)
 	if _now - e.last_play < e.min_gap:
 		return null
 	e.last_play = _now
 	if e.stream is AudioStreamRandomizer:
 		(e.stream as AudioStreamRandomizer).random_pitch = 1.0 + e.pitch_jitter
 	for other in e.also:
-		if other != name:
+		if other != event_name:
 			play(other, pos, extra_db, pitch)
 	var in_world := e.positional and pos is Vector3
 	if not in_world and not e.trimmed() and is_zero_approx(extra_db) and is_equal_approx(pitch, 1.0):
@@ -158,8 +161,8 @@ func play(name: String, pos: Variant = null, extra_db := 0.0, pitch := 1.0) -> N
 
 ## A throwaway player for one shot: placed in the world, or with its own level, pitch or length.
 func _voice(e: SoundEvent, pos: Variant, extra_db: float, pitch: float) -> Node:
-	var name := String(e.name)
-	var live: Array = (_voices.get(name, []) as Array).filter(func(v): return is_instance_valid(v) and v.playing)
+	var event_name := String(e.name)
+	var live: Array = (_voices.get(event_name, []) as Array).filter(func(v): return is_instance_valid(v) and v.playing)
 	if live.size() >= e.max_polyphony:
 		live.pop_front().queue_free()
 	var p: Node
@@ -182,7 +185,7 @@ func _voice(e: SoundEvent, pos: Variant, extra_db: float, pitch: float) -> Node:
 		tw.tween_property(p, "volume_db", p.volume_db - 50.0, e.release)
 		tw.tween_callback(p.queue_free)
 	live.append(p)
-	_voices[name] = live
+	_voices[event_name] = live
 	return p
 
 
@@ -198,29 +201,29 @@ func _placed(e: SoundEvent, panning: float) -> AudioStreamPlayer3D:
 
 
 ## Preview from the mixer: flat, at the board level (loops for a few seconds).
-func preview(name: String) -> void:
-	if not has_sound(name):
+func preview(event_name: String) -> void:
+	if not has_sound(event_name):
 		return
-	var e := ev(name)
-	if name == "music":
+	var e := ev(event_name)
+	if event_name == "music":
 		_start_track(true)
 		return
 	e.stop()
 	if not e.loop:
 		e.last_play = -99.0
-		play(name)
+		play(event_name)
 		return
 	e.play()
 	get_tree().create_timer(4.0, true, false, true).timeout.connect(func(): if is_instance_valid(e): e.stop())
 
 
-func _loop(name: String, is_3d: bool, who := "") -> Node:
-	var id := name + who
+func _loop(event_name: String, is_3d: bool, who := "") -> Node:
+	var id := event_name + who
 	if _loops.has(id) and is_instance_valid(_loops[id]):
 		return _loops[id]
-	if not has_sound(name):
+	if not has_sound(event_name):
 		return null
-	var e := ev(name)
+	var e := ev(event_name)
 	var st: AudioStream = e.stream
 	if st is AudioStreamRandomizer:
 		var r := st as AudioStreamRandomizer
@@ -256,15 +259,15 @@ func _looped(st: AudioStream) -> AudioStream:
 
 ## Set a loop's level (0..1, on top of its board volume) and pitch. The same loop can
 ## run on several machines at once: give each its own `who`.
-func set_loop(name: String, level: float, pitch := 1.0, pos: Variant = null, who := "") -> void:
+func set_loop(event_name: String, level: float, pitch := 1.0, pos: Variant = null, who := "") -> void:
 	if not enabled:
 		level = 0.0
-	if level <= 0.001 and not _loops.has(name + who):
+	if level <= 0.001 and not _loops.has(event_name + who):
 		return
-	var e := ev(name)
+	var e := ev(event_name)
 	if e == null:
 		return
-	var p := _loop(name, e.positional and pos is Vector3, who)
+	var p := _loop(event_name, e.positional and pos is Vector3, who)
 	if p == null:
 		return
 	if pos is Vector3 and p is Node3D:
@@ -284,8 +287,8 @@ func set_loop(name: String, level: float, pitch := 1.0, pos: Variant = null, who
 
 
 ## Is this loop audible, or still fading?
-func loop_live(name: String, who := "") -> bool:
-	var p = _loops.get(name + who)
+func loop_live(event_name: String, who := "") -> bool:
+	var p = _loops.get(event_name + who)
 	return is_instance_valid(p) and p.playing
 
 

@@ -344,14 +344,14 @@ func _run() -> void:
 	for contact_scenario in [7, 8]:
 		lab.scenario = contact_scenario
 		lab.reset_trial()
-		var peer: RacerMech = lab.contact_peer
-		check("contact trial spawns same-physics peer", peer != null and peer.pack_contact and m.pack_contact and peer.resource_mode == "separate")
+		var contact_peer: RacerMech = lab.contact_peer
+		check("contact trial spawns same-physics peer", contact_peer != null and contact_peer.pack_contact and m.pack_contact and contact_peer.resource_mode == "separate")
 		await frames(92)
 		m._start_side(1.0)
 		await frames(25)
-		check("paid shunt produces real peer collision", m.contact_hits > 0 and peer.contact_hits > 0 and m.side_spent > 0.0)
+		check("paid shunt produces real peer collision", m.contact_hits > 0 and contact_peer.contact_hits > 0 and m.side_spent > 0.0)
 		check("body check records relative speed and impulse", m.shunt_contacts > 0 and m.last_contact_closing > 2.0 and m.last_contact_delta_v.length() > 0.0)
-		check("contact spends armor without forced spinout", peer.impact_spent > 0.0 and m.spin_t == 0.0 and peer.spin_t == 0.0)
+		check("contact spends armor without forced spinout", contact_peer.impact_spent > 0.0 and m.spin_t == 0.0 and contact_peer.spin_t == 0.0)
 		lab.reset_trial()
 		check("contact trial clears metrics and resets opponent", m.contact_hits == 0 and m.shunt_contacts == 0 and lab.contact_peer.contact_hits == 0 and lab.telemetry.rows.is_empty())
 	lab.scenario = 0

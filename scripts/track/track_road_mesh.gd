@@ -20,7 +20,7 @@ static func ring_runs(g: TrackGeometry) -> Array[PackedInt32Array]:
 		var i := run.x
 		while i<run.y:
 			var end := mini(run.y,i+longest)
-			while end>i+1 and not _span_ok(g,i,end): end=i+maxi(1,(end-i)/2)
+			while end>i+1 and not _span_ok(g,i,end): end=i+maxi(1,(end-i) >> 1)
 			rings.append(end)
 			i=end
 		result.append(rings)
@@ -39,7 +39,7 @@ static func _span_ok(g: TrackGeometry,a: int,b: int) -> bool:
 		var finish := g.edge(q,side)
 		for j in range(a+1,b):
 			if g.edge(j%g.n,side).distance_to(start.lerp(finish,float(j-a)/(b-a)))>CHORD_ERROR: return false
-	return g.up[p].angle_to(g.up[q])<=MAX_NORMAL_ANGLE and g.tan[p].angle_to(g.tan[q])<=MAX_NORMAL_ANGLE
+	return g.up[p].angle_to(g.up[q])<=MAX_NORMAL_ANGLE and g.tangents[p].angle_to(g.tangents[q])<=MAX_NORMAL_ANGLE
 
 static func column_count(g: TrackGeometry) -> int:
 	var max_width := 0.0
@@ -102,7 +102,7 @@ static func build(g: TrackGeometry) -> Array:
 				var left := g.edge(i,-1.0)
 				var right := g.edge(i,1.0)
 				var down := Vector3.DOWN*EDGE_FACE_HEIGHT
-				for side in [-10.0,10.0]: walls.quad(left,right,right+down,left+down,g.pos[i]+down*0.5+g.tan[i]*side)
+				for side in [-10.0,10.0]: walls.quad(left,right,right+down,left+down,g.pos[i]+down*0.5+g.tangents[i]*side)
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX]=vertices

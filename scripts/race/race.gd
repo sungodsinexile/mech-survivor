@@ -565,7 +565,7 @@ func _play_ghost() -> void:
 	var lo := 0
 	var hi := _ghost.size() - 1
 	while hi - lo > 1:
-		var mid := (lo + hi) / 2
+		var mid := (lo + hi) >> 1
 		if float(_ghost[mid][0]) <= t:
 			lo = mid
 		else:

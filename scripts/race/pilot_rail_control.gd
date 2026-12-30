@@ -207,15 +207,15 @@ func controls(m: RacerMech,corridor: RefCounted,peers: Array[RacerMech],dt: floa
 			_mounted=true
 			if not choice.is_empty() and m.grind_rail==choice.rail: successes+=1
 		state="grind"
-		var speed := m.speed()
+		var approach_speed := m.speed()
 		var cap := INF
 		for peer in peers:
 			if peer==m or not is_instance_valid(peer) or peer.grind_rail!=m.grind_rail: continue
 			var ds := (peer.grind_station-m.grind_station)*m.grind_direction
-			if ds>0.0 and ds<maxf(14.0,speed*0.75):
+			if ds>0.0 and ds<maxf(14.0,approach_speed*0.75):
 				cap=minf(cap,maxf(0.0,peer.speed()+(ds-8.0)*0.9))
-		var brake := clampf((speed-cap)/8.0,0.0,1.0) if is_finite(cap) else 0.0
-		return {"throttle":0.0 if brake>0.05 else 1.0,"steer":0.0,"brake":brake,"jump":false,"boost":false,"mode":"rail grind"}
+		var approach_brake := clampf((approach_speed-cap)/8.0,0.0,1.0) if is_finite(cap) else 0.0
+		return {"throttle":0.0 if approach_brake>0.05 else 1.0,"steer":0.0,"brake":approach_brake,"jump":false,"boost":false,"mode":"rail grind"}
 	if _mounted:
 		_mounted=false
 		return _abandon("rail released")

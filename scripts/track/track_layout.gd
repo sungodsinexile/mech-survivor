@@ -259,7 +259,7 @@ func show_floor(ground: LaneFloor) -> void:
 		for row in int(grid.rows):
 			var s: float = grid.s0+row*float(grid.step)
 			var i := geometry.idx(fposmod(s,geometry.length) if geometry.closed else s)
-			var along := TrackPathV2.flat(geometry.tan[i]).normalized()*float(grid.step)*0.38
+			var along := TrackPathV2.flat(geometry.tangents[i]).normalized()*float(grid.step)*0.38
 			var across := TrackPathV2.flat(geometry.right[i]).normalized()*geometry.widths[i]/(int(grid.cols)-1)*0.38
 			for col in int(grid.cols):
 				var state: int = grid.state[row*int(grid.cols)+col]
@@ -307,10 +307,10 @@ func _direction_arrows() -> void:
 	var lines := ImmediateMesh.new()
 	lines.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var step := maxi(1,roundi(40.0/(geometry.length/geometry.n)))
-	for i in range(step/2,geometry.n,step):
+	for i in range(step >> 1,geometry.n,step):
 		if geometry.is_gap_sample(i): continue
 		var at := geometry.pos[i]+geometry.up[i]*0.25
-		var forward := geometry.tan[i]
+		var forward := geometry.tangents[i]
 		var side := geometry.right[i]
 		for sign_x: float in [-1.0,1.0]:
 			var tip := at+forward*3.0
@@ -324,7 +324,7 @@ func _gate(s: float,color: Color,title: String,label_size := 26) -> void:
 	var i := geometry.idx(s)
 	if geometry.world_boundaries and not title.begins_with("TEST"):
 		var custom: Dictionary = geometry.custom_gates.get(i,{}) if title.begins_with("CP ") else {}
-		var front := Vector3(geometry.tan[i].x,0,geometry.tan[i].z).normalized()
+		var front := Vector3(geometry.tangents[i].x,0,geometry.tangents[i].z).normalized()
 		if front.length_squared()>0.01:
 			var side := front.cross(Vector3.UP).normalized()
 			var half := geometry.widths[i]*0.5+geometry.gate_extra_width
@@ -353,7 +353,7 @@ func _gate(s: float,color: Color,title: String,label_size := 26) -> void:
 	var m := BoxMesh.new()
 	m.size=Vector3(geometry.widths[i],0.18,0.8)
 	var mi := _show_mesh(m,color)
-	mi.transform=Transform3D(Basis.looking_at(geometry.tan[i],geometry.up[i]),geometry.pos[i]+geometry.up[i]*0.3)
+	mi.transform=Transform3D(Basis.looking_at(geometry.tangents[i],geometry.up[i]),geometry.pos[i]+geometry.up[i]*0.3)
 	_label(title,geometry.pos[i]+geometry.up[i]*8,color,Vector2.ZERO,label_size)
 
 func _get_configuration_warnings() -> PackedStringArray:

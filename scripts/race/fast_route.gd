@@ -14,9 +14,9 @@ var curvature := PackedFloat32Array()
 var profiles := {}
 var linked := true
 
-func _init(c: Course, reference: RefCounted) -> void:
+func _init(c: Course, reference_line: RefCounted) -> void:
 	course = c
-	corridor = Corridor.new(c, reference)
+	corridor = Corridor.new(c, reference_line)
 	corridor.margin = 0.8
 	closed = corridor.closed
 	count = maxi(2, ceili(c.length / STEP))
@@ -27,7 +27,7 @@ func _init(c: Course, reference: RefCounted) -> void:
 	for i in count + 1:
 		var s := i * step
 		var limit := maxf(0.0, corridor.limit(s) - 1.0)
-		var row := PackedFloat32Array([clampf(reference.offset_at(s), -limit, limit)])
+		var row := PackedFloat32Array([clampf(reference_line.offset_at(s), -limit, limit)])
 		for f in OFFSETS:
 			row.append(limit * f)
 		rows.append(row)

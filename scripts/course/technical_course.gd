@@ -85,8 +85,8 @@ func _build_extras() -> void:
 		for dist in [100.0, 50.0]:
 			var s: float = brake_zones[i] - dist
 			var q := idx(s)
-			var basis := Basis.looking_at(tan[q], upv[q])
-			marks.box(pos[q] + upv[q] * 0.1, Vector3(width[q] - 4.0, 0.1, 0.8), basis)
+			var marker_basis := Basis.looking_at(tangents[q], upv[q])
+			marks.box(pos[q] + upv[q] * 0.1, Vector3(width[q] - 4.0, 0.1, 0.8), marker_basis)
 			var board := Label3D.new()
 			board.text = "%s  %dm" % [brake_names[i], int(dist)]
 			board.font_size = 72
@@ -96,5 +96,5 @@ func _build_extras() -> void:
 			add_child(board)
 			board.global_position = pos[q] + right[q] * (width[q] * 0.5 - 2.0) + Vector3.UP * 7.0
 			# Label front (+Z) faces the approaching pilot.
-			board.global_basis = basis
+			board.global_basis = marker_basis
 	_chunk_body([[marks.commit(), mat_strip, false]], "BrakeMarkers")

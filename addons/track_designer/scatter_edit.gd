@@ -35,7 +35,7 @@ static func frame(g: TrackGeometry, s: float) -> Transform3D:
 	var i := mini(floori(f),g.n-1)
 	var j := (i+1) % g.n
 	var up := g.up[i].lerp(g.up[j],f-i).normalized()
-	var front := g.tan[i].lerp(g.tan[j],f-i).normalized()
+	var front := g.tangents[i].lerp(g.tangents[j],f-i).normalized()
 	return Transform3D(Basis.looking_at(front,up),g.pos[i].lerp(g.pos[j],f-i))
 
 

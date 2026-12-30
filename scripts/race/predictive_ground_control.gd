@@ -21,14 +21,14 @@ func budget(settings: Settings, m: RacerMech, fuel: float, armor: float, simulat
 			if fuel < maxf(threshold, minf(m.tuning.fuel_max, threshold + buffer)):
 				return 0.0
 	if Game.boost_input_mode!="hybrid": return fuel
-	var floor := m.tuning.armor_max*settings.armor_reserve
-	return fuel+maxf(0.0,armor-floor)
+	var armor_floor := m.tuning.armor_max*settings.armor_reserve
+	return fuel+maxf(0.0,armor-armor_floor)
 
 
-func sector(corridor: Corridor, allow_propulsion: bool, cmd: Dictionary, path: Dictionary, m: RacerMech, p: Vector3, v: Vector3, h: Vector3, s: float, budget: float, side: float) -> Vector2:
-	if Game.boost_input_mode!="hybrid" or not allow_propulsion or budget<=maxf(m.tuning.fuel_max*0.025,m.tuning.hybrid_ignition_cost+0.05) or bool(path.get("emergency",false)):
+func sector(corridor: Corridor, allow_propulsion: bool, cmd: Dictionary, path: Dictionary, m: RacerMech, p: Vector3, v: Vector3, h: Vector3, s: float, available_budget: float, side: float) -> Vector2:
+	if Game.boost_input_mode!="hybrid" or not allow_propulsion or available_budget<=maxf(m.tuning.fuel_max*0.025,m.tuning.hybrid_ignition_cost+0.05) or bool(path.get("emergency",false)):
 		return Vector2.ZERO
-	if side!=0.0 and budget>m.tuning.hybrid_ignition_cost+0.1:
+	if side!=0.0 and available_budget>m.tuning.hybrid_ignition_cost+0.1:
 		return Vector2(signf(side),-1.0).normalized()
 	if float(cmd.brake)>0.05 and not bool(cmd.boost): return Vector2.ZERO
 	if str(path.get("mode",""))=="vector" and float(cmd.throttle)>0.5:
@@ -36,7 +36,7 @@ func sector(corridor: Corridor, allow_propulsion: bool, cmd: Dictionary, path: D
 		var forward := Vector3(h.x,0,h.z).normalized()
 		var right := forward.cross(Vector3.UP)
 		var error := (future-p-v*0.55).dot(right)
-		if absf(error)>3.0 and budget>m.tuning.hybrid_ignition_cost+0.15:
+		if absf(error)>3.0 and available_budget>m.tuning.hybrid_ignition_cost+0.15:
 			return Vector2(signf(error),-1.0).normalized()
 	return Vector2.UP if bool(cmd.boost) else Vector2.ZERO
 

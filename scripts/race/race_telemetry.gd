@@ -54,7 +54,7 @@ func started() -> bool:
 func _q(v: float) -> float:
 	return snappedf(v, 0.001) if is_finite(v) else 0.0
 
-func _settings(r) -> Dictionary:
+func _settings(_r) -> Dictionary:
 	var tuning := {}
 	for entry in racers:
 		var m: RacerMech = entry.body
@@ -77,6 +77,11 @@ func note_settings(r) -> void:
 func begin(r) -> void:
 	_started = true
 	var c: Course = r.course
+	var section_start: Variant = null
+	var section_end: Variant = null
+	if r.section_test and c is AuthoredCourse:
+		section_start = c.data.section_start
+		section_end = c.data.section_end
 	metadata = {"schema_version": 11, "course_id": Game.course_id,
 		"course_title": Game.course_id.trim_prefix(TrackCatalog.PREFIX).uri_decode() if c is AuthoredCourse else Race.course_name(Game.course_id),
 		"track_revision": (c as AuthoredCourse).data.fingerprint if c is AuthoredCourse else "",
@@ -85,8 +90,8 @@ func begin(r) -> void:
 		"racer_count_requested": Game.racer_count if r.pack!=null else 1,
 		"rival_frame_overrides": Array(Game.rival_frames),
 		"section_test": r.section_test, "sample_hz": 1.0/PERIOD,
-		"section_start_m": (c as AuthoredCourse).data.section_start if r.section_test and c is AuthoredCourse else null,
-		"section_end_m": (c as AuthoredCourse).data.section_end if r.section_test and c is AuthoredCourse else null,
+		"section_start_m": section_start,
+		"section_end_m": section_end,
 		"physics_hz": Engine.physics_ticks_per_second,
 		"recorded_utc": Time.get_datetime_string_from_system(true),
 		"max_rows": MAX_ROWS}
@@ -224,6 +229,10 @@ func _row(r, e: Dictionary) -> Array:
 	var predictive: bool = ai != null and "corridor" in ai and ai.corridor != null
 	var freeform: bool = r.course is FreeformCourse
 	var has_stats: bool = predictive or (ai != null and "policy_route" in ai and ai.policy_route != null)
+	var target_speed: Variant = null
+	var pack_distance: Variant = null
+	if has_stats: target_speed = _q(ai.target_speed)
+	if r.pack != null: pack_distance = _q(r.pack._distance(m,p.laps,p.cp))
 	return [
 		_q(r.run_t), _q(dur), p.laps, p.cp, _q(s), _q(lateral),
 		_q(pos.x), _q(pos.y), _q(pos.z), _q(v.x), _q(v.y), _q(v.z),
@@ -240,7 +249,7 @@ func _row(r, e: Dictionary) -> Array:
 		m.side_count, _q(m.side_spent), _q(m.hybrid_sustain_spent),
 		m.crashes, m.scrapes, m.contact_hits, m.hard_landings, m.falls, m.deaths, p.resets,
 		m.melee_presses, m.melee_hits, m.wrong_way, p.finished,
-		_q(ai.target_speed) if has_stats else null, ai.throttle_reason if has_stats else "",
+		target_speed, ai.throttle_reason if has_stats else "",
 		ai.brake_reason if has_stats else "", str(ai.selected.get("mode", "")) if has_stats else "",
 		ai.plans if has_stats else null, ai.simulations if has_stats else null, w.lift_reasons.duplicate(),
 		str(ai.corridor.preview_hint.get("name", "")) if predictive else "",
@@ -263,7 +272,7 @@ func _row(r, e: Dictionary) -> Array:
 		ai.rail_control.successes if has_rail else null, ai.rail_control.last_reason if has_rail else "",
 		ai.rail_control.comparison_count if has_rail else null, comparison.get("rail",""), comparison.get("other_mode",""),
 		comparison.get("take_rail",null), comparison.get("rail_eta",null), comparison.get("other_eta",null) if float(comparison.get("other_eta",-1.0))>=0.0 else null, comparison.get("gain",null),
-		_q(r.pack._distance(m,p.laps,p.cp)) if r.pack!=null else null,
+		pack_distance,
 		e.drift_initiations, _q(w.spinout), _q(w.destruction_recovery)
 	]
 

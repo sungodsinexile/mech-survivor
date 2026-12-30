@@ -82,8 +82,8 @@ static func _differs(a: Variant, b: Variant) -> bool:
 
 
 ## {name: [reference value, current value]}; default reference = factory.
-static func diff(t: Resource, reference: Resource = null) -> Dictionary:
-	var base := baseline(t) if reference == null else reference
+static func diff(t: Resource, reference_tuning: Resource = null) -> Dictionary:
+	var base := baseline(t) if reference_tuning == null else reference_tuning
 	var d := {}
 	for n in props(t):
 		if _differs(base.get(n), t.get(n)):

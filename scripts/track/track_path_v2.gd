@@ -227,6 +227,6 @@ static func compile(points: Array[TrackPoint], g: TrackGeometry) -> void:
 			forward=flat(points[(g.source_segments[i]+1)%points.size()].position-from).normalized()
 			banks[i]=0.0
 		var r := forward.cross(Vector3.UP).normalized().rotated(forward,deg_to_rad(banks[i]))
-		g.tan.append(forward)
+		g.tangents.append(forward)
 		g.right.append(r)
 		g.up.append(r.cross(forward).normalized())

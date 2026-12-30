@@ -8,6 +8,7 @@ const LAYER_GHOST := 16
 
 signal message(text: String, color: Color)
 ## Style feed: a named moment (CRASH, DRIFT BOOST +12, CLEAN LANDING...).
+@warning_ignore("unused_signal") # Emitted by racers and race control through the Game autoload.
 signal style_event(label: String, gain: float)
 
 var rng := RandomNumberGenerator.new()

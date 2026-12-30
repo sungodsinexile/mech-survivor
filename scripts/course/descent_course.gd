@@ -208,7 +208,7 @@ func ignores_height() -> bool:
 
 
 func _build_frames() -> void:
-	tan.resize(n)
+	tangents.resize(n)
 	right.resize(n)
 	upv.resize(n)
 	top_l.resize(n)
@@ -223,18 +223,18 @@ func _build_frames() -> void:
 			a = i
 		if piece[b] != piece[i]:
 			b = i
-		tan[i] = (pos[b] - pos[a]).normalized() if a != b else tan[maxi(0, i - 1)]
+		tangents[i] = (pos[b] - pos[a]).normalized() if a != b else tangents[maxi(0, i - 1)]
 	for i in n:
-		var a := tan[maxi(0, i - 8)]
-		var b := tan[mini(n - 1, i + 8)]
+		var a := tangents[maxi(0, i - 8)]
+		var b := tangents[mini(n - 1, i + 8)]
 		var curve := Vector2(a.x, a.z).angle_to(Vector2(b.x, b.z)) / (16.0 * S_STEP)
 		bank[i] = clampf(curve * 45.0, -0.2, 0.2)
 	bank = _blend(bank, 60.0, false)
 	for i in n:
-		var r := tan[i].cross(Vector3.UP).normalized()
-		var u := r.cross(tan[i]).normalized()
-		right[i] = r.rotated(tan[i], bank[i])
-		upv[i] = u.rotated(tan[i], bank[i])
+		var r := tangents[i].cross(Vector3.UP).normalized()
+		var u := r.cross(tangents[i]).normalized()
+		right[i] = r.rotated(tangents[i], bank[i])
+		upv[i] = u.rotated(tangents[i], bank[i])
 		top_l[i] = LOW_WALL if open_l[i] == 1 else HIGH_WALL
 		top_r[i] = LOW_WALL if open_r[i] == 1 else HIGH_WALL
 
@@ -282,7 +282,6 @@ func _bump(i: int, lat: float) -> float:
 
 
 func _span_start(i: int) -> float:
-	var k := section_of[i]
 	for sp in spans:
 		if s_of[i] >= sp.s0 and s_of[i] < sp.s1:
 			return sp.s0
@@ -391,7 +390,7 @@ func _edges(from: int, to: int) -> void:
 
 func _face(m: KitMesh, i: int, facing: float) -> void:
 	var deep := Vector3.UP * 60.0
-	m.quad(_edge(i, -1.0), _edge(i, 1.0), _edge(i, 1.0) - deep, _edge(i, -1.0) - deep, pos[i] + tan[i] * facing * 20.0 - deep * 0.5)
+	m.quad(_edge(i, -1.0), _edge(i, 1.0), _edge(i, 1.0) - deep, _edge(i, -1.0) - deep, pos[i] + tangents[i] * facing * 20.0 - deep * 0.5)
 
 
 func _build_walls() -> void:
@@ -483,7 +482,7 @@ func _patch(m: KitMesh, i: int, lat: float, reach: float) -> void:
 
 
 func _facing(i: int) -> Basis:
-	return Basis.looking_at(Vector3(tan[i].x, 0.0, tan[i].z).normalized(), Vector3.UP)
+	return Basis.looking_at(Vector3(tangents[i].x, 0.0, tangents[i].z).normalized(), Vector3.UP)
 
 
 ## A chevron: two leaning bars that meet at the point.
@@ -510,7 +509,7 @@ func _arch(s: float) -> void:
 		for t in 12:
 			if (t + row) % 2 == 0:
 				var lat := ((t + 0.5) / 12.0 - 0.5) * (width[i] - 4.0)
-				lit.box(pos[i] + right[i] * lat + tan[i] * row * 2.5 + upv[i] * 0.07, Vector3(width[i] / 12.0, 0.05, 2.5), b)
+				lit.box(pos[i] + right[i] * lat + tangents[i] * row * 2.5 + upv[i] * 0.07, Vector3(width[i] / 12.0, 0.05, 2.5), b)
 	_chunk_body([[k.commit(), mat_steel, false], [lit.commit(), mat_strip, false]], "Finish")
 
 
@@ -571,7 +570,7 @@ func _build_mountain() -> void:
 			continue
 		queue.append(q)
 		var x := low.x + (q % w) * CELL
-		var z := low.y + (q / w) * CELL
+		var z := low.y + floori(float(q) / w) * CELL
 		var offset := Vector3(x - pos[i].x, 0.0, z - pos[i].z)
 		var side := offset.dot(right[i])
 		var d := sqrt(near[q])
@@ -592,7 +591,7 @@ func _build_mountain() -> void:
 		var q := queue[head]
 		head += 1
 		var x := q % w
-		var z := q / w
+		var z := floori(float(q) / w)
 		for step: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var nx := x + step.x
 			var nz := z + step.y

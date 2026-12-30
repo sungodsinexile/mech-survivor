@@ -476,7 +476,7 @@ static func set_gap(layout: TrackLayout, lip: TrackPoint, width: float, drop: fl
 static func flight_path(g: TrackGeometry, gap: Dictionary, speed: float) -> PackedVector3Array:
 	var path := PackedVector3Array()
 	var lip := g.idx(gap.s0 - 0.5)
-	var forward := TrackPathV2.flat(g.tan[lip]).normalized()
+	var forward := TrackPathV2.flat(g.tangents[lip]).normalized()
 	var slope: float = gap.slope
 	var level_speed := speed / sqrt(1.0 + slope * slope)
 	var start := Vector3(g.pos[lip].x, gap.lip_y, g.pos[lip].z)
@@ -693,7 +693,7 @@ static func place_item(layout: TrackLayout, item: Item, s: float, sideways: floa
 	for part in parts:
 		var k := geometry.idx(s + float(part[0]))
 		if geometry.is_gap_sample(k): return fail("Part of this would hang over a gap. Pick a spot further from it.")
-		var forward := TrackPathV2.flat(geometry.tan[k])
+		var forward := TrackPathV2.flat(geometry.tangents[k])
 		var blocker := TrackBlocker.new()
 		blocker.shape = 1 if item in [Item.CYLINDER, Item.SLALOM] else 0
 		blocker.name = "Cylinder" if blocker.shape == 1 else "Box"
@@ -718,7 +718,7 @@ static func road_under_ray(geometry: TrackGeometry, origin: Vector3, direction: 
 		var t := (geometry.pos[i] - origin).dot(geometry.up[i]) / facing
 		if t <= 0.0 or t >= nearest: continue
 		var offset := origin + direction * t - geometry.pos[i]
-		if absf(offset.dot(geometry.tan[i])) > spacing: continue
+		if absf(offset.dot(geometry.tangents[i])) > spacing: continue
 		var sideways := offset.dot(geometry.right[i])
 		if absf(sideways) > geometry.widths[i] * 0.5: continue
 		nearest = t

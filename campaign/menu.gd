@@ -308,7 +308,6 @@ func summary(s: Dictionary) -> void:
 func help() -> void:
 	header.text = "HOW TO PLAY"
 	button("Back",back)
-	var c: Dictionary = host.run.s.config if host.run.s.size() else host.Config.snapshot()
 	
 	var sticks := Game.boost_input_mode != "buttons"
 	line(sheet,"PILOT CONTROLS     /     PAD   +   KEYBOARD",26,CYAN)

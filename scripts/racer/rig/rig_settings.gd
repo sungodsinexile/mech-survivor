@@ -173,17 +173,17 @@ static func _read(from: Dictionary, path: String) -> Variant:
 	return at
 
 
-static func _write(into: Dictionary, path: String, value: Variant) -> void:
+static func _write(into: Dictionary, path: String, setting_value: Variant) -> void:
 	var parts := path.split("/")
 	var at: Dictionary = into
 	for i in parts.size() - 1:
 		if at[parts[i]] is Vector3:
 			var v: Vector3 = at[parts[i]]
-			v["xyz".find(parts[-1])] = value
+			v["xyz".find(parts[-1])] = setting_value
 			at[parts[i]] = v
 			return
 		at = at[parts[i]]
-	at[parts[-1]] = value
+	at[parts[-1]] = setting_value
 
 
 func value(id: String, path: String) -> Variant:

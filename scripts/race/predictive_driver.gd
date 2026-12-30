@@ -789,10 +789,10 @@ func drive(m: RacerMech) -> Dictionary:
 	var moving_near := corridor.environment.dynamic.nearby(m.global_position,maxf(50.0,m.speed()*2.0))
 	if moving_near: _launch_remaining=0.0
 	if _launch_remaining>0.0 and m.grounded:
-		var cmd := _launch(m,dt)
-		if not cmd.is_empty():
-			_record_command(cmd,dt,true)
-			return cmd
+		var launch_cmd := _launch(m,dt)
+		if not launch_cmd.is_empty():
+			_record_command(launch_cmd,dt,true)
+			return launch_cmd
 	# Recover before the six-second checkpoint reset; no physics changes.
 	var escape := _escape_control(m,dt) if not moving_near else {}
 	if not escape.is_empty():

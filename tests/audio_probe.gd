@@ -242,6 +242,24 @@ func _run() -> void:
 	b.queue_free()
 	DevMenu.close()
 
+	# Only an editor build can write a project resource. Model the editor's UID cache.
+	if OS.has_feature("editor"):
+		var suffix := ResourceUID.id_to_text(ResourceUID.create_id()).trim_prefix("uid://")
+		var layout_path := "res://_mix_probe_" + suffix + ".tres"
+		var board_path := "user://mix_probe_" + suffix + ".tscn"
+		var uid := ResourceUID.create_id()
+		var saved := ResourceSaver.save(AudioServer.generate_bus_layout(), layout_path)
+		check("prepare mixer UID", saved == OK and ResourceSaver.set_uid(layout_path, uid) == OK)
+		ResourceUID.add_id(uid, layout_path)
+		for i in 2:
+			var result := Sfx.save_mix(board_path, layout_path)
+			# Check the file itself. The cache alone can hide a stripped UID until restart.
+			var header := FileAccess.get_file_as_string(layout_path).get_slice("\n", 0)
+			check("mixer save preserves bus UID", result.begins_with("Saved to") and header.contains(ResourceUID.id_to_text(uid)), result)
+		ResourceUID.remove_id(uid)
+		DirAccess.remove_absolute(layout_path)
+		DirAccess.remove_absolute(board_path)
+
 	print("AUDIO: %d failures" % fails)
 	get_tree().quit(1 if fails > 0 else 0)
 

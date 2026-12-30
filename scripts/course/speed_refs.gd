@@ -205,8 +205,8 @@ func _clear_road(from: float, to: float) -> bool:
 
 ## Signed bend, 1/m. Positive turns right.
 func _bend(s: float) -> float:
-	var a := course.tan[_i(s - 12.0)]
-	var b := course.tan[_i(s + 12.0)]
+	var a := course.tangents[_i(s - 12.0)]
+	var b := course.tangents[_i(s + 12.0)]
 	return Vector2(a.x, a.z).angle_to(Vector2(b.x, b.z)) / 24.0
 
 
@@ -262,7 +262,7 @@ func _build(chunk: int) -> void:
 	mi.visibility_range_end = Game.fx_settings.number("refs_draw") + CHUNK * 0.5
 	mi.position = origin
 	add_child(mi)
-	stats["triangles"] += (_v.size() + _pv.size()) / 3
+	stats["triangles"] += floori((_v.size() + _pv.size()) / 3.0)
 	stats["chunks"] += 1
 	for a in [_v, _n, _uv, _c, _pv, _pn, _pc]:
 		a.clear()
@@ -403,10 +403,10 @@ func _rib(s: float, i: int, side: float, size: float) -> void:
 	if tall < 0.6 or not _clear_road(s - 0.5, s + 0.5) or _taken(foot - out * 0.9 + Vector3.UP * 1.2) or _by_rail(foot):
 		stats["skipped"] += 1
 		return
-	var basis := Basis(out, Vector3.UP, out.cross(Vector3.UP))
+	var marker_basis := Basis(out, Vector3.UP, out.cross(Vector3.UP))
 	# Reaches back into the wall, so a leaning rock face doesn't leave it hanging.
-	_box(foot + out * 0.2 + Vector3.UP * tall * 0.5, Vector3(0.7, tall, 0.45 * size), basis, 0.0)
-	_box(foot + out * 0.17 + Vector3.UP * (tall - 0.3), Vector3(0.7, 0.34, 0.5 * size), basis, 1.0)
+	_box(foot + out * 0.2 + Vector3.UP * tall * 0.5, Vector3(0.7, tall, 0.45 * size), marker_basis, 0.0)
+	_box(foot + out * 0.17 + Vector3.UP * (tall - 0.3), Vector3(0.7, 0.34, 0.5 * size), marker_basis, 1.0)
 	post_feet.append(foot)
 	post_s.append(s)
 	stats["posts"] += 1
@@ -419,11 +419,11 @@ func _marker(s: float, i: int, side: float, size: float, offset: float) -> void:
 	if not _clear_road(s - 0.5, s + 0.5) or _taken(foot + Vector3.UP * 1.2) or _by_rail(foot) or _ground_beyond(foot + out * 1.5):
 		stats["skipped"] += 1
 		return
-	var basis := Basis(out, Vector3.UP, out.cross(Vector3.UP))
+	var marker_basis := Basis(out, Vector3.UP, out.cross(Vector3.UP))
 	# An arm from the slab's edge holds it up, since there may be nothing below.
-	_box(edge + (foot - edge) * 0.5 - Vector3.UP * 0.12, Vector3(offset + 0.24, 0.16, 0.24), basis, 0.0)
-	_box(foot + Vector3.UP * 0.6 * size, Vector3(0.2, 1.2 * size, 0.26), basis, 0.0)
-	_box(foot + Vector3.UP * 1.05 * size, Vector3(0.24, 0.26 * size, 0.3), basis, 1.0)
+	_box(edge + (foot - edge) * 0.5 - Vector3.UP * 0.12, Vector3(offset + 0.24, 0.16, 0.24), marker_basis, 0.0)
+	_box(foot + Vector3.UP * 0.6 * size, Vector3(0.2, 1.2 * size, 0.26), marker_basis, 0.0)
+	_box(foot + Vector3.UP * 1.05 * size, Vector3(0.24, 0.26 * size, 0.3), marker_basis, 1.0)
 	post_feet.append(foot)
 	post_s.append(s)
 	stats["posts"] += 1
@@ -458,10 +458,10 @@ func _by_rail(at: Vector3) -> bool:
 
 
 ## Five faces: nobody sees the bottom. `kind` 0 = body, 1 = reflector.
-func _box(center: Vector3, size: Vector3, basis: Basis, kind: float) -> void:
-	var x := basis.x * size.x * 0.5
-	var y := basis.y * size.y * 0.5
-	var z := basis.z * size.z * 0.5
+func _box(center: Vector3, size: Vector3, box_basis: Basis, kind: float) -> void:
+	var x := box_basis.x * size.x * 0.5
+	var y := box_basis.y * size.y * 0.5
+	var z := box_basis.z * size.z * 0.5
 	for f: Array in [[x, y, z], [-x, z, y], [z, x, y], [-z, y, x], [y, z, x]]:
 		var o: Vector3 = center + f[0]
 		var u: Vector3 = f[1]

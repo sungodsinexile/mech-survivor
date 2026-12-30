@@ -49,7 +49,7 @@ func _init(c: Course) -> void:
 		var a := _flat(centers[i] - centers[_index(i-1)])
 		var b := _flat(centers[_index(i+1)] - centers[i])
 		raw.append(a.signed_angle_to(b, Vector3.UP) / step)
-	var seed := PackedFloat32Array()
+	var initial_offsets := PackedFloat32Array()
 	for i in count:
 		var near := 0.0
 		var broad := 0.0
@@ -57,14 +57,14 @@ func _init(c: Course) -> void:
 			near += raw[_index(i+j)] / 5.0
 		for j in range(-9, 10):
 			broad += raw[_index(i+j)] / 19.0
-		seed.append(clampf(-(near - broad) * 1500.0, -limits[i] * 0.85, limits[i] * 0.85))
+		initial_offsets.append(clampf(-(near - broad) * 1500.0, -limits[i] * 0.85, limits[i] * 0.85))
 	for iteration in 4:
-		var smoothed := seed.duplicate()
+		var smoothed := initial_offsets.duplicate()
 		for i in count:
-			smoothed[i] = (seed[_index(i-1)] + 2.0 * seed[i] + seed[_index(i+1)]) * 0.25
-		seed = smoothed
+			smoothed[i] = (initial_offsets[_index(i-1)] + 2.0 * initial_offsets[i] + initial_offsets[_index(i+1)]) * 0.25
+		initial_offsets = smoothed
 	for i in count:
-		_set_offset(i, _safe(i,seed[i]))
+		_set_offset(i, _safe(i,initial_offsets[i]))
 	# Coordinate descent alternates direction to avoid a directional bias.
 	for pass_i in 72:
 		var delta := 2.0 if pass_i < 32 else (0.8 if pass_i < 56 else 0.25)

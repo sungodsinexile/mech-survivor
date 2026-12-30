@@ -15,7 +15,6 @@ var aggression: float:
 	set(value): pilot_profile.legacy_aggression = value
 var drift := false          # drift the hairpin
 var jump_at := -1.0         # s to hop at (the mesa lip)
-var _jets := false
 var log_brake := 0
 var slalom_speed := 72.0
 var debug := false

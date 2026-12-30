@@ -19,10 +19,10 @@ var closed := true
 const PREVIEW_STEP := 24.0
 var preview_hint := {}
 
-func _init(c: Course, reference: RefCounted) -> void:
+func _init(c: Course, reference_line: RefCounted) -> void:
 	course = c
 	closed = c.finish_s < 0.0
-	line = reference
+	line = reference_line
 	if c is AuthoredCourse:
 		closed = c.data.closed
 		obstacles = c.data.blockers.filter(func(b): return not b.has("mover"))
@@ -31,10 +31,10 @@ func _init(c: Course, reference: RefCounted) -> void:
 
 func point(s: float, offset: float = 0.0) -> Vector3:
 	if course is FreeformCourse:
-		var f := clampf(s/course.length,0,1)*(course.n-1)
-		var i := int(f)
-		var j := mini(i+1,course.n-1)
-		var p := course.pos[i].lerp(course.pos[j],f-i)+course.right[i].lerp(course.right[j],f-i).normalized()*offset
+		var open_fraction := clampf(s/course.length,0,1)*(course.n-1)
+		var open_start := int(open_fraction)
+		var open_end := mini(open_start+1,course.n-1)
+		var p := course.pos[open_start].lerp(course.pos[open_end],open_fraction-open_start)+course.right[open_start].lerp(course.right[open_end],open_fraction-open_start).normalized()*offset
 		var hit: Dictionary=course.surface_sample(p)
 		return hit.get("position",p)
 	if course is AuthoredCourse and course.data.version == 2:
@@ -167,8 +167,8 @@ func link_clear(s: float, a: float, b: float, step: float) -> bool:
 ## A coarse, shared preview of static hazards on the reference line. This only
 ## suggests a lane; the ordinary lattice and sweeps still decide what is legal.
 func preview_bin(s: float) -> Dictionary:
-	var station := fposmod(s,course.length) if closed else clampf(s,0.0,course.length)
-	var bin := floori(station/PREVIEW_STEP)
+	var preview_s := fposmod(s,course.length) if closed else clampf(s,0.0,course.length)
+	var bin := floori(preview_s/PREVIEW_STEP)
 	var key := Vector2i(bin,roundi(margin*20.0))
 	if environment.hazard_cache.has(key): return environment.hazard_cache[key]
 	var at := float(bin)*PREVIEW_STEP
@@ -186,18 +186,18 @@ func preview_bin(s: float) -> Dictionary:
 # Evaluate the entire footprint (including approach and exit), not just the
 # bin in which the first intersection was found. Static geometry only.
 func _hazard(name: String, fallback_station: float) -> Dictionary:
-	var station := fallback_station
+	var hazard_s := fallback_station
 	var span := PREVIEW_STEP
 	for o in obstacles:
 		if str(o.name)==name:
-			station=float(o.get("s",fallback_station))
+			hazard_s=float(o.get("s",fallback_station))
 			span=maxf(PREVIEW_STEP,float(o.get("r",(o.size as Vector3).length()*0.5))+BODY_RADIUS+margin+12.0)
 			break
-	var cache_key := "%s:%d:%d" % [name,roundi(station),roundi(margin*20.0)]
+	var cache_key := "%s:%d:%d" % [name,roundi(hazard_s),roundi(margin*20.0)]
 	if environment.hazard_cache.has(cache_key): return environment.hazard_cache[cache_key]
 	var cap := INF
 	for offset in [-span,-span*0.5,0.0,span*0.5,span]:
-		cap=minf(cap,limit(station+offset))
+		cap=minf(cap,limit(hazard_s+offset))
 	var options: Array[float]=[]
 	if cap>0.0:
 		for fraction in [-0.92,-0.70,-0.45,-0.20,0.0,0.20,0.45,0.70,0.92]:
@@ -205,13 +205,13 @@ func _hazard(name: String, fallback_station: float) -> Dictionary:
 			var clear := true
 			var steps := maxi(1,ceili(2.0*span/STEP))
 			for i in steps:
-				var a := station-span+2.0*span*float(i)/steps
-				var b := station-span+2.0*span*float(i+1)/steps
+				var a := hazard_s-span+2.0*span*float(i)/steps
+				var b := hazard_s-span+2.0*span*float(i+1)/steps
 				if not link_clear(a,lane,lane,b-a):
 					clear=false
 					break
 			if clear: options.append(lane)
-	var result := {"station":station,"name":name,"lanes":options,"span":span}
+	var result := {"station":hazard_s,"name":name,"lanes":options,"span":span}
 	environment.hazard_cache[cache_key]=result
 	return result
 

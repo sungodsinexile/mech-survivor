@@ -902,7 +902,7 @@ func _set_flame(f: MeshInstance3D, color: Color, reach: float, fat: float, drive
 
 
 ## Dust, sparks and tracks from the skates. What comes up depends on what is underneath.
-func _ground_effects(st: Dictionary, dt: float, color: Color) -> void:
+func _ground_effects(st: Dictionary, _dt: float, color: Color) -> void:
 	var fx := MachineFx.of(self)
 	var v: Vector3 = st["v"]
 	var speed: float = st["speed"]
@@ -924,7 +924,7 @@ func _ground_effects(st: Dictionary, dt: float, color: Color) -> void:
 	# Burning armor: hot metal and dark smoke out of the nozzles, whatever the machine.
 	var ragged := _burn * Game.fx_settings.number("burn_flame")
 	if ragged > 0.3 and not _main_flames.is_empty() and Engine.get_physics_frames() % 4 == 0:
-		var f: MeshInstance3D = _main_flames[(Engine.get_physics_frames() / 4) % _main_flames.size()]
+		var f: MeshInstance3D = _main_flames[(Engine.get_physics_frames() >> 2) % _main_flames.size()]
 		var back := f.global_basis.z.normalized()
 		fx.sparks(f.global_position + back * 0.6, (back + up * 0.15).normalized(), roundi(4.0 * ragged), 16.0, 0.3, global_position.y, 0.05)
 		if Engine.get_physics_frames() % 12 == 0:

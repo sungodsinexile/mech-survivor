@@ -385,7 +385,8 @@ func _build_row(section: VBoxContainer, prop: Dictionary, t: Resource) -> void:
 		sl.value = t.get(pname)
 		val.text = _fmt(sl.value)
 		sl.value_changed.connect(func(v: float):
-			_target.set(pname, int(v) if prop["type"] == TYPE_INT else v)
+			if prop["type"] == TYPE_INT: _target.set(pname, int(v))
+			else: _target.set(pname, v)
 			val.text = _fmt(v)
 			_apply_edit())
 		row.add_child(sl)

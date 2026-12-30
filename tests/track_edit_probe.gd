@@ -222,7 +222,7 @@ func _run() -> void:
 	var gap: Dictionary = g.gaps[0] if not g.gaps.is_empty() else {}
 	check("gap piece makes one hole of the size asked for", g.errors.is_empty() and g.gaps.size() == 1 and absf(gap.s1 - gap.s0 - 40.0) < 0.1 and absf(gap.lip_y - gap.landing_y - 5.0) < 0.01, str(g.errors) + str(gap))
 	var lip := g.idx(gap.s0 - 1.0)
-	check("the lip keeps its ramp angle", absf(rad_to_deg(asin(g.tan[lip].y)) - 8.0) < 0.8, "%.1f°" % rad_to_deg(asin(g.tan[lip].y)))
+	check("the lip keeps its ramp angle", absf(rad_to_deg(asin(g.tangents[lip].y)) - 8.0) < 0.8, "%.1f°" % rad_to_deg(asin(g.tangents[lip].y)))
 	check("no road over the hole", g.road_runs().size() == 2 and g.pos[g.road_runs()[0].y].distance_to(g.pos[lip]) < 2.5 and TrackEdit.road_under_ray(g, g.pos[g.idx(gap.s0 + 20.0)] + Vector3.UP * 60, Vector3.DOWN).is_empty())
 	check("no checkpoint where a restart can't make the jump", Array(g.checkpoints).all(func(s: float) -> bool: return not g.near_gap(s)) and not g.checkpoints.is_empty(), str(g.checkpoints))
 	check("the finish stays clear of the landing", g.finish_s >= gap.s1 + 59.0, "%.0f, landing at %.0f" % [g.finish_s, gap.s1])

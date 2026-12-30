@@ -258,7 +258,7 @@ func _measure_holes(grid: Dictionary) -> void:
 		var s0: float = grid.s0 + maxf(0.0, first - 0.5) * float(grid.step)
 		var s1: float = grid.s0 + minf(rows - 1, row - 0.5) * float(grid.step)
 		var lip := _route_height(grid, first - 1)
-		var slope := (lip - _route_height(grid, first - 3)) / (2.0 * float(grid.step)) if first > 2 else geometry.tan[geometry.idx(_wrap(grid.s0 - 1.0))].y
+		var slope := (lip - _route_height(grid, first - 3)) / (2.0 * float(grid.step)) if first > 2 else geometry.tangents[geometry.idx(_wrap(grid.s0 - 1.0))].y
 		var landing := _route_height(grid, row)
 		holes.append({"s0": s0, "s1": s1, "lip_y": lip, "landing_y": landing, "slope": slope,
 			"speed": TrackGeometry.jump_speed(s1 - s0, lip - landing, slope)})

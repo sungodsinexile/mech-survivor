@@ -1446,8 +1446,8 @@ func _racer_contact(other: RacerMech, normal: Vector3, pre_v: Vector3) -> void:
 	var other_shunt := other.side_direction.dot(n) > 0.5 or other.hybrid_kick_direction.dot(n) > 0.5 or (other._shunt_contact_tick == tick and other._shunt_contact_direction.dot(n) > 0.5)
 	var inv_a := 1.0 / tuning.mass
 	var inv_b := 1.0 / other.tuning.mass
-	var scale := (tuning.contact_impulse_scale + other.tuning.contact_impulse_scale) * 0.5
-	var impulse := 1.10 * closing / (inv_a + inv_b) * scale
+	var impulse_scale := (tuning.contact_impulse_scale + other.tuning.contact_impulse_scale) * 0.5
+	var impulse := 1.10 * closing / (inv_a + inv_b) * impulse_scale
 	var normal_after := pre_v.dot(n) + impulse * inv_a
 	velocity += n * (normal_after - velocity.dot(n))
 	other.velocity -= n * impulse * inv_b
@@ -1475,10 +1475,10 @@ func _disrupt(delta_v: float, source: FrameStats) -> void:
 	var forward := maxf(velocity.dot(heading), 0.0)
 	velocity -= heading * forward * source.contact_scrub * severity
 	var duration := source.contact_recovery * severity
-	var floor := lerpf(1.0, source.contact_grip_floor, severity)
+	var grip_floor := lerpf(1.0, source.contact_grip_floor, severity)
 	if duration > 0.0:
 		var current := lerpf(1.0, disruption_floor, disruption_remaining / maxf(disruption_duration, 0.001)) if disruption_remaining > 0.0 else 1.0
-		disruption_floor = minf(current, floor)
+		disruption_floor = minf(current, grip_floor)
 		disruption_duration = maxf(disruption_remaining, duration)
 		disruption_remaining = disruption_duration
 
@@ -1493,7 +1493,7 @@ func _melee_feedback(label: String) -> void:
 ## One button, no auto-lunge. Forward intercept predicts where the rival
 ## will be on extension; ordinary shove retains its original side geometry.
 func _blade_target() -> RacerMech:
-	var target: RacerMech
+	var target: RacerMech = null
 	var best := INF
 	var right := heading.cross(floor_n).normalized()
 	var delay := model.moves.strike_delay("blade")
@@ -1536,7 +1536,7 @@ func _melee_cost(move: String) -> float:
 
 
 func _shove_target(exclude: Array[RacerMech] = []) -> RacerMech:
-	var target: RacerMech
+	var target: RacerMech = null
 	var best := tuning.melee_range
 	var right := heading.cross(floor_n).normalized()
 	for node in get_tree().get_nodes_in_group("race_mech"):
@@ -1577,12 +1577,12 @@ func _refresh_attack_preview(dt: float) -> void:
 	if blade_available and not blade_ready:
 		blade_opportunities += 1
 	blade_ready = blade_available
-	var ready := ready_attack_target() != null
-	if ready:
+	var attack_ready := ready_attack_target() != null
+	if attack_ready:
 		if not _attack_was_ready:
 			attack_ready_windows += 1
 		attack_ready_seconds += dt
-	_attack_was_ready = ready
+	_attack_was_ready = attack_ready
 
 
 ## UI can check gating without running a physics-space query during rendering.
@@ -1749,8 +1749,8 @@ func _ranged_candidate() -> RacerMech:
 func _intercept_direction(peer: RacerMech) -> Vector3:
 	var offset := peer.ranged_origin() - ranged_origin()
 	var velocity_target := peer.velocity
-	var speed := tuning.ranged_speed
-	var a := velocity_target.length_squared() - speed * speed
+	var projectile_speed := tuning.ranged_speed
+	var a := velocity_target.length_squared() - projectile_speed * projectile_speed
 	var b := 2.0 * offset.dot(velocity_target)
 	var c := offset.length_squared()
 	var flight := INF
@@ -1764,7 +1764,7 @@ func _intercept_direction(peer: RacerMech) -> Vector3:
 			for t: float in [(-b - root) / (2.0 * a), (-b + root) / (2.0 * a)]:
 				if t > 0.0:
 					flight = minf(flight, t)
-	if not is_finite(flight) or flight <= 0.0 or flight * speed > tuning.ranged_reach:
+	if not is_finite(flight) or flight <= 0.0 or flight * projectile_speed > tuning.ranged_reach:
 		return Vector3.ZERO
 	var intercept := offset + velocity_target * flight
 	var dir := intercept.normalized()
@@ -1792,7 +1792,7 @@ func _forward_target_valid(peer: RacerMech, retaining: bool = false) -> bool:
 func _acquire_forward_target() -> RacerMech:
 	if _forward_target_valid(ranged_preview_target, true):
 		return ranged_preview_target
-	var target: RacerMech
+	var target: RacerMech = null
 	var best := INF
 	var dir := ranged_direction()
 	var origin := ranged_origin()
@@ -1818,8 +1818,8 @@ func _update_ranged_preview(dt: float) -> void:
 	# reserve rather than perfect frame-by-frame trigger execution.
 	var prior := ranged_preview_target
 	ranged_preview_target = _ranged_candidate() if ranged_can_fire() else null
-	var ready := ranged_preview_target != null
-	if ready:
+	var shot_ready := ranged_preview_target != null
+	if shot_ready:
 		ranged_ready_seconds += dt
 		if not _ranged_was_ready:
 			ranged_ready_windows += 1
@@ -1827,10 +1827,10 @@ func _update_ranged_preview(dt: float) -> void:
 			ranged_lock_acquisitions += 1
 			if not is_rival:
 				Sfx.play("attack_ready")
-	_ranged_was_ready = ready
+	_ranged_was_ready = shot_ready
 	if not is_rival or not Game.ai_ranged_enabled:
 		return
-	if not ready or fuel < tuning.ranged_cost + propulsion_threshold() or brake_in > 0.05:
+	if not shot_ready or fuel < tuning.ranged_cost + propulsion_threshold() or brake_in > 0.05:
 		_ai_aim_time = 0.0
 		_ai_aim_peer = null
 		return
@@ -1962,8 +1962,8 @@ func _landed(pre_v: Vector3) -> void:
 	# a normal impact or a wall/racer collision that happened on the same tick.
 	if t.slope_landing_transfer > 0.0 and down >= 0.0 and down <= t.hard_land:
 		var tangent := pre_v.slide(floor_n)
-		var flat := Vector3(pre_v.x, 0.0, pre_v.z)
-		if flat.length() > 1.0 and tangent.y < -0.1 and pre_v.y < 0.0 and tangent.dot(flat) > 0.0 and _floor_only_landing(pre_v):
+		var landing_flat := Vector3(pre_v.x, 0.0, pre_v.z)
+		if landing_flat.length() > 1.0 and tangent.y < -0.1 and pre_v.y < 0.0 and tangent.dot(landing_flat) > 0.0 and _floor_only_landing(pre_v):
 			var old := velocity.slide(floor_n)
 			if tangent.length() > old.length():
 				velocity = old.lerp(tangent, t.slope_landing_transfer)

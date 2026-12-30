@@ -49,7 +49,7 @@ static func title(id: String) -> String:
 static func revision(id: String) -> String:
 	var l := layout(id)
 	if l == null: return ""
-	var hash := FileAccess.get_sha256(path_for(id))
-	if l.world != null: hash += FileAccess.get_sha256(l.world.resource_path)
+	var file_hash := FileAccess.get_sha256(path_for(id))
+	if l.world != null: file_hash += FileAccess.get_sha256(l.world.resource_path)
 	l.free()
-	return hash.sha256_text().substr(0,20)
+	return file_hash.sha256_text().substr(0,20)

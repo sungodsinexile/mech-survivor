@@ -158,7 +158,7 @@ func apply() -> void:
 
 
 # --- textures ---------------------------------------------------------------------
-func _noise_tex(size: int, freq: float, octaves: int, ramp: Array, normal := false, nearest := false) -> NoiseTexture2D:
+func _noise_tex(size: int, freq: float, octaves: int, ramp: Array, normal := false, _nearest := false) -> NoiseTexture2D:
 	var fn := FastNoiseLite.new()
 	fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	fn.frequency = freq
@@ -530,7 +530,6 @@ func _make(kind: String, base: Material) -> Material:
 					m.albedo_color = col
 					m.uv1_scale = Vector3.ONE * 0.8
 			return m
-	return null
 
 
 func _near(a: Color, b: Color) -> bool:
