@@ -299,6 +299,7 @@ func _collect_scenery(node: Node, parts: Array) -> void:
 	for child in node.get_children():
 		if child==_preview or child.owner!=self: continue
 		if child is Node3D and not child is TrackMarker: parts.append(child.transform)
+		if child is FreeformTerrain: parts.append(child._signature)
 		_collect_scenery(child,parts)
 
 ## Chevrons on the road, pointing the way the race runs.

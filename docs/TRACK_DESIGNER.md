@@ -1,6 +1,6 @@
 # Track Lab — making tracks
 
-Track Lab makes closed circuits, A to B races and test roads. Everything happens in the **Track Lab** dock and the 3D view; you do not need the Inspector or the Scene tree. It is a prototyping tool, not a production level editor. See the live [README](../README.md) and [separate movement and AI findings](TRACK_LAB_FINDINGS.md).
+Track Lab makes closed circuits, A to B races and test roads. Use the **Track Lab** dock and 3D view for road editing, the Scene tree for scenery groups and the Inspector for terrain. See the live [README](../README.md) and [separate movement and AI findings](TRACK_LAB_FINDINGS.md).
 
 ## Make a track
 
@@ -16,6 +16,30 @@ Track Lab makes closed circuits, A to B races and test roads. Everything happens
 | Test road | An open strip for trying one feature. Solo only, no finish and no records. |
 
 Change the type at any time under **Track settings**. The road stays where it is. **Copy of the open track** in the New track list makes a variant to experiment on.
+
+## Rework an existing V2 layout
+
+### Make room for an encounter
+
+1. Select the first point **after** the stretch you want to lengthen. Ctrl-select any scenery groups, gates, blockers or reset volumes that should move with it in the Scene tree. Choose direct children of the track root, leaving unrelated landmarks alone.
+2. In **Selected → Move / rotate section…**, choose the final point in **Through**. One selected point defaults to the rest of the road. Selecting two uses the entire range between them, in scene order. Circuit ranges stop at the last point without wrapping.
+3. Set relative X/Y/Z distances in metres and an optional Y turn in degrees about the first point. Enable **Include selected scenery / markers** if wanted. **Apply section move** is one undo step. Check both connecting bends afterwards. Rebuild any affected scatter layers, which store fixed placements.
+4. Select the point before the newly opened space. Set the count beside **Insert after selected** and insert 1–16 points. One inserts at the midpoint. Intervals divide the curve parameter, so actual distances can vary. The road may smooth itself again. Open stretches stay open. Gaps need a road shape before subdivision.
+5. Drive from the preceding bend. At 400 km/h, 1,100 m buys about ten seconds. Test the approach before adding scenery.
+
+### Shape land around the road
+
+Select a road point, then **Build road → Add terrain region**. A separate 1 km square is centered on that point. This leaves imported landscapes untouched. Hide or move overlapping scenery and disable its collision on a test copy if needed. A region is a new surface, not a modifier for a Blender mesh.
+
+- In the Inspector, set **Size**, **Base Height**, **Relief**, **Surface Material** and optional grayscale **Heightmap**. Black adds zero and white adds **Height Range**. Use position and Y rotation. Keep node scale at one and the region upright.
+- Add **TerrainStamp** children for hills, flat pads and slopes. These apply in child order after the heightmap. The final road fit follows the compiled built road, including width, elevation and banking.
+- **Cut only** lowers intruding hills and preserves valleys beneath bridges. **Cut and fill** also raises low ground. **Independent** ignores the road. Settings apply per region. Open ground and gaps have no road fit. Use separate geometry for tunnels and stacked routes.
+- **Clearance** lowers the bed below the racing surface. **Shoulder** extends the bed beyond the edge by at least a cell diagonal. **Falloff** blends to the landform. Inspect steep banks and abrupt transitions. Reduce **Cell Size** or increase clearance if terrain pokes through. Each axis tops out at 256 cells. Use smaller regions for detail. Adjacent regions do not automatically stitch.
+- Editor and race collision use the generated grid. The scene saves the inputs. Move the road away and the underlying terrain returns.
+
+### Test a turn
+
+**Selected → Add scatter → Source → Chevron boards**. Pick the outside edge and set **Point to** manually in the direction of travel. Try 6 m height, 30 m spacing and a vertical offset above the barrier. These fixed-colour signs have no collision. Use **Rebuild scatter** after moving the road.
 
 ## Dress a road with scatter
 

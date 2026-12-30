@@ -216,7 +216,7 @@ static func _carry_rest(change: Change, layout: TrackLayout, points: Array[Track
 	if geometry.right.size() != geometry.n or first_sample < 0: return
 	var pivot_s := geometry.distances[first_sample]
 	for child in layout.get_children():
-		if child is TrackPoint or not child is Node3D or child == layout._preview: continue
+		if child is TrackPoint or not child is Node3D or child == layout._preview or child is FreeformTerrain: continue
 		if geometry.nearest(child.position) <= pivot_s: continue
 		var moved: Transform3D = Transform3D(turn, new_pivot) * Transform3D(Basis.IDENTITY, -old_pivot) * child.transform
 		change.set_value(child, "transform", moved)
@@ -853,3 +853,28 @@ static func describe_mover(g: TrackGeometry, layout: Node3D, mover: Mover) -> St
 	text += "\nThe wider side of the road is open by %.0f to %.0f m." % [report.narrowest, report.widest]
 	if report.shut_for > 0.0: text += " It shuts the whole road for %.1f s each time round." % report.shut_for
 	return text
+
+
+## Inclusive, in scene order. Only explicitly chosen scenery roots travel with the road.
+static func move_section(layout: TrackLayout, first: TrackPoint, last: TrackPoint,
+		offset: Vector3, degrees: float, extras: Array = []) -> Change:
+	var points := points_of(layout)
+	var start := points.find(first)
+	var end := points.find(last)
+	if start < 0 or end < start: return fail("Choose the start and end in road order.")
+	if offset.is_zero_approx() and is_zero_approx(degrees): return fail("Enter a distance or turn first.")
+	var change := Change.new("Move road section")
+	var turn := Basis(Vector3.UP, deg_to_rad(degrees))
+	var pivot := first.position
+	var motion := Transform3D(turn, pivot + offset - turn * pivot)
+	for i in range(start, end + 1):
+		var p := points[i]
+		change.set_value(p, "position", motion * p.position)
+		for key in ["incoming_handle", "outgoing_handle"]:
+			change.set_value(p, key, turn_handle(p.get(key), degrees))
+	for node in extras:
+		if node is TrackPoint: continue
+		if not node is Node3D or node.get_parent() != layout or node == layout._preview:
+			return fail("Select scenery groups directly under the track root, not their children.")
+		change.set_value(node, "transform", motion * node.transform)
+	return change

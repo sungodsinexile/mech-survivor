@@ -5,8 +5,8 @@ const Layer = preload("res://scripts/track/road_scatter.gd")
 const RULES := ["Left edge", "Right edge", "Both edges", "Centre", "Random across road", "Joined left", "Joined right"]
 const LIMIT := 256
 const FINISHES := ["Original", "structural_steel", "painted_steel", "rusty_steel", "damaged_steel", "scratched_steel", "concrete", "stained_concrete", "stone_ground", "dirt", "safety_paint", "machinery"]
-const PROFILES := ["Mesh / kit","Highway barrier","Three-rail fence"]
-const DEFAULTS := {"profile":0,"edge":2,"height":2.0,"thickness":0.65,"pitch":6.0,"outset":0.0,"path":"res://kits/dry_dock/small_post.obj", "filter":"", "rule":2, "spacing":30.0, "density":100.0,
+const PROFILES := ["Mesh / kit","Highway barrier","Three-rail fence","Chevron boards"]
+const DEFAULTS := {"interval":30.0,"arrow":0,"profile":0,"edge":2,"height":2.0,"thickness":0.65,"pitch":6.0,"outset":0.0,"path":"res://kits/dry_dock/small_post.obj", "filter":"", "rule":2, "spacing":30.0, "density":100.0,
 	"scale":1.0, "offset":0.0, "lift":0.0, "yaw":0, "seed":1, "solid":false, "finish":1, "segments":1}
 
 
@@ -202,7 +202,7 @@ static func _profiles(g: TrackGeometry, start: int, end: int, layer: Layer) -> v
 					var up := g.up[i]
 					var base := g.edge(i,side)+axis*float(recipe.outset)+up*float(recipe.lift)
 					frames.append(Transform3D(Basis(axis,up,axis.cross(up)).orthonormalized(),base))
-				layer.placements.append({"frames":frames})
+				layer.placements.append({"frames":frames,"side":side})
 
 
 static func _road(g: TrackGeometry, a: float, b: float) -> bool:

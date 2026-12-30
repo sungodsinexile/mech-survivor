@@ -41,6 +41,44 @@ func run(plugin: EditorPlugin, root: TrackLayout) -> void:
 	history.redo()
 	root.refresh()
 
+	# Exercise the dock controls and native editor history.
+	dock.pick(points[1])
+	await tree.process_frame
+	for button in dock._selection_box.find_children("*","Button",true,false):
+		if button.text == "Insert after selected":
+			button.pressed.emit()
+			break
+	await tree.process_frame
+	check("insert between existing neighbours",TrackEdit.points_of(root).size()==points.size()+1 and TrackEdit.points_of(root)[3]==points[2])
+	history.undo()
+	await tree.process_frame
+	check("undo insertion restores order",TrackEdit.points_of(root)==points)
+	dock.pick(points[1])
+	dock.pick(points[3],true)
+	await tree.process_frame
+	var old_pos := points[2].position
+	var after := points[4].position
+	for button in dock._selection_box.find_children("*","Button",true,false):
+		if button.text == "Apply section move":
+			var panel: Node = button.get_parent()
+			panel.find_children("*","SpinBox",true,false)[0].value = 75
+			button.pressed.emit()
+			break
+	check("section includes intervening points",points[2].position == old_pos+Vector3.RIGHT*75 and points[4].position==after)
+	history.undo()
+	check("undo section",points[2].position==old_pos)
+	for button in dock._build_section.find_children("*","Button",true,false):
+		if button.text == "Add terrain region":
+			button.pressed.emit()
+			break
+	await tree.process_frame
+	var region := root.get_node_or_null("RoadTerrain") as FreeformTerrain
+	check("terrain preview built",region!=null and region._preview!=null and region._body!=null and region.owner==root)
+	history.undo()
+	await tree.process_frame
+	check("undo terrain",not root.has_node("RoadTerrain"))
+	root.refresh()
+
 	# Scatter must survive the real selection and undo stack.
 	dock.pick(points[1])
 	await tree.process_frame

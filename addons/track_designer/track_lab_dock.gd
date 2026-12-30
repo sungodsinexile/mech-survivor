@@ -197,6 +197,17 @@ func _build_road_tools() -> void:
 	open_box.toggled.connect(func(on: bool) -> void: draw_open = on)
 	box.add_child(open_box)
 	_open_box = open_box
+	_button(box,"Add terrain region","Add a 1 km patch around the selected point. Edit in the Inspector.",func():
+		var terrain := preload("res://scripts/track/road_terrain.gd").new()
+		terrain.name = "RoadTerrain"
+		terrain.size = Vector2(1000,1000)
+		terrain.cell_size = 5.0
+		if not selected_points.is_empty(): terrain.position = selected_points[0].position
+		var change := TrackEdit.Change.new("Add terrain region")
+		change.add(terrain)
+		change.select.append(terrain)
+		commit(change))
+
 	_circuit_note = _text(box, "On a circuit, drawing bends the road after the selected point. To build with ready-made pieces, set Track type to “A to B race”, add pieces, then close the loop.", true)
 	_open_road_tools = VBoxContainer.new()
 	box.add_child(_open_road_tools)
@@ -278,7 +289,7 @@ func _on_selection_changed() -> void:
 	for point in TrackEdit.points_of(track):
 		if nodes.has(point): points.append(point)
 	selected_points = points
-	var signature := str([track.get_instance_id(), track.geometry_version, nodes.map(func(n: Node) -> int: return n.get_instance_id())])
+	var signature := str([track.get_instance_id(), track.geometry_version, TrackEdit.points_of(track).size(), nodes.map(func(n: Node) -> int: return n.get_instance_id())])
 	if signature != _selection_signature:
 		_selection_signature = signature
 		_rebuild_selection(nodes)
@@ -300,6 +311,8 @@ func _rebuild_selection(nodes: Array) -> void:
 	elif others.size() == 1 and others[0] is KitPiece: _show_kit_piece(_selection_box, others[0])
 	elif others.size() == 1 and others[0].has_method("build_scatter"):
 		_scatter_panel(_selection_box,track.get_node_or_null(NodePath(others[0].recipe.point)) as TrackPoint,others[0])
+	elif others.size() == 1 and others[0] is FreeformTerrain:
+		_text(_selection_box,"Edit terrain in the Inspector. Use Size and Y rotation, keep scale at 1. Add TerrainStamp children for local hills, pads and slopes. Road fit runs last.")
 	elif others.is_empty():
 		_layers(_selection_box,null)
 		_text(_selection_box, "Nothing selected. Click a numbered point in the 3D view or on the map. Hold Shift to select several.", true)
@@ -308,9 +321,60 @@ func _rebuild_selection(nodes: Array) -> void:
 	_binding_scope = ""
 
 
+func _section_tools(box: VBoxContainer, first: TrackPoint) -> void:
+	var points := TrackEdit.points_of(track)
+	var start := points.find(first)
+	if selected_points.size() == 1 and (track.closed_circuit or start < points.size()-1):
+		var row := HBoxContainer.new()
+		box.add_child(row)
+		var count := SpinBox.new()
+		count.min_value = 1
+		count.max_value = 16
+		count.tooltip_text = "How many points to insert before the next point"
+		row.add_child(count)
+		_button(row, "Insert after selected", "Divide this stretch into equal parameter intervals.", func() -> void:
+			var fractions := []
+			for j in int(count.value): fractions.append((j + 1.0)/(count.value + 1.0))
+			commit(TrackEdit.split(track, first, fractions))).size_flags_horizontal = SIZE_EXPAND_FILL
+	var panel := VBoxContainer.new()
+	_button(box,"Move / rotate section…","Choose the last point to move. Undo as one edit.",func(): panel.visible = not panel.visible)
+	box.add_child(panel)
+	panel.hide()
+	_text(panel,"From %s through the end point, including all points between. Turn around the first point, then translate." % first.name,true)
+	var end := OptionButton.new()
+	end.fit_to_longest_item = false
+	for i in range(start,points.size()): end.add_item("%d · %s" % [i+1,points[i].name])
+	end.select(points.find(selected_points[-1])-start if selected_points.size()>1 else end.item_count-1)
+	_field(panel,"Through","Inclusive, in road order.",end)
+	var fields := []
+	for title in ["Move X","Move Y","Move Z","Turn Y"]:
+		var spin := SpinBox.new()
+		var turn: bool = title == "Turn Y"
+		spin.max_value = 180 if turn else 50000
+		spin.min_value = -spin.max_value
+		spin.step = 0.1
+		spin.suffix = "°" if turn else "m"
+		_field(panel,title,"Relative to current position.",spin)
+		fields.append(spin)
+	var extras := EditorInterface.get_selection().get_selected_nodes().filter(func(n): return not n is TrackPoint)
+	var carry := CheckBox.new()
+	carry.text = "Include %d selected scenery / markers" % extras.size()
+	carry.visible = not extras.is_empty()
+	panel.add_child(carry)
+	_text(panel,"Ctrl-select scenery roots in the scene tree with the road point before opening. Rebuild scatter crossing the edit.",true)
+	_button(panel,"Apply section move","Offsets apply once per click.",func():
+		if points != TrackEdit.points_of(track):
+			tell("Road order changed. Select the section again.",CAUTION)
+			return
+		var delta := Vector3(fields[0].value,fields[1].value,fields[2].value)
+		if commit(TrackEdit.move_section(track,first,points[start+end.selected],delta,fields[3].value,extras if carry.button_pressed else [])):
+			for field in fields: field.value = 0)
+
+
 func _show_points(box: VBoxContainer) -> void:
 	var one := selected_points[0]
 	var single := selected_points.size() == 1
+	if track.geometry_version == 2: _section_tools(box, one)
 	if single:
 		var row := HBoxContainer.new()
 		box.add_child(row)
@@ -421,9 +485,12 @@ func _scatter_panel(box: VBoxContainer, point: TrackPoint, old: Node3D = null) -
 	panel.add_child(profile)
 	_show_when(profile,built)
 	_choice(profile,"Side","",Scatter.RULES.slice(0,3),func(): return opts.edge,func(i): opts.edge=i)
-	for spec in [["height","Profile height",0.2,30],["thickness","Thickness",0.1,5],["outset","Outward offset",-20,20],["pitch","Post interval",1,30]]:
+	var direction := _choice(profile,"Point to","Manual direction relative to travel.",["Left","Right"],func(): return opts.arrow,func(i): opts.arrow=i)
+	_show_when(direction,func(): return opts.profile==3)
+	for spec in [["interval","Sign spacing",4,200],["height","Profile height",0.2,30],["thickness","Thickness",0.1,5],["outset","Outward offset",-20,20],["pitch","Post interval",1,30]]:
 		var key: String = spec[0]
 		var field := _number(profile,spec[1],"",spec[2],spec[3],0.05,"m",func(): return opts[key],func(v): opts[key]=v)
+		if key=="interval": _show_when(field,func(): return opts.profile==3)
 		if key=="pitch": _show_when(field,func(): return opts.profile==2)
 	_text(profile,"Visual profile follows the road. Use road wall heights for collision. Original uses structural steel.",true)
 	var path := LineEdit.new()
@@ -456,7 +523,8 @@ func _scatter_panel(box: VBoxContainer, point: TrackPoint, old: Node3D = null) -
 	pattern.text_changed.connect(func(value: String) -> void: opts.filter = value.strip_edges())
 	assets.add_child(pattern)
 	_choice(assets,"Placement","Edge offsets use positive right.",Scatter.RULES,func(): return opts.rule,func(i): opts.rule=i)
-	_choice(panel,"Finish","Override the mesh material.",Scatter.FINISHES,func(): return opts.finish,func(i): opts.finish=i)
+	var finish_field := _choice(panel,"Finish","Override the mesh material.",Scatter.FINISHES,func(): return opts.finish,func(i): opts.finish=i)
+	_show_when(finish_field,func(): return opts.profile!=3)
 	_choice(assets,"Collision","Box obstacles for solid props only.",["Decoration","Box obstacle"],func(): return int(opts.solid),func(i): opts.solid=i==1)
 	var joined := func() -> bool: return opts.rule>=5
 	var yaw := _choice(assets,"Turn","Rotate around road normal.",["0°","90°","180°","270°"],func(): return opts.yaw,func(i): opts.yaw=i)

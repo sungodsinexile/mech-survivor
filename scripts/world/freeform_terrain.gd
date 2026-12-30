@@ -34,13 +34,19 @@ func _source_signature() -> String:
 		if child is TerrainStamp: data.append(child.signature())
 	return str(data)
 
-func height_at(xz: Vector2) -> float:
+func _base_at(xz: Vector2) -> float:
 	_noise.seed = seed_number
 	_noise.frequency = noise_frequency
-	var y := base_height + relief*_noise.get_noise_2d(xz.x,xz.y)
+	return base_height + relief*_noise.get_noise_2d(xz.x,xz.y)
+
+func height_at(xz: Vector2) -> float:
+	var y := _base_at(xz)
 	for child in get_children():
 		if child is TerrainStamp: y = child.apply_height(xz,y)
 	return y
+
+func _shape_grid(_vertices: PackedVector3Array, _nx: int, _nz: int, _extent: Vector2) -> void:
+	pass
 
 func rebuild() -> void:
 	_signature = _source_signature()
@@ -65,6 +71,7 @@ func rebuild() -> void:
 			var i := z*(nx+1)+x
 			vertices[i] = Vector3(p.x,height_at(p),p.y)
 			uvs[i] = p/8.0
+	_shape_grid(vertices,nx,nz,extent)
 	for z in nz:
 		for x in nx:
 			var a := z*(nx+1)+x
@@ -86,7 +93,7 @@ func rebuild() -> void:
 	_preview.mesh = mesh
 	_preview.material_override = surface_material if surface_material != null else preload("res://materials/sand.tres")
 	add_child(_preview)
-	if not Engine.is_editor_hint():
+	if not Engine.is_editor_hint() or get_parent() is TrackLayout:
 		_body = StaticBody3D.new()
 		_body.name = "_TerrainCollision"
 		_body.collision_layer = 1 | FreeformCourse.GROUND_LAYER
