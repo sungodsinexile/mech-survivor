@@ -1,7 +1,10 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://cyg30kcgws3rr"]
 
 [ext_resource type="Shader" uid="uid://dd171rigulrmv" path="res://shaders/style/illustrated.gdshader" id="1"]
-[ext_resource type="Texture2D" uid="uid://d4ij7mefpj0hg" path="res://materials/illustrated/grain.tres" id="2"]
+[ext_resource type="FastNoiseLite" uid="uid://c6ogxbb12b8en" path="res://shaders/noise/watercolor_paint_noise.tres" id="2_3scv5"]
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_brc85"]
+noise = ExtResource("2_3scv5")
 
 [resource]
 resource_name = "Concrete"
@@ -18,6 +21,6 @@ shader_parameter/patina = Color(0.45, 0.2, 0.09, 1)
 shader_parameter/runoff = Color(0.16, 0.29, 0.19, 1)
 shader_parameter/pigment = 0.3270000155325
 shader_parameter/scratches = 0.1070000050825
-shader_parameter/grain = ExtResource("2")
+shader_parameter/grain = SubResource("NoiseTexture2D_brc85")
 shader_parameter/repeat_m = 59.6610027863975
 shader_parameter/fade_m = 160.238007373805
