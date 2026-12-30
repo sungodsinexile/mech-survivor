@@ -38,6 +38,8 @@ var digest := 0
 
 var _flat := ShaderMaterial.new()
 var _post := ShaderMaterial.new()
+var _seen_from := Vector3.INF
+var _rushing := 0.0
 var _next := -1                # chunk to build next, -1 = none
 var _wait := 2                 # physics ticks until the course's collision can be asked about
 var _shape := []
@@ -104,11 +106,28 @@ func _settings_changed() -> void:
 		ready_to_race = false
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	_rush(dt)
 	var look := Vector2i(Game.style, Game.palette)
 	if look != _look:
 		_look = look
 		_recolor()
+
+
+## Tells the worn surfaces how fast the ground is passing, so fine contrast can fade before it flickers.
+func _rush(dt: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or dt <= 0.0:
+		return
+	var moved := cam.global_position.distance_to(_seen_from)
+	_seen_from = cam.global_position
+	if moved < 40.0:     # further than that is a restart or a cut, not driving
+		_rushing = lerpf(_rushing, smoothstep(35.0, 111.0, moved / dt), 1.0 - exp(-4.0 * dt))
+	RenderingServer.global_shader_parameter_set("road_rush", _rushing)
+
+
+func _exit_tree() -> void:
+	RenderingServer.global_shader_parameter_set("road_rush", 0.0)
 
 
 ## Colours come from the palette, so marks belong to the road in every one of them.
@@ -190,6 +209,11 @@ func _road(i: int) -> bool:
 		var d := course as DescentCourse
 		return d.piece[i] != -1 and not DescentCourse.SECTIONS[d.section_of[i]].has("moguls")
 	return not course.in_gap(course.s_of[i])
+
+
+## Has the road here got a surface of its own? Those draw their own joints and markings.
+func _dressed(s: float) -> bool:
+	return course is AuthoredCourse and (course as AuthoredCourse).data.surface_of(_i(s)) != null
 
 
 func _clear_road(from: float, to: float) -> bool:
@@ -300,7 +324,7 @@ func _joints(s0: float, s1: float) -> void:
 	const GROW := 3.0
 	var half := JOINT * 0.5 * GROW
 	for s in _stations(s0, s1, Game.fx_settings.number("refs_seam_gap")):
-		if not _clear_road(s - half, s + half):
+		if _dressed(s) or not _clear_road(s - half, s + half):
 			stats["skipped"] += 1
 			continue
 		var up := course.upv[_i(s)]
@@ -332,7 +356,7 @@ func _patches(s0: float, s1: float, chunk: int) -> void:
 		var across := rng.randf_range(0.8, 2.4)
 		var lat := rng.randf_range(-1.0, 1.0) * (course.width[_i(s)] * 0.5 - 5.5)
 		var shade := rng.randf_range(0.5, 1.0)
-		if not _clear_road(s - along, s + along) or not _bare(_at(s, lat), course.upv[_i(s)]):
+		if _dressed(s) or not _clear_road(s - along, s + along) or not _bare(_at(s, lat), course.upv[_i(s)]):
 			stats["skipped"] += 1
 			continue
 		_strip(s - along * GROW, s + along * GROW, lat, across * GROW, Vector2(GROW, GROW), Color(0.5, shade, 0))
@@ -344,7 +368,7 @@ func _patches(s0: float, s1: float, chunk: int) -> void:
 func _dashes(s0: float, s1: float) -> void:
 	const GROW := 2.5
 	for s in _stations(s0, s1, Game.fx_settings.number("refs_lane_gap"), 5.0):
-		if not _clear_road(s, s + DASH_LEN):
+		if _dressed(s) or not _clear_road(s, s + DASH_LEN):
 			stats["skipped"] += 1
 			continue
 		var width := course.width[_i(s)]

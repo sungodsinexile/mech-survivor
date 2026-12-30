@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/surface/track_deck.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://materials/surfaces/wear_masks.png" id="2"]
+[ext_resource type="Texture2D" path="res://materials/surfaces/wear_slopes.png" id="3"]
+
+[resource]
+resource_name = "Drone deck, wrecked"
+shader = ExtResource("1")
+shader_parameter/wear_masks = ExtResource("2")
+shader_parameter/wear_slopes = ExtResource("3")
+shader_parameter/age = 0.95
+shader_parameter/scratches = 1.0
+shader_parameter/chips = 1.0
+shader_parameter/replaced = 0.32

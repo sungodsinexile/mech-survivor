@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/surface/worn_concrete.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://materials/surfaces/wear_masks.png" id="2"]
+[ext_resource type="Texture2D" path="res://materials/surfaces/wear_slopes.png" id="3"]
+
+[resource]
+resource_name = "Sluice concrete"
+shader = ExtResource("1")
+shader_parameter/wear_masks = ExtResource("2")
+shader_parameter/wear_slopes = ExtResource("3")

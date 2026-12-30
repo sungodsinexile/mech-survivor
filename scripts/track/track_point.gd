@@ -24,6 +24,11 @@ const SHAPE_NAMES := ["Smooth (auto)", "Straight", "Exact arc", "Drag handles", 
 ## Height of the wall on the right when driving forward, in metres. 0 is an open edge.
 @export_range(0.0, 40.0, 0.5, "or_greater") var right_wall := 2.0
 
+@export_group("Surface")
+## Look of the road from this point to the next. Empty uses the track's own Road surface.
+## Looks only: grip, collision and ghosts don't change. See docs/ROAD_SURFACES.md.
+@export var road_surface: ShaderMaterial
+
 @export_group("V2 — outgoing horizontal segment")
 ## Shape of the road from this point to the next. Gap: no road at all. This point is the lip and
 ## the next is where the road starts again; the slope set here is the angle of the ramp.
