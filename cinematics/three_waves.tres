@@ -1,9 +1,8 @@
-[gd_resource type="Resource" script_class="RaceMoment" format=3]
+[gd_resource type="Resource" script_class="RaceMoment" format=3 uid="uid://cjrha1qy6c658"]
 
-[ext_resource type="Script" path="res://cinematics/moment.gd" id="1"]
+[ext_resource type="Script" uid="uid://ciu4yddy405b6" path="res://cinematics/moment.gd" id="1"]
 [ext_resource type="PackedScene" path="res://cinematics/interloper.tscn" id="2"]
-
-[ext_resource type="Script" path="res://cinematics/assault.gd" id="3"]
+[ext_resource type="Script" uid="uid://l6qi1vp4pij3" path="res://cinematics/assault.gd" id="3"]
 
 [sub_resource type="Resource" id="short"]
 script = ExtResource("3")

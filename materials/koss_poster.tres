@@ -6,7 +6,7 @@
 [resource]
 diffuse_mode = 3
 specular_mode = 1
-albedo_color = Color(0.68, 0, 0.48733336, 1)
+albedo_color = Color(0.94, 0.1128, 0.70562667, 1)
 albedo_texture = ExtResource("1_ecy0m")
 roughness = 0.57
 normal_texture = ExtResource("2_lalm2")
