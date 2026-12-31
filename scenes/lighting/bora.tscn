@@ -30,6 +30,7 @@ ambient_light_color = Color(0.68, 0.64, 0.88, 1)
 ambient_light_energy = 0.75
 tonemap_mode = 2
 tonemap_white = 1.5
+ssao_enabled = true
 ssao_radius = 8.86
 glow_intensity = 0.1
 glow_bloom = 0.12
@@ -46,7 +47,7 @@ transform = Transform3D(0.81915206, -0.45198438, 0.35312894, 0, 0.6156615, 0.788
 light_color = Color(1, 0.97, 0.9, 1)
 light_energy = 1.45
 shadow_enabled = true
-directional_shadow_max_distance = 300.0
+directional_shadow_max_distance = 1000.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=277079668]
 environment = SubResource("Environment_gws75")

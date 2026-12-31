@@ -1,6 +1,5 @@
 [gd_scene format=4 uid="uid://fecnyihuo4sf"]
 
-[ext_resource type="Material" path="res://materials/surfaces/drone_deck.tres" id="99_deck"]
 [ext_resource type="Script" uid="uid://3bl5og1k3jxt" path="res://scripts/track/track_layout.gd" id="1_m8epv"]
 [ext_resource type="Script" uid="uid://c73ypy4ukqjbl" path="res://scripts/track/track_point.gd" id="2_a8s1n"]
 [ext_resource type="PackedScene" uid="uid://4mvvy8t333my" path="res://scenes/lighting/bora.tscn" id="2_dhyl4"]
@@ -10,6 +9,7 @@
 [ext_resource type="Material" path="res://materials/illustrated/structural_steel.tres" id="6_nd7n3"]
 [ext_resource type="ArrayMesh" uid="uid://rtwturoxbpju" path="res://kits/macro/crane.fbx" id="7_qf4a2"]
 [ext_resource type="Material" path="res://materials/illustrated/machinery.tres" id="8_4dqdi"]
+[ext_resource type="Material" uid="uid://7kqvwo5sdacs" path="res://materials/surfaces/rough_ground.tres" id="8_isn8t"]
 [ext_resource type="Material" path="res://materials/surfaces/sluice_concrete.tres" id="8_ykyxg"]
 [ext_resource type="Shape3D" uid="uid://bcroipxn8jrkc" path="res://courses/Dry Dock_collision/groundcollision.res" id="9_5rt62"]
 [ext_resource type="ArrayMesh" uid="uid://r2b4ob3m20s" path="res://kits/Landscapes/Format+1.blend" id="9_ym0np"]
@@ -21,14 +21,17 @@
 [ext_resource type="Material" uid="uid://dgyjxu2ho4f5k" path="res://materials/illustrated/dirt.tres" id="14_8f42k"]
 [ext_resource type="Material" uid="uid://p5437gmxtjrn" path="res://materials/illustrated/painted_steel.tres" id="14_dhyl4"]
 [ext_resource type="Texture2D" uid="uid://dyrmtr5jbocce" path="res://art/2D/posters/racing_poster3.png" id="14_hus6r"]
+[ext_resource type="Material" uid="uid://jr2y58oic76e" path="res://materials/koss_cyan.tres" id="14_isn8t"]
 [ext_resource type="Shape3D" uid="uid://bs6cp0y4ylovu" path="res://courses/Dry Dock_collision/StaticBody3D.res" id="14_llkbl"]
 [ext_resource type="Shape3D" uid="uid://b77qsmfl6pkw0" path="res://courses/Dry Dock_collision/StaticBody3D_2.res" id="15_khmfn"]
 [ext_resource type="ArrayMesh" uid="uid://dlpbph47ensi7" path="res://kits/dry_dock/large_post.obj" id="15_mwtnv"]
 [ext_resource type="Material" uid="uid://dyvsfel7dh3bb" path="res://materials/illustrated/damaged_steel.tres" id="16_ivkwh"]
 [ext_resource type="Material" uid="uid://com1hi26m60w7" path="res://materials/blue_paint.tres" id="17_57k5g"]
 [ext_resource type="ArrayMesh" uid="uid://drpis1d2yahq1" path="res://kits/macro/junjian.obj" id="17_71pci"]
+[ext_resource type="Material" uid="uid://dnr7eaf5kgjge" path="res://materials/surfaces/tannish_rocks.tres" id="17_snlre"]
 [ext_resource type="Material" uid="uid://bxua3i3vykppt" path="res://materials/yellow_metal.tres" id="18_rt6to"]
 [ext_resource type="Shape3D" uid="uid://jnbf8jywfreh" path="res://courses/Dry Dock_collision/StaticBody3D_3.res" id="20_bs6q2"]
+[ext_resource type="Material" uid="uid://b7x03578m3slb" path="res://materials/surfaces/reddish_rocks.tres" id="20_yicr8"]
 [ext_resource type="Shape3D" uid="uid://cbfene6w5ih8k" path="res://courses/Dry Dock_collision/StaticBody3D_4.res" id="24_ewxao"]
 [ext_resource type="ArrayMesh" uid="uid://b3esm6rc11dyh" path="res://kits/dry_dock/l-scaffold.obj" id="24_kaw7b"]
 [ext_resource type="Material" uid="uid://bb5h6fnwg2sdh" path="res://materials/illustrated/rusty_steel.tres" id="24_qe30f"]
@@ -38,7 +41,6 @@
 [ext_resource type="Shape3D" uid="uid://bjhls288mdiha" path="res://courses/Dry Dock_collision/StaticBody3D_8.res" id="38_gtuw3"]
 [ext_resource type="ArrayMesh" uid="uid://bbcrfvs6jyjnf" path="res://kits/rocks/big_sharp_rock.obj" id="38_ivkwh"]
 [ext_resource type="ArrayMesh" uid="uid://cndbmeusceyh3" path="res://kits/rocks/pillar_rock.obj" id="39_bs6q2"]
-[ext_resource type="Material" path="res://materials/illustrated/stone_ground.tres" id="39_khmfn"]
 [ext_resource type="ArrayMesh" uid="uid://cfneorjakcoye" path="res://kits/rocks/small_rock_2.obj" id="40_ewxao"]
 [ext_resource type="ArrayMesh" uid="uid://bp4x34jdpdcci" path="res://kits/rocks/small_rock_pile.obj" id="41_dhyl4"]
 [ext_resource type="Material" path="res://materials/illustrated/suit.tres" id="41_rt6to"]
@@ -48,6 +50,7 @@
 [ext_resource type="Texture2D" uid="uid://d4ij7mefpj0hg" path="res://materials/illustrated/grain.tres" id="44_hus6r"]
 [ext_resource type="Material" path="res://materials/illustrated/pavement.tres" id="46_3o1tb"]
 [ext_resource type="ArrayMesh" uid="uid://cf0hxgxcpcwtt" path="res://kits/dry_dock/Obs_Deck/Observation Deck.obj" id="46_hus6r"]
+[ext_resource type="Material" path="res://materials/surfaces/drone_deck.tres" id="99_deck"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_3eya5"]
 render_priority = 0
@@ -605,12 +608,12 @@ geometry_version = 2
 closed_circuit = false
 race_to_finish = true
 round_sharp_joins = true
+road_surface = ExtResource("99_deck")
 world_boundaries = true
 world_reset_y = -300.0
 gate_extra_width = 50.0
 gate_below = 500.0
 gate_above = 500.0
-road_surface = ExtResource("99_deck")
 
 [node name="BoraSun" parent="." unique_id=1303291781 instance=ExtResource("2_dhyl4")]
 transform = Transform3D(0.9825325, 0.14664105, -0.11456855, 4.174096e-08, 0.61566144, 0.7880108, 0.18609017, -0.77424634, 0.60490745, 0, 0, 0)
@@ -753,27 +756,15 @@ arc_angle_deg = -15.779502586629905
 open_ground = true
 
 [node name="RoadPoint15" type="Marker3D" parent="." unique_id=1791490700]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1064.4036, 413.61435, -505.8805)
-script = ExtResource("2_a8s1n")
-road_width = 184.0
-left_wall = 3.0
-right_wall = 3.0
-segment_mode = 1
-
-[node name="RoadPoint16" type="Marker3D" parent="." unique_id=1520056319]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1052.0898, 415.69077, -536.5279)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1058.2206, 410.17737, -533.99475)
 script = ExtResource("2_a8s1n")
 road_width = 184.0
 left_wall = 3.0
 right_wall = 3.0
 segment_mode = 4
-arc_angle_deg = 68.44130269127665
-open_ground = true
-custom_grade = true
-grade_percent = 14.054083470239146
 
 [node name="RoadPoint17" type="Marker3D" parent="." unique_id=621491996]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1063.1079, 301.8772, -567.7842)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1056.66, 320, -565.3866)
 script = ExtResource("2_a8s1n")
 road_width = 203.0
 left_wall = 3.0
@@ -782,9 +773,9 @@ segment_mode = 1
 open_ground = true
 
 [node name="RoadPoint18" type="Marker3D" parent="." unique_id=1362935197]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -928.41504, 216.08228, -941.1369)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -928.41504, 230, -941.1369)
 script = ExtResource("2_a8s1n")
-road_width = 255.0
+road_width = 141.0
 left_wall = 3.0
 right_wall = 3.0
 segment_mode = 1
@@ -1947,7 +1938,7 @@ transform = Transform3D(-49.62027, 0, -6.150398, 0, 49.99999, 0, 6.150398, 0, -4
 
 [node name="Ground" type="MeshInstance3D" parent="Environment/Terrain" unique_id=1096931764]
 transform = Transform3D(0.25, 0, 0, 0, 0.5, 0, 0, 0, 0.4, -225.9332, -3550.102, -604.0854)
-material_override = ExtResource("14_8f42k")
+material_override = ExtResource("8_isn8t")
 mesh = ExtResource("9_ym0np")
 
 [node name="Ground2" type="MeshInstance3D" parent="Environment/Terrain/Ground" unique_id=665788384]
@@ -1977,14 +1968,17 @@ mesh = SubResource("PlaneMesh_vgfe2")
 
 [node name="koss" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1067644268]
 transform = Transform3D(-4.371139e-08, 1, -4.371139e-08, 0, -4.371139e-08, -1, -1, -4.371139e-08, 1.9106855e-15, -1506.083, 643.7085, 809.56836)
+material_override = ExtResource("14_isn8t")
 mesh = ExtResource("12_gtuw3")
 
 [node name="koss2" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1342762506]
 transform = Transform3D(-4.371139e-08, 1, -4.371139e-08, 0, -4.371139e-08, -1, -1, -4.371139e-08, 1.9106855e-15, -1506.083, 643.7085, 673.2326)
+material_override = ExtResource("11_mwtnv")
 mesh = ExtResource("12_gtuw3")
 
 [node name="koss3" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1697143993]
 transform = Transform3D(-4.371139e-08, 1, -4.371139e-08, 0, -4.371139e-08, -1, -1, -4.371139e-08, 1.9106855e-15, -1506.083, 643.7085, 511.53888)
+material_override = ExtResource("14_isn8t")
 mesh = SubResource("PlaneMesh_vfeqk")
 
 [node name="novak" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1846965892]
@@ -1999,11 +1993,51 @@ mesh = SubResource("PlaneMesh_jw8no")
 transform = Transform3D(-4.371139e-08, -1, 4.371139e-08, 0, -4.371139e-08, -1, 1, -4.371139e-08, 1.9106855e-15, -1420.0277, 638.3725, 548.22406)
 mesh = SubResource("PlaneMesh_jw8no")
 
+[node name="whale2" type="MeshInstance3D" parent="Environment/Billboards" unique_id=547525290]
+transform = Transform3D(-0.98947, -3.875687, 1.6941166e-07, 1.1530367e-15, -1.7484557e-07, -4, 3.875687, -0.98947, 4.3251106e-08, -1366.725, 685.50946, 396.10638)
+mesh = SubResource("PlaneMesh_xoy2e")
+
+[node name="koss4" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1879844644]
+transform = Transform3D(0.55753696, 0.83015203, -3.6001694e-08, 5.075184e-10, -4.370844e-08, -1, -0.83015203, 0.55753696, -2.4790388e-08, -1507.853, 678.8588, 389.44373)
+material_override = ExtResource("11_mwtnv")
+mesh = ExtResource("12_gtuw3")
+
+[node name="koss5" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1833052437]
+transform = Transform3D(0.55753696, 0.83015203, -3.6001694e-08, 5.075184e-10, -4.370844e-08, -1, -0.83015203, 0.55753696, -2.4790388e-08, -1444.5377, 684.97394, 241.4656)
+material_override = ExtResource("14_isn8t")
+mesh = ExtResource("12_gtuw3")
+
+[node name="koss6" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1479055139]
+transform = Transform3D(0.3105519, 0.95055634, -3.600169e-08, 1.2384268e-08, -4.192034e-08, -1, -0.95055634, 0.3105519, -2.4790388e-08, -1379.4922, 643.8324, 101.421165)
+material_override = ExtResource("11_mwtnv")
+mesh = ExtResource("12_gtuw3")
+
+[node name="koss7" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1406012476]
+transform = Transform3D(0.3105519, 0.95055634, -3.600169e-08, 1.2384268e-08, -4.192034e-08, -1, -0.95055634, 0.3105519, -2.4790388e-08, -1337.7837, 643.8324, -26.24284)
+material_override = ExtResource("14_isn8t")
+mesh = ExtResource("12_gtuw3")
+
+[node name="novak4" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1841162840]
+transform = Transform3D(-0.5671381, -0.82362276, 3.6001694e-08, 0, -4.371139e-08, -1, 0.82362276, -0.5671381, 2.4790392e-08, -1376.7413, 642.00037, 402.318)
+mesh = SubResource("PlaneMesh_jw8no")
+
+[node name="novak5" type="MeshInstance3D" parent="Environment/Billboards" unique_id=396644836]
+transform = Transform3D(-0.5671381, -0.82362276, 3.6001694e-08, 0, -4.371139e-08, -1, 0.82362276, -0.5671381, 2.4790392e-08, -1309.066, 642.00037, 302.7367)
+mesh = SubResource("PlaneMesh_jw8no")
+
+[node name="novak6" type="MeshInstance3D" parent="Environment/Billboards" unique_id=815651838]
+transform = Transform3D(-0.30273142, -0.95307595, 3.6001694e-08, 1.2728282e-08, -4.1817177e-08, -1, 0.95307595, -0.30273142, 2.4790392e-08, -1218.7817, 626.0277, 169.65369)
+mesh = SubResource("PlaneMesh_jw8no")
+
+[node name="novak7" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1501837467]
+transform = Transform3D(-0.30273142, -0.95307595, 3.6001694e-08, 1.2728282e-08, -4.1817177e-08, -1, 0.95307595, -0.30273142, 2.4790392e-08, -1151.1064, 626.0277, 70.07239)
+mesh = SubResource("PlaneMesh_jw8no")
+
 [node name="Rocks" type="Node3D" parent="Environment" unique_id=213027584]
 
 [node name="BigSharpRock" type="MeshInstance3D" parent="Environment/Rocks" unique_id=1081297307]
 transform = Transform3D(0.2, 0, 0, 0, 0.19174184, 0.05687767, 0, -0.05687767, 0.19174184, -1248.8108, 542.6024, 88.91724)
-material_override = ExtResource("39_khmfn")
+material_override = ExtResource("17_snlre")
 mesh = ExtResource("38_ivkwh")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/BigSharpRock" unique_id=997931546]
@@ -2013,7 +2047,7 @@ shape = ExtResource("20_bs6q2")
 
 [node name="BigSharpRock2" type="MeshInstance3D" parent="Environment/Rocks" unique_id=169453330]
 transform = Transform3D(-0.19868399, 4.656613e-10, -0.02290573, 0.0065141222, 0.19174184, -0.05650341, 0.021959934, -0.05687767, -0.19048017, -1315.43, 529.62427, 94.54442)
-material_override = ExtResource("39_khmfn")
+material_override = ExtResource("20_yicr8")
 mesh = ExtResource("38_ivkwh")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/BigSharpRock2" unique_id=756111122]
@@ -2023,7 +2057,7 @@ shape = ExtResource("20_bs6q2")
 
 [node name="BigSharpRock3" type="MeshInstance3D" parent="Environment/Rocks" unique_id=1556875598]
 transform = Transform3D(-0.19868399, 4.656613e-10, -0.02290573, 0.0065141222, 0.19174184, -0.05650341, 0.021959934, -0.05687767, -0.19048017, -1160.3588, 518.9707, -36.82943)
-material_override = ExtResource("39_khmfn")
+material_override = ExtResource("17_snlre")
 mesh = ExtResource("38_ivkwh")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/BigSharpRock3" unique_id=1434584645]
@@ -2033,7 +2067,7 @@ shape = ExtResource("20_bs6q2")
 
 [node name="BigSharpRock4" type="MeshInstance3D" parent="Environment/Rocks" unique_id=474591985]
 transform = Transform3D(-0.18512706, -0.0155382445, -0.07407114, 0.05446124, -0.16327074, -0.101865746, -0.05255419, -0.11446054, 0.15536034, -1262.9069, 544.5771, -36.82943)
-material_override = ExtResource("39_khmfn")
+material_override = ExtResource("17_snlre")
 mesh = ExtResource("38_ivkwh")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/BigSharpRock4" unique_id=79662155]
@@ -2042,8 +2076,8 @@ mesh = ExtResource("38_ivkwh")
 shape = ExtResource("20_bs6q2")
 
 [node name="PillarRock" type="MeshInstance3D" parent="Environment/Rocks" unique_id=463898620]
-transform = Transform3D(0.5386364, 0, 0.84253836, 0, 1, 0, -0.84253836, 0, 0.5386364, -947.6338, 336.1289, -539.7876)
-material_override = ExtResource("39_khmfn")
+transform = Transform3D(0.5386364, 0, 0.84253836, 0, 1, 0, -0.84253836, 0, 0.5386364, -965.85846, 367.64948, -539.7876)
+material_override = ExtResource("17_snlre")
 mesh = ExtResource("39_bs6q2")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/PillarRock" unique_id=80549017]
@@ -2051,9 +2085,29 @@ mesh = ExtResource("39_bs6q2")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/PillarRock/StaticBody3D" unique_id=718689350]
 shape = SubResource("ConcavePolygonShape3D_mwtnv")
 
+[node name="PillarRock4" type="MeshInstance3D" parent="Environment/Rocks" unique_id=696728385]
+transform = Transform3D(0.9631962, 0, -0.2687994, 0, 1, 0, 0.2687994, 0, 0.9631962, -907.11945, 257.62048, -500.45004)
+material_override = ExtResource("17_snlre")
+mesh = ExtResource("39_bs6q2")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/PillarRock4" unique_id=211428636]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/PillarRock4/StaticBody3D" unique_id=1046410074]
+shape = SubResource("ConcavePolygonShape3D_mwtnv")
+
+[node name="PillarRock6" type="MeshInstance3D" parent="Environment/Rocks" unique_id=962772655]
+transform = Transform3D(-0.35538685, 0, -0.9347194, 0, 1, 0, 0.9347194, 0, -0.35538685, -1098.2052, 187.51666, -756.5614)
+material_override = ExtResource("20_yicr8")
+mesh = ExtResource("39_bs6q2")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/PillarRock6" unique_id=288095990]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/PillarRock6/StaticBody3D" unique_id=773452071]
+shape = SubResource("ConcavePolygonShape3D_mwtnv")
+
 [node name="PillarRock2" type="MeshInstance3D" parent="Environment/Rocks" unique_id=1641201062]
-transform = Transform3D(-0.38551083, 0, -0.9227034, 0, 1, 0, 0.9227034, 0, -0.38551083, -1295.7609, 342.9877, -118.69374)
-material_override = ExtResource("39_khmfn")
+transform = Transform3D(-0.38551083, 0, -0.9227034, 0, 1, 0, 0.9227034, 0, -0.38551083, -1265.6132, 404.39127, -1.6883736)
+material_override = ExtResource("20_yicr8")
 mesh = ExtResource("39_bs6q2")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/PillarRock2" unique_id=1477986222]
@@ -2061,9 +2115,29 @@ mesh = ExtResource("39_bs6q2")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/PillarRock2/StaticBody3D" unique_id=1147194498]
 shape = SubResource("ConcavePolygonShape3D_4dqdi")
 
+[node name="PillarRock3" type="MeshInstance3D" parent="Environment/Rocks" unique_id=674908577]
+transform = Transform3D(-0.38551077, -5.9604645e-08, -0.9227033, 0.21591191, 0.97223675, -0.090209305, 0.89708614, -0.23399931, -0.37480772, -1308.9504, 470.47006, -118.69374)
+material_override = ExtResource("20_yicr8")
+mesh = ExtResource("39_bs6q2")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/PillarRock3" unique_id=2008556424]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/PillarRock3/StaticBody3D" unique_id=380062906]
+shape = SubResource("ConcavePolygonShape3D_4dqdi")
+
+[node name="PillarRock5" type="MeshInstance3D" parent="Environment/Rocks" unique_id=379721463]
+transform = Transform3D(-0.38551077, -5.9604645e-08, -0.9227033, 0.21591191, 0.97223675, -0.090209305, 0.89708614, -0.23399931, -0.37480772, -1088.1173, 233.80283, -611.824)
+material_override = ExtResource("20_yicr8")
+mesh = ExtResource("39_bs6q2")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/PillarRock5" unique_id=1551252551]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/PillarRock5/StaticBody3D" unique_id=884037917]
+shape = SubResource("ConcavePolygonShape3D_4dqdi")
+
 [node name="SmallRock2" type="MeshInstance3D" parent="Environment/Rocks" unique_id=309188778]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1216.4536, 378.71152, -277.00128)
-material_override = ExtResource("39_khmfn")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1232.4916, 429.72775, -177.71928)
+material_override = ExtResource("20_yicr8")
 mesh = ExtResource("40_ewxao")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/SmallRock2" unique_id=1426627051]
@@ -2071,9 +2145,29 @@ mesh = ExtResource("40_ewxao")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/SmallRock2/StaticBody3D" unique_id=1770525461]
 shape = SubResource("ConcavePolygonShape3D_sq6pn")
 
+[node name="SmallRock3" type="MeshInstance3D" parent="Environment/Rocks" unique_id=849055438]
+transform = Transform3D(0.7425208, 0, 0.66982305, 0, 1, 0, -0.66982305, 0, 0.7425208, -1161.5527, 419.95874, -184.55627)
+material_override = ExtResource("20_yicr8")
+mesh = ExtResource("40_ewxao")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/SmallRock3" unique_id=422731269]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/SmallRock3/StaticBody3D" unique_id=1161338571]
+shape = SubResource("ConcavePolygonShape3D_sq6pn")
+
+[node name="SmallRock4" type="MeshInstance3D" parent="Environment/Rocks" unique_id=748766020]
+transform = Transform3D(0.7425208, 0, 0.66982305, 0, 1, 0, -0.66982305, 0, 0.7425208, -1243.3037, 378.71878, -184.55627)
+material_override = ExtResource("17_snlre")
+mesh = ExtResource("40_ewxao")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/SmallRock4" unique_id=1590075239]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/SmallRock4/StaticBody3D" unique_id=1412064622]
+shape = SubResource("ConcavePolygonShape3D_sq6pn")
+
 [node name="SmallRockPile" type="MeshInstance3D" parent="Environment/Rocks" unique_id=1183166875]
-transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, -1402.5994, 572.5639, 213.82599)
-material_override = ExtResource("39_khmfn")
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, -1305.4669, 537.5629, -18.333221)
+material_override = ExtResource("20_yicr8")
 mesh = ExtResource("41_dhyl4")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/SmallRockPile" unique_id=882109311]
@@ -2081,9 +2175,19 @@ mesh = ExtResource("41_dhyl4")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/SmallRockPile/StaticBody3D" unique_id=83817964]
 shape = ExtResource("24_ewxao")
 
+[node name="SmallRockPile13" type="MeshInstance3D" parent="Environment/Rocks" unique_id=1530891635]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, -1331.1986, 537.5629, 121.38478)
+material_override = ExtResource("20_yicr8")
+mesh = ExtResource("41_dhyl4")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/SmallRockPile13" unique_id=885901384]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/SmallRockPile13/StaticBody3D" unique_id=1613296708]
+shape = ExtResource("24_ewxao")
+
 [node name="SmallRockPile2" type="MeshInstance3D" parent="Environment/Rocks" unique_id=1775730813]
 transform = Transform3D(0.587555, 0.11669304, 0.034087047, -0.11430551, 0.5875686, -0.041200023, -0.041393742, 0.033851568, 0.5976125, -1478.4562, 592.9396, 357.76035)
-material_override = ExtResource("39_khmfn")
+material_override = ExtResource("20_yicr8")
 mesh = ExtResource("41_dhyl4")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/SmallRockPile2" unique_id=931256364]
@@ -2091,9 +2195,19 @@ mesh = ExtResource("41_dhyl4")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/SmallRockPile2/StaticBody3D" unique_id=1387764935]
 shape = ExtResource("25_dhyl4")
 
+[node name="SmallRockPile12" type="MeshInstance3D" parent="Environment/Rocks" unique_id=1772789523]
+transform = Transform3D(-0.44605651, 0.11669304, 0.38394848, 0.11080888, 0.5875686, -0.04984563, -0.38568777, 0.033851556, -0.45836565, -1374.6663, 571.7832, 367.1913)
+material_override = ExtResource("20_yicr8")
+mesh = ExtResource("41_dhyl4")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/SmallRockPile12" unique_id=1740958227]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/SmallRockPile12/StaticBody3D" unique_id=1442547472]
+shape = ExtResource("25_dhyl4")
+
 [node name="SmallRockPile3" type="MeshInstance3D" parent="Environment/Rocks" unique_id=1151723410]
 transform = Transform3D(0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1, -1483.8765, 601.0451, 432.5193)
-material_override = ExtResource("39_khmfn")
+material_override = ExtResource("17_snlre")
 mesh = ExtResource("41_dhyl4")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/SmallRockPile3" unique_id=282844293]
@@ -2102,8 +2216,8 @@ mesh = ExtResource("41_dhyl4")
 shape = ExtResource("25_dhyl4")
 
 [node name="SmallRockPile4" type="MeshInstance3D" parent="Environment/Rocks" unique_id=67709503]
-transform = Transform3D(0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1, -1360.9575, 584.1657, 234.1098)
-material_override = ExtResource("39_khmfn")
+transform = Transform3D(0.08300306, 0, 0.05577179, 0, 0.1, 0, -0.05577179, 0, 0.08300306, -1431.7623, 584.61664, 282.1759)
+material_override = ExtResource("17_snlre")
 mesh = ExtResource("41_dhyl4")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/SmallRockPile4" unique_id=883041712]
@@ -2112,13 +2226,73 @@ mesh = ExtResource("41_dhyl4")
 shape = ExtResource("25_dhyl4")
 
 [node name="SmallRockPile5" type="MeshInstance3D" parent="Environment/Rocks" unique_id=289735607]
-transform = Transform3D(0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1, -1371.6063, 584.1657, 211.099)
-material_override = ExtResource("39_khmfn")
+transform = Transform3D(0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1, -1426.1925, 584.1657, 282.05228)
+material_override = ExtResource("20_yicr8")
 mesh = ExtResource("41_dhyl4")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/SmallRockPile5" unique_id=470221493]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/SmallRockPile5/StaticBody3D" unique_id=1370016624]
+shape = ExtResource("25_dhyl4")
+
+[node name="SmallRockPile6" type="MeshInstance3D" parent="Environment/Rocks" unique_id=1288542838]
+transform = Transform3D(-0.09940965, 0, -0.010849997, 0, 0.099999994, 0, 0.010849997, 0, -0.09940965, -1418.6625, 584.61664, 325.62695)
+material_override = ExtResource("17_snlre")
+mesh = ExtResource("41_dhyl4")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/SmallRockPile6" unique_id=648114778]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/SmallRockPile6/StaticBody3D" unique_id=33054004]
+shape = ExtResource("25_dhyl4")
+
+[node name="SmallRockPile7" type="MeshInstance3D" parent="Environment/Rocks" unique_id=325754830]
+transform = Transform3D(-0.088564284, 0, 0.04643671, 0, 0.1, 0, -0.04643671, 0, -0.088564284, -1423.6527, 584.1657, 323.15)
+material_override = ExtResource("20_yicr8")
+mesh = ExtResource("41_dhyl4")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/SmallRockPile7" unique_id=1259340319]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/SmallRockPile7/StaticBody3D" unique_id=2104965649]
+shape = ExtResource("25_dhyl4")
+
+[node name="SmallRockPile8" type="MeshInstance3D" parent="Environment/Rocks" unique_id=1422829810]
+transform = Transform3D(-0.09940965, 0, -0.010849997, 0, 0.099999994, 0, 0.010849997, 0, -0.09940965, -1366.8601, 584.61664, 353.9045)
+material_override = ExtResource("17_snlre")
+mesh = ExtResource("41_dhyl4")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/SmallRockPile8" unique_id=1163199980]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/SmallRockPile8/StaticBody3D" unique_id=428000745]
+shape = ExtResource("25_dhyl4")
+
+[node name="SmallRockPile9" type="MeshInstance3D" parent="Environment/Rocks" unique_id=1600955327]
+transform = Transform3D(-0.088564284, 0, 0.04643671, 0, 0.1, 0, -0.04643671, 0, -0.088564284, -1371.8503, 584.1657, 351.42755)
+material_override = ExtResource("20_yicr8")
+mesh = ExtResource("41_dhyl4")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/SmallRockPile9" unique_id=762335924]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/SmallRockPile9/StaticBody3D" unique_id=637825384]
+shape = ExtResource("25_dhyl4")
+
+[node name="SmallRockPile10" type="MeshInstance3D" parent="Environment/Rocks" unique_id=2126590677]
+transform = Transform3D(-0.09940965, 0, -0.010849997, 0, 0.099999994, 0, 0.010849997, 0, -0.09940965, -1321.8589, 584.61664, 283.31265)
+material_override = ExtResource("17_snlre")
+mesh = ExtResource("41_dhyl4")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/SmallRockPile10" unique_id=478795574]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/SmallRockPile10/StaticBody3D" unique_id=1621587036]
+shape = ExtResource("25_dhyl4")
+
+[node name="SmallRockPile11" type="MeshInstance3D" parent="Environment/Rocks" unique_id=452820840]
+transform = Transform3D(-0.088564284, 0, 0.04643671, 0, 0.1, 0, -0.04643671, 0, -0.088564284, -1326.8491, 584.1657, 280.8357)
+material_override = ExtResource("20_yicr8")
+mesh = ExtResource("41_dhyl4")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/SmallRockPile11" unique_id=795339706]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/SmallRockPile11/StaticBody3D" unique_id=1116995612]
 shape = ExtResource("25_dhyl4")
 
 [node name="Cranes" type="Node3D" parent="Environment" unique_id=1448624136]
@@ -2486,7 +2660,7 @@ shape = SubResource("ConvexPolygonShape3D_ryg3i")
 
 [node name="Road_Deck2" type="MeshInstance3D" parent="Environment/KerchBridge_Basic" unique_id=1622024462]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -226.1287, 0, 3.8146973e-06)
-material_override = ExtResource("46_3o1tb")
+material_override = ExtResource("8_ykyxg")
 mesh = SubResource("ArrayMesh_sql2c")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic/Road_Deck2" unique_id=1268421453]
@@ -2654,7 +2828,7 @@ mesh = SubResource("ArrayMesh_lipsb")
 shape = ExtResource("14_llkbl")
 
 [node name="Cube_003_Cube_012" type="MeshInstance3D" parent="Environment/Dam and Walls" unique_id=414428072]
-transform = Transform3D(-9.324908, 3.5576873, -0.62365407, 1.1920929e-07, -1.7266473, -9.849807, -3.6119363, -9.1848545, 1.6100827, -1056.0865, 474.00595, -212.90198)
+transform = Transform3D(-9.625384, 2.6707258, -0.4681719, 2.425073e-07, -1.7266469, -9.849806, -2.7114506, -9.480818, 1.6619644, -1051.3561, 474.00595, -209.36429)
 material_override = ExtResource("8_ykyxg")
 mesh = SubResource("ArrayMesh_lipsb")
 
@@ -2664,7 +2838,7 @@ mesh = SubResource("ArrayMesh_lipsb")
 shape = ExtResource("15_khmfn")
 
 [node name="Cube_003_Cube_013" type="MeshInstance3D" parent="Environment/Dam and Walls" unique_id=83489930]
-transform = Transform3D(-9.324908, 3.5576873, -0.62365407, 1.1920929e-07, -1.7266473, -9.849807, -3.6119363, -9.1848545, 1.6100827, -971.03564, 433.08337, -432.4774)
+transform = Transform3D(-9.625385, 2.6707256, -0.46817225, 2.607166e-07, -1.7266479, -9.849806, -2.71145, -9.480818, 1.6619651, -983.0802, 430.2201, -451.73694)
 material_override = ExtResource("8_ykyxg")
 mesh = SubResource("ArrayMesh_lipsb")
 
@@ -2739,7 +2913,7 @@ mesh = SubResource("BoxMesh_xoy2e")
 shape = SubResource("BoxShape3D_qe30f")
 
 [node name="Cube_003_Cube_032" type="MeshInstance3D" parent="Environment/Dam and Walls" unique_id=507890238]
-transform = Transform3D(9.665515, -2.5238862, -0.45586044, 1.1920929e-07, 1.777425, -9.840771, 2.5647242, 9.511611, 1.7179731, -1171.7769, 320.35138, -583.526)
+transform = Transform3D(19.331032, -5.0477734, -0.91171896, 2.3841807e-07, 3.5548427, -19.681541, 5.129449, 19.023224, 3.4359386, -1121.5635, 317.28653, -642.01697)
 material_override = ExtResource("8_ykyxg")
 mesh = SubResource("ArrayMesh_lipsb")
 
@@ -2748,35 +2922,15 @@ mesh = SubResource("ArrayMesh_lipsb")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Dam and Walls/Cube_003_Cube_032/StaticBody3D" unique_id=2026232052]
 shape = ExtResource("14_llkbl")
 
-[node name="Cube_003_Cube_033" type="MeshInstance3D" parent="Environment/Dam and Walls" unique_id=2063337909]
-transform = Transform3D(9.665515, -2.5238862, -0.45586044, 1.1920929e-07, 1.777425, -9.840771, 2.5647242, 9.511611, 1.7179731, -1110.8143, 277.41907, -813.27155)
+[node name="Cube_003_Cube_033" type="MeshInstance3D" parent="Environment/Dam and Walls" unique_id=608603878]
+transform = Transform3D(-16.068804, 5.4948153, -0.7749612, -0.22360907, -3.013331, -16.729311, -5.5446873, -15.802747, 2.920548, -842.65094, 265.42596, -842.4679)
 material_override = ExtResource("8_ykyxg")
 mesh = SubResource("ArrayMesh_lipsb")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Dam and Walls/Cube_003_Cube_033" unique_id=450388052]
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Dam and Walls/Cube_003_Cube_033" unique_id=82095587]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Dam and Walls/Cube_003_Cube_033/StaticBody3D" unique_id=1993607866]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Dam and Walls/Cube_003_Cube_033/StaticBody3D" unique_id=1049917946]
 shape = ExtResource("14_llkbl")
-
-[node name="Cube_003_Cube_014" type="MeshInstance3D" parent="Environment/Dam and Walls" unique_id=401823658]
-transform = Transform3D(-9.130422, 4.017391, -0.704239, 2.425073e-07, -1.7266469, -9.849806, -4.078651, -8.993289, 1.5765018, -869.6095, 277.85208, -685.07434)
-material_override = ExtResource("8_ykyxg")
-mesh = SubResource("ArrayMesh_lipsb")
-
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Dam and Walls/Cube_003_Cube_014" unique_id=1569405014]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Dam and Walls/Cube_003_Cube_014/StaticBody3D" unique_id=674616532]
-shape = ExtResource("15_khmfn")
-
-[node name="Cube_003_Cube_017" type="MeshInstance3D" parent="Environment/Dam and Walls" unique_id=839189070]
-transform = Transform3D(-9.130422, 4.017391, -0.704239, 2.425073e-07, -1.7266469, -9.849806, -4.078651, -8.993289, 1.5765018, -797.3285, 247.14128, -846.88184)
-material_override = ExtResource("8_ykyxg")
-mesh = SubResource("ArrayMesh_lipsb")
-
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Dam and Walls/Cube_003_Cube_017" unique_id=48162363]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Dam and Walls/Cube_003_Cube_017/StaticBody3D" unique_id=1786586113]
-shape = ExtResource("15_khmfn")
 
 [node name="MeshInstance3D12" type="MeshInstance3D" parent="Environment/Dam and Walls" unique_id=198706241]
 transform = Transform3D(2.1004112, 0.23228139, -0.840207, 0.038424633, 3.2385654, 0.52012855, 1.1366187, -0.5387268, 2.7644928, -996.8005, 59.399864, -681.6213)
@@ -3112,7 +3266,7 @@ material_override = ExtResource("41_rt6to")
 mesh = ExtResource("42_gtuw3")
 
 [node name="ObsPost2" type="MeshInstance3D" parent="Environment/People/ObsDeck" unique_id=95591286]
-transform = Transform3D(-2.141858e-07, 0, 4.9, 0, 4.9, 0, -4.9, 0, -2.141858e-07, -1427.9292, 620.6072, 552.6595)
+transform = Transform3D(-2.141858e-07, 0, 4.9, 0, 4.9, 0, -4.9, 0, -2.141858e-07, -1436.9993, 620.6072, 552.6595)
 mesh = ExtResource("13_ewxao")
 surface_material_override/0 = ExtResource("18_rt6to")
 surface_material_override/1 = ExtResource("6_nd7n3")
@@ -3244,6 +3398,432 @@ material_override = ExtResource("41_rt6to")
 mesh = ExtResource("42_gtuw3")
 
 [node name="person56" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost2" unique_id=129955346]
+transform = Transform3D(-1.2196201, -0.10909545, -4.768696e-09, 6.165195e-15, -5.352413e-08, 1.2244897, -0.10909545, 1.2196201, 5.3311286e-08, -1.4655457, 1.5510254, -0.049926758)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="ObsPost4" type="MeshInstance3D" parent="Environment/People/ObsDeck" unique_id=1741918929]
+transform = Transform3D(-2.5400217, 0, -4.1902614, 0, 4.9, 0, 4.1902614, 0, -2.5400217, -1418.8092, 653.30493, 215.62082)
+mesh = ExtResource("13_ewxao")
+surface_material_override/0 = ExtResource("14_dhyl4")
+surface_material_override/1 = ExtResource("6_nd7n3")
+surface_material_override/2 = ExtResource("24_qe30f")
+
+[node name="person4" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1177405262]
+transform = Transform3D(-0.79543805, 0.63914853, -2.7938071e-08, -3.843701e-15, 4.4603453e-08, 1.020408, 0.63914853, 0.79543805, -3.47697e-08, 2.0094604, 1.4891357, -0.38735962)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person7" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1173658984]
+transform = Transform3D(-0.8117935, -0.085908204, -3.755167e-09, 0, -3.5682763e-08, 0.8163265, -0.085908204, 0.8117935, 3.548462e-08, 3.5526123, 1.4891357, -1.0507507)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person8" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=605421827]
+transform = Transform3D(-0.8117935, -0.085908204, -3.755167e-09, 0, -3.5682763e-08, 0.8163265, -0.085908204, 0.8117935, 3.548462e-08, 3.0942078, 1.4891357, -1.063446)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person9" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=437882770]
+transform = Transform3D(-0.8117935, -0.085908204, -3.755167e-09, 0, -3.5682763e-08, 0.8163265, -0.085908204, 0.8117935, 3.548462e-08, 4.1076355, 1.4891357, -1.0353699)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person10" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=293026817]
+transform = Transform3D(-0.8117935, -0.085908204, -3.755167e-09, 0, -3.5682763e-08, 0.8163265, -0.085908204, 0.8117935, 3.548462e-08, 6.093384, 1.4891357, -0.98031616)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person11" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=7981583]
+transform = Transform3D(-0.8117935, -0.085908204, -3.755167e-09, 0, -3.5682763e-08, 0.8163265, -0.085908204, 0.8117935, 3.548462e-08, 1.09906, 1.4891357, -1.1187439)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person5" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=756449980]
+transform = Transform3D(-1.0165379, -0.08878773, 3.881026e-09, -6.422555e-15, 4.460345e-08, 1.020408, -0.08878773, 1.0165379, -4.4434284e-08, 5.231064, 1.4891357, -0.65130615)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person6" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1648505094]
+transform = Transform3D(-1.2198455, -0.10654536, -4.657229e-09, 6.1520867e-15, -5.352414e-08, 1.2244897, -0.10654536, 1.2198455, 5.332115e-08, 5.652725, 1.4891357, -0.14273071)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person12" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1981421864]
+transform = Transform3D(-0.78133863, 0.94280684, 4.1211408e-08, 6.1651945e-15, -5.3524126e-08, 1.2244896, 0.94280684, 0.78133863, 3.4153388e-08, -1.8065948, 1.4891357, -0.3494873)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person13" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1480910975]
+transform = Transform3D(-0.79543805, 0.63914853, -2.7938071e-08, -3.843701e-15, 4.4603453e-08, 1.020408, 0.63914853, 0.79543805, -3.47697e-08, 4.4888306, 1.4891357, -0.31866455)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person14" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1798632872]
+transform = Transform3D(-0.8117935, -0.085908204, -3.755167e-09, 0, -3.5682763e-08, 0.8163265, -0.085908204, 0.8117935, 3.548462e-08, 6.031967, 1.4891357, -0.98202515)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person15" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1939041104]
+transform = Transform3D(-0.8117935, -0.085908204, -3.755167e-09, 0, -3.5682763e-08, 0.8163265, -0.085908204, 0.8117935, 3.548462e-08, 5.573578, 1.4891357, -0.99472046)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person16" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1485881516]
+transform = Transform3D(-0.8117935, -0.085908204, -3.755167e-09, 0, -3.5682763e-08, 0.8163265, -0.085908204, 0.8117935, 3.548462e-08, 6.5870056, 1.4891357, -0.9666443)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person17" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1984875092]
+transform = Transform3D(-0.8117935, -0.085908204, -3.755167e-09, 0, -3.5682763e-08, 0.8163265, -0.085908204, 0.8117935, 3.548462e-08, 8.572754, 1.4891357, -0.9115906)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person18" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1998019807]
+transform = Transform3D(-0.8117935, -0.085908204, -3.755167e-09, 0, -3.5682763e-08, 0.8163265, -0.085908204, 0.8117935, 3.548462e-08, 3.5784302, 1.4891357, -1.0500183)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person19" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1185708739]
+transform = Transform3D(-1.0165379, -0.08878773, 3.881026e-09, -6.422555e-15, 4.460345e-08, 1.020408, -0.08878773, 1.0165379, -4.4434284e-08, 7.710434, 1.4891357, -0.58258057)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person20" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1255474126]
+transform = Transform3D(-1.2198455, -0.10654536, -4.657229e-09, 6.1520867e-15, -5.352414e-08, 1.2244897, -0.10654536, 1.2198455, 5.332115e-08, 8.132095, 1.4891357, -0.07400513)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person21" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1065795926]
+transform = Transform3D(-0.78133863, 0.94280684, 4.1211408e-08, 6.1651945e-15, -5.3524126e-08, 1.2244896, 0.94280684, 0.78133863, 3.4153388e-08, 0.67276, 1.4891357, -0.28076172)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person22" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=2108195847]
+transform = Transform3D(-0.79543805, 0.63914853, -2.7938071e-08, -3.843701e-15, 4.4603453e-08, 1.020408, 0.63914853, 0.79543805, -3.47697e-08, -4.1941376, 1.4891357, -0.5593262)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person23" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=357910590]
+transform = Transform3D(-0.8117935, -0.085908204, -3.755167e-09, 0, -3.5682763e-08, 0.8163265, -0.085908204, 0.8117935, 3.548462e-08, -2.6509857, 1.4891357, -1.2226868)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person24" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=391843778]
+transform = Transform3D(-0.8117935, -0.085908204, -3.755167e-09, 0, -3.5682763e-08, 0.8163265, -0.085908204, 0.8117935, 3.548462e-08, -3.1093903, 1.4891357, -1.2353821)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person25" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1954768429]
+transform = Transform3D(-0.8117935, -0.085908204, -3.755167e-09, 0, -3.5682763e-08, 0.8163265, -0.085908204, 0.8117935, 3.548462e-08, -2.0959625, 1.4891357, -1.2073059)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person26" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=2066692040]
+transform = Transform3D(-0.8117935, -0.085908204, -3.755167e-09, 0, -3.5682763e-08, 0.8163265, -0.085908204, 0.8117935, 3.548462e-08, -0.11021423, 1.4891357, -1.1522522)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person27" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1416126054]
+transform = Transform3D(-0.8117935, -0.085908204, -3.755167e-09, 0, -3.5682763e-08, 0.8163265, -0.085908204, 0.8117935, 3.548462e-08, -5.104538, 1.4891357, -1.2907104)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person28" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=374276404]
+transform = Transform3D(-1.0165379, -0.08878773, 3.881026e-09, -6.422555e-15, 4.460345e-08, 1.020408, -0.08878773, 1.0165379, -4.4434284e-08, -0.9725342, 1.4891357, -0.8232727)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person29" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1314659388]
+transform = Transform3D(-1.2198455, -0.10654536, -4.657229e-09, 6.1520867e-15, -5.352414e-08, 1.2244897, -0.10654536, 1.2198455, 5.332115e-08, -0.5508728, 1.4891357, -0.31466675)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person30" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1852079232]
+transform = Transform3D(-0.78133863, 0.94280684, 4.1211408e-08, 6.1651945e-15, -5.3524126e-08, 1.2244896, 0.94280684, 0.78133863, 3.4153388e-08, -8.010193, 1.4891357, -0.52142334)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person57" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1767956734]
+transform = Transform3D(0.8090846, -0.91910654, -4.0175443e-08, 1.0559769e-14, -5.3524133e-08, 1.2244896, -0.91910654, -0.8090846, -3.53662e-08, -27.72905, -1.0109253, -16.705261)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="ObsPost5" type="MeshInstance3D" parent="Environment/People/ObsDeck" unique_id=1151580287]
+transform = Transform3D(2.6956563, 0, 4.0918746, 0, 4.9, 0, -4.0918746, 0, 2.6956563, -1317.531, 658.35834, 318.86438)
+mesh = ExtResource("13_ewxao")
+surface_material_override/0 = ExtResource("17_57k5g")
+surface_material_override/1 = ExtResource("6_nd7n3")
+surface_material_override/2 = ExtResource("24_qe30f")
+
+[node name="person58" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=153347621]
+transform = Transform3D(0.8141297, -0.6151629, 2.6889628e-08, -5.224683e-15, 4.460346e-08, 1.0204082, -0.6151629, -0.8141297, 3.558673e-08, -1.9253082, 1.1541443, -0.77630615)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person59" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=1570003052]
+transform = Transform3D(0.8088733, 0.11005917, 4.8108393e-09, 1.807137e-16, -3.5682763e-08, 0.8163265, 0.11005917, -0.8088733, -3.5356972e-08, -3.487526, 1.1541443, -0.1592102)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person60" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=977362338]
+transform = Transform3D(0.8088733, 0.11005917, 4.8108393e-09, 1.807137e-16, -3.5682763e-08, 0.8163265, 0.11005917, -0.8088733, -3.5356972e-08, -3.0297241, 1.1541443, -0.13284302)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person61" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=1758879512]
+transform = Transform3D(0.8088733, 0.11005917, 4.8108393e-09, 1.807137e-16, -3.5682763e-08, 0.8163265, 0.11005917, -0.8088733, -3.5356972e-08, -4.041855, 1.1541443, -0.19113159)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person62" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=1685674039]
+transform = Transform3D(0.8088733, 0.11005917, 4.8108393e-09, 1.807137e-16, -3.5682763e-08, 0.8163265, 0.11005917, -0.8088733, -3.5356972e-08, -6.0250854, 1.1541443, -0.30532837)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person63" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=1103112409]
+transform = Transform3D(0.8088733, 0.11005917, 4.8108393e-09, 1.807137e-16, -3.5682763e-08, 0.8163265, 0.11005917, -0.8088733, -3.5356972e-08, -1.0371094, 1.1541443, -0.018127441)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person64" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=1712503208]
+transform = Transform3D(1.0134408, 0.11903819, -5.203316e-09, -6.637807e-15, 4.4603453e-08, 1.020408, 0.11903819, -1.0134408, 4.429891e-08, -5.1533585, 1.1541443, -0.6084595)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person65" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=1235901878]
+transform = Transform3D(1.2161291, 0.14284591, 6.243976e-09, 6.1651945e-15, -5.3524126e-08, 1.2244896, 0.14284591, -1.2161291, -5.3158686e-08, -5.5596695, 1.1541443, -1.1293945)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person66" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=1705133237]
+transform = Transform3D(0.8090846, -0.91910654, -4.0175443e-08, 1.0559769e-14, -5.3524133e-08, 1.2244896, -0.91910654, -0.8090846, -3.53662e-08, 1.8901901, 1.1541443, -0.70047)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person67" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=1787111490]
+transform = Transform3D(0.8141297, -0.6151629, 2.6889628e-08, -5.224683e-15, 4.460346e-08, 1.0204082, -0.6151629, -0.8141297, 3.558673e-08, -4.4015274, 1.1541443, -0.9188843)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person68" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=1343941717]
+transform = Transform3D(0.8088733, 0.11005917, 4.8108393e-09, 1.807137e-16, -3.5682763e-08, 0.8163265, 0.11005917, -0.8088733, -3.5356972e-08, -5.9637527, 1.1541443, -0.3017578)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person69" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=640330257]
+transform = Transform3D(0.8088733, 0.11005917, 4.8108393e-09, 1.807137e-16, -3.5682763e-08, 0.8163265, 0.11005917, -0.8088733, -3.5356972e-08, -5.505928, 1.1541443, -0.27542114)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person70" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=626854508]
+transform = Transform3D(0.8088733, 0.11005917, 4.8108393e-09, 1.807137e-16, -3.5682763e-08, 0.8163265, 0.11005917, -0.8088733, -3.5356972e-08, -6.5180817, 1.1541443, -0.3336792)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person71" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=1049323298]
+transform = Transform3D(0.8088733, 0.11005917, 4.8108393e-09, 1.807137e-16, -3.5682763e-08, 0.8163265, 0.11005917, -0.8088733, -3.5356972e-08, -8.501297, 1.1541443, -0.44787598)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person72" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=467948277]
+transform = Transform3D(0.8088733, 0.11005917, 4.8108393e-09, 1.807137e-16, -3.5682763e-08, 0.8163265, 0.11005917, -0.8088733, -3.5356972e-08, -3.513321, 1.1541443, -0.16070557)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person73" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=924165024]
+transform = Transform3D(1.0134408, 0.11903819, -5.203316e-09, -6.637807e-15, 4.4603453e-08, 1.020408, 0.11903819, -1.0134408, 4.429891e-08, -7.6295776, 1.1541443, -0.7510376)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person74" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=1618116128]
+transform = Transform3D(1.2161291, 0.14284591, 6.243976e-09, 6.1651945e-15, -5.3524126e-08, 1.2244896, 0.14284591, -1.2161291, -5.3158686e-08, -8.035896, 1.1541443, -1.2719727)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person75" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=1533604615]
+transform = Transform3D(0.8090846, -0.91910654, -4.0175443e-08, 1.0559769e-14, -5.3524133e-08, 1.2244896, -0.91910654, -0.8090846, -3.53662e-08, -0.58602905, 1.1541443, -0.8430481)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person76" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=968454669]
+transform = Transform3D(0.8141297, -0.6151629, 2.6889628e-08, -5.224683e-15, 4.460346e-08, 1.0204082, -0.6151629, -0.8141297, 3.558673e-08, 4.270424, 1.1541443, -0.41958618)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person77" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=165046915]
+transform = Transform3D(0.8088733, 0.11005917, 4.8108393e-09, 1.807137e-16, -3.5682763e-08, 0.8163265, 0.11005917, -0.8088733, -3.5356972e-08, 2.708191, 1.1541443, 0.19750977)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person78" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=713738205]
+transform = Transform3D(0.8088733, 0.11005917, 4.8108393e-09, 1.807137e-16, -3.5682763e-08, 0.8163265, 0.11005917, -0.8088733, -3.5356972e-08, 3.1660004, 1.1541443, 0.22387695)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person79" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=32683531]
+transform = Transform3D(0.8088733, 0.11005917, 4.8108393e-09, 1.807137e-16, -3.5682763e-08, 0.8163265, 0.11005917, -0.8088733, -3.5356972e-08, 2.1538544, 1.1541443, 0.16558838)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person80" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=1360863302]
+transform = Transform3D(0.8088733, 0.11005917, 4.8108393e-09, 1.807137e-16, -3.5682763e-08, 0.8163265, 0.11005917, -0.8088733, -3.5356972e-08, 0.17063904, 1.1541443, 0.0513916)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person81" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=348469185]
+transform = Transform3D(0.8088733, 0.11005917, 4.8108393e-09, 1.807137e-16, -3.5682763e-08, 0.8163265, 0.11005917, -0.8088733, -3.5356972e-08, 5.158615, 1.1541443, 0.33859253)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person82" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=1277616395]
+transform = Transform3D(1.0134408, 0.11903819, -5.203316e-09, -6.637807e-15, 4.4603453e-08, 1.020408, 0.11903819, -1.0134408, 4.429891e-08, 1.0423737, 1.1541443, -0.25177002)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person83" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=1264924007]
+transform = Transform3D(1.2161291, 0.14284591, 6.243976e-09, 6.1651945e-15, -5.3524126e-08, 1.2244896, 0.14284591, -1.2161291, -5.3158686e-08, 0.63603973, 1.1541443, -0.77267456)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person84" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost5" unique_id=541949262]
+transform = Transform3D(0.8090846, -0.91910654, -4.0175443e-08, 1.0559769e-14, -5.3524133e-08, 1.2244896, -0.91910654, -0.8090846, -3.53662e-08, 8.085907, 1.1541443, -0.34375)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="ObsPost6" type="MeshInstance3D" parent="Environment/People/ObsDeck" unique_id=1242071581]
+transform = Transform3D(-1.2167702, 0, -4.746522, 0, 4.9, 0, 4.746522, 0, -1.2167702, -1368.2192, 620.6072, 104.94383)
+mesh = ExtResource("13_ewxao")
+surface_material_override/0 = ExtResource("18_rt6to")
+surface_material_override/1 = ExtResource("6_nd7n3")
+surface_material_override/2 = ExtResource("24_qe30f")
+
+[node name="person31" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=1659676523]
+transform = Transform3D(-0.79677266, 0.6374841, -2.7865319e-08, -5.2246834e-15, 4.4603464e-08, 1.0204082, 0.6374841, 0.79677266, -3.482803e-08, 1.0949097, 1.5510254, -0.11730957)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person32" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=382174989]
+transform = Transform3D(-0.81161225, -0.087605245, -3.8293466e-09, 1.8071371e-16, -3.5682767e-08, 0.81632656, -0.087605245, 0.81161225, 3.54767e-08, 2.6394424, 1.5510254, -0.7774353)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person33" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=1289497543]
+transform = Transform3D(-0.81161225, -0.087605245, -3.8293466e-09, 1.8071371e-16, -3.5682767e-08, 0.81632656, -0.087605245, 0.81161225, 3.54767e-08, 2.181076, 1.5510254, -0.7911072)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person34" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=870014031]
+transform = Transform3D(-0.81161225, -0.087605245, -3.8293466e-09, 1.8071371e-16, -3.5682767e-08, 0.81632656, -0.087605245, 0.81161225, 3.54767e-08, 3.1944351, 1.5510254, -0.7608948)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person35" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=386895984]
+transform = Transform3D(-0.81161225, -0.087605245, -3.8293466e-09, 1.8071371e-16, -3.5682767e-08, 0.81632656, -0.087605245, 0.81161225, 3.54767e-08, 5.180069, 1.5510254, -0.7016907)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person36" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=1163753176]
+transform = Transform3D(-0.81161225, -0.087605245, -3.8293466e-09, 1.8071371e-16, -3.5682767e-08, 0.81632656, -0.087605245, 0.81161225, 3.54767e-08, 0.18605042, 1.5510254, -0.85058594)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person37" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=664618062]
+transform = Transform3D(-1.01635, -0.0909128, 3.973916e-09, -6.6378076e-15, 4.4603457e-08, 1.0204082, -0.0909128, 1.01635, -4.4426077e-08, 4.31707, 1.5510254, -0.37451172)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person38" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=1287120650]
+transform = Transform3D(-1.2196201, -0.10909545, -4.768696e-09, 6.165195e-15, -5.352413e-08, 1.2244897, -0.10909545, 1.2196201, 5.3311286e-08, 4.7376633, 1.5510254, 0.13494873)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person39" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=2009626634]
+transform = Transform3D(-0.7833081, 0.9411712, 4.1139923e-08, 1.055977e-14, -5.3524136e-08, 1.2244897, 0.9411712, 0.7833081, 3.4239473e-08, -2.721222, 1.5510254, -0.087371826)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person40" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=863454382]
+transform = Transform3D(-0.79677266, 0.6374841, -2.7865319e-08, -5.2246834e-15, 4.4603464e-08, 1.0204082, 0.6374841, 0.79677266, -3.482803e-08, 3.5741348, 1.5510254, -0.043395996)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person41" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=1268952265]
+transform = Transform3D(-0.81161225, -0.087605245, -3.8293466e-09, 1.8071371e-16, -3.5682767e-08, 0.81632656, -0.087605245, 0.81161225, 3.54767e-08, 5.11866, 1.5510254, -0.70355225)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person42" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=1930291491]
+transform = Transform3D(-0.81161225, -0.087605245, -3.8293466e-09, 1.8071371e-16, -3.5682767e-08, 0.81632656, -0.087605245, 0.81161225, 3.54767e-08, 4.660286, 1.5510254, -0.7171936)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person43" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=872562979]
+transform = Transform3D(-0.81161225, -0.087605245, -3.8293466e-09, 1.8071371e-16, -3.5682767e-08, 0.81632656, -0.087605245, 0.81161225, 3.54767e-08, 5.6736603, 1.5510254, -0.6870117)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person44" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=430034066]
+transform = Transform3D(-0.81161225, -0.087605245, -3.8293466e-09, 1.8071371e-16, -3.5682767e-08, 0.81632656, -0.087605245, 0.81161225, 3.54767e-08, 7.659279, 1.5510254, -0.6278076)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person45" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=1152493619]
+transform = Transform3D(-0.81161225, -0.087605245, -3.8293466e-09, 1.8071371e-16, -3.5682767e-08, 0.81632656, -0.087605245, 0.81161225, 3.54767e-08, 2.6652603, 1.5510254, -0.77667236)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person46" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=510272977]
+transform = Transform3D(-1.01635, -0.0909128, 3.973916e-09, -6.6378076e-15, 4.4603457e-08, 1.0204082, -0.0909128, 1.01635, -4.4426077e-08, 6.796295, 1.5510254, -0.30056763)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person47" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=1432217375]
+transform = Transform3D(-1.2196201, -0.10909545, -4.768696e-09, 6.165195e-15, -5.352413e-08, 1.2244897, -0.10909545, 1.2196201, 5.3311286e-08, 7.2168884, 1.5510254, 0.2088623)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person48" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=467970225]
+transform = Transform3D(-0.7833081, 0.9411712, 4.1139923e-08, 1.055977e-14, -5.3524136e-08, 1.2244897, 0.9411712, 0.7833081, 3.4239473e-08, -0.24198914, 1.5510254, -0.013458252)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person49" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=1571767890]
+transform = Transform3D(-0.79677266, 0.6374841, -2.7865319e-08, -5.2246834e-15, 4.4603464e-08, 1.0204082, 0.6374841, 0.79677266, -3.482803e-08, -5.108307, 1.5510254, -0.30221558)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person50" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=1496272315]
+transform = Transform3D(-0.81161225, -0.087605245, -3.8293466e-09, 1.8071371e-16, -3.5682767e-08, 0.81632656, -0.087605245, 0.81161225, 3.54767e-08, -3.5637817, 1.5510254, -0.9623413)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person51" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=1459597375]
+transform = Transform3D(-0.81161225, -0.087605245, -3.8293466e-09, 1.8071371e-16, -3.5682767e-08, 0.81632656, -0.087605245, 0.81161225, 3.54767e-08, -4.022156, 1.5510254, -0.9760437)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person52" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=1955591602]
+transform = Transform3D(-0.81161225, -0.087605245, -3.8293466e-09, 1.8071371e-16, -3.5682767e-08, 0.81632656, -0.087605245, 0.81161225, 3.54767e-08, -3.0087738, 1.5510254, -0.9458008)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person53" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=1405347623]
+transform = Transform3D(-0.81161225, -0.087605245, -3.8293466e-09, 1.8071371e-16, -3.5682767e-08, 0.81632656, -0.087605245, 0.81161225, 3.54767e-08, -1.0231628, 1.5510254, -0.8866272)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person54" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=271730033]
+transform = Transform3D(-0.81161225, -0.087605245, -3.8293466e-09, 1.8071371e-16, -3.5682767e-08, 0.81632656, -0.087605245, 0.81161225, 3.54767e-08, -6.0171814, 1.5510254, -1.035492)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person55" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=436567378]
+transform = Transform3D(-1.01635, -0.0909128, 3.973916e-09, -6.6378076e-15, 4.4603457e-08, 1.0204082, -0.0909128, 1.01635, -4.4426077e-08, -1.8861542, 1.5510254, -0.5594177)
+material_override = ExtResource("41_rt6to")
+mesh = ExtResource("42_gtuw3")
+
+[node name="person56" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost6" unique_id=1156574441]
 transform = Transform3D(-1.2196201, -0.10909545, -4.768696e-09, 6.165195e-15, -5.352413e-08, 1.2244897, -0.10909545, 1.2196201, 5.3311286e-08, -1.4655457, 1.5510254, -0.049926758)
 material_override = ExtResource("41_rt6to")
 mesh = ExtResource("42_gtuw3")
