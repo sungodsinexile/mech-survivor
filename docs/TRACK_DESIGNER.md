@@ -25,9 +25,11 @@ V2 courses support an opening before countdown and one-shot cuts along the road.
 
 1. Open **Track settings → Preview opening**. An empty slot previews the 8-second flyby without assigning it. Enable rivals to see the grid. Enter or Start skips to the normal countdown. F8 stops the test.
 2. Choose **Copy** beside the opening slot and save the course. This assigns a new .tres and .tscn under cinematics. Undo restores the old assignment and keeps the files. **Edit scene** opens the assigned scene, or the shared sample if the slot is empty. Copy before changing shared assets.
-3. Open **AnimationPlayer → play**. Scrub to the shot you want. Select the corresponding Camera3D, use Godot's camera preview and key its position, rotation and FOV. Save that tab, switch back to the course and preview again. The running preview supplies the actual track, player, actors and captions.
+3. From the **course tab**, click **Edit scene**. Keep Track Lab visible in the cinematic tab. Click **Select AnimationPlayer**, choose **play** and scrub. The dock monitor follows the current shot. Click **Select shot camera**, then press **F** over the 3D view to frame it. Key position, rotation and FOV. Return to **Select AnimationPlayer** for the next cut.
 4. The sample pans over RoadPoint69, dives at RoadPoint82, shows the finish and looks back at the grid. On the scene root, edit **Anchors** to map each pivot to a different point by its exact node name, or use `@finish`. Moving a point moves its shot. Update the mapping if you rename a point. A missing anchor warns and leaves the pivot local.
-5. **Drive track** includes the opening only once assigned. Section tests and **Drive from point** bypass it.
+5. Save the cinematic. Return to the course and use **Preview opening** for the actual racers, captions, effects and race lighting. **Drive track** includes the opening only once assigned. Section tests and **Drive from point** bypass it.
+
+**Where did the scenery go?** The FileSystem opens a reusable cinematic by itself. Opening the course in another tab does not link them. Use **Edit scene** on the track to load or refresh its temporary backdrop, including unsaved layout edits. This works even if the cinematic is already open. The backdrop is aligned to the current shot, so scrub to a camera's cut before editing it. Only the active camera's surroundings are positioned for preview. The snapshot includes visible meshes, the generated road and directional light. It stays out of the saved cinematic. For open ground or a moving player the preview origin is an estimate based on the road guide.
 
 ### On the road
 

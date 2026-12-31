@@ -150,6 +150,9 @@ func _show_dock() -> void:
 
 func _process(_dt: float) -> void:
 	speed_preview.update(dock.track,dock.selected_points)
+	if _probe == null and "--moment-view-probe" in OS.get_cmdline_user_args() and is_instance_valid(dock.track) and dock.track.geometry:
+		_probe = load("res://tests/moment_view_probe.gd").new()
+		_probe.call("run",self,dock.track)
 	if _probe != null or not "--track-editor-probe" in OS.get_cmdline_user_args(): return
 	var track := dock.track
 	if is_instance_valid(track) and track.scene_file_path.get_file().begins_with("_editor_probe_") and track.geometry != null:

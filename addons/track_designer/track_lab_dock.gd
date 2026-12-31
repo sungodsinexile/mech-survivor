@@ -22,6 +22,7 @@ var selected_points: Array[TrackPoint] = []
 # Pinned at the top
 var _open_menu: MenuButton
 var _new_button: Button
+var moment_view := preload("res://addons/track_designer/moment_view.gd").new()
 var _new_panel: VBoxContainer
 var new_name: LineEdit
 var new_type: OptionButton
@@ -137,6 +138,7 @@ func _build_top() -> void:
 
 	title_label = _text(self, "")
 	title_label.add_theme_font_size_override("font_size", roundi(get_theme_default_font_size() * 1.2))
+	add_child(moment_view)
 	status_label = _text(self, "")
 	var drive := HBoxContainer.new()
 	add_child(drive)
@@ -705,6 +707,10 @@ func _moment_tools(box: VBoxContainer, point: TrackPoint = null) -> void:
 		var value: RaceMoment = current.call()
 		if not value or not value.cinematic or value.cinematic.resource_path.is_empty():
 			tell("Assign a moment with a saved cinematic scene.",CAUTION)
+			return
+		track.refresh()
+		if not moment_view.capture(track,point,value.cinematic.resource_path):
+			tell("The backdrop needs a valid V2 course.",CAUTION)
 			return
 		EditorInterface.open_scene_from_path(value.cinematic.resource_path))
 	_button(row,"Preview opening" if opening else "Preview moment","Save and run at this shot. An empty opening previews the sample flyby.",func() -> void:
@@ -1336,7 +1342,12 @@ func _refresh_all() -> void:
 	new_type.set_item_disabled(COPY_OPEN_TRACK, not has_track)
 	if not has_track:
 		_drive_section_button.hide()
-		title_label.text = "Open a track, or create one."
+		var root := EditorInterface.get_edited_scene_root()
+		if root and root.get_script() == preload("res://cinematics/stage.gd"):
+			title_label.text = "Moment preview"
+			_new_panel.hide()
+		else:
+			title_label.text = "Open a track, or create one."
 		return
 	# A deleted node can still be listed until the selection updates.
 	if _selection_gone():

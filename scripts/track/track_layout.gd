@@ -135,6 +135,8 @@ func refresh() -> void:
 				if b.has("kit"): continue
 				var mi := _show_mesh(TrackGeometry.blocker_mesh(b),Color(1,0.48,0.13))
 				mi.transform=Transform3D(b.basis,b.position+Vector3.UP*b.size.y*0.5)
+			# Only road, barriers and obstacle geometry belong in cinematic previews.
+			for surface in _preview.get_children(): surface.set_meta("stage_surface",true)
 			for zone in geometry.reset_volumes:
 				var wire := BoxMesh.new()
 				wire.size=zone.size
