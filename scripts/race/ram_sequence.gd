@@ -193,7 +193,7 @@ func tick(race: Race, actor: Node3D, flank: Transform3D, dt: float) -> void:
 				previous_height = height
 				time = 0
 				phase = Phase.CHARGE
-				Sfx.play("dash")
+				Sfx.play("interloper_charge")
 		Phase.CHARGE:
 			var old := station
 			station = minf(end_s,station+speed*dt)
@@ -215,19 +215,21 @@ func tick(race: Race, actor: Node3D, flank: Transform3D, dt: float) -> void:
 				hits += 1
 				_cue("DISABLED" if hits >= config.hits_to_disable else "IMPACT  %d / %d" % [hits,config.hits_to_disable],RaceHud.PAPER)
 				fx.crash(hit,Vector3.UP,c.forward(stop)*speed,true,Color.ORANGE,hit.y-1)
-				Sfx.play("crash")
+				Sfx.play("interloper_counter")
+				if hits >= config.hits_to_disable: Sfx.play("interloper_disabled")
 				m.rig.add_shake(0.3)
 				race.director._note(race,"ram_counter")
 				_recover(actor,true)
 			elif strike:
 				_cue("HIT" if miss < 2.8 else "GRAZE",Color.ORANGE_RED)
 				fx.hit(b,-c.forward(stop),1.0,Color.ORANGE,b.y-1.6)
-				Sfx.play("clang")
+				Sfx.play("interloper_hit")
 				race.director._note(race,"ram_hit")
 				_recover(actor,false)
 				m.take_ram(config.ram_damage*(1.0 if miss < 2.8 else 0.5),c.forward(stop))
 			elif gap > REACH or time > 1.25 or station >= end_s:
 				_cue("",RaceHud.PAPER)
+				Sfx.play("interloper_pass")
 				race.director._note(race,"ram_miss")
 				_recover(actor,false)
 		Phase.RETURN:

@@ -81,7 +81,7 @@ In **Sound Board → Combat**, adjust `interloper_missiles` (double chirp at lau
 
 ### Stage the weapons before a charge
 
-For the fixed three-wave comparison on Dry Dock, select road point 69 and drop `res://cinematics/three_waves.tres` into **Moment**. Save and choose **Preview moment**. This preset turns off Use Ram Targets, uses the example cinematic and places intercepts at 31%, 61% and 91% of the pursuit. If you have your own cinematic, duplicate the preset and assign your scene. Explicit **Ram** points take priority over both presets.
+Dry Dock currently assigns `res://cinematics/three_waves.tres` at RoadPoint69. Use **Preview moment** to try the fight. Despite its filename, this resource uses automatic vehicle timing and five counters to disable. In **Ramming**, set **Boss Name** and **Hits to Disable** together. Each counter removes one bar segment. For a fixed three-wave comparison on a copy, clear **Use Ram Targets** and set the threshold to at most three. Its fallback intercepts are at 31%, 61% and 91%. Explicit Ram points take priority.
 
 With automatic targets, the director can repeat the gun and missile sequence after a short pause when the next vehicle is far away. At high speed the director shortens the cannon burst or skips missiles to leave time to line up the ram. The cannon trails a fast racer. Amber rings mark fixed missile impacts, so change lanes once they appear. Each volley can deal damage once (10% of maximum armor by default). Weapons go quiet for tracking and the charge.
 

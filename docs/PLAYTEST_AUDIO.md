@@ -2,6 +2,8 @@
 
 Living asset and implementation tracker for the piloting lab. Update as sounds are sourced, generated, hooked up, mixed, and tested. The aim is to make physical movement and racecraft legible through sound: experimental jet aircraft, industrial machinery, and mechanical skating, not conventional car engines or generic sci-fi effects.
 
+See the [Interloper recording checklist](INTERLOPER_AUDIO.md) for Dry Dock attack cues, file stems and mixing notes.
+
 ## How to use
 
 - **High:** experienced in essentially every race, or essential to piloting feedback.

@@ -1,8 +1,12 @@
 # HUD
 
-The HUD is what the pilot sees. If the pilot does not need it to drive the next few seconds, it is not on screen. No dashboards, frames, holograms, labels or percentages.
+The HUD is what the pilot sees. If the pilot does not need it to drive the next few seconds, it is not on screen. Ordinary racing keeps the centre of the screen clear.
 
 Code: `scripts/ui/race_hud.gd`. Test: `tests/hud_probe.gd`.
+
+## Interloper pursuit
+
+When control returns after the reveal, the entry Moment supplies **Boss Name** and **Hits to Disable** under **Ramming**. Each counter removes one segment from the top-centre HP bar. Orange shows the portion just lost. The empty bar stays through the disable animation. Escape clears the display, and a retry starts full. Presentation-only pursuits omit the bar.
 
 ## Always on screen
 

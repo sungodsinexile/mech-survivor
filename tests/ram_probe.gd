@@ -10,6 +10,7 @@ func _run() -> void:
 	var d = race.director
 	var isolated: RaceMoment = d.DEFAULT.duplicate()
 	isolated.weapons_enabled = false
+	isolated.boss_name = "Test Pursuer"
 	isolated.use_ram_targets = false
 	# This fixture tags its own boxes. Authored cars are exercised in target_timing_probe.
 	for car in get_tree().get_nodes_in_group("ram_target"):
@@ -36,9 +37,10 @@ func _run() -> void:
 		var lane := 0.0
 		var commits := 0
 		var lost := false
+		var bar_checked := false
 		if mode == "counter":
 			for target in boxes: target.add_to_group("ram_target")
-		for step in 1100:
+		for step in ceili((span.y-span.x)/(speed*DT))+1:
 			if attack.phase == attack.Phase.LOCK or attack.phase == attack.Phase.CHARGE:
 				if mode != "hold": lane = move_toward(lane,8,24*DT)
 			elif attack.phase != attack.Phase.TRACK: lane = move_toward(lane,0,24*DT)
@@ -47,7 +49,14 @@ func _run() -> void:
 			player.velocity = c.forward(s)*speed
 			player.grounded = true
 			var before: int = attack.phase
+			var old_hits: int = attack.hits
 			d.tick(race,DT)
+			race.hud._update_boss(DT)
+			if not bar_checked and not d.intro.playing:
+				bar_checked = true
+				check("boss starts full with authored name",race.hud.boss_segments==2 and race.hud.boss.value==1 and race.hud.boss_title=="TEST PURSUER")
+			if attack.hits > old_hits:
+				check("one HP segment per counter",race.hud.boss.value==1.0-attack.hits*0.5 and race.hud.boss.trail>race.hud.boss.value)
 			if attack.phase == attack.Phase.LOCK and before != attack.phase: commits += 1
 			if player.race_recovering:
 				lost = true
@@ -59,11 +68,15 @@ func _run() -> void:
 				break
 			s += speed*DT
 			if s>span.y: break
+		check("played chase after reveal",bar_checked)
 		if mode == "hold": check("third ram destroys frame",lost and player.deaths==lives+1 and commits==3,str(commits))
 		if mode == "dodge": check("four clean dodges ignore unmarked cars",commits==4 and not lost and attack.hits==0 and player.armor_charge==player.tuning.armor_max,str(commits))
 		if mode == "counter": check("two counters disable attacker",attack.hits==2 and attack.phase==attack.Phase.DOWN and not d.actor.visible and not lost,str([commits,attack.hits]))
+		if mode == "counter": check("bar retired after defeat",race.hud.boss_segments==0)
 		player.progress_s = span.y + 2
 		d.tick(race,DT)
+		race.hud._update_boss(DT)
+		check("escape clears HP",race.hud.boss_segments==0)
 		check("escape restores armor regen and camera",not player.pursuit_armor_lock and player.rig.pursuit_pull==0)
 	var layout := TrackLayout.new()
 	layout.geometry_version = 2

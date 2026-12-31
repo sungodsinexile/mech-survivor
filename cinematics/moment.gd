@@ -19,6 +19,8 @@ extends Resource
 @export_range(8,40,0.5) var far_gap := 16.0
 
 @export_group("Ramming")
+## Name above the counter-based health bar when the chase begins.
+@export var boss_name := "INTERLOPER"
 @export var charges_enabled := true
 ## Plan an intercept before each reachable marked vehicle. Explicit Ram points always win.
 @export var use_ram_targets := true

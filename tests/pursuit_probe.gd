@@ -26,6 +26,9 @@ func _run() -> void:
 	course.data.pursuits.assign([Vector2(200,600)])
 	race.state = "run"
 	var director = race.director
+	var custom: RaceMoment = director.DEFAULT.duplicate()
+	custom.hits_to_disable = 3
+	course.data.pursuit_moments[200.0] = custom
 	player.progress_s = 190
 	director.tick(race,5.0)
 	check("waiting cannot trigger pursuit",director.actor == null)
@@ -35,11 +38,22 @@ func _run() -> void:
 	player.velocity = Vector3.ZERO
 	director.tick(race,1.5)
 	var actor: Node3D = director.actor
+	race.hud._update_boss(0.1)
+	check("no health bar over reveal",race.hud.boss_segments==0)
 	check("horizon reveal",actor.visible and director.intro.playing and director.intro.camera.is_current())
 	director.tick(race,2.8)
 	check("warning rider",director.intro.rider.visible and director.intro.caption.text.contains("hell"))
 	director.tick(race,1.1)
+	race.hud._update_boss(0.1)
+	check("boss bar appears on release",race.hud.boss_segments==director.settings.hits_to_disable and race.hud.boss.value==1.0)
 	check("RUN restores chase immediately",not director.intro.playing and player.rig.cam.is_current() and director.intro.caption.text=="RUN!" and player.rig.pursuit_pull>0.9)
+	director.rams.hits = 1
+	await _frames(2)
+	check("one of three counters removes a third",race.hud.boss_segments==3 and is_equal_approx(race.hud.boss.value,2.0/3.0))
+	custom.hits_to_disable = 5
+	race.hud._update_boss(0.1)
+	check("five-hit tuning leaves 80 percent after one counter",race.hud.boss_segments==5 and is_equal_approx(race.hud.boss.value,0.8))
+	director.rams.hits = 0
 	director.tick(race,1.5)
 	check("interloper outside race and combat",not actor.is_in_group("race_mech") and actor.find_children("*","CollisionObject3D",true,false).is_empty())
 	var close: float = actor.global_position.distance_to(player.global_position)

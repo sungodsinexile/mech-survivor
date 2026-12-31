@@ -71,7 +71,7 @@ func begin(race: Race, resource: RaceMoment, chase := false) -> bool:
 				if other.grounded and not other.locked and not other.grinding() and other.global_position.distance_to(anchor)<100.0:
 					other.stop_for_reveal(race.course.forward(other.progress_s))
 					other.bot.reset_plan()
-		Sfx.play("scrape")
+		Sfx.play("interloper_brake" if chase else "scrape")
 	if moment.silence_music: Sfx.hold_playlist(race, true)
 	timeline.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	timeline.autoplay = ""
@@ -118,7 +118,7 @@ func advance(race: Race, actor: Node3D, dt: float) -> void:
 		camera = next
 		camera.make_current()
 		camera.reset_physics_interpolation()
-		if pursuit and shot == "Horizon": Sfx.play("boost_kick")
+		if pursuit and shot == "Horizon": Sfx.play("interloper_arrival")
 	caption.text = stage.dialogue
 	if stage.braking_sparks:
 		MachineFx.of(race).sparks(anchor+Vector3.UP*0.2,forward,3,18.0,0.4,anchor.y)
@@ -147,7 +147,7 @@ func _release(race: Race) -> void:
 		m.rig.pursuit_pull = Game.camera_settings.number("motion_amount")
 		m.rig.reset_lab_camera()
 		Game.style_event.emit("RUN",0.0)
-		Sfx.play("go")
+		Sfx.play("interloper_run")
 		m.rig.add_shake(0.24)
 	elif moment.emergency_brake:
 		m.brake_in = 0.0

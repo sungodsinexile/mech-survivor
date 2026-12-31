@@ -36,9 +36,13 @@ func _piece(mesh: Mesh, color: Color) -> MeshInstance3D:
 
 func _ready() -> void:
 	add_child(gun)
-	if Sfx.has_sound("gun"):
-		var event := Sfx.ev("gun")
-		gun.stream = event.stream
+	var key := "interloper_gun" if Sfx.has_sound("interloper_gun") else "gun"
+	if Sfx.has_sound(key):
+		var event := Sfx.ev(key)
+		var stream := event.stream
+		if stream is AudioStreamRandomizer:
+			stream = stream.get_stream(randi() % stream.streams_count)
+		gun.stream = Sfx._looped(stream)
 		gun.bus = event.bus
 		gun.volume_db = event.volume_db - 5
 	trace = _piece(BoxMesh.new(),Color("ffbf38"))
@@ -205,7 +209,10 @@ func _fly(race: Race, dt: float) -> void:
 		rockets[i].hide()
 		impacts += 1
 		fx.concussion_burst(goal,Vector3.UP,goal.y)
-		Sfx.play("crash",goal,-4,1.15)
+		if Sfx.has_sound("interloper_blast"):
+			Sfx.play("interloper_blast",goal)
+		else:
+			Sfx.play("crash",goal,-4,1.15)
 		if not salvo_hit and race.player.global_position.distance_to(goal) <= pattern.blast_radius:
 			salvo_hit = true
 			race.director._note(race,"missile_hit")

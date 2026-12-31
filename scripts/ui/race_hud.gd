@@ -60,6 +60,9 @@ var draw: Control
 var font: Font = ThemeDB.fallback_font
 var armor := Gauge.new(true)   # energy is spent on purpose, so only armor shows its loss
 var energy := Gauge.new()
+var boss := Gauge.new(true)
+var boss_segments := 0
+var boss_title := ""
 var _lap_seen := 1
 var _lap_shown := 0.0
 var _speed := 0
@@ -94,6 +97,7 @@ func _on_message(text: String, color: Color) -> void:
 func _process(dt: float) -> void:
 	if player == null or race == null:
 		return
+	_update_boss(dt)
 	var cap := maxf(player.tuning.fuel_max, 0.01)
 	energy.update(player.fuel / cap, _ignition_price() / cap, dt)
 	var armor_cap := maxf(player.tuning.armor_max, 0.01)
@@ -149,6 +153,7 @@ func _on_draw() -> void:
 			_draw_gauges(size, unit)
 			_draw_speed(size, unit)
 			_draw_standing(size, unit)
+			if boss_segments > 0: _draw_boss(size, unit)
 			_draw_events(size, unit)
 	if _message_t > 0.0:
 		_text(Vector2(size.x * 0.5, size.y - 110 * unit), _message, 22 * unit, 0.5, _message_color)
@@ -238,9 +243,45 @@ func _draw_standing(size: Vector2, unit: float) -> void:
 		_text(Vector2(size.x - margin, line), "LAP %d" % race.lap + ("/%d" % RacePack.LAPS if not race.trial_targets.is_empty() else ""), 26 * unit, 1.0)
 
 
+# The ram sequence owns the hit count. The HUD only animates the portion just lost.
+func _update_boss(dt: float) -> void:
+	var director := race.director
+	var seq := director.rams
+	if race.state != "run" or director.active < 0 or director.intro.playing or seq.beats.is_empty() or seq.phase == seq.Phase.DOWN:
+		boss_segments = 0
+		return
+	var total := maxi(1,seq.config.hits_to_disable)
+	if boss_segments == 0 or total != boss_segments or (seq.hits == 0 and boss.value < 1):
+		boss = Gauge.new(true)
+		boss_segments = total
+		boss_title = seq.config.boss_name.strip_edges().to_upper()
+		if boss_title.is_empty(): boss_title = "INTERLOPER"
+	boss.update(clampf(1.0-float(seq.hits)/total,0,1),0,dt)
+
+
+func _draw_boss(size: Vector2, unit: float) -> void:
+	var width := minf(536.0*unit, size.x*0.46)
+	var left := (size.x-width)*0.5
+	var label := Vector2(left,51*unit)
+	var px := 32.0*unit
+	var available := maxf(1,width-102*unit)
+	var needed := font.get_string_size(boss_title,HORIZONTAL_ALIGNMENT_LEFT,-1,maxi(1,roundi(px))).x
+	_text(label,boss_title,px*minf(1,available/maxf(1,needed)))
+	_text(label+Vector2(width,0),"HP  %d%%" % roundi(boss.value*100),23*unit,1.0)
+	var bar := Rect2(left,60*unit,width,14*unit)
+	draw.draw_rect(bar.grow(4*unit),INK)
+	draw.draw_rect(bar,Color("492336"))
+	draw.draw_rect(Rect2(bar.position,Vector2(width*boss.trail,bar.size.y)),LOST)
+	draw.draw_rect(Rect2(bar.position,Vector2(width*boss.value,bar.size.y)),Color("f32748"))
+	draw.draw_rect(Rect2(bar.position,Vector2(width*boss.value,3*unit)),Color("ff9977"))
+	for i in range(1,boss_segments):
+		var x := left+width*i/boss_segments
+		draw.draw_line(Vector2(x,bar.position.y),Vector2(x,bar.end.y),INK,maxf(2,4*unit))
+
+
 ## Shown only while they matter: wrong way, the gap at a checkpoint, a finished lap.
 func _draw_events(size: Vector2, unit: float) -> void:
-	var at := Vector2(size.x * 0.5, 84 * unit)
+	var at := Vector2(size.x * 0.5, (134 if boss_segments > 0 else 84) * unit)
 	if player.wrong_way:
 		_text(at, "WRONG WAY", 44 * unit, 0.5, LOW)
 	elif _lap_shown > 0.0 and race.last_lap > 0.0 and race.pack == null:

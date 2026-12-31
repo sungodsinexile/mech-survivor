@@ -19,7 +19,10 @@ const BUS_PATH := "res://default_bus_layout.tres"
 const USER_BUS := "user://bus_layout.tres"
 const MUSIC_FADE := 4.0
 ## A sound with no files yet plays this one instead (so new attacks aren't silent).
-const FALLBACK := {"scrape": "clang", "land": "dodge", "land_hard": "crash", "jump": "dodge", "quick_boost": "dodge", "countdown": "perfect_dodge", "go": "boost_kick", "lap": "perfect_dodge", "best_lap": "drift_boost", "fall": "player_death", "lateral_thrust": "dodge", "shove_hit": "heavy", "blade_hit": "heavy"}
+const FALLBACK := {"scrape": "clang", "land": "dodge", "land_hard": "crash", "jump": "dodge", "quick_boost": "dodge", "countdown": "perfect_dodge", "go": "boost_kick", "lap": "perfect_dodge", "best_lap": "drift_boost", "fall": "player_death", "lateral_thrust": "dodge", "shove_hit": "heavy", "blade_hit": "heavy",
+	"interloper_brake": "scrape", "interloper_arrival": "boost_kick",
+	"interloper_run": "go", "interloper_charge": "dash",
+	"interloper_counter": "crash", "interloper_hit": "clang"}
 
 var board: SoundBoard
 var events := {}          # name -> SoundEvent

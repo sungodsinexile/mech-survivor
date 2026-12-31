@@ -17,7 +17,8 @@ func _run() -> void:
 	var attack = d.rams
 	var speed := 600.0/3.6 if "--fast" in OS.get_cmdline_user_args() else 140.0
 	var three := "--three" in OS.get_cmdline_user_args()
-	var preset: RaceMoment = load("res://cinematics/three_waves.tres") if three else d.DEFAULT.duplicate()
+	var preset: RaceMoment = load("res://cinematics/three_waves.tres").duplicate() if three else d.DEFAULT.duplicate()
+	var pattern: AssaultPattern = preset.assault if preset.assault else load("res://cinematics/standard_assault.tres")
 	preset.use_ram_targets = false
 	c.data.pursuit_moments[span.x] = preset
 	race.state = "run"
@@ -74,12 +75,12 @@ func _run() -> void:
 		else:
 			check("burst into volley",weapon.fired>0 and weapon.volleys>0 and weapon.impacts>=3,str([weapon.fired,weapon.volleys,weapon.impacts,commits]))
 			check("fixed markers and no fast cannon damage",fixed and launch_health==player.tuning.armor_max)
-			if mode=="hold": check("one blast per salvo",is_equal_approx(player.armor_charge,0.9*player.tuning.armor_max))
+			if mode=="hold": check("one blast per salvo",is_equal_approx(player.armor_charge,(1.0-pattern.volley_damage)*player.tuning.armor_max))
 			else:
 				# On the full highway two real traffic counters can end the chase early.
 				var disabled: bool = attack.hits==preset.hits_to_disable and attack.phase==attack.Phase.DOWN
 				check("lateral escape until final ram or disable",(commits==preset.charge_beats.size() or disabled) and player.armor_charge==player.tuning.armor_max,str([commits,attack.hits,attack.phase]))
-		if mode=="evade" and three and attack.hits<preset.hits_to_disable: check("three volleys",weapon.volleys==3 and weapon.impacts==9)
+		if mode=="evade" and three and attack.hits<preset.hits_to_disable: check("three volleys",weapon.volleys==3 and weapon.impacts==3*pattern.missile_count)
 		check("quiet ram window",quiet)
 		player.progress_s = span.y+1
 		d.tick(race,DT)
