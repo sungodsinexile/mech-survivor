@@ -4,6 +4,8 @@
 [ext_resource type="Texture2D" uid="uid://c7gsxph7ci37q" path="res://materials/TexturePics/rusty_metal_04_nor_dx_4k.jpg" id="2_dycro"]
 
 [resource]
+transparency = 1
+blend_mode = 2
 diffuse_mode = 3
 specular_mode = 1
 albedo_color = Color(0, 0.68, 0.66866666, 1)
