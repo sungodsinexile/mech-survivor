@@ -6,9 +6,11 @@
 
 [sub_resource type="Resource" id="short"]
 script = ExtResource("3")
-burst_seconds = 0.9
+burst_seconds = 1.5
+missile_count = 5
 flight_seconds = 0.7
 stagger_seconds = 0.07
+volley_damage = 0.18
 quiet_seconds = 0.15
 
 [resource]
@@ -17,8 +19,10 @@ cinematic = ExtResource("2")
 emergency_brake = true
 release_caption = "RUN!"
 silence_music = true
-use_ram_targets = false
+counter_lead = 60.0
 charge_beats = PackedFloat32Array(0.31, 0.61, 0.91)
-tracking_seconds = 0.85
+tracking_seconds = 1.5
+dodge_seconds = 1.0
 recovery_seconds = 0.5
+hits_to_disable = 5
 assault = SubResource("short")

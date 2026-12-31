@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://wg4lwcnaudwv"]
 
-[ext_resource type="Script" path="res://scripts/world/grind_rail.gd" id="1"]
+[ext_resource type="Script" uid="uid://msrv2tgsqiwv" path="res://scripts/world/grind_rail.gd" id="1"]
 
 [sub_resource type="Curve3D" id="Curve3D_rail"]
 resource_local_to_scene = true
@@ -11,7 +11,11 @@ _data = {
 }
 point_count = 2
 
-[node name="GrindRail" type="Path3D"]
+[node name="GrindRail" type="Path3D" unique_id=1012818087]
 curve = SubResource("Curve3D_rail")
 script = ExtResource("1")
+capture_radius = 3.0
 generate_beam = true
+beam_width = 3.0
+beam_depth = 3.0
+beam_color = Color(4.1310115, 1.6180819, 0, 1)

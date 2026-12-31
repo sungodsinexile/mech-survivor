@@ -17,8 +17,8 @@ in_3d_space = true
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_3esyk"]
 shader = ExtResource("1_ydi2h")
-shader_parameter/back_color_top = Color(0.12, 0.4, 0.66, 1)
-shader_parameter/back_color_bottom = Color(0.34, 0.75, 0.92, 1)
+shader_parameter/back_color_top = Color(0.019799981, 0.35057002, 0.66, 1)
+shader_parameter/back_color_bottom = Color(0.77801263, 0.6640622, 0.6558132, 1)
 shader_parameter/sun_size = 0.0
 shader_parameter/sun_softness = 1.0
 shader_parameter/sun_glow_size = 0.0
