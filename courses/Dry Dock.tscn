@@ -756,7 +756,7 @@ arc_angle_deg = -15.779502586629905
 open_ground = true
 
 [node name="RoadPoint15" type="Marker3D" parent="." unique_id=1791490700]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1058.2206, 410.17737, -533.99475)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1058.2206, 408.75073, -532.4796)
 script = ExtResource("2_a8s1n")
 road_width = 184.0
 left_wall = 3.0
@@ -818,7 +818,7 @@ segment_mode = 1
 [node name="RoadPoint23" type="Marker3D" parent="." unique_id=1668792831]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -985.0063, 227.30443, -1241.739)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
+road_width = 140.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 1
@@ -826,7 +826,7 @@ segment_mode = 1
 [node name="RoadPoint24" type="Marker3D" parent="." unique_id=1388401943]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1076.5328, 227.30443, -1302.8932)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
+road_width = 140.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 1
@@ -834,278 +834,338 @@ segment_mode = 1
 [node name="RoadPoint25" type="Marker3D" parent="." unique_id=1594280874]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1159.6866, 227.30443, -1358.44)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
+road_width = 140.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 1
 
 [node name="RoadPoint26" type="Marker3D" parent="." unique_id=1046925581]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1242.8353, 227.30443, -1413.9945)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1242.8353, 227.30443, -1396.4186)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
+road_width = 140.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 2
-arc_angle_deg = 30.0
+arc_angle_deg = 20.0
 
-[node name="RoadPoint27" type="Marker3D" parent="." unique_id=1905287137]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1277.1473, 227.30443, -1425.6407)
+[node name="RoadPoint16" type="Marker3D" parent="." unique_id=822135709]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1273.0902, 227.30443, -1404.2686)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
-left_wall = 0.0
-right_wall = 0.0
-segment_mode = 1
-
-[node name="RoadPoint28" type="Marker3D" parent="." unique_id=92932519]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1376.9252, 247.75206, -1425.7308)
-script = ExtResource("2_a8s1n")
-road_width = 91.0
-left_wall = 0.0
-right_wall = 0.0
-segment_mode = 1
-
-[node name="RoadPoint29" type="Marker3D" parent="." unique_id=981924546]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1476.9252, 247.75206, -1425.792)
-script = ExtResource("2_a8s1n")
-road_width = 91.0
+road_width = 140.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 2
-arc_angle_deg = 30.0
+arc_angle_deg = 20.0
 
-[node name="RoadPoint30" type="Marker3D" parent="." unique_id=45689542]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1511.9309, 247.75206, -1416.4352)
+[node name="RoadPoint27" type="Marker3D" parent="." unique_id=109369161]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1304.2065, 227.30443, -1401.3104)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
+road_width = 140.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 1
 
-[node name="RoadPoint31" type="Marker3D" parent="." unique_id=2115715842]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1598.6216, 260.85815, -1366.588)
+[node name="RoadPoint28" type="Marker3D" parent="." unique_id=1066384328]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1448.7925, 237.30443, -1361.3744)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
+road_width = 140.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 1
 
-[node name="RoadPoint32" type="Marker3D" parent="." unique_id=1613741879]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1685.2991, 260.85815, -1316.718)
+[node name="RoadPoint29" type="Marker3D" parent="." unique_id=725101525]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1593.3838, 247.30443, -1321.4576)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
+road_width = 140.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 1
+
+[node name="RoadPoint30" type="Marker3D" parent="." unique_id=1432458878]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1737.9751, 247.30443, -1281.5409)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 1
+
+[node name="RoadPoint31" type="Marker3D" parent="." unique_id=591170067]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1882.5664, 247.30443, -1234.5801)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 1
+
+[node name="RoadPoint32" type="Marker3D" parent="." unique_id=47565417]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2025.2379, 257.30444, -1181.4237)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 1
+
+[node name="RoadPoint33" type="Marker3D" parent="." unique_id=707441187]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2167.9023, 267.30444, -1135.0897)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 2
-arc_angle_deg = -30.0
+arc_angle_deg = -20.0
 
-[node name="RoadPoint33" type="Marker3D" parent="." unique_id=1989312153]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1720.3131, 260.85815, -1307.3923)
+[node name="RoadPoint34" type="Marker3D" parent="." unique_id=1297420445]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2198.856, 277.30444, -1130.7476)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
+road_width = 98.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 2
-arc_angle_deg = -30.0
+arc_angle_deg = -20.0
 
-[node name="RoadPoint34" type="Marker3D" parent="." unique_id=1371393716]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1755.2975, 260.85815, -1316.8287)
+[node name="RoadPoint35" type="Marker3D" parent="." unique_id=786956041]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2229.429, 287.30444, -1137.2491)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
+road_width = 98.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 1
 
-[node name="RoadPoint35" type="Marker3D" parent="." unique_id=1132409905]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1841.802, 290.85815, -1366.998)
+[node name="RoadPoint36" type="Marker3D" parent="." unique_id=754560355]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2368.519, 287.30444, -1193.4089)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
-left_wall = 0.0
-right_wall = 0.0
-segment_mode = 1
-
-[node name="RoadPoint36" type="Marker3D" parent="." unique_id=1880693729]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1928.3014, 320.85815, -1417.1763)
-script = ExtResource("2_a8s1n")
-road_width = 91.0
+road_width = 98.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 2
-arc_angle_deg = 40.0
+arc_angle_deg = -20.0
 
-[node name="RoadPoint37" type="Marker3D" parent="." unique_id=2013420724]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1975.4396, 320.85815, -1425.5881)
+[node name="RoadPoint37" type="Marker3D" parent="." unique_id=315151219]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2395.0286, 287.30444, -1209.9688)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
+road_width = 98.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 1
 
-[node name="RoadPoint38" type="Marker3D" parent="." unique_id=471987477]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2073.9653, 320.85815, -1408.4803)
+[node name="RoadPoint38" type="Marker3D" parent="." unique_id=1637815279]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2506.4937, 297.30444, -1310.3457)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
+road_width = 98.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 1
 
-[node name="RoadPoint39" type="Marker3D" parent="." unique_id=454636607]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2172.4937, 340.85815, -1391.3875)
+[node name="RoadPoint39" type="Marker3D" parent="." unique_id=569271806]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2617.9392, 307.30444, -1410.7444)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
+road_width = 98.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = -20.0
+
+[node name="RoadPoint40" type="Marker3D" parent="." unique_id=175339422]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2637.1763, 307.30444, -1435.38)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 1
 
-[node name="RoadPoint40" type="Marker3D" parent="." unique_id=1663363782]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2271.022, 360.85815, -1374.2946)
+[node name="RoadPoint41" type="Marker3D" parent="." unique_id=1720772883]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2715.258, 307.30444, -1584.4352)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
+road_width = 98.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 20.0
+
+[node name="RoadPoint42" type="Marker3D" parent="." unique_id=1493738434]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2734.356, 317.30444, -1609.179)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 20.0
+
+[node name="RoadPoint43" type="Marker3D" parent="." unique_id=979859608]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2760.7466, 327.30444, -1625.9276)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 20.0
+
+[node name="RoadPoint44" type="Marker3D" parent="." unique_id=802616989]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2791.2764, 337.30444, -1632.6289)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 20.0
+
+[node name="RoadPoint45" type="Marker3D" parent="." unique_id=1626279392]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2822.2622, 347.30444, -1628.5225)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 1
 
-[node name="RoadPoint41" type="Marker3D" parent="." unique_id=1814340363]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2369.5503, 380.85815, -1357.2017)
+[node name="RoadPoint46" type="Marker3D" parent="." unique_id=1916119419]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2965.2776, 357.30444, -1599.7883)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
+road_width = 98.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 1
 
-[node name="RoadPoint42" type="Marker3D" parent="." unique_id=1569042970]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2468.0786, 400.85815, -1340.1088)
+[node name="RoadPoint47" type="Marker3D" parent="." unique_id=2045038483]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3112.3381, 367.30444, -1570.2382)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
+road_width = 98.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 1
 
-[node name="RoadPoint43" type="Marker3D" parent="." unique_id=571907790]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2566.607, 420.85815, -1323.0159)
+[node name="RoadPoint48" type="Marker3D" parent="." unique_id=2083880998]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3259.4016, 377.30444, -1540.7034)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
+road_width = 98.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 1
+
+[node name="RoadPoint49" type="Marker3D" parent="." unique_id=1571931129]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3406.465, 397.30444, -1511.1686)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 1
+
+[node name="RoadPoint50" type="Marker3D" parent="." unique_id=635423626]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3553.5286, 417.30444, -1481.6338)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 20.0
+
+[node name="RoadPoint51" type="Marker3D" parent="." unique_id=1770905079]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3582.6392, 437.30444, -1470.2515)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 20.0
+
+[node name="RoadPoint52" type="Marker3D" parent="." unique_id=1353873630]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3606.105, 457.30444, -1449.6035)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 20.0
+
+[node name="RoadPoint53" type="Marker3D" parent="." unique_id=595124843]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3621.146, 477.30444, -1422.2037)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
+left_wall = 0.0
+right_wall = 0.0
+arc_angle_deg = 20.0
+
+[node name="RoadPoint54" type="Marker3D" parent="." unique_id=816449304]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3625.94, 497.30444, -1391.3169)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
 bank_deg = -5.0
 left_wall = 0.0
 right_wall = 0.0
-segment_mode = 2
-arc_angle_deg = 55.04390712486414
+segment_mode = 1
 
-[node name="RoadPoint44" type="Marker3D" parent="." unique_id=96277744]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2712, 445.55115, -1212)
+[node name="RoadPoint55" type="Marker3D" parent="." unique_id=98468861]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3623.0278, 517.30444, -1241.3452)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
-bank_deg = -10.0
+road_width = 98.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 2
-arc_angle_deg = 70.78000044422403
+arc_angle_deg = 20.0
 
-[node name="RoadPoint45" type="Marker3D" parent="." unique_id=755542446]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2684, 501.2393, -1057)
+[node name="RoadPoint56" type="Marker3D" parent="." unique_id=326974065]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3617, 517.30444, -1210.6753)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
-bank_deg = -10.0
+road_width = 98.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 1
+
+[node name="RoadPoint57" type="Marker3D" parent="." unique_id=1711744028]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3562.8018, 517.30444, -1070.8091)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 2
-arc_angle_deg = 40.0
+arc_angle_deg = 20.0
 
-[node name="RoadPoint46" type="Marker3D" parent="." unique_id=223139143]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2640.413, 501.2393, -1037.1774)
+[node name="RoadPoint58" type="Marker3D" parent="." unique_id=2096595730]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3546.62, 517.30444, -1044.067)
 script = ExtResource("2_a8s1n")
-road_width = 91.0
-bank_deg = -5.0
+road_width = 98.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 1
+
+[node name="RoadPoint59" type="Marker3D" parent="." unique_id=983540112]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3448.0923, 517.30444, -930.9641)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 2
-arc_angle_deg = 26.525816575762608
-open_ground = true
+arc_angle_deg = 20.0
 
-[node name="RoadPoint47" type="Marker3D" parent="." unique_id=454175443]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2590, 456.49588, -1045)
+[node name="RoadPoint60" type="Marker3D" parent="." unique_id=975520486]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3423.782, 517.30444, -911.3176)
 script = ExtResource("2_a8s1n")
-road_width = 209.0
+road_width = 98.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 20.0
+
+[node name="RoadPoint61" type="Marker3D" parent="." unique_id=2133780200]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3394.2292, 517.30444, -901.13837)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
+left_wall = 0.0
+right_wall = 0.0
+segment_mode = 2
+arc_angle_deg = 20.0
+
+[node name="RoadPoint62" type="Marker3D" parent="." unique_id=1552276281]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3362.9773, 517.30444, -901.68146)
+script = ExtResource("2_a8s1n")
+road_width = 98.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 1
-open_ground = true
 
-[node name="RoadPoint48" type="Marker3D" parent="." unique_id=1530689540]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2450.9875, 456.49588, -1067.217)
+[node name="RoadPoint63" type="Marker3D" parent="." unique_id=1846066746]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3215.7139, 460.56183, -930.2028)
 script = ExtResource("2_a8s1n")
-road_width = 209.0
-left_wall = 0.0
-right_wall = 0.0
-segment_mode = 1
-open_ground = true
-
-[node name="RoadPoint49" type="Marker3D" parent="." unique_id=1298198782]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2302.8667, 456.49588, -1109.4872)
-script = ExtResource("2_a8s1n")
-road_width = 209.0
-left_wall = 0.0
-right_wall = 0.0
-segment_mode = 1
-open_ground = true
-
-[node name="RoadPoint50" type="Marker3D" parent="." unique_id=1145877059]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2158.6357, 461, -1150.6875)
-script = ExtResource("2_a8s1n")
-road_width = 209.0
-left_wall = 0.0
-right_wall = 0.0
-segment_mode = 1
-open_ground = true
-
-[node name="RoadPoint53" type="Marker3D" parent="." unique_id=100662978]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1562.5022, 461, -1300.6265)
-script = ExtResource("2_a8s1n")
-road_width = 209.0
-left_wall = 0.0
-right_wall = 0.0
-segment_mode = 1
-open_ground = true
-
-[node name="RoadPoint54" type="Marker3D" parent="." unique_id=1789015225]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1271.9838, 461, -1375.4532)
-script = ExtResource("2_a8s1n")
-road_width = 209.0
-left_wall = 0.0
-right_wall = 0.0
-segment_mode = 1
-open_ground = true
-
-[node name="RoadPoint55" type="Marker3D" parent="." unique_id=1882520057]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -981.46533, 461, -1454.5088)
-script = ExtResource("2_a8s1n")
-road_width = 209.0
-left_wall = 0.0
-right_wall = 0.0
-segment_mode = 1
-open_ground = true
-
-[node name="RoadPoint56" type="Marker3D" parent="." unique_id=1335680454]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -499.00165, 461, -1585.7673)
-script = ExtResource("2_a8s1n")
-road_width = 209.0
-left_wall = 0.0
-right_wall = 0.0
-segment_mode = 1
-open_ground = true
-
-[node name="RoadPoint57" type="Marker3D" parent="." unique_id=2115510603]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.530396, 461, -1716.998)
-script = ExtResource("2_a8s1n")
-road_width = 209.0
-left_wall = 0.0
-right_wall = 0.0
-segment_mode = 1
-open_ground = true
-
-[node name="RoadPoint58" type="Marker3D" parent="." unique_id=1415860892]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 465.9419, 460.86792, -1837.4753)
-script = ExtResource("2_a8s1n")
-road_width = 281.5
+road_width = 98.0
 left_wall = 0.0
 right_wall = 0.0
 
@@ -2005,6 +2065,7 @@ mesh = ExtResource("12_gtuw3")
 [node name="koss5" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1833052437]
 transform = Transform3D(0.55753696, 0.83015203, -3.6001694e-08, 5.075184e-10, -4.370844e-08, -1, -0.83015203, 0.55753696, -2.4790388e-08, -1444.5377, 684.97394, 241.4656)
 material_override = ExtResource("14_isn8t")
+material_overlay = ExtResource("14_isn8t")
 mesh = ExtResource("12_gtuw3")
 
 [node name="koss6" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1479055139]
@@ -3545,7 +3606,7 @@ material_override = ExtResource("41_rt6to")
 mesh = ExtResource("42_gtuw3")
 
 [node name="person57" type="MeshInstance3D" parent="Environment/People/ObsDeck/ObsPost4" unique_id=1767956734]
-transform = Transform3D(0.8090846, -0.91910654, -4.0175443e-08, 1.0559769e-14, -5.3524133e-08, 1.2244896, -0.91910654, -0.8090846, -3.53662e-08, -27.72905, -1.0109253, -16.705261)
+transform = Transform3D(0.8090846, -0.91910654, -4.0175443e-08, 1.0559769e-14, -5.3524133e-08, 1.2244896, -0.91910654, -0.8090846, -3.53662e-08, -17.03362, 5.7718124, -14.986854)
 material_override = ExtResource("41_rt6to")
 mesh = ExtResource("42_gtuw3")
 
