@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://c1j8klfgi0by4"]
+
+[ext_resource type="PackedScene" uid="uid://8h3uvqi7iwcb" path="res://kits/macro/cgtrader_optimized_Sci-Fi_08_Free.fbx" id="1_38ggt"]
+[ext_resource type="Material" uid="uid://cj4p0daarkq5s" path="res://materials/illustrated/interactive_orange.tres" id="2_uv6mg"]
+[ext_resource type="Material" path="res://materials/kit_steel.tres" id="3_gpb5d"]
+[ext_resource type="Material" path="res://materials/kit_hull.tres" id="4_fk48v"]
+[ext_resource type="Material" path="res://materials/illustrated/alloy.tres" id="5_u3nob"]
+
+[node name="cgtrader_optimized_Sci-Fi_08_Free" unique_id=1484908798 instance=ExtResource("1_38ggt")]
+
+[node name="TU_03_A_003" parent="." index="0" unique_id=701030268]
+surface_material_override/0 = ExtResource("2_uv6mg")
+
+[node name="TU_03_A_002" parent="." index="1" unique_id=1104931247]
+material_override = ExtResource("3_gpb5d")
+
+[node name="TU_03_A_004" parent="." index="2" unique_id=822806355]
+material_override = ExtResource("4_fk48v")
+
+[node name="TU_03_A_001" parent="." index="3" unique_id=376134531]
+material_override = ExtResource("5_u3nob")

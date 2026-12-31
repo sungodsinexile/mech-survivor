@@ -32,4 +32,4 @@ shader_parameter/turn_deg = 12.714004878915006
 shader_parameter/crack_m = 80.0
 shader_parameter/wall_damage = 1.0
 shader_parameter/pitting = 1.0
-shader_parameter/break_repeats = false
+shader_parameter/break_repeats = true

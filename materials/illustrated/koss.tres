@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dwd05d4t87if1"]
+
+[ext_resource type="Texture2D" uid="uid://5hfd6m4sognl" path="res://art/2D/posters/racing_poster2.png" id="1_3xt4o"]
+[ext_resource type="Texture2D" uid="uid://c7gsxph7ci37q" path="res://materials/TexturePics/rusty_metal_04_nor_dx_4k.jpg" id="2_3uwbb"]
+
+[resource]
+diffuse_mode = 3
+specular_mode = 1
+albedo_texture = ExtResource("1_3xt4o")
+roughness = 0.57
+normal_texture = ExtResource("2_3uwbb")
+uv1_offset = Vector3(3.005, 0, 0)

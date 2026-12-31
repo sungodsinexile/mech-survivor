@@ -24,14 +24,14 @@
 [ext_resource type="Shape3D" uid="uid://bs6cp0y4ylovu" path="res://courses/Dry Dock_collision/StaticBody3D.res" id="14_llkbl"]
 [ext_resource type="Shape3D" uid="uid://b77qsmfl6pkw0" path="res://courses/Dry Dock_collision/StaticBody3D_2.res" id="15_khmfn"]
 [ext_resource type="ArrayMesh" uid="uid://dlpbph47ensi7" path="res://kits/dry_dock/large_post.obj" id="15_mwtnv"]
+[ext_resource type="Material" uid="uid://cf1gtm5ys52ch" path="res://materials/koss_poster.tres" id="15_ok2uk"]
 [ext_resource type="Material" uid="uid://dyvsfel7dh3bb" path="res://materials/illustrated/damaged_steel.tres" id="16_ivkwh"]
 [ext_resource type="Material" uid="uid://com1hi26m60w7" path="res://materials/blue_paint.tres" id="17_57k5g"]
 [ext_resource type="ArrayMesh" uid="uid://drpis1d2yahq1" path="res://kits/macro/junjian.obj" id="17_71pci"]
 [ext_resource type="Material" uid="uid://dw4jhc2rbhaj7" path="res://materials/illustrated/foss_paint.tres" id="17_q6b4v"]
 [ext_resource type="Material" uid="uid://dnr7eaf5kgjge" path="res://materials/surfaces/tannish_rocks.tres" id="17_snlre"]
-[ext_resource type="Texture2D" uid="uid://5hfd6m4sognl" path="res://art/2D/posters/racing_poster2.png" id="18_2527y"]
+[ext_resource type="Material" uid="uid://dwd05d4t87if1" path="res://materials/illustrated/koss.tres" id="17_v884w"]
 [ext_resource type="Material" uid="uid://bxua3i3vykppt" path="res://materials/yellow_metal.tres" id="18_rt6to"]
-[ext_resource type="Texture2D" uid="uid://c7gsxph7ci37q" path="res://materials/TexturePics/rusty_metal_04_nor_dx_4k.jpg" id="19_q6b4v"]
 [ext_resource type="Shape3D" uid="uid://jnbf8jywfreh" path="res://courses/Dry Dock_collision/StaticBody3D_3.res" id="20_bs6q2"]
 [ext_resource type="Material" uid="uid://b7x03578m3slb" path="res://materials/surfaces/reddish_rocks.tres" id="20_yicr8"]
 [ext_resource type="Shape3D" uid="uid://cbfene6w5ih8k" path="res://courses/Dry Dock_collision/StaticBody3D_4.res" id="24_ewxao"]
@@ -60,6 +60,7 @@
 [ext_resource type="Shape3D" uid="uid://hc0ye08tvv6v" path="res://courses/Dry Dock_collision/StaticBody3D_14.res" id="44_lbqq3"]
 [ext_resource type="Shape3D" uid="uid://bv86rxyf3toue" path="res://courses/Dry Dock_collision/StaticBody3D_15.res" id="45_dyq37"]
 [ext_resource type="ArrayMesh" uid="uid://cf0hxgxcpcwtt" path="res://kits/dry_dock/Obs_Deck/Observation Deck.obj" id="46_hus6r"]
+[ext_resource type="PackedScene" uid="uid://8h3uvqi7iwcb" path="res://kits/macro/cgtrader_optimized_Sci-Fi_08_Free.fbx" id="46_v884w"]
 [ext_resource type="Material" uid="uid://cnereavpfp3b8" path="res://materials/illustrated/candy_paint.tres" id="48_wdisv"]
 [ext_resource type="Shape3D" uid="uid://ccfkl83nkkppl" path="res://courses/Dry Dock_collision/StaticBody3D_16.res" id="49_ok2uk"]
 [ext_resource type="Shape3D" uid="uid://by5a3obsy0ovm" path="res://courses/Dry Dock_collision/StaticBody3D_17.res" id="50_v884w"]
@@ -136,14 +137,6 @@ albedo_texture = ExtResource("14_hus6r")
 [sub_resource type="PlaneMesh" id="PlaneMesh_jw8no"]
 material = SubResource("StandardMaterial3D_xafeq")
 size = Vector2(70, 20)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yy7pj"]
-diffuse_mode = 3
-specular_mode = 1
-albedo_texture = ExtResource("18_2527y")
-roughness = 0.57
-normal_texture = ExtResource("19_q6b4v")
-uv1_offset = Vector3(3.005, 0, 0)
 
 [sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_mwtnv"]
 data = PackedVector3Array(-123.749, 61.9801, -84.7648, -114.5665, 53.644497, -49.0836, -112.4687, 112.898796, -84.5241, -123.749, 61.9801, -84.7648, -120.0041, 7.5323997, -48.9246, -114.5665, 53.644497, -49.0836, -120.0041, 7.5323997, -48.9246, -123.749, 61.9801, -84.7648, -132.5345, 5.7899, -87.910995, -132.5345, 5.7899, -87.910995, -123.749, 61.9801, -84.7648, -168.6138, 63.6448, -107.9332, -123.749, 61.9801, -84.7648, -112.4687, 112.898796, -84.5241, -168.6138, 63.6448, -107.9332, -189.35019, 5.2812, -111.0214, -132.5345, 5.7899, -87.910995, -168.6138, 63.6448, -107.9332, -168.6138, 63.6448, -107.9332, -195.4182, 55.8836, -107.2883, -189.35019, 5.2812, -111.0214, -195.4182, 55.8836, -107.2883, -168.6138, 63.6448, -107.9332, -196.8494, 113.0424, -109.7679, -114.9246, 143.9339, -58.6707, -115.80859, 151.7097, -79.9168, -112.4687, 112.898796, -84.5241, -115.80859, 151.7097, -79.9168, -124.7214, 155.67189, -90.1771, -112.4687, 112.898796, -84.5241, -168.6138, 63.6448, -107.9332, -112.4687, 112.898796, -84.5241, -135.5296, 119.2363, -96.7611, -112.4687, 112.898796, -84.5241, -124.7214, 155.67189, -90.1771, -135.5296, 119.2363, -96.7611, -163.96759, 140.09349, -108.206795, -168.6138, 63.6448, -107.9332, -135.5296, 119.2363, -96.7611, -135.5296, 119.2363, -96.7611, -124.7214, 155.67189, -90.1771, -163.96759, 140.09349, -108.206795, -168.6138, 63.6448, -107.9332, -163.96759, 140.09349, -108.206795, -196.8494, 113.0424, -109.7679, -167.71649, 152.57129, -100.1922, -163.96759, 140.09349, -108.206795, -124.7214, 155.67189, -90.1771, -196.8494, 113.0424, -109.7679, -163.96759, 140.09349, -108.206795, -167.71649, 152.57129, -100.1922, -188.6594, 147.38739, -94.3031, -196.8494, 113.0424, -109.7679, -167.71649, 152.57129, -100.1922, -112.4687, 112.898796, -84.5241, -114.5665, 53.644497, -49.0836, -114.9246, 143.9339, -58.6707, -134.42169, 159.4953, -56.0252, -169.14229, 158.3393, -50.5505, -167.71649, 152.57129, -100.1922, -167.71649, 152.57129, -100.1922, -169.14229, 158.3393, -50.5505, -185.1305, 151.8606, -68.7414, -167.71649, 152.57129, -100.1922, -185.1305, 151.8606, -68.7414, -188.6594, 147.38739, -94.3031, -124.7214, 155.67189, -90.1771, -134.42169, 159.4953, -56.0252, -167.71649, 152.57129, -100.1922, -134.42169, 159.4953, -56.0252, -124.7214, 155.67189, -90.1771, -115.80859, 151.7097, -79.9168, -114.9246, 143.9339, -58.6707, -134.42169, 159.4953, -56.0252, -115.80859, 151.7097, -79.9168, -188.6594, 147.38739, -94.3031, -185.1305, 151.8606, -68.7414, -192.0931, 116.347496, -56.1558, -185.1305, 151.8606, -68.7414, -169.14229, 158.3393, -50.5505, -192.0931, 116.347496, -56.1558, -186.2585, 101.513794, -36.614998, -192.0931, 116.347496, -56.1558, -169.14229, 158.3393, -50.5505, -192.0931, 116.347496, -56.1558, -196.8494, 113.0424, -109.7679, -188.6594, 147.38739, -94.3031, -192.0931, 116.347496, -56.1558, -186.2585, 101.513794, -36.614998, -192.7759, 67.9671, -46.6619, -200.3702, 79.3546, -94.2213, -196.8494, 113.0424, -109.7679, -192.0931, 116.347496, -56.1558, -192.0931, 116.347496, -56.1558, -192.7759, 67.9671, -46.6619, -200.3702, 79.3546, -94.2213, -195.4182, 55.8836, -107.2883, -196.8494, 113.0424, -109.7679, -200.3702, 79.3546, -94.2213, -198.8465, 6.5053997, -86.8539, -200.3702, 79.3546, -94.2213, -192.7759, 67.9671, -46.6619, -195.4182, 55.8836, -107.2883, -200.3702, 79.3546, -94.2213, -198.8465, 6.5053997, -86.8539, -189.35019, 5.2812, -111.0214, -195.4182, 55.8836, -107.2883, -198.8465, 6.5053997, -86.8539, -190.55739, 25.9315, -37.4324, -198.8465, 6.5053997, -86.8539, -192.7759, 67.9671, -46.6619, -190.1617, 6.1865997, -37.4949, -198.8465, 6.5053997, -86.8539, -190.55739, 25.9315, -37.4324, -195.2867, 2.3971999, -84.6468, -186.97339, 1.3652999, -106.5526, -198.8465, 6.5053997, -86.8539, -198.8465, 6.5053997, -86.8539, -186.97339, 1.3652999, -106.5526, -189.35019, 5.2812, -111.0214, -190.1617, 6.1865997, -37.4949, -195.2867, 2.3971999, -84.6468, -198.8465, 6.5053997, -86.8539, -136.95, 1.7937, -85.8752, -189.35019, 5.2812, -111.0214, -186.97339, 1.3652999, -106.5526, -132.5345, 5.7899, -87.910995, -189.35019, 5.2812, -111.0214, -136.95, 1.7937, -85.8752, -186.97339, 1.3652999, -106.5526, -195.2867, 2.3971999, -84.6468, -169.4401, 0, -69.4919, -136.95, 1.7937, -85.8752, -186.97339, 1.3652999, -106.5526, -169.4401, 0, -69.4919, -187.70439, 2.1027, -41.219997, -195.2867, 2.3971999, -84.6468, -190.1617, 6.1865997, -37.4949, -169.4401, 0, -69.4919, -195.2867, 2.3971999, -84.6468, -187.70439, 2.1027, -41.219997, -165.494, 5.4321, -39.7338, -187.70439, 2.1027, -41.219997, -190.1617, 6.1865997, -37.4949, -136.95, 1.7937, -85.8752, -125.8629, 3.3391, -51.205597, -132.5345, 5.7899, -87.910995, -136.95, 1.7937, -85.8752, -169.4401, 0, -69.4919, -125.8629, 3.3391, -51.205597, -132.5345, 5.7899, -87.910995, -125.8629, 3.3391, -51.205597, -120.0041, 7.5323997, -48.9246, -169.4401, 0, -69.4919, -187.70439, 2.1027, -41.219997, -166.0707, 1.3994, -43.2705, -166.0707, 1.3994, -43.2705, -187.70439, 2.1027, -41.219997, -165.494, 5.4321, -39.7338, -169.4401, 0, -69.4919, -166.0707, 1.3994, -43.2705, -125.8629, 3.3391, -51.205597, -165.494, 5.4321, -39.7338, -120.0041, 7.5323997, -48.9246, -166.0707, 1.3994, -43.2705, -166.0707, 1.3994, -43.2705, -120.0041, 7.5323997, -48.9246, -125.8629, 3.3391, -51.205597, -120.0041, 7.5323997, -48.9246, -165.494, 5.4321, -39.7338, -114.5665, 53.644497, -49.0836, -130.3817, 98.0019, -43.8064, -114.5665, 53.644497, -49.0836, -165.494, 5.4321, -39.7338, -114.9246, 143.9339, -58.6707, -114.5665, 53.644497, -49.0836, -130.3817, 98.0019, -43.8064, -114.9246, 143.9339, -58.6707, -130.3817, 98.0019, -43.8064, -134.42169, 159.4953, -56.0252, -134.42169, 159.4953, -56.0252, -130.3817, 98.0019, -43.8064, -186.2585, 101.513794, -36.614998, -169.14229, 158.3393, -50.5505, -134.42169, 159.4953, -56.0252, -186.2585, 101.513794, -36.614998, -180.2764, 55.6378, -38.0671, -186.2585, 101.513794, -36.614998, -130.3817, 98.0019, -43.8064, -165.494, 5.4321, -39.7338, -180.2764, 55.6378, -38.0671, -130.3817, 98.0019, -43.8064, -186.2585, 101.513794, -36.614998, -180.2764, 55.6378, -38.0671, -192.7759, 67.9671, -46.6619, -192.7759, 67.9671, -46.6619, -180.2764, 55.6378, -38.0671, -190.55739, 25.9315, -37.4324, -190.55739, 25.9315, -37.4324, -180.2764, 55.6378, -38.0671, -165.494, 5.4321, -39.7338, -190.1617, 6.1865997, -37.4949, -190.55739, 25.9315, -37.4324, -165.494, 5.4321, -39.7338)
@@ -754,7 +747,7 @@ size = Vector3(119.993286, 130.63782, 175.77917)
 [sub_resource type="BoxShape3D" id="BoxShape3D_57k5g"]
 size = Vector3(119.993286, 130.63782, 175.77917)
 
-[sub_resource type="Curve3D" id="Curve3D_sbpow"]
+[sub_resource type="Curve3D" id="Curve3D_p5sac"]
 resource_local_to_scene = true
 bake_interval = 0.5
 _data = {
@@ -781,7 +774,7 @@ gate_below = 500.0
 gate_above = 500.0
 
 [node name="BoraSun" parent="." unique_id=1303291781 instance=ExtResource("2_dhyl4")]
-transform = Transform3D(0.7193398, 0.54739827, -0.42767444, 0, 0.6156615, 0.7880107, 0.6946584, -0.56684744, 0.4428698, 24533.764, 1209.0947, 8929.37)
+transform = Transform3D(0.479716, -0.87000334, -0.1138715, -0.5736536, -0.40918317, 0.70957065, -0.66392314, -0.27506965, -0.6953722, 24533.764, 1209.0947, 8929.37)
 directional_shadow_mode = 1
 
 [node name="RoadPoint" type="Marker3D" parent="." unique_id=1333165753]
@@ -1611,7 +1604,7 @@ shape = ExtResource("9_5rt62")
 shape = ExtResource("9_5rt62")
 
 [node name="ScifiDowntownCity" type="MeshInstance3D" parent="Environment/Terrain" unique_id=1332075251]
-transform = Transform3D(-2.677372, 0, 99.964195, 0, 100.50004, 0, -99.964195, 0, -2.677372, 58772.594, -6801.573, 26508.744)
+transform = Transform3D(-2.677372, 0, 99.964195, 0, 100.50004, 0, -99.964195, 0, -2.677372, 58772.594, -557.57324, 26508.744)
 material_override = SubResource("StandardMaterial3D_cn8w7")
 mesh = ExtResource("37_snlre")
 
@@ -2458,17 +2451,17 @@ mesh = SubResource("PlaneMesh_vgfe2")
 
 [node name="koss" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1067644268]
 transform = Transform3D(-4.371139e-08, 1, -4.371139e-08, 0, -4.371139e-08, -1, -1, -4.371139e-08, 1.9106855e-15, -1506.083, 643.7085, 809.56836)
-material_overlay = ExtResource("14_isn8t")
+material_overlay = ExtResource("15_ok2uk")
 mesh = ExtResource("12_gtuw3")
 
 [node name="koss2" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1342762506]
 transform = Transform3D(-4.371139e-08, 1, -4.371139e-08, 0, -4.371139e-08, -1, -1, -4.371139e-08, 1.9106855e-15, -1506.083, 643.7085, 673.2326)
-material_overlay = ExtResource("17_q6b4v")
+material_overlay = ExtResource("17_v884w")
 mesh = ExtResource("12_gtuw3")
 
 [node name="koss3" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1697143993]
 transform = Transform3D(-4.371139e-08, 1, -4.371139e-08, 0, -4.371139e-08, -1, -1, -4.371139e-08, 1.9106855e-15, -1506.083, 643.7085, 511.53888)
-material_overlay = ExtResource("14_isn8t")
+material_overlay = ExtResource("15_ok2uk")
 mesh = ExtResource("12_gtuw3")
 
 [node name="novak" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1846965892]
@@ -2494,7 +2487,7 @@ mesh = ExtResource("12_gtuw3")
 
 [node name="koss8" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1312225803]
 transform = Transform3D(0.55753696, 0.83015203, -3.6001694e-08, 5.075184e-10, -4.370844e-08, -1, -0.83015203, 0.55753696, -2.4790388e-08, -1470.2703, 614.3125, 436.979)
-material_overlay = SubResource("StandardMaterial3D_yy7pj")
+material_overlay = ExtResource("17_v884w")
 mesh = ExtResource("12_gtuw3")
 
 [node name="koss5" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1833052437]
@@ -3078,6 +3071,9 @@ mesh = SubResource("ArrayMesh_xjuv6")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic/Piers2/StaticBody3D" unique_id=2004903821]
 shape = ExtResource("45_dyq37")
 
+[node name="cgtrader_optimized_Sci-Fi_08_Free" parent="Environment/KerchBridge_Basic" unique_id=1484908798 instance=ExtResource("46_v884w")]
+transform = Transform3D(0.09666708, 0, -0.025602294, 0, 0.06666668, 0, 0.025602294, 0, 0.09666708, -285.9311, 54.648903, 25.121918)
+
 [node name="KerchBridge_Basic2" parent="Environment" unique_id=706914952 instance=ExtResource("42_rt6to")]
 transform = Transform3D(7.9113717, 0, -6.1163883, 0, 14.999999, 0, 6.1163883, 0, 7.9113717, 16729.402, -213.08667, 1638.5132)
 
@@ -3334,8 +3330,8 @@ transform = Transform3D(-4.371139e-07, 0, 10, 0, 10, 0, -10, 0, -4.371139e-07, -
 material_override = ExtResource("6_nd7n3")
 mesh = ExtResource("24_kaw7b")
 
-[node name="TransportShip4" type="MeshInstance3D" parent="Environment/Highway" unique_id=1967514518]
-transform = Transform3D(-0.18117332, 0, 0.67614806, 0, 0.7, 0, -0.67614806, 0, -0.18117332, -1912.1143, 389.4161, -1288.8752)
+[node name="TransportShip4" type="MeshInstance3D" parent="Environment/Highway" unique_id=1967514518 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -1912.1143, 400.891, -1307.3248)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = ExtResource("48_wdisv")
 
@@ -3344,8 +3340,8 @@ surface_material_override/0 = ExtResource("48_wdisv")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip4/StaticBody3D" unique_id=1301842420]
 shape = ExtResource("49_ok2uk")
 
-[node name="TransportShip9" type="MeshInstance3D" parent="Environment/Highway" unique_id=1719748954]
-transform = Transform3D(-0.18117332, 0, 0.67614806, 0, 0.7, 0, -0.67614806, 0, -0.18117332, -310.88434, 389.4161, -1708.5823)
+[node name="TransportShip9" type="MeshInstance3D" parent="Environment/Highway" unique_id=1719748954 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -310.88434, 400.891, -1727.0319)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = ExtResource("48_wdisv")
 
@@ -3354,8 +3350,18 @@ surface_material_override/0 = ExtResource("48_wdisv")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip9/StaticBody3D" unique_id=1593336557]
 shape = ExtResource("50_v884w")
 
-[node name="TransportShip10" type="MeshInstance3D" parent="Environment/Highway" unique_id=43476487]
-transform = Transform3D(-0.18117332, 0, 0.67614806, 0, 0.7, 0, -0.67614806, 0, -0.18117332, 163.43973, 389.4161, -1719.933)
+[node name="TransportShip16" type="MeshInstance3D" parent="Environment/Highway" unique_id=301752228 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 497.91504, 400.891, -1765.7513)
+mesh = ExtResource("28_snlre")
+surface_material_override/0 = ExtResource("48_wdisv")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip16" unique_id=1437419140]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip16/StaticBody3D" unique_id=1423058952]
+shape = ExtResource("50_v884w")
+
+[node name="TransportShip10" type="MeshInstance3D" parent="Environment/Highway" unique_id=43476487 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 163.43973, 400.891, -1738.3826)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = SubResource("ShaderMaterial_n28uw")
 
@@ -3364,8 +3370,8 @@ surface_material_override/0 = SubResource("ShaderMaterial_n28uw")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip10/StaticBody3D" unique_id=1878429938]
 shape = ExtResource("51_p5sac")
 
-[node name="TransportShip8" type="MeshInstance3D" parent="Environment/Highway" unique_id=1033438604]
-transform = Transform3D(-0.18117332, 0, 0.67614806, 0, 0.7, 0, -0.67614806, 0, -0.18117332, -760.14386, 389.4161, -1472.6731)
+[node name="TransportShip8" type="MeshInstance3D" parent="Environment/Highway" unique_id=1033438604 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -760.14386, 400.891, -1491.1227)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = SubResource("ShaderMaterial_ywco7")
 
@@ -3374,8 +3380,8 @@ surface_material_override/0 = SubResource("ShaderMaterial_ywco7")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip8/StaticBody3D" unique_id=1740723780]
 shape = ExtResource("52_o4r35")
 
-[node name="TransportShip11" type="MeshInstance3D" parent="Environment/Highway" unique_id=1249388517]
-transform = Transform3D(-0.18117332, 0, 0.67614806, 0, 0.7, 0, -0.67614806, 0, -0.18117332, 1357.8796, 389.4161, -2030.1241)
+[node name="TransportShip11" type="MeshInstance3D" parent="Environment/Highway" unique_id=1249388517 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 1357.8796, 400.891, -2048.5737)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = ExtResource("48_wdisv")
 
@@ -3384,8 +3390,8 @@ surface_material_override/0 = ExtResource("48_wdisv")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip11/StaticBody3D" unique_id=1715268722]
 shape = ExtResource("53_hxveh")
 
-[node name="TransportShip12" type="MeshInstance3D" parent="Environment/Highway" unique_id=409002312]
-transform = Transform3D(-0.18117332, 0, 0.67614806, 0, 0.7, 0, -0.67614806, 0, -0.18117332, 2136.126, 389.4161, -2363.46)
+[node name="TransportShip12" type="MeshInstance3D" parent="Environment/Highway" unique_id=409002312 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 2136.126, 400.891, -2381.9097)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = SubResource("ShaderMaterial_n28uw")
 
@@ -3394,8 +3400,28 @@ surface_material_override/0 = SubResource("ShaderMaterial_n28uw")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip12/StaticBody3D" unique_id=517251489]
 shape = ExtResource("54_ivrb3")
 
-[node name="TransportShip13" type="MeshInstance3D" parent="Environment/Highway" unique_id=1957513386]
-transform = Transform3D(-0.18117332, 0, 0.67614806, 0, 0.7, 0, -0.67614806, 0, -0.18117332, 658.9031, 389.4161, -1961.9406)
+[node name="TransportShip14" type="MeshInstance3D" parent="Environment/Highway" unique_id=972085517 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 1515.6, 400.891, -2041.6155)
+mesh = ExtResource("28_snlre")
+surface_material_override/0 = SubResource("ShaderMaterial_n28uw")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip14" unique_id=1134157744]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip14/StaticBody3D" unique_id=1587743254]
+shape = ExtResource("54_ivrb3")
+
+[node name="TransportShip15" type="MeshInstance3D" parent="Environment/Highway" unique_id=1425363579 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 1087.35, 400.891, -2041.6155)
+mesh = ExtResource("28_snlre")
+surface_material_override/0 = SubResource("ShaderMaterial_n28uw")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip15" unique_id=1332417646]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip15/StaticBody3D" unique_id=1674744779]
+shape = ExtResource("54_ivrb3")
+
+[node name="TransportShip13" type="MeshInstance3D" parent="Environment/Highway" unique_id=1957513386 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 658.9031, 400.891, -1980.3901)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = SubResource("ShaderMaterial_ywco7")
 
@@ -3404,8 +3430,8 @@ surface_material_override/0 = SubResource("ShaderMaterial_ywco7")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip13/StaticBody3D" unique_id=2082417750]
 shape = ExtResource("55_6836d")
 
-[node name="TransportShip6" type="MeshInstance3D" parent="Environment/Highway" unique_id=1424361351]
-transform = Transform3D(-0.18117332, 0, 0.67614806, 0, 0.7, 0, -0.67614806, 0, -0.18117332, -3897.6292, 389.4161, -756.85815)
+[node name="TransportShip6" type="MeshInstance3D" parent="Environment/Highway" unique_id=1424361351 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -3897.6292, 400.891, -775.30774)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = ExtResource("48_wdisv")
 
@@ -3414,8 +3440,8 @@ surface_material_override/0 = ExtResource("48_wdisv")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip6/StaticBody3D" unique_id=771148310]
 shape = ExtResource("56_8dcvt")
 
-[node name="TransportShip7" type="MeshInstance3D" parent="Environment/Highway" unique_id=1114985461]
-transform = Transform3D(-0.18117332, 0, 0.67614806, 0, 0.7, 0, -0.67614806, 0, -0.18117332, -2745.8064, 389.4161, -949.89874)
+[node name="TransportShip7" type="MeshInstance3D" parent="Environment/Highway" unique_id=1114985461 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -2745.8064, 400.891, -968.3483)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = ExtResource("48_wdisv")
 
@@ -4613,7 +4639,7 @@ visible = false
 
 [node name="GrindRail" parent="." unique_id=1673897920 instance=ExtResource("53_yicr8")]
 transform = Transform3D(1, 0, 0, 0, 0.9999999, 0, 0, 0, 0.99999994, -1497.8888, 444.2251, -1331.4576)
-curve = SubResource("Curve3D_sbpow")
+curve = SubResource("Curve3D_p5sac")
 capture_radius = 3.0
 beam_width = 3.0
 beam_depth = 3.0
