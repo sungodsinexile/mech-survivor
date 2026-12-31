@@ -34,7 +34,7 @@ In the 3D view, cyan tiles trace the scan’s easiest clear route, green tiles a
 
 They read the floor once, before the start. They steer round what stands on it, keep off the edges, drop down steps, and hop short holes or drops. They take a hole the whole lane has to cross at whatever speed they arrive with, so give them a run at it. If a hole cannot be jumped, they will fall in it.
 
-They can choose simple rails above floor or spanning a hole, provided the approach and exit have suitable ground and their frame can hop that high (about 4.4 m for Light, 1.9 m for Medium and 0.9 m for Heavy with the saved tuning), but they do not plan to ride something that moves. A crossing that only works by lift is for you, not for them. Every opponent driver works on open ground. The reactive drivers (B to E) plan their route once, right after the floor is read, which takes about two seconds on a course as long as Dry Dock.
+They can choose simple rails above floor or spanning a hole, provided the approach and exit have suitable ground and their frame can hop that high (about 4.4 m for Light, 1.9 m for Medium and 0.9 m for Heavy with the saved tuning), but they do not plan to ride something that moves. A rail that ends high in the air counts if it crosses a hole and every pace from about 200 km/h up lands on clear floor. Start a rail no more than 0.4 m above the deck and pilots can drive straight on without a hop. A crossing that only works by lift is for you, not for them. Every opponent driver works on open ground. The reactive drivers (B to E) plan their route once, right after the floor is read, which takes about two seconds on a course as long as Dry Dock.
 
 ## Checkpoints
 
