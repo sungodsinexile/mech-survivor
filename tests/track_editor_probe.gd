@@ -45,6 +45,21 @@ func run(plugin: EditorPlugin, root: TrackLayout) -> void:
 	history.redo()
 	root.refresh()
 
+	# Tagging several props persists on save without editing the underlying asset.
+	var cars := [MeshInstance3D.new(),MeshInstance3D.new()]
+	for car in cars:
+		root.add_child(car,true)
+		car.owner = root
+	dock._tag_targets(cars,true)
+	var packed_cars := PackedScene.new()
+	packed_cars.pack(root)
+	var saved_layout := packed_cars.instantiate()
+	check("ram target tags survive save",saved_layout.get_node(NodePath(str(cars[0].name))).is_in_group("ram_target") and saved_layout.get_node(NodePath(str(cars[1].name))).is_in_group("ram_target"))
+	saved_layout.free()
+	history.undo()
+	check("undo car tags together",not cars[0].is_in_group("ram_target") and not cars[1].is_in_group("ram_target"))
+	for car in cars: car.free()
+
 	# Exercise the dock controls and native editor history.
 	dock.pick(points[1])
 	await tree.process_frame

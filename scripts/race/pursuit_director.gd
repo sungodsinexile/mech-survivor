@@ -2,6 +2,8 @@ extends RefCounted
 ## Authored intervals, not countdowns. Seeking into a test section and rewinding after
 ## a reset both derive the active encounter from the current road station.
 const DEFAULT := preload("res://cinematics/interloper.tres")
+var rams := preload("res://scripts/race/ram_sequence.gd").new()
+var retry := {}
 var preview := ""
 var opened := false
 var played := {}
@@ -63,15 +65,7 @@ func tick(race: Race, dt: float) -> void:
 	previous_station = m.progress_s
 	if index != active:
 		if active >= 0:
-			actor.hide()
-			if music:
-				music.stop()
-				music.queue_free()
-				music = null
-				Sfx.hold_playlist(race,false)
-			intro.clear_launch()
-			m.rig.pursuit_pull = 0.0
-			_note(race,"pursuit_end")
+			_end(race)
 		active = index
 		elapsed = 0.0
 		pressure = 0.0
@@ -83,6 +77,10 @@ func tick(race: Race, dt: float) -> void:
 			m.rig.pursuit_distance = settings.distance_multiplier
 			m.rig.pursuit_height = settings.extra_height
 			actor.show()
+			rams.begin(race,data.pursuits[active],settings)
+			if not rams.beats.is_empty():
+				retry = {"at":m.global_position,"forward":course.forward(m.progress_s),"gate":race.next_cp,"last":race.last_cp_s,"splits":race.splits.duplicate()}
+			else: retry.clear()
 			_note(race,"pursuit_start")
 			if crossed and not seen.has(active) and m.grounded and not m.grinding() and m.spin_t <= 0.0:
 				intro.begin(race,settings,true)
@@ -105,7 +103,7 @@ func tick(race: Race, dt: float) -> void:
 		Sfx.hold_playlist(race,true)
 		music.play()
 	elapsed += dt
-	# The pursuit is a staging experiment. A slow machine gets crowded, never shot or locked on.
+	# During an attack the sequence takes over the normal flank pose.
 	var fwd := course.forward(m.progress_s).normalized()
 	var pace := maxf(0.0,m.velocity.dot(fwd)) / maxf(1.0,m.tuning.top_speed)
 	pressure = move_toward(pressure,1.0-smoothstep(0.85,1.35,pace),dt*0.55)
@@ -125,8 +123,38 @@ func tick(race: Race, dt: float) -> void:
 	var arrival := smoothstep(0.0,1.2,elapsed)
 	at += Vector3.UP*(1.0-arrival)*6.0
 	actor.global_transform = Transform3D(Basis.looking_at(course.forward(station),Vector3.UP)*Basis(Vector3.FORWARD,bank*0.32),at)
+	rams.tick(race,actor,actor.global_transform,dt)
 	if elapsed <= dt: actor.reset_physics_interpolation()
 
+func retry_after_loss(race: Race) -> void:
+	race.next_cp = retry.gate
+	race.last_cp_s = retry.last
+	race.splits = retry.splits.duplicate()
+	race.safe_recovery.samples.clear()
+	var m := race.player
+	m.place_at(Transform3D(Basis.looking_at(retry.forward),retry.at),0.0,true)
+	m._propulsion_release_required = true
+	race._previous_s = m.progress_s
+	race._previous_position = m.global_position
+	# Re-enter even on instant respawn, keeping the cinematic marked seen.
+	if active >= 0: _end(race)
+	previous_station = INF
+	Game.style_event.emit("TRY AGAIN",0.0)
+	Sfx.play("respawn")
+
+
+func _end(race: Race) -> void:
+	_note(race,"pursuit_end")
+	rams.clear(race)
+	race.player.rig.pursuit_pull = 0.0
+	actor.hide()
+	intro.clear_launch()
+	if music:
+		music.stop()
+		music.queue_free()
+		music = null
+		Sfx.hold_playlist(race,false)
+	active = -1
 
 func _note(race: Race, kind: String) -> void:
 	if race.telemetry.started() and not race.telemetry.truncated:

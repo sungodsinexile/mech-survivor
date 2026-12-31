@@ -143,6 +143,7 @@ var fuel := 0.0
 # All resource quantities use the existing seconds-of-jet capacity.
 # Armor and energy have separate reserves.
 const resource_mode := "separate"
+var pursuit_armor_lock := false
 var armor_charge := 0.0
 var armor_overboost := false
 # A paid directional propulsion session stays committed until neutral input.
@@ -430,7 +431,7 @@ func _recharge_resources(dt: float) -> void:
 		var before := fuel
 		fuel = minf(tuning.fuel_max, fuel + amount)
 		fuel_regained += fuel - before
-	if not armor_overboost:
+	if not armor_overboost and not pursuit_armor_lock:
 		var before := armor_charge
 		armor_charge = minf(tuning.armor_max, armor_charge + minf(tuning.armor_recharge_rate, 0.9) * dt)
 		armor_regained += armor_charge - before
@@ -449,6 +450,14 @@ func speed() -> float:
 func kmh() -> float:
 	return velocity.length() * 3.6
 
+
+func take_ram(fraction: float, forward: Vector3) -> void:
+	if not is_alive() or race_recovering: return
+	_pay_impact(tuning.armor_max * fraction)
+	_disrupt(6.0,tuning)
+	velocity += forward*12.0
+	if rig: rig.add_shake(0.6,forward*10.0)
+	_finish_destruction()
 
 ## A scripted halt preserves gate credit, armor, fuel and cooldowns.
 func stop_for_reveal(direction: Vector3) -> void:

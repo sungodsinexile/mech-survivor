@@ -1,0 +1,79 @@
+extends "res://tests/probe_base.gd"
+## Dry Dock, scripted trajectories on the real road at 504 km/h.
+const DT := 1.0/60.0
+func _run() -> void:
+	await _frames(4)
+	race.set_physics_process(false)
+	player.set_physics_process(false)
+	var c := race.course as AuthoredCourse
+	var span := c.data.pursuits[0]
+	var d = race.director
+	var attack = d.rams
+	var speed := 600.0/3.6 if "--fast" in OS.get_cmdline_user_args() else 140.0
+	var boxes: Array[MeshInstance3D] = []
+	for fraction in d.DEFAULT.charge_beats:
+		var station := lerpf(span.x,span.y,fraction)+52.0
+		var target := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(2,3,6)
+		target.mesh = box
+		c.add_child(target)
+		target.global_position = c.center(station)+Vector3.UP
+		boxes.append(target)
+	for mode in ["hold","dodge","counter"]:
+		race.state = "run"
+		var s := span.x + 3.0
+		player.place_at(c.respawn_xform(s))
+		player.locked = false
+		var lives := player.deaths
+		var lane := 0.0
+		var commits := 0
+		var lost := false
+		if mode == "counter":
+			for target in boxes: target.add_to_group("ram_target")
+		for step in 1100:
+			if attack.phase == attack.Phase.LOCK or attack.phase == attack.Phase.CHARGE:
+				if mode != "hold": lane = move_toward(lane,8,24*DT)
+			elif attack.phase != attack.Phase.TRACK: lane = move_toward(lane,0,24*DT)
+			player.progress_s = s
+			player.global_position = c.center(s)+c.lateral_dir(s)*lane+Vector3.UP
+			player.velocity = c.forward(s)*speed
+			player.grounded = true
+			var before: int = attack.phase
+			d.tick(race,DT)
+			if attack.phase == attack.Phase.LOCK and before != attack.phase: commits += 1
+			if player.race_recovering:
+				lost = true
+				d.tick(race,DT)
+				player.end_race_recovery()
+				race._respawn_destroyed_player()
+				d.tick(race,DT)
+				check("retry near entry without replay",absf(player.progress_s-span.x)<8 and not d.intro.playing and player.is_alive() and attack.hits==0)
+				break
+			s += speed*DT
+			if s>span.y: break
+		if mode == "hold": check("third ram destroys frame",lost and player.deaths==lives+1 and commits==3,str(commits))
+		if mode == "dodge": check("four clean dodges ignore unmarked cars",commits==4 and not lost and attack.hits==0 and player.armor_charge==player.tuning.armor_max,str(commits))
+		if mode == "counter": check("three counters disable attacker",attack.hits==3 and attack.phase==attack.Phase.DOWN and not d.actor.visible and not lost,str([commits,attack.hits]))
+		player.progress_s = span.y + 2
+		d.tick(race,DT)
+		check("escape restores armor regen and camera",not player.pursuit_armor_lock and player.rig.pursuit_pull==0)
+	var layout := TrackLayout.new()
+	layout.geometry_version = 2
+	layout.closed_circuit = false
+	for i in 5:
+		var point := TrackPoint.new()
+		layout.add_child(point)
+		point.position = Vector3(0,0,-200*i)
+		point.race_cue = [0,1,3,2,0][i]
+	var geometry := TrackGeometry.new()
+	geometry.compile(layout)
+	check("authored ram compiles inside pursuit",geometry.pursuits.size()==1 and geometry.ram_stations.size()==1)
+	c.data.ram_stations.assign([span.x+600.0])
+	attack.begin(race,span,d.DEFAULT)
+	check("authored cues replace defaults",attack.beats.size()==1 and attack.beats[0]==span.x+600.0)
+	attack.clear(race)
+	layout.free()
+	await _frames(90) # Let one-shot audio and queued presentation nodes retire.
+	print("RAM: %d failures" % fails)
+	get_tree().quit(fails)

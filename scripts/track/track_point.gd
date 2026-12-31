@@ -14,9 +14,9 @@ const SHAPE_HANDLES := 3
 const SHAPE_GAP := 4
 const SHAPE_NAMES := ["Smooth (auto)", "Straight", "Exact arc", "Drag handles", "Gap (jump)"]
 
-const CUE_NAMES := ["None", "Interloper enters", "Escape"]
+const CUE_NAMES := ["None", "Interloper enters", "Escape", "Ram"]
 @export_group("Race director")
-@export_enum("None","Interloper enters","Escape") var race_cue := 0
+@export_enum("None","Interloper enters","Escape","Ram") var race_cue := 0
 
 ## On an entry, overrides the default reveal. With no cue, plays once on crossing.
 @export var moment: RaceMoment

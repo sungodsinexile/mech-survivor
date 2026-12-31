@@ -40,6 +40,7 @@ func _build_extras() -> void:
 	for b in data.blockers:
 		if b.has("kit"): continue   # the piece brings its own mesh and collision
 		var body := StaticBody3D.new()
+		if b.get("ram",false): body.add_to_group("ram_target")
 		body.collision_layer=Game.LAYER_WORLD
 		body.collision_mask=0
 		add_child(body)

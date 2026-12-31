@@ -23,6 +23,7 @@ var opening_moment: RaceMoment
 var moment_stations := {}
 var cutaways := {}
 var pursuit_moments := {}
+var ram_stations: Array[float] = []
 var pursuits: Array[Vector2] = []
 var world_boundaries := false
 var world_reset_y := -100.0
@@ -239,6 +240,10 @@ func _compile_pursuits(points: Array[TrackPoint]) -> void:
 		if sample < 0:
 			report("Race cue has no road sample.",false,names)
 			continue
+		if cue == 3:
+			if entry < 0: report("Ram needs an earlier Interloper enters cue.",false,names)
+			else: ram_stations.append(distances[sample])
+			continue
 		if cue == 1:
 			if entry >= 0: report("Duplicate pursuit start. Place Escape first.",false,names)
 			else: entry = i
@@ -409,7 +414,7 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 		var radius := maxf(b.size.x,b.size.z)*0.5 if b.shape == 1 else Vector2(b.size.x,b.size.z).length()*0.5
 		if not is_open_sample(q) and (absf(lateral) > widths[q]*0.5+radius or absf((b.position-pos[q]).dot(up[q])) > 4.0):
 			report("%s: bottom centre must be near road surface (%s)." % [b.name,location(q)],true,[str(b.name)]+segment_nodes(q))
-		blockers.append({"name":str(b.name),"position":b.position,"basis":b.basis,"size":b.size,"shape":b.shape,"s":s,"lat":lateral,"r":radius})
+		blockers.append({"name":str(b.name),"ram":b.is_in_group("ram_target"),"position":b.position,"basis":b.basis,"size":b.size,"shape":b.shape,"s":s,"lat":lateral,"r":radius})
 		if Mover.on(b)!=null: blockers[-1]["mover"]=Mover.on(b).settings()
 		if widths[q]*0.5+absf(lateral)-radius < 9.0:
 			report("%s leaves no conservative 9 m passing lane at %s." % [b.name,location(q)],false,[str(b.name)]+segment_nodes(q))

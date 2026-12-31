@@ -17,3 +17,14 @@ extends Resource
 @export_range(8,30,0.5) var separation := 12.0
 @export_range(2,20,0.5) var near_gap := 7.0
 @export_range(8,40,0.5) var far_gap := 16.0
+
+@export_group("Ramming")
+@export var charges_enabled := true
+## Predicted contact points as fractions of the pursuit. Explicit Ram cues replace this list.
+@export var charge_beats := PackedFloat32Array([0.35,0.54,0.73,0.92])
+@export_range(0.3,3.0,0.05) var tracking_seconds := 1.1
+@export_range(0.2,2.0,0.05) var dodge_seconds := 0.6
+@export_range(40,220,5) var closing_speed := 100.0
+@export_range(0.3,3.0,0.05) var recovery_seconds := 0.75
+@export_range(0.0,1.0,0.05) var ram_damage := 0.35
+@export_range(1,8) var hits_to_disable := 3
