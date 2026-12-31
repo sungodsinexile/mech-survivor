@@ -5,6 +5,9 @@ var active := -1
 var elapsed := 0.0
 var pressure := 0.0
 var actor: Node3D
+var intro := preload("res://scripts/race/pursuit_intro.gd").new()
+var seen := {}
+var previous_station := INF
 
 func tick(race: Race, dt: float) -> void:
 	var m := race.player
@@ -12,13 +15,20 @@ func tick(race: Race, dt: float) -> void:
 	var course := race.course as AuthoredCourse
 	if race.state == "run" and m.is_alive() and not m.race_recovering:
 		for i in course.data.pursuits.size():
-			var span := course.data.pursuits[i]
-			if m.progress_s >= span.x and m.progress_s < span.y:
+			var interval := course.data.pursuits[i]
+			if m.progress_s >= interval.x and m.progress_s < interval.y:
 				index = i
 				break
+	var crossed := index >= 0 and previous_station < course.data.pursuits[index].x
+	# A crest or jump can put the machine a few frames above the road.
+	# Keep the crossing pending until landing rather than freezing it midair.
+	if crossed and active < 0 and not seen.has(index) and m.progress_s-course.data.pursuits[index].x < 120.0:
+		if not m.grounded or m.grinding() or m.spin_t > 0.0: return
+	previous_station = m.progress_s
 	if index != active:
 		if active >= 0:
 			actor.hide()
+			intro.clear_launch()
 			m.rig.pursuit_pull = 0.0
 			_note(race,"pursuit_end")
 		active = index
@@ -30,8 +40,14 @@ func tick(race: Race, dt: float) -> void:
 				race.add_child(actor)
 			actor.show()
 			_note(race,"pursuit_start")
-			Game.style_event.emit("RUN",0.0)
-			m.rig.add_shake(0.24)
+			if crossed and not seen.has(active) and m.grounded and not m.grinding() and m.spin_t <= 0.0:
+				intro.begin(race)
+			seen[active] = true
+	if intro.playing:
+		intro.advance(race,actor,dt)
+		if intro.playing: return
+		_note(race,"pursuit_release")
+	intro.launch(dt)
 	if race.pack != null:
 		for rival in race.pack.rivals:
 			# Encourage a chase only once the rival reaches the same authored straight.
@@ -42,14 +58,25 @@ func tick(race: Race, dt: float) -> void:
 	var fwd := course.forward(m.progress_s).normalized()
 	var pace := maxf(0.0,m.velocity.dot(fwd)) / maxf(1.0,m.tuning.top_speed)
 	pressure = move_toward(pressure,1.0-smoothstep(0.85,1.35,pace),dt*0.55)
-	var reveal := smoothstep(0.0,1.1,elapsed)
-	var framing := reveal * maxf(1.0-smoothstep(2.2,4.6,elapsed),0.56*pressure)
-	m.rig.pursuit_pull = framing * Game.camera_settings.number("motion_amount")
-	var right := fwd.cross(Vector3.UP).normalized()
-	var gap := lerpf(19.0,7.0,pressure) + (1.0-reveal)*12.0
-	actor.global_transform = Transform3D(Basis.looking_at(fwd,Vector3.UP),
-		m.global_position - fwd*gap - right*10.0 + Vector3.UP*(1.8+0.45*sin(elapsed*3.0)))
+	var span := course.data.pursuits[active]
+	var u := clampf((m.progress_s-span.x)/(span.y-span.x),0.0,1.0)
+	var pull := 1.0-smoothstep(0.96,1.0,u)
+	m.rig.pursuit_pull = pull * Game.camera_settings.number("motion_amount")
+	# The Interloper gains under braking, flanks the roadway, then banks up
+	# across the bridge. Sample the course behind P1 so the flight follows bends.
+	var gap := lerpf(16.0,6.0,pressure)
+	var station := maxf(0.0,m.progress_s-gap)
+	var side := course.lateral_dir(station)
+	var sweep := smoothstep(0.28,0.66,u)
+	var bank := sin(sweep*PI)
+	var lateral := (m.global_position-course.center(m.progress_s)).dot(side)
+	var offset := lateral + lerpf(-7.5,7.5,sweep)
+	var at := course.center(station)+side*offset+Vector3.UP*(1.4+bank*14.0+0.4*sin(elapsed*3.0))
+	var arrival := smoothstep(0.0,1.2,elapsed)
+	at += Vector3.UP*(1.0-arrival)*6.0
+	actor.global_transform = Transform3D(Basis.looking_at(course.forward(station),Vector3.UP)*Basis(Vector3.FORWARD,bank*0.32),at)
 	if elapsed <= dt: actor.reset_physics_interpolation()
+
 
 func _note(race: Race, kind: String) -> void:
 	if race.telemetry.started() and not race.telemetry.truncated:

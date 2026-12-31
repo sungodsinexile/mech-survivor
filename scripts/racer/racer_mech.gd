@@ -450,6 +450,28 @@ func kmh() -> float:
 	return velocity.length() * 3.6
 
 
+## A scripted halt preserves gate credit, armor, fuel and cooldowns.
+func stop_for_reveal(direction: Vector3) -> void:
+	velocity = Vector3.ZERO
+	heading = direction.slide(Vector3.UP).normalized()
+	throttle_in = 0.0
+	brake_in = 1.0
+	steer_in = 0.0
+	drifting = false
+	boosting = false
+	boost_held = false
+	jetting = false
+	vector_in = Vector2.ZERO
+	propulsion_committed = false
+	propulsion_active_tick = false
+	armor_overboost = false
+	_cancel_side()
+	_cancel_hybrid()
+	_hybrid_held = false
+	_hybrid_neutral_time = INF
+	obstruction.reset()
+
+
 func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
 	obstruction.reset()
 	brace_window = 0.0

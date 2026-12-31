@@ -29,16 +29,23 @@ func _run() -> void:
 	player.progress_s = 190
 	director.tick(race,5.0)
 	check("waiting cannot trigger pursuit",director.actor == null)
+	player.place_at(course.respawn_xform(250))
 	player.progress_s = 250
+	player.grounded = true
 	player.velocity = Vector3.ZERO
 	director.tick(race,1.5)
 	var actor: Node3D = director.actor
-	check("reveal and pullback",actor.visible and player.rig.pursuit_pull > 0.9)
+	check("horizon reveal",actor.visible and director.intro.playing and director.intro.camera.is_current())
+	director.tick(race,2.8)
+	check("warning rider",director.intro.rider.visible and director.intro.caption.text.contains("hell"))
+	director.tick(race,1.1)
+	check("RUN restores chase immediately",not director.intro.playing and player.rig.cam.is_current() and director.intro.caption.text=="RUN!" and player.rig.pursuit_pull>0.9)
+	director.tick(race,1.5)
 	check("interloper outside race and combat",not actor.is_in_group("race_mech") and actor.find_children("*","CollisionObject3D",true,false).is_empty())
 	var close: float = actor.global_position.distance_to(player.global_position)
 	player.velocity = course.forward(250)*player.tuning.top_speed*1.5
 	director.tick(race,4.0)
-	check("speed opens a gap and chase camera returns",actor.global_position.distance_to(player.global_position)>close+4.0 and is_zero_approx(player.rig.pursuit_pull))
+	check("speed opens a gap with sustained framing",actor.global_position.distance_to(player.global_position)>close+4.0 and player.rig.pursuit_pull>0.9)
 	var rival: RacerMech = race.pack.rivals[0]
 	rival.progress_s = 210
 	player.progress_s = 410
@@ -49,10 +56,16 @@ func _run() -> void:
 	check("exit clears encounter",not actor.visible and director.active == -1 and not rival.pursuit_catchup)
 	player.progress_s = 300
 	director.tick(race,1.0)
-	check("retry reuses actor",director.actor == actor and actor.visible)
+	check("retry reuses actor",director.actor == actor and actor.visible and not director.intro.playing)
 	race.state = "finished"
 	director.tick(race,0.1)
 	check("finish restores camera",not actor.visible and player.rig.pursuit_pull == 0)
+	race.state = "run"
+	var seek = preload("res://scripts/race/pursuit_director.gd").new()
+	seek.tick(race,0.1)
+	check("starting inside the interval leaves control alone",seek.active==0 and not seek.intro.playing and player.rig.cam.is_current())
+	race.state = "finished"
+	seek.tick(race,0.1)
 	var obs = player.obstruction
 	player.throttle_in = 0.0
 	check("parked player left alone",not obs.trapped(player,4.0))

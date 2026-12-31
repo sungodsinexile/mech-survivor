@@ -308,8 +308,12 @@ func _testing() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if Game.ui_open or Campaign.active:
+	if Game.ui_open: return
+	if director.intro.playing and event.is_action_pressed("restart"):
+		director.intro.skip = true
+		get_viewport().set_input_as_handled()
 		return
+	if Campaign.active: return
 	if event.is_action_pressed("restart"):
 		Sfx.play("race_reset")
 		get_tree().reload_current_scene()
@@ -383,7 +387,12 @@ func _physics_process(dt: float) -> void:
 	if _telemetry_paused:
 		_telemetry_paused = false
 		telemetry.note_settings(self)
-	if course is AuthoredCourse and not course.data.pursuits.is_empty(): director.tick(self,dt)
+	if course is AuthoredCourse and not course.data.pursuits.is_empty():
+		director.tick(self,dt)
+		if director.intro.playing:
+			player.set_physics_process(false)
+			if pack != null: pack.set_running(false,true)
+			return
 	if state == "finished":
 		return
 	if state == "arrived":

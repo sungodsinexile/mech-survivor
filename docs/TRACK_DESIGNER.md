@@ -23,10 +23,12 @@ On an open V2 road, select one road point at a time in Track Lab.
 
 1. Give the player a clear run out of the last technical corner. Set **Race cue → Interloper enters** on the point where the highway opens.
 2. Set **Race cue → Escape** on a later point before the drop. An unmatched cue produces a warning and no chase. The pair follows those points when you reshape the road.
-3. Save and **Drive track** with rivals. For a short iteration, drive from a point before the entry. Starting inside the interval also works.
+3. Save and **Drive track** with rivals. For a short iteration, drive from a point before the entry. On Dry Dock, start from RoadPoint68 to see the cutaway at RoadPoint69. Starting inside the interval skips directly to pursuit.
 4. Compare coasting with overboost. Watch whether the player chooses to flee and can still read the next car or post as the camera pulls back. Leave a clear sightline on the left for the reveal.
 
-The single sealed pursuer is a non-colliding blockout. It closes as forward speed falls and drops back at speed. It cannot fire, take damage, or change race position. The camera respects the motion amount setting. Rivals more than 80 m behind on the same straight can request forward boost on a clear, nearly straight run. Race exports include `pursuit_start` and `pursuit_end` with time and station.
+The first forward crossing pauses the race clock and rival physics for a 5.3 second reveal. **Enter / Start** skips to **RUN!**, which returns control immediately. There is no second countdown. The rider who skids into view is a cinematic double and cannot affect places or checkpoints. Crossing the same cue again after a reset does not replay the cutaway. If P1 is in the air, grinding or spinning at entry, the director waits up to 120 m for a safe stop, then continues the chase without interrupting the maneuver.
+
+The single sealed pursuer is a non-colliding blockout. It closes as forward speed falls and drops back at speed. It cannot fire, take damage, or change race position. At full camera motion the chase distance is twice the configured high-speed distance, easing back over the final 4% of the interval. Rivals more than 80 m behind on the same straight can request forward boost on a clear, nearly straight run. Race exports include `pursuit_start`, `pursuit_release` (when a cutaway plays), and `pursuit_end` with time and station.
 
 ## Recover from scenery
 

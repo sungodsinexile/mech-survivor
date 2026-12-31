@@ -178,8 +178,8 @@ func _process(dt: float) -> void:
 	var framing_ratio := minf(k, 1.0) * settings.number("speed_framing")
 	var dist := lerpf(settings.number("distance_low"), settings.number("distance_high"), framing_ratio)
 	var height := lerpf(settings.number("height_low"), settings.number("height_high"), framing_ratio) + look_pitch * settings.number("look_pitch_range")
-	dist += pursuit_pull * 34.0
-	height += pursuit_pull * 11.0
+	dist = lerpf(dist,settings.number("distance_high") * 2.0,pursuit_pull)
+	height += pursuit_pull * 4.0
 	var cam_pos := p + Vector3.UP * height - d * dist + d.cross(Vector3.UP) * settings.number("side_offset") + Vector3.UP * (-vy * dist * 0.5 * settings.number("slope_follow"))
 	# Don't dip below the road behind you.
 	if player.course != null:
