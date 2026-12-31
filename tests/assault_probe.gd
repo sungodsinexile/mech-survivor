@@ -17,7 +17,8 @@ func _run() -> void:
 	var attack = d.rams
 	var speed := 600.0/3.6 if "--fast" in OS.get_cmdline_user_args() else 140.0
 	var three := "--three" in OS.get_cmdline_user_args()
-	var preset: RaceMoment = load("res://cinematics/three_waves.tres") if three else d.DEFAULT
+	var preset: RaceMoment = load("res://cinematics/three_waves.tres") if three else d.DEFAULT.duplicate()
+	preset.use_ram_targets = false
 	c.data.pursuit_moments[span.x] = preset
 	race.state = "run"
 	for mode in ["hold","evade","slow","override"]:

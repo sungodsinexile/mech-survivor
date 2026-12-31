@@ -17,6 +17,7 @@ cinematic = ExtResource("2")
 emergency_brake = true
 release_caption = "RUN!"
 silence_music = true
+use_ram_targets = false
 charge_beats = PackedFloat32Array(0.31, 0.61, 0.91)
 tracking_seconds = 0.85
 recovery_seconds = 0.5

@@ -10,6 +10,10 @@ func _run() -> void:
 	var d = race.director
 	var isolated: RaceMoment = d.DEFAULT.duplicate()
 	isolated.weapons_enabled = false
+	isolated.use_ram_targets = false
+	# This fixture tags its own boxes. Authored cars are exercised in target_timing_probe.
+	for car in get_tree().get_nodes_in_group("ram_target"):
+		if c.is_ancestor_of(car): car.remove_from_group("ram_target")
 	c.data.pursuit_moments[span.x] = isolated
 	var attack = d.rams
 	var speed := 600.0/3.6 if "--fast" in OS.get_cmdline_user_args() else 140.0

@@ -85,8 +85,22 @@ func tick(race: Race, seq: Sequence, muzzle: Vector3, pace: float, side: float, 
 	age += dt
 	trace_life -= dt
 	if trace_life <= 0: trace.hide()
-	if age < 0 or spent: return
+	if age < 0: return
 	var window := remaining-pattern.quiet_seconds
+	var duration := pattern.flight_seconds+pattern.stagger_seconds*(pattern.missile_count-1)
+	if spent:
+		# Leave breathing room after a volley. Only start another phrase if the
+		# next car is still far enough away for at least one readable attack.
+		var pause := 1.1
+		var minimum := duration if pattern.missile_count>0 else pattern.burst_seconds
+		if not seq.from_targets or minimum<=0 or window < pause+minimum+0.15: return
+		age = -pause
+		spent = false
+		burst = 0
+		cooldown = 0
+		salvo_hit = false
+		aim = side
+		return
 	if window <= 0:
 		disarm()
 		spent = true
@@ -95,9 +109,14 @@ func tick(race: Race, seq: Sequence, muzzle: Vector3, pace: float, side: float, 
 	if salvo:
 		_fly(race,dt)
 		return
-	var duration := pattern.flight_seconds+pattern.stagger_seconds*(pattern.missile_count-1)
-	var room := pattern.missile_count > 0 and window >= duration
-	if burst < pattern.burst_seconds and (not room or window > duration+dt*1.5):
+	var room := pattern.missile_count > 0 and window >= duration+dt
+	if seq.from_targets and burst == 0 and not room and window < minf(pattern.burst_seconds,0.35):
+		spent = true
+		return
+	var margin := dt*2.5
+	if seq.from_targets and burst==0:
+		margin = maxf(margin,minf(pattern.burst_seconds,0.35))
+	if burst < pattern.burst_seconds and (not room or window > duration+margin):
 		aim = lerpf(aim,side,1.0-exp(-dt/pattern.aim_lag))
 		cooldown -= dt
 		if burst == 0: race.director._note(race,"cannon_fire")

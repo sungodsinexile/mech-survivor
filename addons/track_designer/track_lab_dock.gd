@@ -338,7 +338,7 @@ func _rebuild_selection(nodes: Array) -> void:
 	if not others.is_empty() and selected_points.is_empty() and others.all(func(n: Node): return n is Node3D and n.owner == track and not n is TrackMarker and not n is TrackResetVolume):
 		var target := CheckBox.new()
 		target.text = "Interloper ram target"
-		target.tooltip_text = "Select individual cars or blockers. A charge through their mesh bounds staggers the Interloper. Avoid grouping an entire street."
+		target.tooltip_text = "Mark each car separately. The default pursuit schedules a ram before each reachable car when time allows. Explicit Ram cues override this timing."
 		_selection_box.add_child(target)
 		_bind(target,func(): return others.all(func(n: Node): return n.is_in_group("ram_target")))
 		target.toggled.connect(func(on: bool) -> void: _tag_targets(others,on))
@@ -739,7 +739,7 @@ func _moment_tools(box: VBoxContainer, point: TrackPoint = null) -> void:
 ## The road between this point and the next.
 func _show_stretch(box: VBoxContainer, point: TrackPoint) -> void:
 	if not track.closed_circuit:
-		_choice(box,"Race cue","Place Ram at the intended intercept between Interloper enters and Escape. The first Ram replaces the default pattern.",TrackPoint.CUE_NAMES,
+		_choice(box,"Race cue","Place Ram at the intended intercept between Interloper enters and Escape. The first Ram overrides automatic vehicle timing for this pursuit.",TrackPoint.CUE_NAMES,
 			func() -> int: return point.race_cue,
 			func(i: int) -> void: _set_property([point],"race_cue",i,"Set race cue"))
 	if track.geometry_version == 2:

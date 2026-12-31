@@ -20,7 +20,11 @@ extends Resource
 
 @export_group("Ramming")
 @export var charges_enabled := true
-## Predicted contact points as fractions of the pursuit. Explicit Ram cues replace this list.
+## Plan an intercept before each reachable marked vehicle. Explicit Ram points always win.
+@export var use_ram_targets := true
+## Distance from the intended pass to the front of the target, in metres.
+@export_range(15,60,1,"suffix:m") var counter_lead := 45.0
+## Fallback only. Each number is a fraction of the distance to Escape (0.35 = 35%).
 @export var charge_beats := PackedFloat32Array([0.35,0.54,0.73,0.92])
 @export_range(0.3,3.0,0.05) var tracking_seconds := 1.1
 @export_range(0.2,2.0,0.05) var dodge_seconds := 0.6
