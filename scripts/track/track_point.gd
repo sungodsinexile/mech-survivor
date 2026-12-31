@@ -15,6 +15,13 @@ const SHAPE_GAP := 4
 const SHAPE_NAMES := ["Smooth (auto)", "Straight", "Exact arc", "Drag handles", "Gap (jump)"]
 
 const CUE_NAMES := ["None", "Interloper enters", "Escape", "Ram"]
+func cue_label() -> String:
+	if race_cue != 0: return CUE_NAMES[race_cue].to_upper()
+	return "MOMENT" if moment else ""
+
+func cue_color() -> Color:
+	return [Color("cda4ff"),Color("ffb64f"),Color("50ff99"),Color("ff637e")][race_cue]
+
 @export_group("Race director")
 @export_enum("None","Interloper enters","Escape","Ram") var race_cue := 0
 

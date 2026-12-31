@@ -69,6 +69,14 @@ Select the **Interloper enters** point and use **Preview moment**. Skip the reve
 - **Race log.** Look for ram_tracking, ram_commit, ram_hit, ram_miss, ram_counter and ram_disabled. Run the scripted trajectory probe with `godot --headless --fixed-fps 60 -- --course=custom_Dry%20Dock --test=res://tests/ram_probe.gd`. Add `--fast` for 600 km/h.
 
 
+### Read the pursuit in Track Lab
+
+The road preview labels entry points in orange, Escape in green, Ram in pink and standalone moments in purple. The plan and height maps ring the same points in those colors. The first Escape closes the pursuit.
+
+**Flank** sets the starting side. During free flight the Interloper crosses behind the racer periodically, looks ahead for visible **ram target** meshes and climbs over wide vehicles. Untagged scenery is outside that check. Committed charges still follow the locked line.
+
+In **Sound Board → Combat**, adjust `interloper_missiles` (double chirp at launch), `interloper_track` (rising buzz while lining up) and `interloper_dodge` (sharp lock signal). These play on the Cockpit bus so distance from the camera does not mask the warning.
+
 ### Stage the weapons before a charge
 
 For the full sequence on Dry Dock, select road point 69 and drop `res://cinematics/three_waves.tres` into **Moment**. Save and choose **Preview moment**. This preset uses the example cinematic and places intercepts at 31%, 61% and 91% of the pursuit. If you have your own cinematic, duplicate the preset and assign your scene. Explicit **Ram** points take priority over both presets.

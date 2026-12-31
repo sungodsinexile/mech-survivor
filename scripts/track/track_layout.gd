@@ -168,8 +168,13 @@ func refresh() -> void:
 		for child in get_children():
 			if child is TrackPoint:
 				point_number+=1
-				_dot(child.position,Color(0.2,0.85,1),0.022)
-				_label(str(point_number),child.position,Color.WHITE,Vector2(0,44))
+				var cue: String = child.cue_label()
+				if cue.is_empty():
+					_dot(child.position,Color(0.2,0.85,1),0.022)
+					_label(str(point_number),child.position,Color.WHITE,Vector2(0,44))
+				else:
+					_dot(child.position,child.cue_color(),0.032)
+					_label("%d  •  %s" % [point_number,cue],child.position,child.cue_color(),Vector2(0,52))
 			elif child is TrackBlocker or child is TrackMarker:
 				_dot(child.position,Color(1,0.55,0.2),0.014)
 		update_configuration_warnings()

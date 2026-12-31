@@ -32,6 +32,11 @@ func begin(race: Race, span: Vector2, settings: RaceMoment) -> void:
 	next = 0
 	beats.clear()
 	targets.clear()
+	for node in race.get_tree().get_nodes_in_group("ram_target"):
+		if not race.course.is_ancestor_of(node): continue
+		if node is MeshInstance3D: targets.append(node)
+		for mesh in node.find_children("*","MeshInstance3D",true,false):
+			targets.append(mesh)
 	if not settings.charges_enabled: return
 	var data := (race.course as AuthoredCourse).data
 	for cue in data.ram_stations:
@@ -42,11 +47,6 @@ func begin(race: Race, span: Vector2, settings: RaceMoment) -> void:
 	beats.sort()
 	if beats.is_empty(): return
 	race.player.pursuit_armor_lock = true
-	for node in race.get_tree().get_nodes_in_group("ram_target"):
-		if not race.course.is_ancestor_of(node): continue
-		if node is MeshInstance3D: targets.append(node)
-		for mesh in node.find_children("*","MeshInstance3D",true,false):
-			targets.append(mesh)
 	overlay = CanvasLayer.new()
 	overlay.layer = 4
 	race.add_child(overlay)
@@ -115,7 +115,7 @@ func tick(race: Race, actor: Node3D, flank: Transform3D, dt: float) -> void:
 			time = 0
 			phase = Phase.TRACK
 			_cue("TARGETING",Color("ffd568"))
-			Sfx.play("attack_ready")
+			Sfx.play("interloper_track")
 			race.director._note(race,"ram_tracking")
 		Phase.TRACK:
 			var t := smoothstep(0,tracking,time)
@@ -125,7 +125,7 @@ func tick(race: Race, actor: Node3D, flank: Transform3D, dt: float) -> void:
 				phase = Phase.LOCK
 				time = 0
 				_cue("DODGE!",Color("ff582d"),0.078)
-				Sfx.play("boost_kick")
+				Sfx.play("interloper_dodge")
 				fx.star(actor.global_position+Vector3.UP*7,5.0,Color.ORANGE)
 				race.director._note(race,"ram_commit")
 		Phase.LOCK:

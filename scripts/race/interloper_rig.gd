@@ -17,6 +17,10 @@ var sink := 0.0
 var rise := 0.0
 var thrust := 0.0
 var fx_time := 0.0
+var wing := 0.0
+var intended := 0.0
+var dwell := 0.0
+var clearance := 0.0
 
 func _part(parent: Node3D, kit: KitMesh, mat: Material) -> MeshInstance3D:
 	var piece := MeshInstance3D.new()
@@ -86,7 +90,56 @@ func _ready() -> void:
 	_part(self,hot,heat)
 	reset()
 
-func reset() -> void:
+# Short highway lookahead against the very same vehicles used for counters.
+# Return the roof height to clear, easing into the climb before reaching it.
+func _roof(seq: Sequence, at: Vector3, ahead: Vector3) -> float:
+	var lift := 0.0
+	for car in seq.targets:
+		if not is_instance_valid(car) or not car.mesh or not car.is_visible_in_tree(): continue
+		var box := (car.global_transform * car.get_aabb()).grow(7.0)
+		var origin := Vector3(at.x,box.get_center().y,at.z)
+		var hit: Variant = box.intersects_segment(origin,origin+ahead)
+		if hit == null: continue
+		var fraction := origin.distance_to(hit)/maxf(1.0,ahead.length())
+		lift = maxf(lift,(box.end.y-at.y)*(1.0-smoothstep(0.08,1.0,fraction)))
+	return lift
+
+func flank_pose(course: Course, seq: Sequence, station: float, lateral: float, speed: float, elapsed: float, dt: float) -> Transform3D:
+	var cfg := seq.config
+	var forward := course.forward(station)
+	var across := course.lateral_dir(station)
+	var center := course.center(station) + Vector3.UP*(2.5+0.4*sin(elapsed*3.0))
+	var ahead := forward.slide(Vector3.UP)*maxf(30.0,speed*0.85)
+	var spread := across*cfg.separation
+	var anchor := center+across*lateral
+	var limit := course.road_width(station)*0.5-6.0
+	var flying := seq.phase == Sequence.Phase.FLANK
+	if flying:
+		dwell -= dt
+		var here := _roof(seq,anchor+spread*intended,ahead)
+		var other := _roof(seq,anchor-spread*intended,ahead)
+		var edge := absf(lateral+cfg.separation*intended)>limit
+		var room := absf(lateral-cfg.separation*intended)<=limit
+		if room and (edge or other+3.0<here or (dwell<=0 and other<0.5)):
+			intended = -intended
+			dwell = 4.2
+	var old := wing
+	wing = move_toward(wing,intended,dt*2.5)
+	var blend := smoothstep(-1,1,wing)*2.0-1.0
+	var pos := anchor+spread*blend
+	# Arc above the sightline when crossing behind the pilot.
+	pos.y += maxf(9.0*(1.0-absf(blend)),6.0*(1.0-smoothstep(0,1.2,elapsed)))
+	var lift := _roof(seq,pos,ahead)
+	clearance = maxf(lift,clearance-32.0*dt)
+	pos.y += clearance
+	var roll := (wing-old)/maxf(dt,0.001)*0.13*(1.0-absf(blend))
+	return Transform3D(Basis.looking_at(forward,Vector3.UP)*Basis(Vector3.FORWARD,roll),pos)
+
+func reset(start_side := 0) -> void:
+	wing = -1.0 if start_side == 0 else 1.0
+	intended = wing
+	dwell = 3.5
+	clearance = 0.0
 	transform = Transform3D.IDENTITY
 	last_pace = 0
 	last_side = 0

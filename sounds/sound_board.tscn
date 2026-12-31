@@ -1,5 +1,8 @@
 [gd_scene format=3]
 
+[ext_resource type="AudioStream" path="res://sounds/provisional/interloper_dodge_01.wav" id="interloper_dodge"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/interloper_track_01.wav" id="interloper_track"]
+[ext_resource type="AudioStream" path="res://sounds/provisional/interloper_missiles_01.wav" id="interloper_missiles"]
 [ext_resource type="Script" path="res://scripts/audio/sound_board.gd" id="1_riqr2"]
 [ext_resource type="AudioStream" path="res://sounds/engine_cruise_01.wav" id="2_05r60"]
 [ext_resource type="AudioStream" path="res://sounds/engine_cruise_02.wav" id="3_s1ks3"]
@@ -1110,6 +1113,27 @@ pitch_jitter = 0.08
 min_gap = 0.06
 notes = "A hit that does no damage: armour, a shield's front, a shut weak point."
 also = PackedStringArray()
+
+[node name="interloper_missiles" type="AudioStreamPlayer" parent="Combat"]
+stream = ExtResource("interloper_missiles")
+volume_db = -9.0
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "interloper_missiles"
+
+[node name="interloper_track" type="AudioStreamPlayer" parent="Combat"]
+stream = ExtResource("interloper_track")
+volume_db = -10.0
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "interloper_track"
+
+[node name="interloper_dodge" type="AudioStreamPlayer" parent="Combat"]
+stream = ExtResource("interloper_dodge")
+volume_db = -7.0
+bus = &"Cockpit"
+script = ExtResource("4_056b5")
+key = "interloper_dodge"
 
 [node name="gun" type="AudioStreamPlayer" parent="Combat" unique_id=202574290]
 stream = SubResource("AudioStreamRandomizer_aiayn")

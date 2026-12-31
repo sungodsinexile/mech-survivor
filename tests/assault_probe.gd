@@ -7,6 +7,12 @@ func _run() -> void:
 	player.set_physics_process(false)
 	var c := race.course as AuthoredCourse
 	var span := c.data.pursuits[0]
+	if "--long" in OS.get_cmdline_user_args():
+		var end := c.data.sample_at_point(c.data.source_names.find("RoadPoint84"))
+		span.y = c.data.distances[end]
+		c.data.pursuits[0] = span
+	for sound in ["interloper_missiles","interloper_track","interloper_dodge"]:
+		check(sound+" audible on board",Sfx.has_sound(sound) and Sfx.ev(sound).bus==&"Cockpit")
 	var d = race.director
 	var attack = d.rams
 	var speed := 600.0/3.6 if "--fast" in OS.get_cmdline_user_args() else 140.0
@@ -33,7 +39,7 @@ func _run() -> void:
 		var quiet := true
 		var commits := 0
 		var launch_health := 0.0
-		for step in 1100:
+		for step in ceili((span.y-span.x)/(pace*DT))+1:
 			if attack.phase==attack.Phase.LOCK or attack.phase==attack.Phase.CHARGE:
 				lane = move_toward(lane,10,30*DT)
 			elif attack.phase==attack.Phase.TRACK or attack.phase==attack.Phase.RETURN:
@@ -68,12 +74,37 @@ func _run() -> void:
 			check("burst into volley",weapon.fired>0 and weapon.volleys>0 and weapon.impacts>=3,str([weapon.fired,weapon.volleys,weapon.impacts,commits]))
 			check("fixed markers and no fast cannon damage",fixed and launch_health==player.tuning.armor_max)
 			if mode=="hold": check("one blast per salvo",is_equal_approx(player.armor_charge,0.9*player.tuning.armor_max))
-			else: check("lateral escape and all rams",commits==preset.charge_beats.size() and player.armor_charge==player.tuning.armor_max,str(player.armor_charge))
-		if mode=="evade" and three: check("three volleys",weapon.volleys==3 and weapon.impacts==9)
+			else:
+				# On the full highway two real traffic counters can end the chase early.
+				var disabled: bool = attack.hits==preset.hits_to_disable and attack.phase==attack.Phase.DOWN
+				check("lateral escape until final ram or disable",(commits==preset.charge_beats.size() or disabled) and player.armor_charge==player.tuning.armor_max,str([commits,attack.hits,attack.phase]))
+		if mode=="evade" and three and attack.hits<preset.hits_to_disable: check("three volleys",weapon.volleys==3 and weapon.impacts==9)
 		check("quiet ram window",quiet)
 		player.progress_s = span.y+1
 		d.tick(race,DT)
 		check("weapon cleanup",d.weapons==null and not weapon.gun.playing and not weapon.salvo)
+	# Isolate a single flank on the straight, with fresh test traffic.
+	var rig = d.rig
+	var station := span.x+1100.0
+	var test_car := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	test_car.mesh = box
+	c.add_child(test_car)
+	test_car.global_position = c.center(station)-c.lateral_dir(station)*preset.separation
+	box.size = Vector3(6,16,24)
+	attack.targets.assign([test_car])
+	attack.phase = attack.Phase.FLANK
+	rig.reset(0)
+	rig.flank_pose(c,attack,station,0,140,0,DT)
+	check("blocked flank switches early",rig.intended==1)
+	box.size = Vector3(90,24,30)
+	var pose: Transform3D = rig.flank_pose(c,attack,station,0,140,0,DT)
+	check("wide vehicle cleared overhead",pose.origin.y>=test_car.global_position.y+18)
+	test_car.hide()
+	rig.reset(1)
+	for i in 300: rig.flank_pose(c,attack,station,0,140,i*DT,DT)
+	check("right start crosses on open highway",rig.wing==-1)
+	test_car.queue_free()
 	await _frames(150)
 	print("ASSAULT: %d failures" % fails)
 	get_tree().quit(fails)

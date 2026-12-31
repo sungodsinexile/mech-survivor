@@ -80,7 +80,7 @@ func tick(race: Race, dt: float) -> void:
 			settings = data.pursuit_moments.get(data.pursuits[active].x,DEFAULT)
 			m.rig.pursuit_distance = settings.distance_multiplier
 			m.rig.pursuit_height = settings.extra_height
-			rig.reset()
+			rig.reset(settings.flank)
 			actor.show()
 			rams.begin(race,data.pursuits[active],settings)
 			if not rams.beats.is_empty():
@@ -119,18 +119,13 @@ func tick(race: Race, dt: float) -> void:
 	var u := clampf((m.progress_s-span.x)/(span.y-span.x),0.0,1.0)
 	var pull := 1.0-smoothstep(0.96,1.0,u)
 	m.rig.pursuit_pull = pull * Game.camera_settings.number("motion_amount")
-	# The Interloper gains under braking, holds its flank and banks
+	# The Interloper gains under braking and banks
 	# across the bridge. Sample the course behind P1 so the flight follows bends.
 	var gap := lerpf(maxf(settings.far_gap,settings.near_gap),settings.near_gap,pressure)
 	var station := maxf(0.0,m.progress_s-gap)
 	var side := course.lateral_dir(station)
-	var bank := sin(u*TAU)*0.3
 	var lateral := (m.global_position-course.center(m.progress_s)).dot(side)
-	var offset := lateral + settings.separation * (-1.0 if settings.flank == 0 else 1.0)
-	var at := course.center(station)+side*offset+Vector3.UP*(1.4+absf(bank)*8.0+0.4*sin(elapsed*3.0))
-	var arrival := smoothstep(0.0,1.2,elapsed)
-	at += Vector3.UP*(1.0-arrival)*6.0
-	actor.global_transform = Transform3D(Basis.looking_at(course.forward(station),Vector3.UP)*Basis(Vector3.FORWARD,bank*0.32),at)
+	actor.global_transform = rig.flank_pose(course,rams,station,lateral,pace*m.tuning.top_speed,elapsed,dt)
 	rams.tick(race,actor,actor.global_transform,dt)
 	if active < 0 or not m.is_alive(): return
 	rig.drive(race,rams,pace*m.tuning.top_speed,lateral,weapons != null and weapons.trace.visible,dt)
