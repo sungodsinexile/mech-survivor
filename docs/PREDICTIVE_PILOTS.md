@@ -655,7 +655,7 @@ runs directly on the committed course, with `--course=custom_rail%20gap%20confid
 --shared-tuning --pack --racers=5 --ai=predictive` (also tested at nine
 entrants). Omit `--pack` for controlled opposite-edge overspeed and off-road
 bow tests, including rejection of an intact sidewall and a missed gate.
-No course is changed. Open-ground sessions automatically use Predictive.
+No course is changed.
 
 The rising rail in that fixture ends approximately 15 m above the deck;
 deliberate high-release/landing planning is still outside this policy.

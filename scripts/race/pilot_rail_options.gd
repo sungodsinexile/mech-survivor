@@ -5,6 +5,8 @@ const RouteChoice := preload("res://scripts/race/pilot_route_choice.gd")
 const STEP := 4.0
 const MIN_PROGRESS := 24.0
 const MAX_GAP_ENTRY := 12.0
+## The highest hop of any frame clears this. Each pilot still checks its own before choosing.
+const MAX_ENTRY := 4.4
 
 static func build(course: Course, corridor: RefCounted) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -22,7 +24,7 @@ static func build(course: Course, corridor: RefCounted) -> Array[Dictionary]:
 			if tangent.dot(course.forward(station))<0.90 or absf(tangent.y)>0.18: continue
 			var lat: float = corridor.lateral(station,entry)
 			var height: float = entry.y-corridor.point(station,lat).y
-			if absf(lat)>corridor.limit(station)-0.5 or height < -0.4 or height>3.0: continue
+			if absf(lat)>corridor.limit(station)-0.5 or height < -0.4 or height>MAX_ENTRY: continue
 			# A rail can start a few metres beyond a lip; its entry does not
 			# need road underneath if a grounded launch is available nearby.
 			# More distant airborne transfers still require a separate planner.
@@ -79,7 +81,7 @@ static func build(course: Course, corridor: RefCounted) -> Array[Dictionary]:
 			var exit_tangent := rail.tangent_at(entry_s+direction*length)*direction
 			var exit_height: float = exit.y-corridor.point(last,exit_lat).y
 			var progress := course.delta_s(station,last)
-			if progress<MIN_PROGRESS or exit_height>4.0 or exit_tangent.dot(course.forward(last))<0.85: continue
+			if progress<MIN_PROGRESS or exit_height>MAX_ENTRY or exit_tangent.dot(course.forward(last))<0.85: continue
 			# Use an ordinary tangent release onto a road, not an airborne
 			# shortcut with an untested landing or another rail transfer.
 			var landing := exit+exit_tangent*12.0

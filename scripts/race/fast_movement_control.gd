@@ -18,7 +18,9 @@ func controls(m: RacerMech, course: Course, policy_route: Route, profile: Packed
 	if preview and m.grounded: look=clampf(speed*0.65,15.0,85.0)
 	var gap := {}
 	if course is AuthoredCourse:
-		for g in course.data.gaps:
+		var openings: Array = course.data.gaps
+		if course.ground!=null: openings = openings + course.ground.holes
+		for g in openings:
 			var ahead := course.delta_s(s,float(g.s0))
 			if ahead<maxf(45.0,speed*0.65) and ahead>-(float(g.s1)-float(g.s0)+18.0):
 				gap=g

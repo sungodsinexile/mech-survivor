@@ -125,7 +125,7 @@ var section_test := false
 # Track Lab's "Drive from here": {course, s, speed_kmh}. Empty means the section markers decide.
 var drive_from := {}
 const AI_POLICIES := ["predictive", "fast", "momentum", "momentum_preview", "momentum_economy"]
-var ai_skill := "predictive"
+var ai_skill := "momentum_preview"
 var ai_debug := false
 var ai_profile := false
 # Visual-only far racer foot IK sampling; never changes movement or attack timing.

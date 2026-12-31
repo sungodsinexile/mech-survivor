@@ -4,7 +4,7 @@ extends Resource
 @export_range(1,30) var days := 5
 @export_range(1,10) var events := 3
 @export_range(2,16) var racers := 6
-@export var ai := "momentum"
+@export var ai := "momentum_preview"
 @export var roster := "auto"
 @export var fixed_seed := 0
 @export_range(0.01,100.0) var pack_weight := 1.0

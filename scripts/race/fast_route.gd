@@ -3,6 +3,7 @@ extends RefCounted
 ## Only XZ turning demand enters the speed table. Crests are not corners.
 const Corridor = preload("res://scripts/race/pilot_corridor.gd")
 const STEP := 12.0
+const LANE := 8.0
 const OFFSETS := [0.0, -0.25, 0.25, -0.50, 0.50, -0.75, 0.75, -1.0, 1.0]
 var course: Course
 var corridor: Corridor
@@ -28,8 +29,14 @@ func _init(c: Course, reference_line: RefCounted) -> void:
 		var s := i * step
 		var limit := maxf(0.0, corridor.limit(s) - 1.0)
 		var row := PackedFloat32Array([clampf(reference_line.offset_at(s), -limit, limit)])
-		for f in OFFSETS:
-			row.append(limit * f)
+		var open: bool = c is AuthoredCourse and c.ground!=null and c.data.in_open(s)
+		if open:
+			# A link moves at most 0.9 m sideways per metre: wide floors need lanes close enough to reach.
+			var lanes := maxi(9, ceili(2.0*limit/LANE)+1)
+			for k in lanes: row.append(lerpf(-limit,limit,float(k)/(lanes-1)))
+		else:
+			for f in OFFSETS:
+				row.append(limit * f)
 		rows.append(row)
 		var p := PackedVector3Array()
 		for x in row: p.append(corridor.point(s,x))
@@ -54,15 +61,20 @@ func _init(c: Course, reference_line: RefCounted) -> void:
 		var s := i*step
 		for j in next.size():
 			if closed and i==count and j!=start: continue
+			# Cheapest first. Clearance is the slow part, so stop at the first link that is clear.
+			var links: Array[Vector2] = []
 			for k in costs.size():
 				if not is_finite(costs[k]): continue
 				var dx := rows[i][j]-rows[i-1][k]
 				if absf(dx)>step*0.9: continue
-				var price := costs[k]+dx*dx*0.13+pow(rows[i][j]-rows[i][0],2)*0.012
-				if price>=next[j]: continue
+				links.append(Vector2(costs[k]+dx*dx*0.13+pow(rows[i][j]-rows[i][0],2)*0.012,k))
+			links.sort()
+			for link in links:
+				var k := int(link.y)
 				if not corridor.link_clear(s-step,rows[i-1][k],rows[i][j],step): continue
-				next[j]=price
+				next[j]=link.x
 				parent[j]=k
+				break
 		parents.append(parent)
 		costs=next
 	var last := start

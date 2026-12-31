@@ -265,7 +265,7 @@ func _ready() -> void:
 	_button(tuning, "Camera & vibration", _open_camera_panel)
 	_help(tuning, "Shared across frames: comfort, framing, tracking, position spring and controller feedback.")
 	var pilot := _tab("AI & Racecraft")
-	_help(pilot, "Predictive AI sliders affect policy A only. Select A/B in Session before launching.")
+	_help(pilot, "Predictive AI sliders affect policy A only. Rivals use Momentum preview (D) unless you choose another in Session.")
 	_profile_check = _check(pilot,"Race CPU profiling overlay",Game.set_ai_profile)
 	_rig_lod_check = _check(pilot,"Distant rival foot IK optimization",func(on): Game.rig_ray_lod=on)
 	_rig_pose_check = _check(pilot,"Cached / distant blended poses (IK A/B)",func(on): Game.rig_pose_cache=on)

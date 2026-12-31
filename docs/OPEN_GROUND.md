@@ -25,7 +25,7 @@ In the 3D view, cyan tiles trace the scan’s easiest clear route, green tiles a
 
 ## How the lane is read
 
-- Floor counts from 3 m above the lane to 15 m below it. So **the lane picks the level**: run it along the upper deck and the deck underneath is ignored.
+- Floor counts from 3 m above the lane to 15 m below it. Floor that climbs away from a low lane is followed, up to 15 m above it. So **the lane picks the level**: run it along the upper deck and the deck underneath is ignored.
 - In legacy boundary mode, falling more than 16 m below the lane puts you back at the last checkpoint. World boundaries can override this (below).
 - **Rivals stay inside the lane's width.** Make it as wide as the part you want them to use.
 - You can leave the lane yourself. You only have to pass each gate within its width.
@@ -34,7 +34,7 @@ In the 3D view, cyan tiles trace the scan’s easiest clear route, green tiles a
 
 They read the floor once, before the start. They steer round what stands on it, keep off the edges, drop down steps, and hop short holes or drops. They take a hole the whole lane has to cross at whatever speed they arrive with, so give them a run at it. If a hole cannot be jumped, they will fall in it.
 
-They can choose simple rails above floor or spanning a hole, provided the approach and exit have suitable ground, but they do not plan to ride something that moves. A crossing that only works by lift is for you, not for them. Open ground always uses the Predictive pilot.
+They can choose simple rails above floor or spanning a hole, provided the approach and exit have suitable ground and their frame can hop that high (about 4.4 m for Light, 1.9 m for Medium and 0.9 m for Heavy with the saved tuning), but they do not plan to ride something that moves. A crossing that only works by lift is for you, not for them. Every opponent driver works on open ground. The reactive drivers (B to E) plan their route once, right after the floor is read, which takes about two seconds on a course as long as Dry Dock.
 
 ## Checkpoints
 
@@ -64,6 +64,14 @@ godot --headless --path . -- --test=res://tests/open_ground_probe.gd --build --c
 
 The editor side is covered by the Track Lab editor test in [the track guide](TRACK_DESIGNER.md).
 
+To check that every rival can finish a course, and see where the others stop:
+
+```sh
+godot --headless --fixed-fps 60 --path . -- --course=custom_Dry%20Dock --pack --racers=6 --rival-frames=medium --shared-tuning --seconds=280 --test=res://tests/course_completion_benchmark.gd
+```
+
+Run it for `light`, `medium` and `heavy`. A rail or jump that only one frame can reach shows up here.
+
 ## World-boundary courses (V2)
 
 For a multilevel course, turn on **World boundaries** in Track Lab → Track settings.
@@ -91,7 +99,7 @@ retain their previous behavior.
 5. Put checkpoints on settled floor after the landing. **Restart side** biases the fallback on open ground in metres from the guide, positive to the right. Orange marks the request. Select an open point to see the actual scanned fallback or a warning. The scan looks for clear floor up to 60 m back. If none exists, move the checkpoint before testing, since the default guide fallback may be airborne. A marker that excludes the ordinary driving line can still strand rivals. Test both routes in a pack.
 
 Recovery uses a small per-racer history (5 samples/s, up to 50); only grounded,
-non-grinding, upright positions in the currently credited race sector qualify.
+non-grinding, upright positions on or near the lane in the currently credited race sector qualify.
 On reset, the newest candidate with clear stable floor and body clearance is used,
 otherwise the existing checkpoint/grid recovery applies. An AI that missed a gate
 still goes back to its last credited gate. No gate credit is created by a reset.
