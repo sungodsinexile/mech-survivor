@@ -18,3 +18,4 @@ shader_parameter/grit = 0.75
 shader_parameter/joints = 0.0
 shader_parameter/crack_m = 30.0
 shader_parameter/pitting = 1.0
+shader_parameter/break_repeats = true

@@ -29,6 +29,7 @@ To make another, duplicate one under a new name. Track decks need `track_deck.gd
 | Slab M, Turn Deg | Slab size, and turning the slabs to follow the road (concrete) |
 | Coupling M | Distance between full-width bars (deck). Under 37 m they flicker at 400 km/h |
 | Grit | Loose sand and gravel (concrete) |
+| Break Repeats | Turns and shifts the pattern at random in patches, so wide ground and big rocks don't look wallpapered. On in rough_ground, off in sluice_concrete. Costs more texture reads |
 
 ## Why the old floor looked flat
 

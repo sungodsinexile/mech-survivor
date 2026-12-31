@@ -33,6 +33,8 @@ uniform float crack_m : hint_range(4.0, 80.0) = 22.0;
 /** Walls take less than the ground does. */
 uniform float wall_damage : hint_range(0.0, 1.0) = 0.6;
 uniform float pitting : hint_range(0.0, 1.0) = 0.5;
+/** Breaks the pattern into patches, each turned and shifted at random, so wide ground and big rocks don't repeat like wallpaper. Costs more texture reads. */
+uniform bool break_repeats = false;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -40,6 +42,40 @@ varying vec3 world_normal;
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = MODEL_NORMAL_MATRIX * NORMAL;
+}
+
+// Both damage textures from randomly turned patches on a triangle grid. A pixel lies between three
+// patches. Most are nearly all one patch, and the ones that hardly count are never read.
+void scattered(vec2 uv, vec2 gx, vec2 gy, float seed, out vec4 masks, out vec4 slopes) {
+	vec2 grid = uv * 1.7;
+	grid = vec2(grid.x - grid.y * 0.57735, grid.y * 1.15470);
+	vec2 base = floor(grid);
+	vec2 f = grid - base;
+	float upper = step(1.0, f.x + f.y);
+	float side = 2.0 * upper - 1.0;
+	vec3 weight = vec3((f.x + f.y - 1.0) * side, upper - f.y * side, upper - f.x * side);
+	vec2 corner[3] = {base + upper, base + vec2(upper, 1.0 - upper), base + vec2(1.0 - upper, upper)};
+	weight = pow(max(weight, vec3(0.0)), vec3(7.0));
+	weight /= weight.x + weight.y + weight.z;
+	masks = vec4(0.0);
+	slopes = vec4(0.0);
+	float total = 0.0;
+	for (int i = 0; i < 3; i++) {
+		if (weight[i] < 0.03) { continue; }
+		vec2 id = corner[i] + seed;
+		float turn = hash21(id) * TAU;
+		mat2 spin = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn)));
+		vec2 at = spin * uv + vec2(hash21(id + 19.0), hash21(id + 47.0));
+		// Some patches are barely cracked, so the most recognizable cracks don't keep turning up.
+		vec4 strength = vec4(smoothstep(0.15, 0.75, hash21(id + 83.0)), 1.0, 1.0, 1.0);
+		masks += weight[i] * strength * textureGrad(wear_masks, at, spin * gx, spin * gy);
+		vec4 bump = (textureGrad(wear_slopes, at, spin * gx, spin * gy) * 2.0 - 1.0) * strength.rrba;
+		// Turned back, or the light would come from a different side in every patch.
+		slopes += weight[i] * vec4(bump.rg * spin, bump.ba * spin);
+		total += weight[i];
+	}
+	masks /= total;
+	slopes /= total;
 }
 
 void fragment() {
@@ -69,10 +105,19 @@ void fragment() {
 	// Two copies of the damage, the second larger and turned, so the tile doesn't show.
 	vec2 uv = at / crack_m;
 	mat2 turn = mat2(vec2(0.342, 0.177), vec2(-0.177, 0.342));
-	vec4 big = textureGrad(wear_masks, turn * uv, turn * gx / crack_m, turn * gy / crack_m);
-	vec4 mask = textureGrad(wear_masks, uv, gx / crack_m, gy / crack_m);
-	vec4 bump = textureGrad(wear_slopes, uv, gx / crack_m, gy / crack_m) * 2.0 - 1.0;
-	vec4 big_bump = textureGrad(wear_slopes, turn * uv, turn * gx / crack_m, turn * gy / crack_m) * 2.0 - 1.0;
+	vec4 big;
+	vec4 mask;
+	vec4 bump;
+	vec4 big_bump;
+	if (break_repeats) {
+		scattered(uv, gx / crack_m, gy / crack_m, 0.0, mask, bump);
+		scattered(uv * 0.385, gx * 0.385 / crack_m, gy * 0.385 / crack_m, 113.0, big, big_bump);
+	} else {
+		big = textureGrad(wear_masks, turn * uv, turn * gx / crack_m, turn * gy / crack_m);
+		mask = textureGrad(wear_masks, uv, gx / crack_m, gy / crack_m);
+		bump = textureGrad(wear_slopes, uv, gx / crack_m, gy / crack_m) * 2.0 - 1.0;
+		big_bump = textureGrad(wear_slopes, turn * uv, turn * gx / crack_m, turn * gy / crack_m) * 2.0 - 1.0;
+	}
 
 	// Slabs. Joints wander a little, because the edges have crumbled.
 	vec2 size = ground ? slab_m : lift_m;
@@ -105,8 +150,15 @@ void fragment() {
 	coat *= 1.0 - 0.10 * smoothstep(0.52, 0.58, cloud) - 0.07 * smoothstep(0.72, 0.76, cloud);
 	if (staining > 0.0) {
 		vec2 k = ground ? vec2(0.045, 0.012) : vec2(0.11, 0.012);
-		float streak = textureGrad(wear_masks, at * k, gx * k, gy * k).b;
-		float from_joint = ground ? 0.5 : 1.0 - fract(at.y / size.y);
+		float streak;
+		if (break_repeats && (ground || joints <= 0.0)) {
+			streak = big.b; // bare ground and rock get stains, as streaks would line up in rows
+		} else {
+			vec2 shift = break_repeats ? vec2(hash21(slab + 23.0), hash21(slab + 59.0)) : vec2(0.0);
+			streak = textureGrad(wear_masks, at * k + shift, gx * k, gy * k).b;
+		}
+		// Water runs from the joint above. Without joints there is nothing for it to run from.
+		float from_joint = ground ? 0.5 : mix(0.5, 1.0 - fract(at.y / size.y), joints);
 		float wet = smoothstep(0.60, 0.68, streak * 0.75 + 0.35 * (1.0 - from_joint));
 		coat = mix(coat, coat * runoff * 2.1, wet * staining * 0.6);
 	}
