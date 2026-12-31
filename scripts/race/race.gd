@@ -51,6 +51,7 @@ var _previous_position := Vector3.ZERO
 var _freeform_checked := false
 var _ground_read := false
 const SafeRecovery := preload("res://scripts/race/safe_recovery.gd")
+var _lost_in_pursuit := false
 var safe_recovery := SafeRecovery.new()
 var _course_error := ""
 var section_exit_speed := 0.0
@@ -606,6 +607,7 @@ func _apply_section_entry() -> void:
 	_previous_s=player.progress_s
 
 func _on_destroyed() -> void:
+	_lost_in_pursuit = director.active >= 0 and not director.retry.is_empty() and director.rams.phase != director.rams.Phase.DOWN
 	if Game.race_recovery_delay>0.0 and state=="run":
 		player.begin_race_recovery(Game.race_recovery_delay)
 		Game.style_event.emit("FRAME LOST", 0.0)
@@ -616,6 +618,10 @@ func _on_destroyed() -> void:
 func _respawn_destroyed_player() -> void:
 	telemetry.note_reset(self, player, "armor depleted")
 	_fade = 1.0
+	if _lost_in_pursuit:
+		_lost_in_pursuit = false
+		director.retry_after_loss(self)
+		return
 	var s := last_cp_s
 	if section_test and course is AuthoredCourse:
 		s = (course as AuthoredCourse).data.section_start

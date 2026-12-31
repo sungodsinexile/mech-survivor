@@ -335,6 +335,13 @@ func _rebuild_selection(nodes: Array) -> void:
 	elif others.is_empty():
 		_layers(_selection_box,null)
 		_text(_selection_box, "Nothing selected. Click a numbered point in the 3D view or on the map. Hold Shift to select several.", true)
+	if not others.is_empty() and selected_points.is_empty() and others.all(func(n: Node): return n is Node3D and n.owner == track and not n is TrackMarker and not n is TrackResetVolume):
+		var target := CheckBox.new()
+		target.text = "Interloper ram target"
+		target.tooltip_text = "Select individual cars or blockers. A charge through their mesh bounds staggers the Interloper. Avoid grouping an entire street."
+		_selection_box.add_child(target)
+		_bind(target,func(): return others.all(func(n: Node): return n.is_in_group("ram_target")))
+		target.toggled.connect(func(on: bool) -> void: _tag_targets(others,on))
 	if track.geometry != null and (selected_points.size() != 1 or not selected_points[0].is_open()): track.hide_floor()
 	if selected_points.is_empty() and others.size() == 1 and not others[0] is TrackResetVolume and not others[0].has_method("build_scatter"): _show_movement(_selection_box, others[0])
 	_binding_scope = ""
@@ -732,10 +739,10 @@ func _moment_tools(box: VBoxContainer, point: TrackPoint = null) -> void:
 ## The road between this point and the next.
 func _show_stretch(box: VBoxContainer, point: TrackPoint) -> void:
 	if not track.closed_circuit:
-		_choice(box,"Race cue","Pair Interloper enters with Escape farther along the road.",TrackPoint.CUE_NAMES,
+		_choice(box,"Race cue","Place Ram at the intended intercept between Interloper enters and Escape. The first Ram replaces the default pattern.",TrackPoint.CUE_NAMES,
 			func() -> int: return point.race_cue,
 			func(i: int) -> void: _set_property([point],"race_cue",i,"Set race cue"))
-	if track.geometry_version == 2: _moment_tools(box,point)
+	if track.geometry_version == 2 and point.race_cue != 3: _moment_tools(box,point)
 	box.add_child(HSeparator.new())
 	var points := TrackEdit.points_of(track)
 	if not track.closed_circuit and point == points[-1]:
@@ -912,6 +919,19 @@ func _show_kit_piece(box: VBoxContainer, piece: KitPiece) -> void:
 	_bind(solid, func() -> Variant: return piece.obstacle)
 	_choice(box, "Paint", "", ["Teal", "Red", "Ochre", "Bone"], func() -> int: return piece.hull_paint, func(i: int) -> void: _set_property([piece], "hull_paint", i, "Paint kit piece"))
 
+
+func _tag_targets(nodes: Array, on: bool) -> void:
+	var undo := plugin.get_undo_redo()
+	undo.create_action("Set Interloper ram targets",UndoRedo.MERGE_DISABLE,track)
+	for node: Node in nodes:
+		if node.is_in_group("ram_target") == on: continue
+		if on:
+			undo.add_do_method(node,"add_to_group","ram_target",true)
+			undo.add_undo_method(node,"remove_from_group","ram_target")
+		else:
+			undo.add_do_method(node,"remove_from_group","ram_target")
+			undo.add_undo_method(node,"add_to_group","ram_target",true)
+	undo.commit_action()
 
 ## Movement of the selected object, or of the object whose Mover is selected.
 func _show_movement(box: VBoxContainer, node: Node) -> void:

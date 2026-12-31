@@ -106,5 +106,6 @@ func _run() -> void:
 	player.brace_cooldown = 0.0
 	player.heading = forward
 	check("square impact pops up facing downtrack",player._try_brace(forward*95,-forward) and player.heading.is_equal_approx(forward) and player.velocity.y>0 and player.velocity.slide(Vector3.UP).is_zero_approx())
+	await _frames(90) # Let one-shot audio and queued presentation nodes retire.
 	print("PURSUIT: %d failures" % fails)
 	get_tree().quit(fails)
