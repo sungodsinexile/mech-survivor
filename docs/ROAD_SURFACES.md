@@ -8,6 +8,10 @@ Two shaders that give the ground depth: a drone-laid track deck for built road, 
 
 **Track.** Select road points and open the Track Lab dock. **Surface** sets the road from each selected point to the next. **Whole track** sets every stretch left on *Same as track*. To damage a stretch, select its points and choose *Drone deck, wrecked*.
 
+**Color.** *Color* repaints the selected stretch and *Track color* the rest. Grip panels, frame and underside follow it. Scuffs, dust, the center channel and the edge line don't. *Reset* goes back. The standard road can't be colored, so give it a surface first. The other colors are in the surface material.
+
+**Thickness.** The road is a slab with sides, end caps and an underside, 1.5 m deep unless you change *Thickness*. 0 brings back the thin sheet. Leave room for it where track crosses over track. Machines still collide with the top alone, so one jumping from below passes through the slab.
+
 **Scenery and ground.** Drag a preset from `res://materials/surfaces/` onto **Material Override**, as with the illustrated materials. Keep these on things that stay still.
 
 | Preset | For |
@@ -29,6 +33,7 @@ To make another, duplicate one under a new name. Track decks need `track_deck.gd
 | Slab M, Turn Deg | Slab size, and turning the slabs to follow the road (concrete) |
 | Coupling M | Distance between full-width bars (deck). Under 37 m they flicker at 400 km/h |
 | Grit | Loose sand and gravel (concrete) |
+| Underside Light | How bright the sides and underside are, as the sun never reaches them (deck) |
 | Break Repeats | Turns and shifts the pattern at random in patches, so wide ground and big rocks don't look wallpapered. On in rough_ground, off in sluice_concrete. Costs more texture reads |
 
 ## Why the old floor looked flat
@@ -51,7 +56,7 @@ Measured over one second at 400 km/h in Dry Dock, 640 x 360. The number is how m
 ## Limits
 
 - **Graphics card cost has not been measured.** Compare frame time in Dry Dock on the laptop with the surfaces on and off.
-- Depth is drawn, not modeled. The channel and slots shift as you pass over them, but the outline of the road is still a thin edge.
+- The slab's outline is modeled. The channel, slots and girder bays are drawn on.
 - Surfaces need a V2 Track Lab road. Mountain descent and the older courses keep theirs.
 - Assigned surfaces stay visible with **Illustrated materials** off, and don't follow the palette.
 - Concrete slabs line up with the world, not the road. Use **Turn Deg** where that shows.

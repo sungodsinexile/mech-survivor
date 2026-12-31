@@ -227,6 +227,7 @@ static func _copy_of(source: TrackPoint) -> TrackPoint:
 	point.name = "RoadPoint"
 	point.road_width = source.road_width
 	point.road_surface = source.road_surface
+	point.road_color = source.road_color
 	point.bank_deg = source.bank_deg
 	point.left_wall = source.left_wall
 	point.right_wall = source.right_wall

@@ -55,6 +55,9 @@ var warnings: Array[String] = []
 var fingerprint := ""
 ## Look of the road leaving each road point. Null is the standard road.
 var surfaces: Array[ShaderMaterial] = []
+## Its picked color, transparent for none, and the depth of the slab under it.
+var colors: Array[Color] = []
+var thickness := 0.0
 ## Course this was compiled from; AuthoredCourse reloads its scenery from here.
 var source_id := ""
 var kit_blocks: Array[Dictionary] = []
@@ -131,9 +134,14 @@ func compile(layout: Node) -> void:
 		source.append(["world_boundaries",world_reset_y,gate_extra_width,gate_below,gate_above])
 	# Looks only, so surfaces stay out of `source` and never start new ghosts.
 	var whole: ShaderMaterial = layout.get("road_surface") if version==2 else null
+	var whole_color := Color(0,0,0,0)
+	if version==2 and layout is TrackLayout:
+		whole_color=layout.road_color
+		thickness=maxf(layout.road_thickness,0.0)
 	for child in layout.get_children():
 		if child is TrackPoint:
 			points.append(child)
+			colors.append(child.road_color if child.road_color.a>0.0 and version==2 else whole_color)
 			surfaces.append(child.road_surface if child.road_surface!=null and version==2 else whole)
 			source_names.append(str(child.name))
 			source.append([child.position, child.road_width, child.bank_deg, child.left_wall, child.right_wall])
@@ -499,6 +507,12 @@ func in_open(s: float) -> bool:
 func surface_of(i: int) -> ShaderMaterial:
 	if surfaces.is_empty() or i<0 or i>=source_segments.size(): return null
 	return surfaces[clampi(source_segments[i],0,surfaces.size()-1)]
+
+## [surface, color] here. Stretches that match are drawn together.
+func look_of(i: int) -> Array:
+	var surface := surface_of(i)
+	if surface==null: return [null,Color(0,0,0,0)]
+	return [surface,colors[clampi(source_segments[i],0,colors.size()-1)]]
 
 func has_no_road(i: int) -> bool:
 	return is_gap_sample(i) or is_open_sample(i)

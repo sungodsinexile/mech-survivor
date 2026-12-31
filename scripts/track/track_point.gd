@@ -32,6 +32,9 @@ const CUE_NAMES := ["None", "Interloper enters", "Escape"]
 ## Look of the road from this point to the next. Empty uses the track's own Road surface.
 ## Looks only: grip, collision and ghosts don't change. See docs/ROAD_SURFACES.md.
 @export var road_surface: ShaderMaterial
+## Color of the road from this point to the next. Fully transparent uses the track's own color.
+## Only roads with a surface can be colored.
+@export var road_color := Color(0,0,0,0)
 
 @export_group("V2 — outgoing horizontal segment")
 ## Shape of the road from this point to the next. Gap: no road at all. This point is the lip and

@@ -27,6 +27,11 @@ signal rebuilt
 ## Look of the whole road, such as res://materials/surfaces/drone_deck.tres. Empty keeps the
 ## standard road. A road point can use a different one for the stretch after it.
 @export var road_surface: ShaderMaterial
+## Color of the whole road. Fully transparent keeps the surface's own color.
+@export var road_color := Color(0,0,0,0)
+## Depth of the slab under the road in metres (V2). 0 is a thin sheet you can't see from below.
+## Looks only: machines still collide with the top alone.
+@export_range(0.0,10.0,0.1) var road_thickness := 1.5
 @export_group("Race experiments")
 @export var wall_brace := false
 @export_group("World boundaries (V2)")
@@ -85,9 +90,9 @@ func _process(dt: float) -> void:
 	# Follow edits closely on a normal track, and back off when one takes long to rebuild.
 	if _wait < maxf(0.12,_rebuild_seconds*4.0): return
 	_wait=0.0
-	var signature := str([road_surface,checkpoint_spacing,global_transform,geometry_version,closed_circuit,race_to_finish,round_sharp_joins,section_speed_kmh,section_charge_fraction,show_surface_normals,world_boundaries,world_reset_y,gate_extra_width,gate_below,gate_above])
+	var signature := str([road_surface,road_color,road_thickness,checkpoint_spacing,global_transform,geometry_version,closed_circuit,race_to_finish,round_sharp_joins,section_speed_kmh,section_charge_fraction,show_surface_normals,world_boundaries,world_reset_y,gate_extra_width,gate_below,gate_above])
 	for c in get_children():
-		if c is TrackPoint: signature+=str([c.name,c.position,c.road_width,c.bank_deg,c.left_wall,c.right_wall,c.road_surface,c.v2_properties()])
+		if c is TrackPoint: signature+=str([c.name,c.position,c.road_width,c.bank_deg,c.left_wall,c.right_wall,c.road_surface,c.road_color,c.v2_properties()])
 		elif c is TrackBlocker: signature+=str([c.name,c.transform,c.shape,c.size])
 		elif c is TrackMarker: signature+=str([c.name,c.position,c.kind,c.gate_settings()])
 		elif c is TrackResetVolume: signature+=str([c.name,c.transform,c.size])
@@ -121,6 +126,7 @@ func refresh() -> void:
 					var shown := _show_mesh(chunk[i],mats[i])
 					# Real surfaces in the editor too. A track with a problem still draws red.
 					if i==0 and chunk.size()>3 and geometry.errors.is_empty(): TrackRoadMesh.dress(shown,chunk[3],shown.material_override)
+				if chunk.size()>4 and chunk[4]!=null: _show_mesh(chunk[4],mats[1].darkened(0.35))
 			for b in geometry.blockers:
 				if b.has("kit"): continue
 				var mi := _show_mesh(TrackGeometry.blocker_mesh(b),Color(1,0.48,0.13))

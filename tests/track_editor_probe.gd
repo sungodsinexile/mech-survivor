@@ -166,6 +166,14 @@ func run(plugin: EditorPlugin, root: TrackLayout) -> void:
 	history.undo()
 	root.refresh()
 	check("width undo", root.geometry.fingerprint == before)
+	var pickers: Array = dock._selection_box.find_children("*", "ColorPickerButton", true, false)
+	check("color pickers for the stretch and the track", pickers.size() == 2)
+	if pickers.size() == 2:
+		var width_before: float = points[1].road_width
+		pickers[0].color_changed.emit(Color.RED)
+		check("picked color reaches every selected point", points[1].road_color == Color.RED and points[2].road_color == Color.RED)
+		pickers[0].get_parent().get_child(1).pressed.emit()
+		check("reset clears it", points[1].road_color.a == 0.0 and points[1].road_width == width_before)
 
 	# Exact arc with a radius.
 	dock.pick(points[1])

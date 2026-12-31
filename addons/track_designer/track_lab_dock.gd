@@ -415,9 +415,16 @@ func _show_points(box: VBoxContainer) -> void:
 	_choice(box, "Surface", "Look of the road from here to the next point. Select several points to cover a longer stretch. Looks only: grip and ghosts don't change.", ["Same as track"] + looks.map(_surface_name),
 		func() -> int: return looks.find(one.road_surface) + 1,
 		func(i: int) -> void: _set_property(selected_points, "road_surface", looks[i - 1] if i > 0 else null, "Change road surface"))
+	_color(box, "Color", "Color of the road from here to the next point, plates, frame and underside together. Needs a surface. Reset goes back to the track's color.",
+		func() -> Color: return _shown_color(one),
+		func(c: Color) -> void: _set_property(selected_points, "road_color", c, "Change road color"))
 	_choice(box, "Whole track", "Look of every stretch set to Same as track.", ["Standard road"] + looks.map(_surface_name),
 		func() -> int: return looks.find(track.road_surface) + 1,
 		func(i: int) -> void: _set_property([track], "road_surface", looks[i - 1] if i > 0 else null, "Change track surface"))
+	_color(box, "Track color", "Color of every stretch that hasn't got its own. Reset goes back to the surface's own color.",
+		func() -> Color: return _shown_color(null),
+		func(c: Color) -> void: _set_property([track], "road_color", c, "Change track color"))
+	_track_number(box, "Thickness", "Depth of the slab under the whole track. 0 is a thin sheet you can't see from below. Looks only: machines collide with the top alone.", "road_thickness", 0, 10, 0.1, "m")
 	_choice(box, "Slope", "Automatic follows the heights of the points around it. By hand fixes the slope at this point.", ["Automatic", "Set by hand"],
 		func() -> int: return int(one.custom_grade),
 		func(i: int) -> void: _set_property(selected_points, "custom_grade", i == 1, "Change slope"))
@@ -441,6 +448,31 @@ func _road_surfaces() -> Array:
 		var look := load(folder + file) as ShaderMaterial
 		if look != null and look.shader != null and look.shader.resource_path.get_file().begins_with("track_"): found.append(look)
 	return found
+
+
+## The color a stretch ends up with, or the whole track without a point.
+func _shown_color(point: TrackPoint) -> Color:
+	if point != null and point.road_color.a > 0.0: return point.road_color
+	if track.road_color.a > 0.0: return track.road_color
+	var look := point.road_surface if point != null and point.road_surface != null else track.road_surface
+	if look == null: return Color(0.5, 0.5, 0.5)
+	var own: Variant = look.get_shader_parameter("plate")
+	if own == null: own = RenderingServer.shader_get_parameter_default(look.shader.get_rid(), "plate")
+	return own if own is Color else Color(0.71, 0.74, 0.68)
+
+
+func _color(parent: Control, title: String, help: String, read: Callable, write: Callable) -> void:
+	var row := HBoxContainer.new()
+	var button := ColorPickerButton.new()
+	button.edit_alpha = false
+	button.size_flags_horizontal = SIZE_EXPAND_FILL
+	button.color_changed.connect(func(c: Color) -> void: write.call(Color(c, 1.0)))
+	row.add_child(button)
+	_button(row, "Reset", "Stop using a picked color here.", func() -> void:
+		write.call(Color(0, 0, 0, 0))
+		_sync_fields())
+	_field(parent, title, help, row)
+	_bind(button, read)
 
 
 func _surface_name(look: ShaderMaterial) -> String:
@@ -1474,6 +1506,8 @@ func _sync_field(binding: Dictionary) -> void:
 		control.allow_greater = value > control.max_value
 		control.allow_lesser = value < control.min_value
 		if not is_equal_approx(control.value, value): control.set_value_no_signal(value)
+	elif control is ColorPickerButton:
+		if not control.color.is_equal_approx(value): control.color = value
 	elif control is OptionButton:
 		if control.selected != value: control.select(value)
 	elif control is CheckBox: control.set_pressed_no_signal(value)

@@ -22,7 +22,7 @@ static func ring_runs(g: TrackGeometry) -> Array[PackedInt32Array]:
 			var end := mini(run.y,i+longest)
 			# A cross-section exactly where one surface gives way to another.
 			for k in range(i+1,end):
-				if g.surface_of(k%g.n)!=g.surface_of(i%g.n):
+				if g.look_of(k%g.n)!=g.look_of(i%g.n):
 					end=k
 					break
 			while end>i+1 and not _span_ok(g,i,end): end=i+maxi(1,(end-i) >> 1)
@@ -68,7 +68,8 @@ static func build(g: TrackGeometry) -> Array:
 	var metres := PackedVector2Array()
 	var halves := PackedVector2Array()
 	var tangents := PackedFloat32Array()
-	var by_surface := {}
+	var by_look := {}
+	var slabs := {}
 	var walls := KitMesh.new()
 	var strip := KitMesh.new()
 	for rings in runs:
@@ -99,10 +100,15 @@ static func build(g: TrackGeometry) -> Array:
 			for col in columns:
 				# Clockwise front-face winding; do not orient by reference points.
 				indices.append_array(PackedInt32Array([a+col,b+col,a+col+1,a+col+1,b+col,b+col+1]))
-			var look := g.surface_of(rings[row-1]%g.n)
-			if not by_surface.has(look): by_surface[look]=PackedInt32Array()
-			by_surface[look].append_array(indices.slice(first))
 			var old := rings[row-1]%g.n
+			var look := g.look_of(old)
+			if not by_look.has(look): by_look[look]=PackedInt32Array()
+			by_look[look].append_array(indices.slice(first))
+			if g.thickness>0.0:
+				if not slabs.has(look): slabs[look]=Slab.new()
+				slabs[look].span(g,old,i,metres[a].y,metres[b].y)
+				if not whole_lap and row==1: slabs[look].cap(g,old,-1.0)
+				if not whole_lap and row==rings.size()-1: slabs[look].cap(g,i,1.0)
 			for side in [-1.0,1.0]:
 				var ei := g.edge(old,side)
 				var ej := g.edge(i,side)
@@ -135,16 +141,135 @@ static func build(g: TrackGeometry) -> Array:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr)
 	# The first mesh is still the whole road, and the only one with collision.
 	var looks := []
-	if by_surface.size()>1 or not by_surface.has(null):
+	var plain := [null,Color(0,0,0,0)]
+	if by_look.size()>1 or not by_look.has(plain):
 		arr[Mesh.ARRAY_TEX_UV]=metres
 		arr[Mesh.ARRAY_TEX_UV2]=halves
 		arr[Mesh.ARRAY_TANGENT]=tangents
-		for look: ShaderMaterial in by_surface:
-			arr[Mesh.ARRAY_INDEX]=by_surface[look]
-			var part := ArrayMesh.new()
-			part.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr)
-			looks.append([part,look])
-	return [[mesh,walls.commit(),strip.commit(),looks]]
+		for look: Array in by_look:
+			var part := _only(arr,by_look[look],by_look.size()>1)
+			if look!=plain and slabs.has(look): slabs[look].add_to(part)
+			looks.append([part,look[0],look[1]])
+	# Standard road has no shader for its underside, so its slab is drawn in plain steel.
+	var steel: ArrayMesh = null
+	if slabs.has(plain):
+		steel=ArrayMesh.new()
+		slabs[plain].add_to(steel)
+	return [[mesh,walls.commit(),strip.commit(),looks,steel]]
+
+## A mesh of just these triangles, without the vertices the rest of the road uses.
+static func _only(arr: Array,indices: PackedInt32Array,trim: bool) -> ArrayMesh:
+	var part := ArrayMesh.new()
+	var out := arr.duplicate()
+	out[Mesh.ARRAY_INDEX]=indices
+	if trim:
+		var moved := {}
+		var fresh := PackedInt32Array()
+		fresh.resize(indices.size())
+		var v := PackedVector3Array()
+		var normal := PackedVector3Array()
+		var uv := PackedVector2Array()
+		var uv2 := PackedVector2Array()
+		var tangent := PackedFloat32Array()
+		for k in indices.size():
+			var from := indices[k]
+			if not moved.has(from):
+				moved[from]=v.size()
+				v.append(arr[Mesh.ARRAY_VERTEX][from])
+				normal.append(arr[Mesh.ARRAY_NORMAL][from])
+				uv.append(arr[Mesh.ARRAY_TEX_UV][from])
+				uv2.append(arr[Mesh.ARRAY_TEX_UV2][from])
+				for c in 4: tangent.append(arr[Mesh.ARRAY_TANGENT][from*4+c])
+			fresh[k]=moved[from]
+		out[Mesh.ARRAY_VERTEX]=v
+		out[Mesh.ARRAY_NORMAL]=normal
+		out[Mesh.ARRAY_TEX_UV]=uv
+		out[Mesh.ARRAY_TEX_UV2]=uv2
+		out[Mesh.ARRAY_TANGENT]=tangent
+		out[Mesh.ARRAY_INDEX]=fresh
+	part.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,out)
+	return part
+
+## The body under the road: upright sides, a beveled flank, a flat bottom and closed ends.
+## Never collides. What its UVs mean is at the top of track_deck.gdshader.
+class Slab:
+	const SIDE := 0.4      # share of the depth that is upright
+	const FLANK := 1.6     # metres the bevel runs inwards for each metre it drops
+	var v := PackedVector3Array()
+	var normal := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var tangent := PackedFloat32Array()
+	var index := PackedInt32Array()
+
+	## Points from the top edge down and in to the middle of the bottom.
+	static func outline(g: TrackGeometry,i: int,side: float) -> PackedVector3Array:
+		var edge := g.edge(i,side)
+		var upright := g.thickness*SIDE
+		var drop := g.thickness-upright
+		var inset := minf(drop*FLANK,g.widths[i]*0.25)
+		var low := edge-g.up[i]*g.thickness-g.right[i]*side*inset
+		return PackedVector3Array([edge,edge-g.up[i]*upright,low,g.pos[i]-g.up[i]*g.thickness])
+
+	func _corner(at: Vector3,out: Vector3,along: Vector3,hand: float,where: Vector2,zones: Vector2) -> void:
+		v.append(at)
+		normal.append(out)
+		uv.append(where)
+		uv2.append(zones)
+		tangent.append_array([along.x,along.y,along.z,hand])
+
+	func _quad(base: int,flip: bool) -> void:
+		index.append_array([base,base+1,base+2,base+2,base+1,base+3] if not flip else [base,base+2,base+1,base+2,base+3,base+1])
+
+	func span(g: TrackGeometry,i: int,j: int,from_s: float,to_s: float) -> void:
+		for side: float in [-1.0,1.0]:
+			var a := outline(g,i,side)
+			var b := outline(g,j,side)
+			var da := 0.0
+			var db := 0.0
+			for k in 3:
+				var na := a[k].distance_to(a[k+1])
+				var nb := b[k].distance_to(b[k+1])
+				var ta := (a[k+1]-a[k]).normalized()
+				var tb := (b[k+1]-b[k]).normalized()
+				var oa := ta.cross(g.tangents[i]).normalized()*side
+				var ob := tb.cross(g.tangents[j]).normalized()*side
+				var za := Vector2(-(a[0].distance_to(a[1])+a[1].distance_to(a[2])),g.thickness*SIDE)
+				var zb := Vector2(-(b[0].distance_to(b[1])+b[1].distance_to(b[2])),g.thickness*SIDE)
+				var base := v.size()
+				_corner(a[k],oa,ta,side,Vector2(da,from_s),za)
+				_corner(b[k],ob,tb,side,Vector2(db,to_s),zb)
+				_corner(a[k+1],oa,ta,side,Vector2(da+na,from_s),za)
+				_corner(b[k+1],ob,tb,side,Vector2(db+nb,to_s),zb)
+				_quad(base,side<0.0)
+				da+=na
+				db+=nb
+
+	## Close the end. `way` is 1 where the road stops and -1 where it starts.
+	func cap(g: TrackGeometry,i: int,way: float) -> void:
+		var left := outline(g,i,-1.0)
+		var right := outline(g,i,1.0)
+		var out := g.tangents[i]*way
+		var nudge := out*0.05    # clear of the solid face at the lip of a gap
+		var zones := Vector2(-g.thickness,g.thickness)
+		for k in 2:
+			var base := v.size()
+			for row: int in [k,k+1]:
+				var deep: float = [0.0,SIDE,1.0][row]*g.thickness
+				for p: Vector3 in [left[row],right[row]]:
+					_corner(p+nudge,out,-g.up[i],-way,Vector2(deep,(p-g.pos[i]).dot(g.right[i])),zones)
+			_quad(base,way>0.0)
+
+	func add_to(mesh: ArrayMesh) -> void:
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX]=v
+		arr[Mesh.ARRAY_NORMAL]=normal
+		arr[Mesh.ARRAY_TANGENT]=tangent
+		arr[Mesh.ARRAY_TEX_UV]=uv
+		arr[Mesh.ARRAY_TEX_UV2]=uv2
+		arr[Mesh.ARRAY_INDEX]=index
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr)
 
 ## Draw the road in its own surfaces. `whole` keeps the first one, the rest go beside it.
 static func dress(whole: MeshInstance3D,looks: Array,standard: Material) -> void:
@@ -152,4 +277,5 @@ static func dress(whole: MeshInstance3D,looks: Array,standard: Material) -> void
 		var mi := whole if i==0 else MeshInstance3D.new()
 		mi.mesh=looks[i][0]
 		mi.material_override=looks[i][1] if looks[i][1]!=null else standard
+		if looks[i][1]!=null and looks[i][2].a>0.0: mi.set_instance_shader_parameter("road_paint",looks[i][2])
 		if i>0: whole.get_parent().add_child(mi)
