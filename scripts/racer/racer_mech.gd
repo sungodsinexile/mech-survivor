@@ -451,6 +451,12 @@ func kmh() -> float:
 	return velocity.length() * 3.6
 
 
+func take_pursuit_fire(fraction: float, explosive: bool) -> void:
+	if not is_alive() or race_recovering or fraction <= 0.0: return
+	_pay_impact(tuning.armor_max*fraction)
+	if rig: rig.add_shake(0.33 if explosive else 0.045)
+	_finish_destruction()
+
 func take_ram(fraction: float, forward: Vector3) -> void:
 	if not is_alive() or race_recovering: return
 	_pay_impact(tuning.armor_max * fraction)

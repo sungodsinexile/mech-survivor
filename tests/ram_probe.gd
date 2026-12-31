@@ -8,6 +8,9 @@ func _run() -> void:
 	var c := race.course as AuthoredCourse
 	var span := c.data.pursuits[0]
 	var d = race.director
+	var isolated: RaceMoment = d.DEFAULT.duplicate()
+	isolated.weapons_enabled = false
+	c.data.pursuit_moments[span.x] = isolated
 	var attack = d.rams
 	var speed := 600.0/3.6 if "--fast" in OS.get_cmdline_user_args() else 140.0
 	var boxes: Array[MeshInstance3D] = []
@@ -54,7 +57,7 @@ func _run() -> void:
 			if s>span.y: break
 		if mode == "hold": check("third ram destroys frame",lost and player.deaths==lives+1 and commits==3,str(commits))
 		if mode == "dodge": check("four clean dodges ignore unmarked cars",commits==4 and not lost and attack.hits==0 and player.armor_charge==player.tuning.armor_max,str(commits))
-		if mode == "counter": check("three counters disable attacker",attack.hits==3 and attack.phase==attack.Phase.DOWN and not d.actor.visible and not lost,str([commits,attack.hits]))
+		if mode == "counter": check("two counters disable attacker",attack.hits==2 and attack.phase==attack.Phase.DOWN and not d.actor.visible and not lost,str([commits,attack.hits]))
 		player.progress_s = span.y + 2
 		d.tick(race,DT)
 		check("escape restores armor regen and camera",not player.pursuit_armor_lock and player.rig.pursuit_pull==0)

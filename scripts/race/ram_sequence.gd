@@ -83,7 +83,7 @@ func _collision(a: Vector3, b: Vector3) -> Variant:
 	for target in targets:
 		if not is_instance_valid(target) or not target.mesh or not target.is_visible_in_tree(): continue
 		var box := target.global_transform * target.get_aabb()
-		var hit: Variant = box.grow(1.6).intersects_segment(a,b)
+		var hit: Variant = box.grow(config.counter_margin).intersects_segment(a,b)
 		if hit != null and (nearest == null or a.distance_squared_to(hit)<a.distance_squared_to(nearest)):
 			nearest = hit
 	return nearest

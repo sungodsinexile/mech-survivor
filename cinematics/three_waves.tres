@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="RaceMoment" format=3]
+
+[ext_resource type="Script" path="res://cinematics/moment.gd" id="1"]
+[ext_resource type="PackedScene" path="res://cinematics/interloper.tscn" id="2"]
+
+[ext_resource type="Script" path="res://cinematics/assault.gd" id="3"]
+
+[sub_resource type="Resource" id="short"]
+script = ExtResource("3")
+burst_seconds = 0.9
+flight_seconds = 0.7
+stagger_seconds = 0.07
+quiet_seconds = 0.15
+
+[resource]
+script = ExtResource("1")
+cinematic = ExtResource("2")
+emergency_brake = true
+release_caption = "RUN!"
+silence_music = true
+charge_beats = PackedFloat32Array(0.31, 0.61, 0.91)
+tracking_seconds = 0.85
+recovery_seconds = 0.5
+assault = SubResource("short")

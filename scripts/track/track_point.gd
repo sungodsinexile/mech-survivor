@@ -20,6 +20,8 @@ const CUE_NAMES := ["None", "Interloper enters", "Escape", "Ram"]
 
 ## On an entry, overrides the default reveal. With no cue, plays once on crossing.
 @export var moment: RaceMoment
+## On a Ram cue only. Empty inherits the entry Moment's weapon pattern.
+@export var assault: AssaultPattern
 
 @export_group("Cross-section")
 ## Width of the road here, in metres. It blends smoothly to the next point's width.

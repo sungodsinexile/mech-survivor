@@ -64,10 +64,20 @@ Select the **Interloper enters** point and use **Preview moment**. Skip the reve
 - **Default script.** With no Ram cues the intended intercepts fall at 35%, 54%, 73% and 92% of the interval. On the original Dry Dock straight that is roughly 756, 1166, 1576 and 1986 metres after entry.
 - **Write your own script.** Select an intermediate road point and choose **Race cue → Ram**. The first explicit cue replaces the entire default list for that pursuit. Add one point per intended intercept. Aim for about 400–500 m between cues at full speed. The director anticipates contact from current speed, shortening the tracking phase when necessary. A missed or already passed cue is skipped. Acceleration, braking and recovery shift the actual crossing.
 - **Set up a counter.** Select individual car roots or Track Lab blockers, together if desired. Under **Selected**, check **Interloper ram target** and save. Place a car about 40–60 m beyond the intended intercept, leaving an open lane alongside. Line up with the car while targeted and dodge on commitment. Each pass can score one counter. A car needs a visible MeshInstance3D or a mesh child. An entire combined street or MultiMesh scatter layer is unsuitable. The tag adds no player collision. The ram checks a swept segment against expanded mesh bounds. Cars stay intact.
-- **Tune.** Copy the entry Moment for a local variant. Open the resource's **Ramming** group for timing, relative closing speed in m/s, damage fraction, recovery, default beats and counter threshold. Disable charges for a presentation-only pursuit. Defaults give 1.1 s tracking, about 0.6 s from lock to contact, and 35% maximum armor damage, halved on a graze. Armor recharge pauses during the threat. Energy and armor-powered boost still work. Three counters disable the machine. The attack never targets rivals.
+- **Tune.** Copy the entry Moment for a local variant. Open the resource's **Ramming** group for timing, relative closing speed in m/s, damage fraction, recovery, default beats and counter threshold. Disable charges for a presentation-only pursuit. Defaults give 1.1 s tracking, about 0.6 s from lock to contact, and 35% maximum armor damage, halved on a graze. Armor recharge pauses during the threat. Energy and armor-powered boost still work. Two counters disable the machine. The first tears off a shoulder plate. The attack never targets rivals.
 - **Failure.** Destruction during the threat restores the player's entry position, resources and checkpoint history after the regular recovery delay. The cutaway stays skipped. Time and rivals continue. Section starts inside the chase use their own entry state.
 - **Race log.** Look for ram_tracking, ram_commit, ram_hit, ram_miss, ram_counter and ram_disabled. Run the scripted trajectory probe with `godot --headless --fixed-fps 60 -- --course=custom_Dry%20Dock --test=res://tests/ram_probe.gd`. Add `--fast` for 600 km/h.
 
+
+### Stage the weapons before a charge
+
+For the full sequence on Dry Dock, select road point 69 and drop `res://cinematics/three_waves.tres` into **Moment**. Save and choose **Preview moment**. This preset uses the example cinematic and places intercepts at 31%, 61% and 91% of the pursuit. If you have your own cinematic, duplicate the preset and assign your scene. Explicit **Ram** points take priority over both presets.
+
+The default keeps four intercepts. At high speed the director shortens the cannon burst or skips missiles to leave time to line up the ram. The cannon trails a fast racer. Amber rings mark fixed missile impacts, so change lanes once they appear. Each volley can deal damage once (10% of maximum armor by default). Weapons go quiet for tracking and the charge.
+
+- In the entry Moment under **Weapons**, clear **Weapons Enabled** to practice charges alone. An empty **Assault** uses `res://cinematics/standard_assault.tres`.
+- On an explicit **Ram** point, use **Lead-in** to assign a local AssaultPattern. Zero burst seconds omits the gun. Zero missiles omits the salvo.
+- Look for `cannon_fire`, `missile_volley` and `missile_hit` in the race log. Run `godot --headless --fixed-fps 60 -- --course=custom_Dry%20Dock --test=res://tests/assault_probe.gd --three` for the scripted three-wave run. Omit `--three` for the default or add `--fast` for 600 km/h.
 
 ## Recover from scenery
 

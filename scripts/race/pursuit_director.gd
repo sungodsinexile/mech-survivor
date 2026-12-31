@@ -12,6 +12,10 @@ var music: AudioStreamPlayer
 var active := -1
 var elapsed := 0.0
 var pressure := 0.0
+const Rig = preload("res://scripts/race/interloper_rig.gd")
+const Weapons = preload("res://scripts/race/pursuit_weapons.gd")
+var rig: Rig
+var weapons: Weapons
 var actor: Node3D
 var intro := preload("res://scripts/race/pursuit_intro.gd").new()
 var seen := {}
@@ -76,9 +80,13 @@ func tick(race: Race, dt: float) -> void:
 			settings = data.pursuit_moments.get(data.pursuits[active].x,DEFAULT)
 			m.rig.pursuit_distance = settings.distance_multiplier
 			m.rig.pursuit_height = settings.extra_height
+			rig.reset()
 			actor.show()
 			rams.begin(race,data.pursuits[active],settings)
 			if not rams.beats.is_empty():
+				if settings.weapons_enabled:
+					weapons = Weapons.new()
+					race.add_child(weapons)
 				retry = {"at":m.global_position,"forward":course.forward(m.progress_s),"gate":race.next_cp,"last":race.last_cp_s,"splits":race.splits.duplicate()}
 			else: retry.clear()
 			_note(race,"pursuit_start")
@@ -124,6 +132,9 @@ func tick(race: Race, dt: float) -> void:
 	at += Vector3.UP*(1.0-arrival)*6.0
 	actor.global_transform = Transform3D(Basis.looking_at(course.forward(station),Vector3.UP)*Basis(Vector3.FORWARD,bank*0.32),at)
 	rams.tick(race,actor,actor.global_transform,dt)
+	if active < 0 or not m.is_alive(): return
+	rig.drive(race,rams,pace*m.tuning.top_speed,lateral,weapons != null and weapons.trace.visible,dt)
+	if weapons: weapons.tick(race,rams,rig.muzzle.global_position,pace*m.tuning.top_speed,lateral,dt)
 	if elapsed <= dt: actor.reset_physics_interpolation()
 
 func retry_after_loss(race: Race) -> void:
@@ -145,6 +156,10 @@ func retry_after_loss(race: Race) -> void:
 
 func _end(race: Race) -> void:
 	_note(race,"pursuit_end")
+	if weapons:
+		weapons.disarm()
+		weapons.queue_free()
+		weapons = null
 	rams.clear(race)
 	race.player.rig.pursuit_pull = 0.0
 	actor.hide()
@@ -160,31 +175,9 @@ func _note(race: Race, kind: String) -> void:
 	if race.telemetry.started() and not race.telemetry.truncated:
 		race.telemetry.events.append({"type":kind,"time_s":race.run_t,"station_m":race.player.progress_s,"cue":active,"racer":"P1"})
 
-## Original sealed heavy silhouette. No collision, racer group, pilot or targeting component.
 func _build() -> Node3D:
 	var body := Node3D.new()
 	body.name = "Interloper"
-	var armor := KitMesh.new()
-	var joints := KitMesh.new()
-	var hot := KitMesh.new()
-	joints.cbox(Vector3(0,6,0),Vector3(3.5,4,2.8),0.6)
-	armor.cbox(Vector3(0,8,-1),Vector3(5,3.8,4),0.8,Basis(Vector3.RIGHT,-0.32))
-	armor.cbox(Vector3(0,10,-2),Vector3(2.5,2.1,2.8),0.55)
-	hot.box(Vector3(0,10,-3.42),Vector3(1.7,0.28,0.1))
-	for sign_x: float in [-1.0,1.0]:
-		var side := Vector3.RIGHT*sign_x
-		armor.cbox(side*3.7+Vector3.UP*8.8,Vector3(3.2,3.1,4.5),0.7,Basis(Vector3.FORWARD,sign_x*0.25))
-		joints.beam(side*3.6+Vector3.UP*8,side*4.5+Vector3.UP*5,1.6)
-		armor.cbox(side*4.5+Vector3(0,4.9,-1),Vector3(2.1,2.5,4),0.55)
-		armor.beam(side*1.1+Vector3.UP*5,side*1.7+Vector3(0,3.1,-1.1),1.9)
-		joints.beam(side*1.7+Vector3(0,3.1,-1.1),side*1.7+Vector3(0,0,2.4),1.35)
-		armor.cbox(side*1.7+Vector3(0,1.3,1),Vector3(2,2.2,4.4),0.45,Basis(Vector3.RIGHT,0.7))
-		armor.cbox(side*1.7+Vector3(0,8,2.1),Vector3(2.4,5.3,3),0.6)
-		hot.tube(side*1.7+Vector3(0,8,3.5),side*1.7+Vector3(0,8,4.1),0.85)
-		hot.box(side*3.7+Vector3(0,9,2.27),Vector3(2.1,0.18,0.1))
-	for kit in [armor,joints,hot]:
-		var mesh := MeshInstance3D.new()
-		mesh.mesh = kit.commit()
-		mesh.material_override = Game.glow_mat(Color("ff431e"),4.0) if kit == hot else Game.standard_mat(Color("343244") if kit == armor else Color("100e19"))
-		body.add_child(mesh)
+	rig = Rig.new()
+	body.add_child(rig)
 	return body

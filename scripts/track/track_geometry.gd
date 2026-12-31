@@ -23,6 +23,7 @@ var opening_moment: RaceMoment
 var moment_stations := {}
 var cutaways := {}
 var pursuit_moments := {}
+var assaults := {}
 var ram_stations: Array[float] = []
 var pursuits: Array[Vector2] = []
 var world_boundaries := false
@@ -242,7 +243,9 @@ func _compile_pursuits(points: Array[TrackPoint]) -> void:
 			continue
 		if cue == 3:
 			if entry < 0: report("Ram needs an earlier Interloper enters cue.",false,names)
-			else: ram_stations.append(distances[sample])
+			else:
+				ram_stations.append(distances[sample])
+				if points[i].assault: assaults[distances[sample]] = points[i].assault
 			continue
 		if cue == 1:
 			if entry >= 0: report("Duplicate pursuit start. Place Escape first.",false,names)

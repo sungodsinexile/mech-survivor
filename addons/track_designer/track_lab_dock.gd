@@ -742,7 +742,19 @@ func _show_stretch(box: VBoxContainer, point: TrackPoint) -> void:
 		_choice(box,"Race cue","Place Ram at the intended intercept between Interloper enters and Escape. The first Ram replaces the default pattern.",TrackPoint.CUE_NAMES,
 			func() -> int: return point.race_cue,
 			func(i: int) -> void: _set_property([point],"race_cue",i,"Set race cue"))
-	if track.geometry_version == 2 and point.race_cue != 3: _moment_tools(box,point)
+	if track.geometry_version == 2:
+		var tools := VBoxContainer.new()
+		box.add_child(tools)
+		_moment_tools(tools,point)
+		_show_when(tools,func(): return point.race_cue < 2)
+		var pattern := EditorResourcePicker.new()
+		pattern.base_type = "AssaultPattern"
+		pattern.resource_changed.connect(func(value: Resource):
+			if not _syncing: _set_property([point],"assault",value,"Set ram lead-in"))
+		pattern.resource_selected.connect(func(value: Resource,_inspect: bool): EditorInterface.edit_resource(value))
+		var field := _field(box,"Lead-in","Empty inherits the entry pattern. Set missile count or burst length to zero to omit that weapon.",pattern)
+		_bind(pattern,func(): return point.assault)
+		_show_when(field,func(): return point.race_cue == 3)
 	box.add_child(HSeparator.new())
 	var points := TrackEdit.points_of(track)
 	if not track.closed_circuit and point == points[-1]:

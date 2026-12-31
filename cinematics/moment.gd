@@ -27,4 +27,9 @@ extends Resource
 @export_range(40,220,5) var closing_speed := 100.0
 @export_range(0.3,3.0,0.05) var recovery_seconds := 0.75
 @export_range(0.0,1.0,0.05) var ram_damage := 0.35
-@export_range(1,8) var hits_to_disable := 3
+@export_range(1,8) var hits_to_disable := 2
+@export_range(0.5,4,0.1) var counter_margin := 2.6
+@export_group("Weapons")
+@export var weapons_enabled := true
+## An empty slot uses the standard pattern. A Ram point can override it.
+@export var assault: AssaultPattern
