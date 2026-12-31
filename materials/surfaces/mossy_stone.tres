@@ -1,0 +1,35 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b1q84rdajylg4"]
+
+[ext_resource type="Shader" uid="uid://ccnssnxumv6tm" path="res://shaders/surface/worn_concrete.gdshader" id="1_4mbc0"]
+[ext_resource type="Texture2D" uid="uid://ct80k0uyvbae7" path="res://materials/surfaces/wear_masks.png" id="2_lj12r"]
+[ext_resource type="Texture2D" uid="uid://cer2ues8kgdfm" path="res://materials/surfaces/wear_slopes.png" id="3_2jn3h"]
+
+[resource]
+resource_name = "Sluice concrete"
+render_priority = 0
+shader = ExtResource("1_4mbc0")
+shader_parameter/wear_masks = ExtResource("2_lj12r")
+shader_parameter/wear_slopes = ExtResource("3_2jn3h")
+shader_parameter/calm_at_speed = 1.0
+shader_parameter/age = 1.0
+shader_parameter/paint = Color(0.3105, 0.45, 0.3477, 1)
+shader_parameter/core = Color(0.28416002, 0.36, 0.0756, 1)
+shader_parameter/dirt = Color(0.3, 0.23, 0.24, 1)
+shader_parameter/runoff = Color(0.5993428, 0.036317084, 0.27480018, 1)
+shader_parameter/staining = 0.8270000392825
+shader_parameter/grit = 0.554000026315
+shader_parameter/shadow = Color(0.125, 0.114, 0.208, 1)
+shader_parameter/glint = Color(0.45, 0.41895, 0.34649998, 1)
+shader_parameter/ambient_fill = 0.2
+shader_parameter/relief = 1.0
+shader_parameter/fade_m = 140.0
+shader_parameter/joints = 1.0
+shader_parameter/slab_m = Vector2(14, 18)
+shader_parameter/lift_m = Vector2(20, 9)
+shader_parameter/joint_width = 1.0
+shader_parameter/patchwork = 0.13
+shader_parameter/turn_deg = 12.714004878915006
+shader_parameter/crack_m = 80.0
+shader_parameter/wall_damage = 1.0
+shader_parameter/pitting = 1.0
+shader_parameter/break_repeats = false
