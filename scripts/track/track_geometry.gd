@@ -19,6 +19,10 @@ var closed := true
 ## Kinked joins between stretches are rounded off instead of folding the road.
 var round_sharp_joins := false
 var wall_brace := false
+var opening_moment: RaceMoment
+var moment_stations := {}
+var cutaways := {}
+var pursuit_moments := {}
 var pursuits: Array[Vector2] = []
 var world_boundaries := false
 var world_reset_y := -100.0
@@ -208,7 +212,19 @@ func compile(layout: Node) -> void:
 		errors.append("Road mesh exceeds vertex budget; split the experiment.")
 		return
 	_compile_features(layout,marks,bs,is_race_to_finish)
-	if version==2: _compile_pursuits(points)
+	if version==2:
+		opening_moment = layout.opening_moment
+		for i in points.size():
+			var sample := sample_at_point(i)
+			if sample < 0: continue
+			var s := distances[sample]
+			moment_stations[str(points[i].name)] = s
+			if points[i].moment != null:
+				match points[i].race_cue:
+					0: cutaways[s] = points[i].moment
+					1: pursuit_moments[s] = points[i].moment
+					_: report("Assign a moment to an entry or standalone point, not Escape.",false,[str(points[i].name)])
+		_compile_pursuits(points)
 
 func _compile_pursuits(points: Array[TrackPoint]) -> void:
 	var entry := -1

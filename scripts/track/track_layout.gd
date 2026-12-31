@@ -7,6 +7,8 @@ extends Node3D
 ## Sent after every rebuild of the road, so the dock and its map can redraw.
 signal rebuilt
 
+## Optional V2 flyby before the grid countdown. Section runs bypass it.
+@export var opening_moment: RaceMoment
 ## Name shown in the game's course menu. The file name is separate.
 @export var display_name := "New experiment"
 ## Metres between automatic checkpoints. Ignored once you place checkpoints yourself.
@@ -78,6 +80,8 @@ func _launch() -> void:
 		if cfg.get_value("launch","course","")==id:
 			Game.section_test=bool(cfg.get_value("launch","section",false))
 			if cfg.get_value("launch","rivals",false): Game.race_mode="pack"
+			if cfg.has_section_key("launch","preview"):
+				Game.set_meta("moment_preview",cfg.get_value("launch","preview"))
 			if cfg.has_section_key("launch","from_s"):
 				Game.drive_from={"course":id,"s":cfg.get_value("launch","from_s"),"speed_kmh":cfg.get_value("launch","speed_kmh",0.0)}
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://track_lab_launch.cfg"))
@@ -90,9 +94,9 @@ func _process(dt: float) -> void:
 	# Follow edits closely on a normal track, and back off when one takes long to rebuild.
 	if _wait < maxf(0.12,_rebuild_seconds*4.0): return
 	_wait=0.0
-	var signature := str([road_surface,road_color,road_thickness,checkpoint_spacing,global_transform,geometry_version,closed_circuit,race_to_finish,round_sharp_joins,section_speed_kmh,section_charge_fraction,show_surface_normals,world_boundaries,world_reset_y,gate_extra_width,gate_below,gate_above])
+	var signature := str([opening_moment,road_surface,road_color,road_thickness,checkpoint_spacing,global_transform,geometry_version,closed_circuit,race_to_finish,round_sharp_joins,section_speed_kmh,section_charge_fraction,show_surface_normals,world_boundaries,world_reset_y,gate_extra_width,gate_below,gate_above])
 	for c in get_children():
-		if c is TrackPoint: signature+=str([c.name,c.position,c.road_width,c.bank_deg,c.left_wall,c.right_wall,c.road_surface,c.road_color,c.v2_properties()])
+		if c is TrackPoint: signature+=str([c.name,c.position,c.road_width,c.bank_deg,c.left_wall,c.right_wall,c.road_surface,c.road_color,c.moment,c.v2_properties()])
 		elif c is TrackBlocker: signature+=str([c.name,c.transform,c.shape,c.size])
 		elif c is TrackMarker: signature+=str([c.name,c.position,c.kind,c.gate_settings()])
 		elif c is TrackResetVolume: signature+=str([c.name,c.transform,c.size])

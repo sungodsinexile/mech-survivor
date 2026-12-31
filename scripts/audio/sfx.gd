@@ -340,7 +340,16 @@ func _music_tracks() -> Array:
 	return out
 
 
+var _playlist_owner: Node
+
+func hold_playlist(scene: Node, hold: bool) -> void:
+	_playlist_owner = scene if hold else null
+	for channel in _music: channel.stream_paused = hold
+
 func _drive_music(dt: float) -> void:
+	if is_instance_valid(_playlist_owner) and _playlist_owner.is_inside_tree(): return
+	for channel in _music:
+		if channel.stream_paused: channel.stream_paused = false
 	var e := ev("music")
 	if e == null or _music_tracks().is_empty():
 		return

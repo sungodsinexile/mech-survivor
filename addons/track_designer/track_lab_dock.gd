@@ -282,6 +282,7 @@ func _build_track_settings() -> void:
 			if i != TrackEdit.type_of(track): commit(TrackEdit.set_type(track, i)))
 	_type_help = _text(box, "", true)
 	_track_number(box, "Checkpoint every", "Distance between automatic checkpoints. Ignored once you place your own.", "checkpoint_spacing", 60, 250, 5, "m")
+	_moment_tools(box)
 	_track_toggle(box,"Wall brace","Hold jump into a wall to kick off. Tap just before contact for a stronger rebound.","wall_brace")
 	_track_toggle(box, "World boundaries", "Use explicit world Y and reset boxes instead of the road's height. Allows landing below the guide.", "world_boundaries")
 	_track_number(box, "Reset below world Y", "Absolute elevation of water or abyss.", "world_reset_y", -20000, 20000, 1, "m")
@@ -650,12 +651,85 @@ func _scatter_panel(box: VBoxContainer, point: TrackPoint, old: Node3D = null) -
 			else: tell("Generated %d %s." % [n,"runs" if opts.profile else "pieces"],GOOD))
 
 
+## Copy both files. Saving an independent scene also separates its embedded timeline.
+func _copy_moment(source: RaceMoment, stem: String) -> RaceMoment:
+	var path := stem
+	var i := 1
+	while FileAccess.file_exists(path+".tscn") or FileAccess.file_exists(path+".tres"):
+		i += 1
+		path = stem + "_" + str(i)
+	var bundle := PackedScene.new()
+	var root := source.cinematic.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	var result := bundle.pack(root)
+	root.free()
+	if result != OK or ResourceSaver.save(bundle,path+".tscn") != OK: return null
+	var copy := source.duplicate() as RaceMoment
+	copy.cinematic = load(path+".tscn")
+	if not copy.cinematic or ResourceSaver.save(copy,path+".tres") != OK:
+		DirAccess.remove_absolute(path+".tscn")
+		return null
+	EditorInterface.get_resource_filesystem().scan()
+	return load(path+".tres")
+
+func _moment_tools(box: VBoxContainer, point: TrackPoint = null) -> void:
+	var opening := point == null
+	var field := "opening_moment" if opening else "moment"
+	var target := func() -> Node: return track if opening else point
+	var picker := EditorResourcePicker.new()
+	picker.base_type = "RaceMoment"
+	picker.resource_changed.connect(func(value: Resource) -> void:
+		if not _syncing: _set_property([target.call()],field,value,"Assign moment"))
+	picker.resource_selected.connect(func(value: Resource, _inspect: bool) -> void: EditorInterface.edit_resource(value))
+	_field(box,"Opening moment" if opening else "Moment","Optional. Drop a RaceMoment .tres here. Click the resource for settings.",picker)
+	_bind(picker,func() -> Variant: return target.call().get(field))
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	var current := func() -> RaceMoment:
+		var value: RaceMoment = target.call().get(field)
+		if value: return value
+		if opening: return load("res://cinematics/flyby.tres")
+		if point.race_cue == 1: return load("res://cinematics/interloper.tres")
+		return null
+	_button(row,"Copy","Create and assign a separate scene and resource under res://cinematics/.",func() -> void:
+		var source: RaceMoment = current.call()
+		if not source or not source.cinematic:
+			source = load("res://cinematics/flyby.tres")
+		var suffix := "opening" if opening else str(point.name)
+		var base := track.scene_file_path.get_file().get_basename().replace(" ","_")
+		var copy := _copy_moment(source,"res://cinematics/"+base+"_"+suffix)
+		if copy:
+			_set_property([target.call()],field,copy,"Copy moment")
+			tell("Assigned "+copy.resource_path+". Save the track. Undo keeps the files.",GOOD)
+		else: tell("Could not save the cinematic copy.",BAD))
+	_button(row,"Edit scene","Open the timeline. An empty slot opens the shared example.",func() -> void:
+		var value: RaceMoment = current.call()
+		if not value or not value.cinematic or value.cinematic.resource_path.is_empty():
+			tell("Assign a moment with a saved cinematic scene.",CAUTION)
+			return
+		EditorInterface.open_scene_from_path(value.cinematic.resource_path))
+	_button(row,"Preview opening" if opening else "Preview moment","Save and run at this shot. An empty opening previews the sample flyby.",func() -> void:
+		if not current.call():
+			tell("Assign a moment first.",CAUTION)
+			return
+		if not _save_for_driving(): return
+		if opening:
+			if track.geometry.is_test_road():
+				tell("Opening shots need a full race grid.",CAUTION)
+				return
+			_launch({"section":false,"rivals":_with_rivals.button_pressed,"preview":"@opening"})
+		else:
+			_drive_point(point,true))
+	if not opening:
+		_show_when(row,func(): return point.race_cue != 2)
+		_show_when(picker,func(): return point.race_cue != 2)
+
 ## The road between this point and the next.
 func _show_stretch(box: VBoxContainer, point: TrackPoint) -> void:
 	if not track.closed_circuit:
 		_choice(box,"Race cue","Pair Interloper enters with Escape farther along the road.",TrackPoint.CUE_NAMES,
 			func() -> int: return point.race_cue,
 			func(i: int) -> void: _set_property([point],"race_cue",i,"Set race cue"))
+	if track.geometry_version == 2: _moment_tools(box,point)
 	box.add_child(HSeparator.new())
 	var points := TrackEdit.points_of(track)
 	if not track.closed_circuit and point == points[-1]:
@@ -1119,14 +1193,22 @@ func drive_from_selected() -> void:
 		tell("Select one road point to start from.", CAUTION)
 		return
 	if not _save_for_driving(): return
+	_drive_point(selected_points[0],false)
+
+func _drive_point(point: TrackPoint, preview: bool) -> void:
 	var trial := TrackGeometry.new()
 	trial.compile(track)
-	var s := trial.distances[trial.sample_at_point(TrackEdit.points_of(track).find(selected_points[0]))]
+	var s := trial.distances[trial.sample_at_point(TrackEdit.points_of(track).find(point))]
+	if preview and not trial.cutaways.has(s) and not trial.pursuits.any(func(span: Vector2): return is_equal_approx(span.x,s)):
+		tell("Assign a standalone moment or pair the entry with Escape.",CAUTION)
+		return
 	trial.begin_section_at(s, _start_speed.value / 3.6)
 	if not trial.section_errors.is_empty():
 		tell(trial.section_errors[0], CAUTION)
 		return
-	_launch({"section": true, "from_s": s, "speed_kmh": _start_speed.value})
+	var request := {"section": true, "from_s": s, "speed_kmh": 0.0 if preview else _start_speed.value}
+	if preview: request.preview = str(point.name)
+	_launch(request)
 
 
 func _save_for_driving() -> bool:
@@ -1501,7 +1583,9 @@ func _sync_field(binding: Dictionary) -> void:
 		return
 	var value: Variant = binding.read.call()
 	_syncing = true
-	if control is EditorSpinSlider:
+	if control is EditorResourcePicker:
+		if control.edited_resource != value: control.edited_resource = value
+	elif control is EditorSpinSlider:
 		# Outside the usual range the real value still shows, rather than being silently clamped.
 		control.allow_greater = value > control.max_value
 		control.allow_lesser = value < control.min_value

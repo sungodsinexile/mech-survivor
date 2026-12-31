@@ -208,6 +208,10 @@ func _ready() -> void:
 	add_child(StyleDirector.new())
 	if not Campaign.active:
 		add_child(preload("res://scripts/ui/race_photo.gd").new())
+	if course is AuthoredCourse:
+		director.preview = Game.get_meta("moment_preview","")
+		if Game.has_meta("moment_preview"): Game.remove_meta("moment_preview")
+		if section_test and director.preview != "": count_t = 0.0
 	player.fell.connect(_on_fell)
 	player.destroyed.connect(_on_destroyed)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -310,6 +314,7 @@ func _testing() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if Game.ui_open: return
 	if director.intro.playing and event.is_action_pressed("restart"):
+		if not director.intro.moment.skippable: return
 		director.intro.skip = true
 		get_viewport().set_input_as_handled()
 		return
@@ -387,7 +392,7 @@ func _physics_process(dt: float) -> void:
 	if _telemetry_paused:
 		_telemetry_paused = false
 		telemetry.note_settings(self)
-	if course is AuthoredCourse and not course.data.pursuits.is_empty():
+	if course is AuthoredCourse:
 		director.tick(self,dt)
 		if director.intro.playing:
 			player.set_physics_process(false)

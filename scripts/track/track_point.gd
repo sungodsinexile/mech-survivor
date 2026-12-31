@@ -18,6 +18,9 @@ const CUE_NAMES := ["None", "Interloper enters", "Escape"]
 @export_group("Race director")
 @export_enum("None","Interloper enters","Escape") var race_cue := 0
 
+## On an entry, overrides the default reveal. With no cue, plays once on crossing.
+@export var moment: RaceMoment
+
 @export_group("Cross-section")
 ## Width of the road here, in metres. It blends smoothly to the next point's width.
 @export_range(2.0, MAX_WIDTH, 1.0) var road_width := 44.0

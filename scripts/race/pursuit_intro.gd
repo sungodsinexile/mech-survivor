@@ -1,8 +1,11 @@
 extends RefCounted
 ## Presentation only. The warning rider is a visual double, never an extra entrant.
-const BRAKE := 0.9
-const APPROACH := 3.1
-const RELEASE := 5.3
+var moment: RaceMoment
+var stage: Node3D
+var timeline: AnimationPlayer
+var pursuit := false
+var shot := ""
+var launch_from: Transform3D
 var playing := false
 var skip := false
 var clock := 0.0
@@ -35,9 +38,25 @@ func _label(text: String, height: float, size: float) -> Label:
 	label.anchor_bottom = height+0.06
 	return label
 
-func begin(race: Race) -> void:
+func begin(race: Race, resource: RaceMoment, chase := false) -> bool:
+	clear_launch()
+	if resource == null or resource.cinematic == null: return false
+	var instance := resource.cinematic.instantiate()
+	if not instance is Node3D or instance.get_script() != preload("res://cinematics/stage.gd"):
+		instance.free()
+		push_warning("Moment needs a cinematic stage root.")
+		return false
+	stage = instance
+	timeline = stage.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if timeline == null or not timeline.has_animation("play") or not stage.get_node_or_null(stage.shot) is Camera3D:
+		stage.free()
+		push_warning("Moment needs a play animation and a valid initial camera.")
+		return false
+	moment = resource
+	pursuit = chase
 	playing = true
 	skip = false
+	shot = ""
 	clock = 0.0
 	var m := race.player
 	anchor = m.global_position
@@ -45,84 +64,105 @@ func begin(race: Race) -> void:
 	right = forward.cross(Vector3.UP)
 	hud_visible = race.hud.visible
 	race.hud.hide()
-	m.stop_for_reveal(forward)
-	if race.pack != null:
-		for other in race.pack.rivals:
-			if other.grounded and not other.locked and not other.grinding() and other.global_position.distance_to(anchor)<100.0:
-				other.stop_for_reveal(race.course.forward(other.progress_s))
-				other.bot.reset_plan()
-	camera = Camera3D.new()
-	camera.name = "PursuitCamera"
-	camera.far = 10000
-	race.add_child(camera)
-	camera.make_current()
-	rider = WarningRider.new()
-	rider.name = "WarningRider"
-	rider.setup("medium")
-	race.add_child(rider)
-	rider.hide()
+	if race.state == "run" and (chase or moment.emergency_brake):
+		m.stop_for_reveal(forward)
+		if race.pack != null:
+			for other in race.pack.rivals:
+				if other.grounded and not other.locked and not other.grinding() and other.global_position.distance_to(anchor)<100.0:
+					other.stop_for_reveal(race.course.forward(other.progress_s))
+					other.bot.reset_plan()
+		Sfx.play("scrape")
+	if moment.silence_music: Sfx.hold_playlist(race, true)
+	timeline.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	timeline.autoplay = ""
+	race.add_child(stage)
+	stage.global_transform = Transform3D(Basis.looking_at(forward),anchor)
+	var data := (race.course as AuthoredCourse).data
+	for pivot in stage.anchors:
+		var target: String = stage.anchors[pivot]
+		var node := stage.get_node_or_null(pivot) as Node3D
+		var station: float = data.finish_s if target == "@finish" else data.moment_stations.get(target,-1.0)
+		if node == null or station < 0:
+			push_warning("Missing cinematic anchor %s at %s" % [pivot,target])
+			continue
+		node.global_transform = Transform3D(Basis.looking_at(race.course.forward(station)),race.course.center(station))
+	if stage.has_node("Speaker"):
+		rider = WarningRider.new()
+		rider.name = "WarningRider"
+		rider.setup(stage.speaker_frame)
+		race.add_child(rider)
+		rider.hide()
 	overlay = CanvasLayer.new()
 	overlay.layer = 5
 	race.add_child(overlay)
 	caption = _label("",0.81,0.058)
 	hint = _label("ENTER / START    SKIP",0.93,0.032)
-	Sfx.play("scrape")
-
-func _shot(at: Vector3, aim: Vector3, lens: float, cut: bool) -> void:
-	camera.global_position = at
-	camera.look_at(aim)
-	camera.fov = lens
-	if cut: camera.reset_physics_interpolation()
+	hint.visible = moment.skippable
+	timeline.play("play")
+	timeline.advance(0)
+	return true
 
 func advance(race: Race, actor: Node3D, dt: float) -> void:
-	var previous := clock
 	clock += dt
-	if skip or clock >= RELEASE:
+	if skip or clock >= timeline.get_animation("play").length:
 		_release(race)
 		return
-	var approach := clampf((clock-BRAKE)/(APPROACH-BRAKE),0.0,1.0)
-	var distance := lerpf(320.0,48.0,approach*approach)
-	var enemy := anchor - forward*distance - right*distance*0.32 + Vector3.UP*(12.0+distance*0.26)
-	actor.global_transform = Transform3D(Basis.looking_at((anchor-enemy).normalized()),enemy)
-	if previous == 0.0: actor.reset_physics_interpolation()
-	if clock < BRAKE:
-		var braking := smoothstep(0.0,BRAKE,clock)
-		_shot(anchor-forward*lerpf(13.0,7.0,braking)+right*4.0+Vector3.UP*2.2,anchor+Vector3.UP*2.0,64,previous==0.0)
+	timeline.advance(dt)
+	if shot != stage.shot:
+		shot = stage.shot
+		var next := stage.get_node_or_null(shot) as Camera3D
+		if not next:
+			push_warning("Missing shot: " + shot)
+			_release(race)
+			return
+		camera = next
+		camera.make_current()
+		camera.reset_physics_interpolation()
+		if pursuit and shot == "Horizon": Sfx.play("boost_kick")
+	caption.text = stage.dialogue
+	if stage.braking_sparks:
 		MachineFx.of(race).sparks(anchor+Vector3.UP*0.2,forward,3,18.0,0.4,anchor.y)
-	elif clock < APPROACH:
-		_shot(anchor+Vector3.UP*5,enemy+Vector3.UP*5.5,17.0+approach*9.0,previous<BRAKE)
-		if previous < BRAKE: Sfx.play("boost_kick")
-	else:
-		var slide := 1.0-pow(1.0-clampf((clock-APPROACH)/0.85,0.0,1.0),3.0)
-		var spot := anchor+forward*8.0+right*lerpf(15.0,2.8,slide)
-		rider.show()
-		rider.slide_speed = 44.0 * (1.0-slide)
-		rider.global_transform = Transform3D(Basis.looking_at(forward).rotated(Vector3.UP,slide*1.95),spot)
-		if previous < APPROACH:
+	if pursuit and actor and stage.has_node("Enemy"):
+		var pos: Vector3 = stage.get_node("Enemy").global_position
+		if not pos.is_equal_approx(anchor):
+			actor.global_transform = Transform3D(Basis.looking_at((anchor-pos).normalized()),pos)
+			if clock <= dt: actor.reset_physics_interpolation()
+	if rider:
+		var speaker := stage.get_node("Speaker") as Node3D
+		rider.global_transform = speaker.global_transform
+		if speaker.visible and not rider.visible:
 			rider.reset_physics_interpolation()
 			Sfx.play("scrape")
-		if slide < 0.99: MachineFx.of(race).sparks(spot+Vector3.UP*0.15,right,5,12.0,0.6,anchor.y)
-		_shot(anchor-forward*3.0+right*2.5+Vector3.UP*3.6,anchor+forward*6.0+right*1.5+Vector3.UP*2.4,51,previous<APPROACH)
-		if clock > APPROACH+0.4: caption.text = "What the hell is that doing here?"
+		rider.visible = speaker.visible
+		rider.slide_speed = stage.slide_speed
+		if rider.visible and rider.slide_speed > 0.5:
+			MachineFx.of(race).sparks(rider.global_position+Vector3.UP*0.15,right,5,12.0,0.6,anchor.y)
 
 func _release(race: Race) -> void:
 	playing = false
 	launch_time = 0.0
 	var m := race.player
-	m.brake_in = 0.0
-	m.rig.pursuit_pull = Game.camera_settings.number("motion_amount")
-	m.rig.reset_lab_camera()
+	if pursuit:
+		m.brake_in = 0.0
+		m.rig.pursuit_pull = Game.camera_settings.number("motion_amount")
+		m.rig.reset_lab_camera()
+		Game.style_event.emit("RUN",0.0)
+		Sfx.play("go")
+		m.rig.add_shake(0.24)
+	elif moment.emergency_brake:
+		m.brake_in = 0.0
+	if moment.silence_music: Sfx.hold_playlist(race,false)
 	m.rig.cam.make_current()
-	camera.queue_free()
+	stage.queue_free()
 	race.hud.visible = hud_visible
 	hint.hide()
-	caption.text = "RUN!"
+	caption.text = moment.release_caption
 	caption.add_theme_color_override("font_color",Color("ff582d"))
 	caption.add_theme_font_size_override("font_size",roundi(overlay.get_viewport().get_visible_rect().size.y*0.102))
-	Game.style_event.emit("RUN",0.0)
-	Sfx.play("go")
-	m.rig.add_shake(0.24)
-	if skip: rider.hide()
+	if rider:
+		launch_from = rider.global_transform
+		if skip: rider.hide()
+	if not rider and caption.text.is_empty(): clear_launch()
 
 func launch(dt: float) -> void:
 	if not is_instance_valid(overlay): return
@@ -132,10 +172,10 @@ func launch(dt: float) -> void:
 		clear_launch()
 		return
 	caption.modulate.a = 1.0-smoothstep(0.52,0.82,t)
-	if rider.visible:
+	if rider and rider.visible:
 		rider.launching = true
-		rider.global_transform = Transform3D(Basis.looking_at(forward).rotated(Vector3.UP,1.95*(1.0-smoothstep(0,0.24,t))),
-			anchor+forward*(8.0+125.0*t*t)+right*(2.8+8.0*t)+Vector3.UP*6.0*t*t)
+		rider.global_transform = Transform3D(launch_from.basis.slerp(Basis.looking_at(forward),smoothstep(0,0.24,t)),
+			launch_from.origin+forward*125.0*t*t+right*8.0*t+Vector3.UP*6.0*t*t)
 
 func clear_launch() -> void:
 	if is_instance_valid(overlay): overlay.queue_free()

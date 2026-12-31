@@ -1,6 +1,12 @@
 extends RefCounted
 ## Authored intervals, not countdowns. Seeking into a test section and rewinding after
 ## a reset both derive the active encounter from the current road station.
+const DEFAULT := preload("res://cinematics/interloper.tres")
+var preview := ""
+var opened := false
+var played := {}
+var settings: RaceMoment
+var music: AudioStreamPlayer
 var active := -1
 var elapsed := 0.0
 var pressure := 0.0
@@ -13,10 +19,30 @@ func tick(race: Race, dt: float) -> void:
 	var m := race.player
 	var index := -1
 	var course := race.course as AuthoredCourse
-	if race.state == "run" and m.is_alive() and not m.race_recovering:
+	var data := course.data
+	if not opened:
+		opened = true
+		if not race.section_test and race.state == "countdown":
+			var opening := data.opening_moment
+			if preview == "@opening" and opening == null: opening = load("res://cinematics/flyby.tres")
+			if opening: intro.begin(race,opening)
+	if intro.playing and not intro.pursuit:
+		intro.advance(race,null,dt)
+		return
+	var running := race.state == "run" and m.is_alive() and not m.race_recovering
+	if running and not preview.is_empty() and preview != "@opening":
+		var station: float = data.moment_stations.get(preview,INF)
+		preview = ""
+		if absf(m.progress_s-station) < 5.0:
+			previous_station = station - 0.1
+			m.progress_s = station
+			m.grounded = true
+	if running:
 		for i in course.data.pursuits.size():
 			var interval := course.data.pursuits[i]
-			if m.progress_s >= interval.x and m.progress_s < interval.y:
+			# On a crest a stopped frame can settle a sample backwards after release.
+			var entry := interval.x - (TrackGeometry.STEP if active == i else 0.0)
+			if m.progress_s >= entry and m.progress_s < interval.y:
 				index = i
 				break
 	var crossed := index >= 0 and previous_station < course.data.pursuits[index].x
@@ -24,10 +50,25 @@ func tick(race: Race, dt: float) -> void:
 	# Keep the crossing pending until landing rather than freezing it midair.
 	if crossed and active < 0 and not seen.has(index) and m.progress_s-course.data.pursuits[index].x < 120.0:
 		if not m.grounded or m.grinding() or m.spin_t > 0.0: return
+	if running and active < 0 and index < 0:
+		for station: float in data.cutaways:
+			if previous_station < station and station <= m.progress_s and not played.has(station):
+				if m.progress_s-station >= 120.0: continue
+				if not m.grounded or m.grinding() or m.spin_t > 0.0: return
+				played[station] = true
+				previous_station = m.progress_s
+				if intro.begin(race,data.cutaways[station]):
+					intro.advance(race,null,dt)
+					return
 	previous_station = m.progress_s
 	if index != active:
 		if active >= 0:
 			actor.hide()
+			if music:
+				music.stop()
+				music.queue_free()
+				music = null
+				Sfx.hold_playlist(race,false)
 			intro.clear_launch()
 			m.rig.pursuit_pull = 0.0
 			_note(race,"pursuit_end")
@@ -38,10 +79,13 @@ func tick(race: Race, dt: float) -> void:
 			if actor == null:
 				actor = _build()
 				race.add_child(actor)
+			settings = data.pursuit_moments.get(data.pursuits[active].x,DEFAULT)
+			m.rig.pursuit_distance = settings.distance_multiplier
+			m.rig.pursuit_height = settings.extra_height
 			actor.show()
 			_note(race,"pursuit_start")
 			if crossed and not seen.has(active) and m.grounded and not m.grinding() and m.spin_t <= 0.0:
-				intro.begin(race)
+				intro.begin(race,settings,true)
 			seen[active] = true
 	if intro.playing:
 		intro.advance(race,actor,dt)
@@ -53,6 +97,13 @@ func tick(race: Race, dt: float) -> void:
 			# Encourage a chase only once the rival reaches the same authored straight.
 			rival.pursuit_catchup = active >= 0 and rival.progress_s >= course.data.pursuits[active].x and m.progress_s - rival.progress_s > 80.0
 	if active < 0: return
+	if settings.chase_music and not music:
+		music = AudioStreamPlayer.new()
+		music.stream = settings.chase_music
+		music.bus = "Music"
+		race.add_child(music)
+		Sfx.hold_playlist(race,true)
+		music.play()
 	elapsed += dt
 	# The pursuit is a staging experiment. A slow machine gets crowded, never shot or locked on.
 	var fwd := course.forward(m.progress_s).normalized()
@@ -62,16 +113,15 @@ func tick(race: Race, dt: float) -> void:
 	var u := clampf((m.progress_s-span.x)/(span.y-span.x),0.0,1.0)
 	var pull := 1.0-smoothstep(0.96,1.0,u)
 	m.rig.pursuit_pull = pull * Game.camera_settings.number("motion_amount")
-	# The Interloper gains under braking, flanks the roadway, then banks up
+	# The Interloper gains under braking, holds its flank and banks
 	# across the bridge. Sample the course behind P1 so the flight follows bends.
-	var gap := lerpf(16.0,6.0,pressure)
+	var gap := lerpf(maxf(settings.far_gap,settings.near_gap),settings.near_gap,pressure)
 	var station := maxf(0.0,m.progress_s-gap)
 	var side := course.lateral_dir(station)
-	var sweep := smoothstep(0.28,0.66,u)
-	var bank := sin(sweep*PI)
+	var bank := sin(u*TAU)*0.3
 	var lateral := (m.global_position-course.center(m.progress_s)).dot(side)
-	var offset := lateral + lerpf(-7.5,7.5,sweep)
-	var at := course.center(station)+side*offset+Vector3.UP*(1.4+bank*14.0+0.4*sin(elapsed*3.0))
+	var offset := lateral + settings.separation * (-1.0 if settings.flank == 0 else 1.0)
+	var at := course.center(station)+side*offset+Vector3.UP*(1.4+absf(bank)*8.0+0.4*sin(elapsed*3.0))
 	var arrival := smoothstep(0.0,1.2,elapsed)
 	at += Vector3.UP*(1.0-arrival)*6.0
 	actor.global_transform = Transform3D(Basis.looking_at(course.forward(station),Vector3.UP)*Basis(Vector3.FORWARD,bank*0.32),at)

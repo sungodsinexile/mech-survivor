@@ -17,6 +17,31 @@ Track Lab makes closed circuits, A to B races and test roads. Use the **Track La
 
 Change the type at any time under **Track settings**. The road stays where it is. **Copy of the open track** in the New track list makes a variant to experiment on.
 
+## Direct a Moment
+
+V2 courses support an opening before countdown and one-shot cuts along the road. Both use a **RaceMoment** resource for settings and a **PackedScene** for staging. Examples live under `res://cinematics/`. The game still owns race time, the player, enemies, HUD, skip and handoff.
+
+### First shot in Dry Dock
+
+1. Open **Track settings → Preview opening**. An empty slot previews the 8-second flyby without assigning it. Enable rivals to see the grid. Enter or Start skips to the normal countdown. F8 stops the test.
+2. Choose **Copy** beside the opening slot and save the course. This assigns a new .tres and .tscn under cinematics. Undo restores the old assignment and keeps the files. **Edit scene** opens the assigned scene, or the shared sample if the slot is empty. Copy before changing shared assets.
+3. Open **AnimationPlayer → play**. Scrub to the shot you want. Select the corresponding Camera3D, use Godot's camera preview and key its position, rotation and FOV. Save that tab, switch back to the course and preview again. The running preview supplies the actual track, player, actors and captions.
+4. The sample pans over RoadPoint69, dives at RoadPoint82, shows the finish and looks back at the grid. On the scene root, edit **Anchors** to map each pivot to a different point by its exact node name, or use `@finish`. Moving a point moves its shot. Update the mapping if you rename a point. A missing anchor warns and leaves the pivot local.
+5. **Drive track** includes the opening only once assigned. Section tests and **Drive from point** bypass it.
+
+### On the road
+
+Select a single point. For an independent scene, leave **Race cue** at **None** and assign a Moment, or use **Copy** to start from the flyby. For a pursuit, select **Interloper enters** and pair it with **Escape**. An empty entry slot uses the shared Interloper. Use **Copy** for local changes. Click the assigned resource to tune skipping, braking, release text and music. **Preview moment** saves the course and starts a solo test at the cue without the approach. A clear spawn is required. For real braking speed and airborne behavior, drive in from an earlier point.
+
+Standalone scenes pause the field and preserve velocity unless **Emergency brake** is enabled. They play once per race on forward crossing outside active pursuits. Leave space for a grounded trigger and avoid overlapping cues. Pursuits always brake for their reveal. **Silence music** pauses the playlist for the cut. **Chase music** optionally takes over until Escape. Use a looping stream on the Music bus. With no replacement, the playlist resumes on release.
+
+### Scene conventions
+
+- Keep the stage script on the Node3D root, with an AnimationPlayer child named **AnimationPlayer** and a non-looping **play** animation. Its length sets the handoff. Keep an initial valid **Shot** on the root. Key **Shot** as a discrete camera path relative to the root, e.g. `Vista/Glide`. Key **Dialogue** with a blank string to clear a caption.
+- The root is the player at the cut, facing local −Z. +X is right, +Y is up. Anchored pivots instead use the road center and tangent. Animate their children, leaving the pivots free for placement.
+- **Speaker** is an optional Marker3D for the racer double. Key visibility, position, rotation and the root's slide speed. The double boosts away at release. **Enemy** positions the Interloper during a pursuit. The chase director takes over on release. These markers have no race physics.
+- **Copy** separates the embedded animation. External assets such as meshes, sounds and external animation libraries stay shared. Save changes in the cinematic tab before previewing.
+
 ## Stage a highway pursuit
 
 On an open V2 road, select one road point at a time in Track Lab.
@@ -26,9 +51,9 @@ On an open V2 road, select one road point at a time in Track Lab.
 3. Save and **Drive track** with rivals. For a short iteration, drive from a point before the entry. On Dry Dock, start from RoadPoint68 to see the cutaway at RoadPoint69. Starting inside the interval skips directly to pursuit.
 4. Compare coasting with overboost. Watch whether the player chooses to flee and can still read the next car or post as the camera pulls back. Leave a clear sightline on the left for the reveal.
 
-The first forward crossing pauses the race clock and rival physics for a 5.3 second reveal. **Enter / Start** skips to **RUN!**, which returns control immediately. There is no second countdown. The rider who skids into view is a cinematic double and cannot affect places or checkpoints. Crossing the same cue again after a reset does not replay the cutaway. If P1 is in the air, grinding or spinning at entry, the director waits up to 120 m for a safe stop, then continues the chase without interrupting the maneuver.
+With the default resource, the first forward crossing pauses the race clock and rival physics for a 5.3 second reveal. **Enter / Start** skips to **RUN!**, which returns control immediately. There is no second countdown. The rider who skids into view is a cinematic double and cannot affect places or checkpoints. Crossing the same cue again after a reset does not replay the cutaway. If P1 is in the air, grinding or spinning at entry, the director waits up to 120 m for a safe stop, then continues the chase without interrupting the maneuver.
 
-The single sealed pursuer is a non-colliding blockout. It closes as forward speed falls and drops back at speed. It cannot fire, take damage, or change race position. At full camera motion the chase distance is twice the configured high-speed distance, easing back over the final 4% of the interval. Rivals more than 80 m behind on the same straight can request forward boost on a clear, nearly straight run. Race exports include `pursuit_start`, `pursuit_release` (when a cutaway plays), and `pursuit_end` with time and station.
+The single sealed pursuer is a non-colliding blockout. It closes as forward speed falls and drops back at speed. It cannot fire, take damage, or change race position. At full camera motion the default chase distance is 2.6 times the configured high-speed distance with 6 m of extra height and a fixed left flank, easing back over the final 4% of the interval. Rivals more than 80 m behind on the same straight can request forward boost on a clear, nearly straight run. Race exports include `pursuit_start`, `pursuit_release` (when a cutaway plays), and `pursuit_end` with time and station.
 
 ## Recover from scenery
 

@@ -48,6 +48,23 @@ func run(plugin: EditorPlugin, root: TrackLayout) -> void:
 	# Exercise the dock controls and native editor history.
 	dock.pick(points[1])
 	await tree.process_frame
+	var template: RaceMoment = load("res://cinematics/flyby.tres")
+	var moment_copy: RaceMoment = dock._copy_moment(template,"res://cinematics/_probe_copy")
+	check("moment_copy has its own timeline scene",moment_copy != null and moment_copy.cinematic != template.cinematic)
+	if moment_copy:
+		var template_scene := template.cinematic.instantiate()
+		var scene := moment_copy.cinematic.instantiate()
+		check("independent animation keys",scene.has_node("AnimationPlayer") and scene.get_node("AnimationPlayer").get_animation("play") != template_scene.get_node("AnimationPlayer").get_animation("play"))
+		scene.free()
+		template_scene.free()
+		dock._set_property([points[1]],"moment",moment_copy,"Assign moment")
+		root.refresh()
+		check("standalone moment compiles",root.geometry.cutaways.values().has(moment_copy))
+		history.undo()
+		check("undo moment",points[1].moment == null)
+		DirAccess.remove_absolute(moment_copy.cinematic.resource_path)
+		DirAccess.remove_absolute(moment_copy.resource_path)
+		await tree.process_frame
 	for button in dock._selection_box.find_children("*","Button",true,false):
 		if button.text == "Insert after selected":
 			button.pressed.emit()
