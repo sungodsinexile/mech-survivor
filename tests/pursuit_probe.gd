@@ -62,16 +62,36 @@ func _run() -> void:
 	check("real motion clears timer",not obs.trapped(player,1.0))
 	player.global_position += Vector3.LEFT*0.2
 	check("jitter cannot defeat recovery",obs.trapped(player,1.0))
-	var incoming := Vector3(50,0,-80)
+	var forward := course.forward(player.progress_s).slide(Vector3.UP).normalized()
+	var right := forward.cross(Vector3.UP)
+	player.heading = forward
+	var incoming := right*50 + forward*80
 	player.jump_held = true
 	course.data.wall_brace = false
-	check("brace off by default",not player._try_brace(incoming,Vector3.LEFT))
+	check("brace off by default",not player._try_brace(incoming,-right))
 	course.data.wall_brace = true
-	check("held brace rebounds",player._try_brace(incoming,Vector3.LEFT) and player.velocity.x < 0 and player.velocity.y > 0)
+	check("held brace rebounds",player._try_brace(incoming,-right) and player.velocity.dot(right) < 0 and player.velocity.y > 0)
 	var held := player.speed()
-	check("cooldown prevents repeated kicks",not player._try_brace(incoming,Vector3.LEFT))
+	check("cooldown prevents repeated kicks",not player._try_brace(incoming,-right))
 	player.brace_cooldown = 0.0
 	player.brace_window = 0.1
-	check("timed kick preserves more speed",player._try_brace(incoming,Vector3.LEFT) and player.speed()>held)
+	check("timed kick preserves more speed",player._try_brace(incoming,-right) and player.speed()>held)
+	for side: float in [-1.0,1.0]:
+		player.heading = forward
+		player.brace_cooldown = 0.0
+		var wall := (-forward + right*side*0.5).normalized()
+		var braced := player._try_brace(-wall*90,wall)
+		var flat := player.velocity.slide(Vector3.UP)
+		check("angled hit releases forward and clear",braced and flat.dot(wall)>0 and flat.dot(right)*side>0 and flat.normalized().dot(forward)>=cos(deg_to_rad(75.0))-0.0001)
+		player.heading = forward
+		var natural := forward*70 + right*side*25
+		check("keep creative side kicks",player._brace_release(natural,right*side).is_equal_approx(natural))
+		player.heading = (forward+right*side*2).normalized()
+		var before := player.heading
+		var drift := player._brace_release(forward*5-right*side*70,-right*side)
+		check("no reversal while drifting",before.dot(player.heading)>=-0.0001 and drift.dot(forward)>0)
+	player.brace_cooldown = 0.0
+	player.heading = forward
+	check("square impact pops up facing downtrack",player._try_brace(forward*95,-forward) and player.heading.is_equal_approx(forward) and player.velocity.y>0 and player.velocity.slide(Vector3.UP).is_zero_approx())
 	print("PURSUIT: %d failures" % fails)
 	get_tree().quit(fails)

@@ -872,6 +872,36 @@ func _move_grind(dt: float) -> void:
 				_grind_collision(hit)
 
 
+const BRACE_ARC := deg_to_rad(75.0)
+
+## Keep the original rebound when it fits. Intersect the road cone with the
+## frame's forward half-plane so drifting into a wall can't whip the camera around.
+func _brace_release(kick: Vector3, outward: Vector3) -> Vector3:
+	var forward := course.forward(progress_s).slide(Vector3.UP).normalized()
+	var facing := heading.slide(Vector3.UP).normalized()
+	if forward.is_zero_approx(): forward = facing
+	var limit_left := BRACE_ARC
+	var limit_right := -BRACE_ARC
+	if facing.dot(forward) > 0.0:
+		var yaw := forward.signed_angle_to(facing,Vector3.UP)
+		limit_left = minf(limit_left,yaw + PI * 0.5)
+		limit_right = maxf(limit_right,yaw - PI * 0.5)
+	var angle := forward.signed_angle_to(kick,Vector3.UP)
+	var release := forward.rotated(Vector3.UP,clampf(angle,limit_right,limit_left))
+	if release.dot(outward) < 0.0:
+		# Near a square hit the other side may be the only way out.
+		var left := forward.rotated(Vector3.UP,limit_left)
+		var right := forward.rotated(Vector3.UP,limit_right)
+		release = left if left.dot(outward) > right.dot(outward) else right
+		if release.dot(outward) < -0.00001:
+			# A perpendicular wall blocks the entire cone. Pop up without
+			# driving back into the face or choosing a random side.
+			heading = forward
+			return Vector3.ZERO
+	heading = release
+	return release * kick.length()
+
+
 ## Experimental defensive use of jump. The kick redirects existing momentum.
 func _try_brace(incoming: Vector3, normal: Vector3) -> bool:
 	if not course is AuthoredCourse or not course.data.wall_brace or is_rival: return false
@@ -881,8 +911,7 @@ func _try_brace(incoming: Vector3, normal: Vector3) -> bool:
 	if -planar.dot(outward) < 8.0: return false
 	var timed := brace_window > 0.0
 	var kick := planar.slide(outward) + outward * minf(42.0 if timed else 28.0,-planar.dot(outward)*(0.9 if timed else 0.6))
-	heading = kick.normalized()
-	velocity = kick.limit_length(planar.length() * (0.94 if timed else 0.68))
+	velocity = _brace_release(kick.limit_length(planar.length() * (0.94 if timed else 0.68)),outward)
 	velocity.y = maxf(incoming.y,tuning.jump_speed * (0.9 if timed else 0.6))
 	grounded = false
 	hopped = true

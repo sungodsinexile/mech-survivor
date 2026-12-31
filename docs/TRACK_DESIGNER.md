@@ -32,7 +32,7 @@ The single sealed pursuer is a non-colliding blockout. It closes as forward spee
 
 On tracks using **World boundaries**, hold throttle while pinned to recover automatically after roughly 1.8 seconds. Coasting and braking do not request a reset. Recovery looks for a supported, unoccupied position at least 12 m back in the current checkpoint interval, then falls back to the checkpoint. Section tests restart at section entry. Rivals probe scenery, try steering and sideways thrust, then look for another clear approach behind the obstruction. Look for `trapped` reset events in the race export.
 
-**Track settings → Wall brace** is an optional V2 experiment. Hold jump through impact to rebound. Press jump in the final 0.18 seconds before contact for a stronger kick. No input leaves normal wall impacts in place. Compare the same corner with this disabled before deciding whether to keep it.
+**Track settings → Wall brace** is an optional V2 experiment. Hold jump through impact to rebound. Press jump in the final 0.18 seconds before contact for a stronger kick. The release stays within 75° of the road direction on either side. When the wall blocks the whole available arc, the frame pops up facing downtrack. No input leaves normal wall impacts in place. Compare the same corner with this disabled before deciding whether to keep it.
 
 ## Speed up large course saves and loads
 
