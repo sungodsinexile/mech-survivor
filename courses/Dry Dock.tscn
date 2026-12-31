@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://4mvvy8t333my" path="res://scenes/lighting/bora.tscn" id="2_dhyl4"]
 [ext_resource type="Shader" uid="uid://d3uclas12iyi8" path="res://materials/shaders/shipyard_water.gdshader" id="3_v6pat"]
 [ext_resource type="PackedScene" uid="uid://dfy84e3b010d4" path="res://kits/scrapyard_details/container.glb" id="4_b2rup"]
-[ext_resource type="Resource" uid="uid://cjrha1qy6c658" path="res://cinematics/three_waves.tres" id="5_p5sac"]
+[ext_resource type="Resource" uid="uid://cl4j3w518imnb" path="res://cinematics/Dry_Dock_RoadPoint69.tres" id="5_6836d"]
 [ext_resource type="PackedScene" uid="uid://cnhuy75wyttg" path="res://kits/scrapyard_details/wall.glb" id="5_ym0np"]
 [ext_resource type="Material" path="res://materials/illustrated/structural_steel.tres" id="6_nd7n3"]
 [ext_resource type="ArrayMesh" uid="uid://rtwturoxbpju" path="res://kits/macro/crane.fbx" id="7_qf4a2"]
@@ -1394,7 +1394,7 @@ segment_mode = 1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2584.249, 425.5934, -1363.4866)
 script = ExtResource("2_a8s1n")
 race_cue = 1
-moment = ExtResource("5_p5sac")
+moment = ExtResource("5_6836d")
 road_width = 98.0
 left_wall = 0.0
 right_wall = 0.0
@@ -1506,7 +1506,6 @@ open_ground = true
 [node name="RoadPoint82" type="Marker3D" parent="." unique_id=207276108]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -695.5, 404.4405, -1531)
 script = ExtResource("2_a8s1n")
-race_cue = 2
 road_width = 248.0
 left_wall = 0.0
 right_wall = 0.0
@@ -3372,7 +3371,7 @@ material_override = ExtResource("6_nd7n3")
 mesh = ExtResource("24_kaw7b")
 
 [node name="TransportShip4" type="MeshInstance3D" parent="Environment/Highway" unique_id=1967514518 groups=["ram_target"]]
-transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -1912.1143, 400.891, -1307.3248)
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -1912.1143, 394.36697, -1307.3248)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = ExtResource("48_wdisv")
 
@@ -3382,13 +3381,23 @@ surface_material_override/0 = ExtResource("48_wdisv")
 shape = ExtResource("49_ok2uk")
 
 [node name="TransportShip9" type="MeshInstance3D" parent="Environment/Highway" unique_id=1719748954 groups=["ram_target"]]
-transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -310.88434, 400.891, -1727.0319)
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -497.7505, 400.891, -1637.8945)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = ExtResource("48_wdisv")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip9" unique_id=1350362072]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip9/StaticBody3D" unique_id=1593336557]
+shape = ExtResource("50_v884w")
+
+[node name="TransportShip17" type="MeshInstance3D" parent="Environment/Highway" unique_id=1818172761 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -310.88434, 400.891, -1579.1755)
+mesh = ExtResource("28_snlre")
+surface_material_override/0 = ExtResource("48_wdisv")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip17" unique_id=453205381]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip17/StaticBody3D" unique_id=934937260]
 shape = ExtResource("50_v884w")
 
 [node name="TransportShip16" type="MeshInstance3D" parent="Environment/Highway" unique_id=301752228 groups=["ram_target"]]
@@ -3412,13 +3421,23 @@ surface_material_override/0 = SubResource("ShaderMaterial_n28uw")
 shape = ExtResource("51_p5sac")
 
 [node name="TransportShip8" type="MeshInstance3D" parent="Environment/Highway" unique_id=1033438604 groups=["ram_target"]]
-transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -760.14386, 400.891, -1491.1227)
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -760.14386, 393.2451, -1491.1227)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = SubResource("ShaderMaterial_ywco7")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip8" unique_id=2120336]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip8/StaticBody3D" unique_id=1740723780]
+shape = ExtResource("52_o4r35")
+
+[node name="TransportShip18" type="MeshInstance3D" parent="Environment/Highway" unique_id=587616370 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 101.94489, 393.2451, -1824.1324)
+mesh = ExtResource("28_snlre")
+surface_material_override/0 = SubResource("ShaderMaterial_ywco7")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip18" unique_id=305081908]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip18/StaticBody3D" unique_id=1577317747]
 shape = ExtResource("52_o4r35")
 
 [node name="TransportShip11" type="MeshInstance3D" parent="Environment/Highway" unique_id=1249388517 groups=["ram_target"]]
@@ -3451,6 +3470,16 @@ surface_material_override/0 = SubResource("ShaderMaterial_n28uw")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip14/StaticBody3D" unique_id=1587743254]
 shape = ExtResource("54_ivrb3")
 
+[node name="TransportShip23" type="MeshInstance3D" parent="Environment/Highway" unique_id=218279603 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 2697.1572, 400.891, -2376.658)
+mesh = ExtResource("28_snlre")
+surface_material_override/0 = SubResource("ShaderMaterial_n28uw")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip23" unique_id=1946909332]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip23/StaticBody3D" unique_id=2143240811]
+shape = ExtResource("54_ivrb3")
+
 [node name="TransportShip15" type="MeshInstance3D" parent="Environment/Highway" unique_id=1425363579 groups=["ram_target"]]
 transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 1087.35, 400.891, -2041.6155)
 mesh = ExtResource("28_snlre")
@@ -3469,6 +3498,56 @@ surface_material_override/0 = SubResource("ShaderMaterial_ywco7")
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip13" unique_id=556192544]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip13/StaticBody3D" unique_id=2082417750]
+shape = ExtResource("55_6836d")
+
+[node name="TransportShip19" type="MeshInstance3D" parent="Environment/Highway" unique_id=224375992 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 1250.6849, 400.891, -1967.4553)
+mesh = ExtResource("28_snlre")
+surface_material_override/0 = ExtResource("48_wdisv")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip19" unique_id=1700629592]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip19/StaticBody3D" unique_id=1384480476]
+shape = ExtResource("50_v884w")
+
+[node name="TransportShip20" type="MeshInstance3D" parent="Environment/Highway" unique_id=217439813 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 2110.6497, 400.891, -2250.2778)
+mesh = ExtResource("28_snlre")
+surface_material_override/0 = ExtResource("48_wdisv")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip20" unique_id=649100153]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip20/StaticBody3D" unique_id=1097675665]
+shape = ExtResource("53_hxveh")
+
+[node name="TransportShip24" type="MeshInstance3D" parent="Environment/Highway" unique_id=1448075265 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 2934.0366, 400.891, -2572.9)
+mesh = ExtResource("28_snlre")
+surface_material_override/0 = ExtResource("48_wdisv")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip24" unique_id=252157845]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip24/StaticBody3D" unique_id=1773907611]
+shape = ExtResource("53_hxveh")
+
+[node name="TransportShip21" type="MeshInstance3D" parent="Environment/Highway" unique_id=529958119 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 1840.1199, 400.891, -2243.3196)
+mesh = ExtResource("28_snlre")
+surface_material_override/0 = SubResource("ShaderMaterial_n28uw")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip21" unique_id=811734517]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip21/StaticBody3D" unique_id=228557641]
+shape = ExtResource("54_ivrb3")
+
+[node name="TransportShip22" type="MeshInstance3D" parent="Environment/Highway" unique_id=1110824483 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 1411.673, 400.891, -2182.0942)
+mesh = ExtResource("28_snlre")
+surface_material_override/0 = SubResource("ShaderMaterial_ywco7")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip22" unique_id=1225443374]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip22/StaticBody3D" unique_id=1950301251]
 shape = ExtResource("55_6836d")
 
 [node name="TransportShip6" type="MeshInstance3D" parent="Environment/Highway" unique_id=1424361351 groups=["ram_target"]]
@@ -3490,6 +3569,61 @@ surface_material_override/0 = ExtResource("48_wdisv")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip7/StaticBody3D" unique_id=1353950422]
 shape = ExtResource("57_qckpu")
+
+[node name="Scaffold3" type="MeshInstance3D" parent="Environment/Highway" unique_id=755937004]
+transform = Transform3D(9.827874, 0, 2.32871, 0, 10.1, 0, -2.32871, 0, 9.827874, -1985.9939, 286.32907, -1315.8431)
+material_override = ExtResource("35_snlre")
+mesh = ExtResource("68_dyq37")
+
+[node name="Scaffold4" type="MeshInstance3D" parent="Environment/Highway" unique_id=895922798]
+transform = Transform3D(9.827874, 0, 2.32871, 0, 10.1, 0, -2.32871, 0, 9.827874, -1786.5338, 286.32907, -1363.105)
+material_override = ExtResource("35_snlre")
+mesh = ExtResource("68_dyq37")
+
+[node name="SmallBox" type="MeshInstance3D" parent="Environment/Highway" unique_id=1551704500]
+transform = Transform3D(9.595684, 0, 2.814755, 0, 10, 0, -2.814755, 0, 9.595684, -2236.4602, 399.99185, -969.34094)
+material_override = ExtResource("35_snlre")
+mesh = ExtResource("69_scppu")
+
+[node name="Scaffold2" type="MeshInstance3D" parent="Environment/Highway" unique_id=231484650]
+transform = Transform3D(9.827874, 0, 2.32871, 0, 10.1, 0, -2.32871, 0, 9.827874, -1604.7451, 276.55762, -1424.2662)
+material_override = ExtResource("35_snlre")
+mesh = ExtResource("68_dyq37")
+
+[node name="SmallBox2" type="MeshInstance3D" parent="Environment/Highway" unique_id=973775478]
+transform = Transform3D(9.595684, 0, 2.814755, 0, 10, 0, -2.814755, 0, 9.595684, -1604.995, 388.79822, -1020.73145)
+material_override = ExtResource("35_snlre")
+mesh = ExtResource("69_scppu")
+
+[node name="LargeScaffold" type="MeshInstance3D" parent="Environment/Highway" unique_id=1526542630]
+transform = Transform3D(20.434195, 0, 4.841872, 0, 21, 0, -4.841872, 0, 20.434195, -1210.9589, 144.95493, -1794.6364)
+material_override = ExtResource("35_snlre")
+mesh = ExtResource("68_dyq37")
+
+[node name="Scaffold6" type="MeshInstance3D" parent="Environment/Highway" unique_id=74734558]
+transform = Transform3D(9.827874, 0, 2.32871, 0, 10.1, 0, -2.32871, 0, 9.827874, -953.17285, 278.46234, -1595.7441)
+material_override = ExtResource("35_snlre")
+mesh = ExtResource("68_dyq37")
+
+[node name="Scaffold7" type="MeshInstance3D" parent="Environment/Highway" unique_id=2012428390]
+transform = Transform3D(9.827874, 0, 2.32871, 0, 10.1, 0, -2.32871, 0, 9.827874, -762.8894, 278.46234, -1640.8317)
+material_override = ExtResource("35_snlre")
+mesh = ExtResource("68_dyq37")
+
+[node name="Scaffold8" type="MeshInstance3D" parent="Environment/Highway" unique_id=1937329064]
+transform = Transform3D(9.827874, 0, 2.32871, 0, 10.1, 0, -2.32871, 0, 9.827874, -583.752, 278.46234, -1706.1589)
+material_override = ExtResource("35_snlre")
+mesh = ExtResource("68_dyq37")
+
+[node name="Scaffold9" type="MeshInstance3D" parent="Environment/Highway" unique_id=1307485385]
+transform = Transform3D(9.827874, 0, 2.32871, 0, 10.1, 0, -2.32871, 0, 9.827874, -393.46857, 278.46234, -1751.2465)
+material_override = ExtResource("35_snlre")
+mesh = ExtResource("68_dyq37")
+
+[node name="SmallBox4" type="MeshInstance3D" parent="Environment/Highway" unique_id=433072059]
+transform = Transform3D(9.595684, 0, 2.814755, 0, 10, 0, -2.814755, 0, 9.595684, -793.15625, 381.00937, -1294.1884)
+material_override = ExtResource("35_snlre")
+mesh = ExtResource("69_scppu")
 
 [node name="Dam and Walls" type="Node3D" parent="Environment" unique_id=1470708143]
 
@@ -4723,21 +4857,6 @@ script = ExtResource("67_scppu")
 transform = Transform3D(9.827874, 0, 2.32871, 0, 10.1, 0, -2.32871, 0, 9.827874, -2282.0483, 286.32907, -1245.6931)
 material_override = ExtResource("35_snlre")
 mesh = ExtResource("68_dyq37")
-
-[node name="SmallBox" type="MeshInstance3D" parent="." unique_id=1551704500]
-transform = Transform3D(9.595684, 0, 2.814755, 0, 10, 0, -2.814755, 0, 9.595684, -2236.4602, 399.99185, -969.34094)
-material_override = ExtResource("35_snlre")
-mesh = ExtResource("69_scppu")
-
-[node name="Scaffold2" type="MeshInstance3D" parent="." unique_id=231484650]
-transform = Transform3D(9.827874, 0, 2.32871, 0, 10.1, 0, -2.32871, 0, 9.827874, -1604.7451, 276.55762, -1424.2662)
-material_override = ExtResource("35_snlre")
-mesh = ExtResource("68_dyq37")
-
-[node name="SmallBox2" type="MeshInstance3D" parent="." unique_id=973775478]
-transform = Transform3D(9.595684, 0, 2.814755, 0, 10, 0, -2.814755, 0, 9.595684, -1604.995, 388.79822, -1020.73145)
-material_override = ExtResource("35_snlre")
-mesh = ExtResource("69_scppu")
 
 [node name="Scatter_RoadPoint" type="Node3D" parent="." unique_id=1928914180]
 script = ExtResource("84_6836d")

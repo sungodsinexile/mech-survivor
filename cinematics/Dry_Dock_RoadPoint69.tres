@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="RaceMoment" format=3 uid="uid://cl4j3w518imnb"]
+
+[ext_resource type="Script" uid="uid://l6qi1vp4pij3" path="res://cinematics/assault.gd" id="1_i7cbt"]
+[ext_resource type="PackedScene" uid="uid://clgqr4miq7b1k" path="res://cinematics/Dry_Dock_RoadPoint69.tscn" id="2_fhy47"]
+[ext_resource type="Script" uid="uid://ciu4yddy405b6" path="res://cinematics/moment.gd" id="3_vtvut"]
+
+[sub_resource type="Resource" id="short"]
+script = ExtResource("1_i7cbt")
+burst_seconds = 2.0
+missile_count = 5
+flight_seconds = 1.0
+stagger_seconds = 0.07
+blast_radius = 5.0
+volley_damage = 0.3
+quiet_seconds = 0.15
+
+[resource]
+script = ExtResource("3_vtvut")
+cinematic = ExtResource("2_fhy47")
+emergency_brake = true
+release_caption = "RUN!"
+silence_music = true
+extra_height = 0.0
+charge_beats = PackedFloat32Array(0.31, 0.61, 0.91, 1.21, 1.51, 1.81)
+tracking_seconds = 3.0
+recovery_seconds = 1.5
+ram_damage = 0.9
+assault = SubResource("short")
