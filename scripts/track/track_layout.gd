@@ -27,6 +27,8 @@ signal rebuilt
 ## Look of the whole road, such as res://materials/surfaces/drone_deck.tres. Empty keeps the
 ## standard road. A road point can use a different one for the stretch after it.
 @export var road_surface: ShaderMaterial
+@export_group("Race experiments")
+@export var wall_brace := false
 @export_group("World boundaries (V2)")
 ## Use world-space bounds instead of resetting below the reference road.
 @export var world_boundaries := false

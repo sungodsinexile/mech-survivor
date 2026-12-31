@@ -14,6 +14,10 @@ const SHAPE_HANDLES := 3
 const SHAPE_GAP := 4
 const SHAPE_NAMES := ["Smooth (auto)", "Straight", "Exact arc", "Drag handles", "Gap (jump)"]
 
+const CUE_NAMES := ["None", "Interloper enters", "Escape"]
+@export_group("Race director")
+@export_enum("None","Interloper enters","Escape") var race_cue := 0
+
 @export_group("Cross-section")
 ## Width of the road here, in metres. It blends smoothly to the next point's width.
 @export_range(2.0, MAX_WIDTH, 1.0) var road_width := 44.0
@@ -54,6 +58,7 @@ func v2_properties() -> Array:
 	var all := [segment_mode, arc_angle_deg, outgoing_handle, incoming_handle, custom_grade, grade_percent]
 	# Only added when used, so every older track keeps its fingerprint and its ghosts.
 	if is_open(): all.append("open_ground")
+	if race_cue != 0: all.append(["cue",race_cue])
 	return all
 
 func is_open() -> bool:

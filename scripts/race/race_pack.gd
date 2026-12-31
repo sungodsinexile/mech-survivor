@@ -161,14 +161,19 @@ func _respawn(m: RacerMech, reason := "fall/reset", destroyed := false) -> void:
 	race.telemetry.note_reset(race, m, reason)
 	var reset_lane := float(m.bot.lane)
 	if race.course.gap1 <= race.course.gap0 and not race.course is FreeformCourse:
-		reset_lane = m.bot.safe_reset_lane(float(rec["last_s"]),m,reason=="no forward progress")
+		reset_lane = m.bot.safe_reset_lane(float(rec["last_s"]),m,reason in ["no forward progress","trapped"])
 	if destroyed and race.course.finish_s<0.0:
 		reset_lane = 0.0
 	var reset := race.course.respawn_xform(float(rec["last_s"])) if race.course is FreeformCourse else _grid_transform(float(rec["last_s"]), reset_lane)
 	if race.course is FreeformCourse and int(rec.cp)==0:
 		reset=race.course.grid_transform(Vector2(float(rec.last_s)-race.course.start_s,float(m.bot.lane)))
 	if race.course is AuthoredCourse and race.course.uses_world_bounds():
-		if reason=="missed checkpoint" or reason.begins_with("no forward progress"):
+		if reason=="missed checkpoint":
+			rec.recovery.samples.clear()
+		elif reason in ["trapped","no forward progress"]:
+			var gate := race.course.checkpoints[rec.cp] if rec.cp < race.course.checkpoints.size() else race.course.finish_s
+			reset = rec.recovery.choose(m,race.course,int(rec.laps),int(rec.cp),reset,20.0)
+			reset = rec.recovery.rival_detour(m,race.course,float(rec.last_s),gate,reset)
 			rec.recovery.samples.clear()
 		else:
 			reset=rec.recovery.choose(m,race.course,int(rec.laps),int(rec.cp),reset)
@@ -213,6 +218,9 @@ func tick(dt: float) -> void:
 				m.falls+=1
 				_respawn(m,"off course")
 				continue
+		if c is AuthoredCourse and c.uses_world_bounds() and m.obstruction.trapped(m,dt):
+			_respawn(m,"trapped")
+			continue
 		var no_progress := m.speed()<5.0
 		# A valid rail may cross the guide at an oblique angle without losing forward motion.
 		no_progress = no_progress or (not m.grinding() and c.delta_s(previous,s)<=0.1)

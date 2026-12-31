@@ -282,6 +282,7 @@ func _build_track_settings() -> void:
 			if i != TrackEdit.type_of(track): commit(TrackEdit.set_type(track, i)))
 	_type_help = _text(box, "", true)
 	_track_number(box, "Checkpoint every", "Distance between automatic checkpoints. Ignored once you place your own.", "checkpoint_spacing", 60, 250, 5, "m")
+	_track_toggle(box,"Wall brace","Hold jump into a wall to kick off. Tap just before contact for a stronger rebound.","wall_brace")
 	_track_toggle(box, "World boundaries", "Use explicit world Y and reset boxes instead of the road's height. Allows landing below the guide.", "world_boundaries")
 	_track_number(box, "Reset below world Y", "Absolute elevation of water or abyss.", "world_reset_y", -20000, 20000, 1, "m")
 	_track_number(box, "Gate extra width / side", "Additional space beyond each side of the lane.", "gate_extra_width", 0, 500, 1, "m")
@@ -619,6 +620,10 @@ func _scatter_panel(box: VBoxContainer, point: TrackPoint, old: Node3D = null) -
 
 ## The road between this point and the next.
 func _show_stretch(box: VBoxContainer, point: TrackPoint) -> void:
+	if not track.closed_circuit:
+		_choice(box,"Race cue","Pair Interloper enters with Escape farther along the road.",TrackPoint.CUE_NAMES,
+			func() -> int: return point.race_cue,
+			func(i: int) -> void: _set_property([point],"race_cue",i,"Set race cue"))
 	box.add_child(HSeparator.new())
 	var points := TrackEdit.points_of(track)
 	if not track.closed_circuit and point == points[-1]:

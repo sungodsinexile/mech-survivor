@@ -12,6 +12,7 @@ const Telemetry = preload("res://scripts/race/race_telemetry.gd")
 const GHOST_EVERY := 2          # record every 2nd physics frame (30 Hz)
 
 var telemetry := Telemetry.new()
+var director := preload("res://scripts/race/pursuit_director.gd").new()
 var _telemetry_paused := false
 var course: Course
 var player: RacerMech
@@ -382,6 +383,7 @@ func _physics_process(dt: float) -> void:
 	if _telemetry_paused:
 		_telemetry_paused = false
 		telemetry.note_settings(self)
+	if course is AuthoredCourse and not course.data.pursuits.is_empty(): director.tick(self,dt)
 	if state == "finished":
 		return
 	if state == "arrived":
@@ -418,6 +420,9 @@ func _physics_process(dt: float) -> void:
 			_respawn_destroyed_player()
 			player.set_physics_process(true)
 		telemetry.capture(self,dt)
+		return
+	if course is AuthoredCourse and course.uses_world_bounds() and player.obstruction.trapped(player,dt):
+		_on_fell(true)
 		return
 	if section_test:
 		var authored := course as AuthoredCourse
@@ -612,8 +617,8 @@ func _respawn_destroyed_player() -> void:
 	Sfx.play("respawn")
 
 
-func _on_fell() -> void:
-	telemetry.note_reset(self, player, "fall / manual reset / off course")
+func _on_fell(trapped := false) -> void:
+	telemetry.note_reset(self, player, "trapped" if trapped else "fall / manual reset / off course")
 	_fade = 1.0
 	var s := last_cp_s
 	if section_test and (course as AuthoredCourse).data.version==2:
@@ -621,7 +626,7 @@ func _on_fell() -> void:
 	else:
 		var xf := course.respawn_xform(s)
 		if course is AuthoredCourse and course.uses_world_bounds():
-			xf=safe_recovery.choose(player,course,laps_done,next_cp,xf)
+			xf=safe_recovery.choose(player,course,laps_done,next_cp,xf,12.0 if trapped else 0.0)
 		player.place_at(xf, 0.0, false)
 	if player.bot!=null and player.bot.has_method("reset_plan"): player.bot.reset_plan()
 	_previous_s = player.progress_s

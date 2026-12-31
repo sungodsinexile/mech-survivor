@@ -181,6 +181,10 @@ var progress_s := 0.0      # along the course (s), tracked with a hint
 var wrong_way := false
 var _scrape_msg_t := 0.0
 var _on_wall := false
+var pursuit_catchup := false
+var brace_window := 0.0
+var brace_cooldown := 0.0
+var obstruction := preload("res://scripts/race/obstruction_response.gd").new()
 var _land_vy := 0.0
 var slope_speed_gained := 0.0 # cumulative positive delta-v from ground gravity (m/s)
 var slope_speed_lost := 0.0
@@ -447,6 +451,9 @@ func kmh() -> float:
 
 
 func place_at(xf: Transform3D, spd := 0.0, refill := true) -> void:
+	obstruction.reset()
+	brace_window = 0.0
+	brace_cooldown = 0.0
 	grind_rail = null
 	_last_grind_rail = null
 	grind_station = 0.0
@@ -593,6 +600,14 @@ func _physics_process(dt: float) -> void:
 	var profiling := Game.ai_profile
 	var tick := Time.get_ticks_usec() if profiling else 0
 	_read_input()
+	brace_window = 0.18 if jump_pressed else maxf(0.0,brace_window-dt)
+	brace_cooldown = maxf(0.0,brace_cooldown-dt)
+	if pursuit_catchup and is_rival and not locked and not _propulsion_release_required and grounded and not grinding() and spin_t <= 0.0:
+		if throttle_in > 0.9 and brake_in < 0.01 and absf(steer_in) < 0.15 and fuel > tuning.fuel_max * 0.35 and vector_in == Vector2.ZERO and not jump_held:
+			boost_held = true
+			if Game.boost_input_mode == "hybrid": vector_in = Vector2.UP
+	if is_rival and bot != null and course is AuthoredCourse and course.uses_world_bounds() and not _propulsion_release_required:
+		obstruction.assist(self,dt)
 	grind_cooldown = maxf(0.0, grind_cooldown - dt)
 	if grinding():
 		if jump_pressed:
@@ -855,6 +870,32 @@ func _move_grind(dt: float) -> void:
 			hit = move_and_collide(heading * remainder)
 			if hit != null:
 				_grind_collision(hit)
+
+
+## Experimental defensive use of jump. The kick redirects existing momentum.
+func _try_brace(incoming: Vector3, normal: Vector3) -> bool:
+	if not course is AuthoredCourse or not course.data.wall_brace or is_rival: return false
+	if locked or spin_t > 0.0 or brace_cooldown > 0.0 or (not jump_held and brace_window <= 0.0): return false
+	var outward := Vector3(normal.x,0,normal.z).normalized()
+	var planar := Vector3(incoming.x,0,incoming.z)
+	if -planar.dot(outward) < 8.0: return false
+	var timed := brace_window > 0.0
+	var kick := planar.slide(outward) + outward * minf(42.0 if timed else 28.0,-planar.dot(outward)*(0.9 if timed else 0.6))
+	heading = kick.normalized()
+	velocity = kick.limit_length(planar.length() * (0.94 if timed else 0.68))
+	velocity.y = maxf(incoming.y,tuning.jump_speed * (0.9 if timed else 0.6))
+	grounded = false
+	hopped = true
+	drifting = false
+	hold_t = 0.0
+	air_t = 0.0
+	top_air = 0.0
+	floor_snap_length = 0.0
+	brace_window = 0.0
+	brace_cooldown = 0.55
+	Game.style_event.emit("WALL KICK" if timed else "BRACE",0.0)
+	Sfx.race_audio.body(self,"jump")
+	return true
 
 
 # At race speeds a shallow drift can exceed the inward-speed threshold.
@@ -1393,6 +1434,9 @@ func _after_move(pre_v: Vector3, dt: float) -> void:
 		if contact < 0:
 			continue
 		var wn := c.get_normal(contact)
+		if _try_brace(pre_v,wn):
+			_on_wall = false
+			return
 		if spin_t <= 0.0 and _wall_crash(pre_v, wn):
 			model.hit_steel = MachineFx.of(self).surface(c.get_collider(contact)) == "steel"
 			_crash(c.get_position(contact), wn, pre_v, true)

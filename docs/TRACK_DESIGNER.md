@@ -17,6 +17,23 @@ Track Lab makes closed circuits, A to B races and test roads. Use the **Track La
 
 Change the type at any time under **Track settings**. The road stays where it is. **Copy of the open track** in the New track list makes a variant to experiment on.
 
+## Stage a highway pursuit
+
+On an open V2 road, select one road point at a time in Track Lab.
+
+1. Give the player a clear run out of the last technical corner. Set **Race cue → Interloper enters** on the point where the highway opens.
+2. Set **Race cue → Escape** on a later point before the drop. An unmatched cue produces a warning and no chase. The pair follows those points when you reshape the road.
+3. Save and **Drive track** with rivals. For a short iteration, drive from a point before the entry. Starting inside the interval also works.
+4. Compare coasting with overboost. Watch whether the player chooses to flee and can still read the next car or post as the camera pulls back. Leave a clear sightline on the left for the reveal.
+
+The single sealed pursuer is a non-colliding blockout. It closes as forward speed falls and drops back at speed. It cannot fire, take damage, or change race position. The camera respects the motion amount setting. Rivals more than 80 m behind on the same straight can request forward boost on a clear, nearly straight run. Race exports include `pursuit_start` and `pursuit_end` with time and station.
+
+## Recover from scenery
+
+On tracks using **World boundaries**, hold throttle while pinned to recover automatically after roughly 1.8 seconds. Coasting and braking do not request a reset. Recovery looks for a supported, unoccupied position at least 12 m back in the current checkpoint interval, then falls back to the checkpoint. Section tests restart at section entry. Rivals probe scenery, try steering and sideways thrust, then look for another clear approach behind the obstruction. Look for `trapped` reset events in the race export.
+
+**Track settings → Wall brace** is an optional V2 experiment. Hold jump through impact to rebound. Press jump in the final 0.18 seconds before contact for a stronger kick. No input leaves normal wall impacts in place. Compare the same corner with this disabled before deciding whether to keep it.
+
 ## Speed up large course saves and loads
 
 Save the course under `res://courses/`, then choose **Track Lab → Track settings → Optimize scene**.

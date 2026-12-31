@@ -18,6 +18,8 @@ var version := 1
 var closed := true
 ## Kinked joins between stretches are rounded off instead of folding the road.
 var round_sharp_joins := false
+var wall_brace := false
+var pursuits: Array[Vector2] = []
 var world_boundaries := false
 var world_reset_y := -100.0
 var gate_extra_width := 20.0
@@ -114,6 +116,8 @@ func compile(layout: Node) -> void:
 	var source := [VERSION, layout.get("checkpoint_spacing")]
 	if version==2: source.append([V2_COMPILER_REVISION,closed,section_speed,section_charge])
 	# Only added for A to B races, so every older track keeps its fingerprint and its ghosts.
+	wall_brace = version==2 and bool(layout.get("wall_brace"))
+	if wall_brace: source.append("wall_brace")
 	if is_race_to_finish: source.append("race_to_finish")
 	if round_sharp_joins: source.append("round_sharp_joins")
 	world_boundaries=version==2 and bool(layout.get("world_boundaries"))
@@ -196,6 +200,31 @@ func compile(layout: Node) -> void:
 		errors.append("Road mesh exceeds vertex budget; split the experiment.")
 		return
 	_compile_features(layout,marks,bs,is_race_to_finish)
+	if version==2: _compile_pursuits(points)
+
+func _compile_pursuits(points: Array[TrackPoint]) -> void:
+	var entry := -1
+	for i in points.size():
+		var cue := points[i].race_cue
+		if cue == 0: continue
+		var names := [str(points[i].name)]
+		if closed:
+			report("Pursuits require an open road.",false,names)
+			return
+		var sample := sample_at_point(i)
+		if sample < 0:
+			report("Race cue has no road sample.",false,names)
+			continue
+		if cue == 1:
+			if entry >= 0: report("Duplicate pursuit start. Place Escape first.",false,names)
+			else: entry = i
+		elif entry < 0:
+			report("Escape needs an earlier Interloper enters cue.",false,names)
+		else:
+			var start := distances[sample_at_point(entry)]
+			if distances[sample] > start: pursuits.append(Vector2(start,distances[sample]))
+			entry = -1
+	if entry >= 0: report("Add an Escape cue farther down the road to enable pursuit.",false,[str(points[entry].name)])
 
 func _note_scenery(node: Node, layout: Node, source: Array) -> void:
 	for child in node.get_children():

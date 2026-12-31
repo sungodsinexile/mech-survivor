@@ -7,6 +7,7 @@ extends Node3D
 ## pivot adds visual feedback without feeding shake back into spring state.
 
 var player: RacerMech
+var pursuit_pull := 0.0
 var cam: Camera3D
 var look_yaw := 0.0
 var look_pitch := 0.0
@@ -177,6 +178,8 @@ func _process(dt: float) -> void:
 	var framing_ratio := minf(k, 1.0) * settings.number("speed_framing")
 	var dist := lerpf(settings.number("distance_low"), settings.number("distance_high"), framing_ratio)
 	var height := lerpf(settings.number("height_low"), settings.number("height_high"), framing_ratio) + look_pitch * settings.number("look_pitch_range")
+	dist += pursuit_pull * 34.0
+	height += pursuit_pull * 11.0
 	var cam_pos := p + Vector3.UP * height - d * dist + d.cross(Vector3.UP) * settings.number("side_offset") + Vector3.UP * (-vy * dist * 0.5 * settings.number("slope_follow"))
 	# Don't dip below the road behind you.
 	if player.course != null:
