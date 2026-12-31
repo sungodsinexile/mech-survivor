@@ -124,6 +124,8 @@ func _draw() -> void:
 		var is_picked := selected.has(points[i])
 		draw_circle(at, 6.5 if is_picked else 4.5, Color(0.05, 0.07, 0.1))
 		draw_circle(at, 5.0 if is_picked else 3.2, PICKED if is_picked else POINT)
+		if not points[i].cue_label().is_empty():
+			draw_arc(at,8,0,TAU,20,points[i].cue_color(),2.0,true)
 		if is_picked or points.size() <= 24:
 			draw_string(font, at + Vector2(7, -5), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, small, PICKED if is_picked else Color(1, 1, 1, 0.75))
 	var caption := "From above" if view == View.PLAN else "Height along the road"

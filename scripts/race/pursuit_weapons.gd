@@ -165,7 +165,7 @@ func _launch(race: Race, seq: Sequence, pace: float, side: float) -> void:
 		rockets[i].global_position = starts[i]
 		rockets[i].reset_physics_interpolation()
 		rockets[i].show()
-	Sfx.play("dash",starts[0],0,0.75)
+	Sfx.play("interloper_missiles")
 	race.director._note(race,"missile_volley")
 
 func _fly(race: Race, dt: float) -> void:

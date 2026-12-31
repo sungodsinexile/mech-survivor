@@ -24,6 +24,18 @@ const PEAK := 0.7   # every finished sound is normalised to this
 
 ## "loop": seconds of seamless loop. "n": how many slightly different takes to make.
 const RECIPES := {
+	# Cockpit warnings. Keep these short enough for the shortest windups.
+	"interloper_missiles": {"layers": [
+		{"w":"tri","f":[1650,670],"len":0.11,"r":1.5},
+		{"w":"tri","f":[1650,670],"at":0.14,"len":0.11,"r":1.5},
+		{"w":"noise","cut":[3200,500],"mode":"bp","len":0.31,"db":-9.0}]},
+	"interloper_track": {"layers": [
+		{"w":"saw","f":[235,690],"cut":[500,1800],"len":0.29,"a":0.03,"r":0.5,"am":[12,0.8]},
+		{"w":"sine","f":[470,1380],"len":0.29,"r":0.6,"db":-6.0}]},
+	"interloper_dodge": {"layers": [
+		{"w":"square","f":1180,"len":0.12,"r":1.3,"cut":2800},
+		{"w":"sine","f":[195,48],"len":0.19,"r":3.0},
+		{"w":"noise","cut":4600,"len":0.05,"r":4.0,"db":-6.0}]},
 	# --- movement -----------------------------------------------------------------
 	"skate_cruise": {"loop": 3.0, "n": 1, "layers": [
 		{"w": "noise", "mode": "bp", "cut": 1900.0, "q": 1.1, "db": -4.0, "am": [31.0, 0.25]},
