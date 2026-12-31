@@ -207,6 +207,7 @@ func compile(layout: Node) -> void:
 		_sample_v1(points)
 	if not errors.is_empty(): return
 	_judge_gaps()
+	_judge_folds()
 	if not errors.is_empty(): return
 	_validate_road()
 	if not errors.is_empty(): return
@@ -589,6 +590,20 @@ static func jump_speed(width: float, drop: float, slope: float) -> float:
 	var height_to_spare := width*slope+drop
 	if height_to_spare<=0.01: return INF
 	return sqrt(JUMP_GRAVITY*width*width*(1.0+slope*slope)/(2.0*height_to_spare))
+
+## A lane that turns back on itself within a machine's length or two sends rivals in circles. It is
+## nearly always a curve handle pointing the wrong way, and is hard to see on a wide deck.
+func _judge_folds() -> void:
+	if n<4: return
+	var reach := maxi(1,roundi(24.0/maxf(0.1,length/n)))
+	var quiet := 0
+	for i in (n if closed else n-reach):
+		quiet-=1
+		var a := Vector2(tangents[i].x,tangents[i].z)
+		var b := Vector2(tangents[(i+reach)%n].x,tangents[(i+reach)%n].z)
+		if quiet>0 or minf(a.length(),b.length())<0.2 or absf(a.angle_to(b))<2.1: continue
+		quiet=reach*4
+		report("The lane doubles back on itself at %s. A curve handle there may point the wrong way, and rivals will drive in circles." % location(i),false,segment_nodes(i))
 
 func _judge_gaps() -> void:
 	for gap in gaps:

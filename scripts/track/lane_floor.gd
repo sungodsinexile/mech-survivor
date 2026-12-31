@@ -9,6 +9,7 @@ extends RefCounted
 ## Floor counts from this far above the lane to this far below it. Lower than that is falling.
 const ABOVE := 3.0
 const BELOW := 15.0
+const FOLLOW := 15.0          # how far above the lane a floor already being followed may climb
 const SPACING := 2.0          # metres between readings, along and across
 const MOST_CELLS := 60000     # a huge lane is read more coarsely instead of stalling the start
 const BODY := 2.6             # clear radius looked for round a machine; readings sit up to 1.4 m apart
@@ -81,6 +82,15 @@ func _scan_stretch(open: Dictionary, spacing: float, space: PhysicsDirectSpaceSt
 			ray.from = at + Vector3.UP * ABOVE
 			ray.to = at + Vector3.DOWN * BELOW
 			var hit := space.intersect_ray(ray)
+			if hit.is_empty() and row > 0 and state[cell - cols] != NOTHING:
+				# A deck can climb out of the window while the lane stays low. Follow the floor the last
+				# row stood on, but never step up onto something new.
+				var last := y[cell - cols]
+				var reach := STEP_UP + STEEPEST * float(grid.step)
+				ray.from = Vector3(at.x, last + reach, at.z)
+				ray.to = Vector3(at.x, last - reach, at.z)
+				hit = space.intersect_ray(ray)
+				if not hit.is_empty() and (hit.position.y < at.y or hit.position.y > at.y + FOLLOW): hit = {}
 			if hit.is_empty():
 				y[cell] = NAN
 				state[cell] = NOTHING

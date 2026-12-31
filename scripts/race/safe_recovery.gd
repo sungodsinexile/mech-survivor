@@ -4,6 +4,13 @@ const INTERVAL := 0.2
 const MAX_SAMPLES := 50
 var samples: Array[Dictionary] = []
 var wait := 0.0
+## Places that failed within seconds of being chosen, such as a shore that slides into the water.
+## Each further failure rules out another, until the checkpoint is all that's left.
+const RETRY_SECONDS := 8.0
+const RETRY_RADIUS := 40.0
+var bad: Array[Vector3] = []
+var chosen := Vector3.INF
+var chosen_tick := 0
 
 func record(m: RacerMech,course: AuthoredCourse,dt: float,lap: int,cp: int,last_s: float) -> void:
 	wait-=dt
@@ -24,6 +31,11 @@ func record(m: RacerMech,course: AuthoredCourse,dt: float,lap: int,cp: int,last_
 	if samples.size()>MAX_SAMPLES: samples.pop_front()
 
 func choose(m: RacerMech,course: AuthoredCourse,lap: int,cp: int,fallback: Transform3D, retreat := 0.0) -> Transform3D:
+	var tick := Engine.get_physics_frames()
+	if chosen.is_finite() and tick-chosen_tick<int(RETRY_SECONDS*Engine.physics_ticks_per_second): bad.append(chosen)
+	else: bad.clear()
+	chosen=Vector3.INF
+	chosen_tick=tick
 	var space := m.get_world_3d().direct_space_state
 	var shape := CapsuleShape3D.new()
 	shape.radius=1.3
@@ -36,6 +48,7 @@ func choose(m: RacerMech,course: AuthoredCourse,lap: int,cp: int,fallback: Trans
 		var sample := samples[i]
 		if sample.lap!=lap or sample.cp!=cp: continue
 		var xf: Transform3D=sample.xf
+		if bad.any(func(spot: Vector3) -> bool: return spot.distance_to(xf.origin)<RETRY_RADIUS): continue
 		if retreat > 0.0 and (course.delta_s(sample.s,m.progress_s) < retreat or xf.origin.distance_to(m.global_position) < retreat): continue
 		# Require stable floor beneath the centre and both feet, not a moving platform or edge.
 		var valid := true
@@ -51,6 +64,7 @@ func choose(m: RacerMech,course: AuthoredCourse,lap: int,cp: int,fallback: Trans
 		room.transform=Transform3D(Basis.IDENTITY,xf.origin+Vector3.UP*2.2)
 		if not space.intersect_shape(room,1).is_empty(): continue
 		samples.resize(i+1)
+		chosen=xf.origin
 		return xf
 	samples.clear()
 	return fallback

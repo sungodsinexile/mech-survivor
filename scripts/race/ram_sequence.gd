@@ -6,6 +6,8 @@ const GAP := 15.0
 const REACH := 64.0
 var phase := Phase.FLANK
 var beats: Array[float] = []
+var from_targets := false
+var skipped := 0
 var next := 0
 var hits := 0
 var targets: Array[MeshInstance3D] = []
@@ -29,11 +31,15 @@ func begin(race: Race, span: Vector2, settings: RaceMoment) -> void:
 	end_s = span.y
 	phase = Phase.FLANK
 	hits = 0
+	from_targets = false
+	skipped = 0
 	next = 0
 	beats.clear()
 	targets.clear()
+	var roots: Array[Node] = []
 	for node in race.get_tree().get_nodes_in_group("ram_target"):
 		if not race.course.is_ancestor_of(node): continue
+		roots.append(node)
 		if node is MeshInstance3D: targets.append(node)
 		for mesh in node.find_children("*","MeshInstance3D",true,false):
 			targets.append(mesh)
@@ -41,6 +47,15 @@ func begin(race: Race, span: Vector2, settings: RaceMoment) -> void:
 	var data := (race.course as AuthoredCourse).data
 	for cue in data.ram_stations:
 		if cue > span.x and cue < span.y: beats.append(cue)
+	if beats.is_empty() and settings.use_ram_targets:
+		for root in roots:
+			var front := INF
+			for mesh in targets:
+				if mesh == root or root.is_ancestor_of(mesh):
+					front = minf(front,_front(race.course,span,mesh))
+			if front < span.y and front-settings.counter_lead > span.x:
+				beats.append(front-settings.counter_lead)
+		from_targets = not beats.is_empty()
 	if beats.is_empty():
 		for beat in settings.charge_beats:
 			if beat > 0 and beat < 1: beats.append(lerpf(span.x,span.y,beat))
@@ -78,12 +93,45 @@ func _pose(c: Course, s: float, offset: float, height: float, pitch: float) -> T
 	# Pivot around the chest as the machine pitches into a dive.
 	return Transform3D(basis,at + (Vector3.UP-basis.y)*5.0)
 
+# Sweep from shin to chest. Use identical bounds for scheduling and actual hits.
+func _bounds(mesh: MeshInstance3D) -> AABB:
+	var box := (mesh.global_transform*mesh.get_aabb()).grow(config.counter_margin)
+	return AABB(box.position-Vector3.UP*5.0,box.size+Vector3.UP*5.0)
+
+# Find the near face on a drivable line through this car, ignoring its export pivot.
+# Only done when entering the chase. Test the road floor even on open-ground spans.
+func _front(c: Course, span: Vector2, mesh: MeshInstance3D) -> float:
+	if not mesh.mesh or not mesh.is_visible_in_tree(): return INF
+	var box := _bounds(mesh)
+	var center := box.get_center()
+	var radius := box.size.length()*0.5+10.0
+	var best := INF
+	var station_s := span.x
+	for i in range(c.idx(span.x),c.idx(span.y)+1,6):
+		var dist := c.pos[i].distance_squared_to(center)
+		if dist < best:
+			best = dist
+			station_s = c.s_of[i]
+	var half := maxf(0,c.road_width(station_s)*0.5-2.0)
+	var offset := clampf((center-c.center(station_s)).dot(c.lateral_dir(station_s)),-half,half)
+	var start := maxf(span.x,station_s-radius)
+	var finish := minf(span.y,station_s+radius)
+	var a := c.center(start)+c.lateral_dir(start)*offset+Vector3.UP*1.6
+	while start < finish:
+		var stop := minf(start+5.0,finish)
+		var b := c.center(stop)+c.lateral_dir(stop)*offset+Vector3.UP*1.6
+		var hit: Variant = box.intersects_segment(a,b)
+		if hit != null:
+			return lerpf(start,stop,clampf(a.distance_to(hit)/maxf(0.001,a.distance_to(b)),0,1))
+		start = stop
+		a = b
+	return INF
+
 func _collision(a: Vector3, b: Vector3) -> Variant:
 	var nearest: Variant = null
 	for target in targets:
 		if not is_instance_valid(target) or not target.mesh or not target.is_visible_in_tree(): continue
-		var box := target.global_transform * target.get_aabb()
-		var hit: Variant = box.grow(config.counter_margin).intersects_segment(a,b)
+		var hit: Variant = _bounds(target).intersects_segment(a,b)
 		if hit != null and (nearest == null or a.distance_squared_to(hit)<a.distance_squared_to(nearest)):
 			nearest = hit
 	return nearest
@@ -107,7 +155,13 @@ func tick(race: Race, actor: Node3D, flank: Transform3D, dt: float) -> void:
 	time += dt
 	match phase:
 		Phase.FLANK:
-			while next < beats.size() and s >= beats[next]: next += 1
+			# A dense cluster must never turn into a surprise lock after recovery.
+			var earliest := s+pace*maxf(0,warn-2.0*dt) if from_targets else s
+			while next < beats.size() and beats[next] <= earliest:
+				if from_targets:
+					skipped += 1
+					race.director._note(race,"ram_skipped")
+				next += 1
 			if next >= beats.size() or s+pace*warn < beats[next]: return
 			# A previous pass may have run long. Shorten tracking, never the dodge window.
 			tracking = clampf((beats[next]-s)/maxf(1,pace)-config.dodge_seconds,0.3,config.tracking_seconds)

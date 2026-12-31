@@ -6,6 +6,16 @@ Current priority: [competitive AI and momentum preservation](COMPETITIVE_AI.md).
 Further traversal work (rails, branches, generalized freeform) is frozen;
 retain its existing components and behavior while validating racing competence.
 
+**Default since 31 Dec 2026:** Momentum preview (D), on every Track Lab course including open ground.
+Predictive (A) stays selectable until the owner has raced against D. Freeform worlds still need A,
+so choose it in Session before launching one with rivals.
+
+**Assistance rule (owner, 31 Dec 2026):** a rival the player has caught must never pull away by
+unnatural means. Help from behind is fine. `RacePack._can_rejoin` is the first use: a rival that
+fails twice from one checkpoint restarts at the next one, already rolling, only if that is at least
+150 m behind the player. Otherwise it restarts as before. This replaces the blanket ban on
+catch-up in older documents.
+
 - Course / authored track: actual road, gates, collision, race-clock movers and rails.
 - RacingLine: shared geometric reference. PilotEnvironment: race-local static index,
   dynamic perception and scheduling. PilotCorridor: local route geometry.

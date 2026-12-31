@@ -5,6 +5,8 @@ const RouteChoice := preload("res://scripts/race/pilot_route_choice.gd")
 const STEP := 4.0
 const MIN_PROGRESS := 24.0
 const MAX_GAP_ENTRY := 12.0
+## The highest hop of any frame clears this. Each pilot still checks its own before choosing.
+const MAX_ENTRY := 4.4
 
 static func build(course: Course, corridor: RefCounted) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -22,7 +24,7 @@ static func build(course: Course, corridor: RefCounted) -> Array[Dictionary]:
 			if tangent.dot(course.forward(station))<0.90 or absf(tangent.y)>0.18: continue
 			var lat: float = corridor.lateral(station,entry)
 			var height: float = entry.y-corridor.point(station,lat).y
-			if absf(lat)>corridor.limit(station)-0.5 or height < -0.4 or height>3.0: continue
+			if absf(lat)>corridor.limit(station)-0.5 or height < -0.4 or height>MAX_ENTRY: continue
 			# A rail can start a few metres beyond a lip; its entry does not
 			# need road underneath if a grounded launch is available nearby.
 			# More distant airborne transfers still require a separate planner.
@@ -79,17 +81,21 @@ static func build(course: Course, corridor: RefCounted) -> Array[Dictionary]:
 			var exit_tangent := rail.tangent_at(entry_s+direction*length)*direction
 			var exit_height: float = exit.y-corridor.point(last,exit_lat).y
 			var progress := course.delta_s(station,last)
-			if progress<MIN_PROGRESS or exit_height>4.0 or exit_tangent.dot(course.forward(last))<0.85: continue
-			# Use an ordinary tangent release onto a road, not an airborne
-			# shortcut with an untested landing or another rail transfer.
+			if progress<MIN_PROGRESS or exit_tangent.dot(course.forward(last))<0.85: continue
 			var landing := exit+exit_tangent*12.0
-			var land_s: float = corridor.station(landing,last)
-			var land_lat: float=corridor.lateral(land_s,landing)
-			if absf(land_lat)>corridor.limit(land_s)-0.5 or not _ground_safe(course,land_s,land_lat): continue
-			if not _ground_safe(course,last,exit_lat): continue
+			if exit_height>MAX_ENTRY:
+				# A launch ramp in rail form. Only worth it over a hole, and only if every pace lands.
+				if not crosses_hole or not _launch_lands(course,corridor,exit,exit_tangent,last): continue
+			else:
+				# Use an ordinary tangent release onto a road, not an airborne
+				# shortcut with an untested landing or another rail transfer.
+				var land_s: float = corridor.station(landing,last)
+				var land_lat: float=corridor.lateral(land_s,landing)
+				if absf(land_lat)>corridor.limit(land_s)-0.5 or not _ground_safe(course,land_s,land_lat): continue
+				if not _ground_safe(course,last,exit_lat): continue
+				if not corridor.floor_blocks(last,exit_lat,land_s,land_lat).is_empty(): continue
 			if absf(exit_lat)>corridor.limit(last)-0.5 or exit_height< -0.4: continue
 			if world and course.out_of_bounds(exit,landing): continue
-			if not corridor.floor_blocks(last,exit_lat,land_s,land_lat).is_empty(): continue
 			if not _gates_clear(course,samples,stations,world): continue
 			if off_road and course is AuthoredCourse and not _road_walls_clear(course,corridor,samples,stations): continue
 			if not corridor.blocker_hit(exit,landing,1.5).is_empty(): continue
@@ -120,6 +126,28 @@ static func _road_walls_clear(course: AuthoredCourse,corridor: RefCounted,sample
 			if wall<=0.01: continue
 			var base: float=corridor.point(s,side*half).y
 			if p.y+0.1<base+wall and p.y+4.3>base: return false
+	return true
+
+## Does a machine released here come down on clear floor, slow or fast, in the lightest and the
+## heaviest gravity a frame has?
+static func _launch_lands(course: Course,corridor: RefCounted,exit: Vector3,tangent: Vector3,from_s: float) -> bool:
+	for speed: float in [55.0,75.0,100.0,130.0]:
+		for gravity: float in [55.0,85.0]:
+			var p := exit
+			var v := tangent*speed
+			var s := from_s
+			var landed := false
+			for i in 80:
+				v.y-=gravity*0.05
+				p+=v*0.05
+				s=corridor.station(p,s)
+				var lat: float=corridor.lateral(s,p)
+				if absf(lat)>corridor.limit(s)-2.0: return false
+				if p.y>corridor.point(s,lat).y: continue
+				if not _ground_safe(course,s,lat): return false
+				landed=true
+				break
+			if not landed: return false
 	return true
 
 static func _ground_safe(course: Course,s: float,lat: float) -> bool:

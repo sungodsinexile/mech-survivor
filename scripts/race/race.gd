@@ -367,7 +367,7 @@ func _physics_process(dt: float) -> void:
 	if course is AuthoredCourse and not _ground_read:
 		_ground_read=true
 		course.read_ground()
-		if course.ground!=null and pack!=null and pack.shared_line!=null: pack.shared_line.environment.ground_was_read()
+		if course.ground!=null and pack!=null: pack.ground_was_read()
 		# Driving from a point on open ground: stand on the floor that is really there.
 		if section_test and course.data.in_open(course.data.section_start): _grid()
 	if course is FreeformCourse and not _freeform_checked:

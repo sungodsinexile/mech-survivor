@@ -3,6 +3,8 @@ extends Node
 ## Circuit or point-to-point race session, with checkpoint-validated progress for each rival.
 ## The time-trial ghost remains a separate mode: no mixed best-lap records.
 const LAPS := 3
+const REJOIN_AFTER := 2        # failures from one checkpoint before a rival gets help
+const REJOIN_BEHIND := 150.0   # metres behind the player it must still be afterwards
 const Predictive := preload("res://scripts/race/predictive_driver.gd")
 const Fast := preload("res://scripts/race/fast_driver.gd")
 const FastRoute := preload("res://scripts/race/fast_route.gd")
@@ -82,8 +84,8 @@ func setup(r: Race) -> void:
 	shared_line = Line.new(c) if c.gap1 <= c.gap0 else null
 	# The precomputed routes are built before anything placed on open ground can be read.
 	var is_open: bool = c is AuthoredCourse and not c.data.open_stretches.is_empty()
-	if is_open and Game.ai_skill!="predictive": print("[session] Open ground: rivals use the Predictive pilot here.")
-	if Game.ai_skill in ["fast","momentum","momentum_preview","momentum_economy"] and shared_line!=null and not is_open:
+	var reactive := Game.ai_skill in ["fast","momentum","momentum_preview","momentum_economy"] and shared_line!=null
+	if reactive and not is_open:
 		var start := Time.get_ticks_msec()
 		fast_route=FastRoute.new(c,shared_line)
 		print("[fast route] linked=",fast_route.linked," build_ms=",Time.get_ticks_msec()-start)
@@ -101,10 +103,11 @@ func setup(r: Race) -> void:
 		m.course = c
 		m.grind_rails.assign(c.grind_rails)
 		var driver: RefCounted
-		if Game.ai_skill in ["fast","momentum","momentum_preview","momentum_economy"] and fast_route!=null:
+		if reactive:
 			driver=Fast.new(c)
 			driver.driver_kind=Game.ai_skill
-			driver.configure(fast_route,m.tuning)
+			# Open ground: the route waits for the floor scan (ground_was_read).
+			if fast_route!=null: driver.configure(fast_route,m.tuning)
 		else:
 			driver=Predictive.new(c)
 			driver.configure(shared_line)
@@ -132,6 +135,16 @@ func setup(r: Race) -> void:
 		m.bot.peers = peers
 
 
+## Open ground is readable only after a physics step. Machines are still held on the grid.
+func ground_was_read() -> void:
+	if shared_line!=null: shared_line.environment.ground_was_read()
+	if fast_route!=null or not rivals.any(func(m): return "policy_route" in m.bot): return
+	var start := Time.get_ticks_msec()
+	fast_route=FastRoute.new(race.course,shared_line)
+	print("[fast route] linked=",fast_route.linked," build_ms=",Time.get_ticks_msec()-start)
+	for m in rivals: m.bot.configure(fast_route,m.tuning)
+
+
 func _grid_transform(s: float, lateral: float) -> Transform3D:
 	if race.course is FreeformCourse: return race.course.grid_transform(Vector2(s-race.course.start_s,lateral))
 	if race.course is AuthoredCourse and race.course.data.in_open(s): return race.course.respawn_beside(s,lateral)
@@ -152,6 +165,19 @@ func _destroyed_rival(m: RacerMech) -> void:
 		m.begin_race_recovery(Game.race_recovery_delay)
 		return
 	_respawn(m, "armor depleted", true)
+
+
+## A rival that keeps failing from one checkpoint may skip to the next one, already rolling, but only
+## while it stays well behind the player. Help from behind goes unnoticed. A rival the player has
+## caught must never pull away, so nothing here moves anyone level with or ahead of the player.
+func _can_rejoin(m: RacerMech,rec: Dictionary) -> bool:
+	var c := race.course
+	var cp: int = rec["cp"]
+	if m.bot==null or not m.bot.has_method("safe_reset_lane") or cp>=c.checkpoints.size(): return false
+	var gate := c.checkpoints[cp]
+	if c.in_gap(gate): return false
+	var there := float(rec["laps"])*c.length+_relative_station(c,gate)
+	return there<_distance(race.player,race.laps_done,race.next_cp)-REJOIN_BEHIND
 
 
 func _respawn(m: RacerMech, reason := "fall/reset", destroyed := false) -> void:
@@ -177,7 +203,19 @@ func _respawn(m: RacerMech, reason := "fall/reset", destroyed := false) -> void:
 			rec.recovery.samples.clear()
 		else:
 			reset=rec.recovery.choose(m,race.course,int(rec.laps),int(rec.cp),reset)
-	m.place_at(reset, 0.0, destroyed)
+	rec["fails"] = int(rec.get("fails",0))+1 if is_equal_approx(float(rec.get("fail_s",-1.0)),float(rec["last_s"])) else 1
+	rec["fail_s"] = rec["last_s"]
+	var rolling := 0.0
+	if int(rec["fails"])>=REJOIN_AFTER and not race.course is FreeformCourse and _can_rejoin(m,rec):
+		rec["cp"] = int(rec["cp"])+1
+		rec["last_s"] = race.course.checkpoints[int(rec["cp"])-1]
+		rec["fails"] = 0
+		rec["rejoins"] = int(rec.get("rejoins",0))+1
+		rec.recovery.samples.clear()
+		reset = _grid_transform(float(rec["last_s"]),m.bot.safe_reset_lane(float(rec["last_s"]),m,false))
+		rolling = m.tuning.top_speed*0.7
+		print("[rival rejoin] ",m.name," at ",rec["last_s"])
+	m.place_at(reset, rolling, destroyed)
 	if m.bot.has_method("reset_plan"):
 		m.bot.reset_plan()
 		print("[rival reset] ",m.name," ",reason," checkpoint=",rec["last_s"]," lane=",reset_lane)
