@@ -848,7 +848,7 @@ gate_below = 500.0
 gate_above = 500.0
 
 [node name="BoraSun" parent="." unique_id=1303291781 instance=ExtResource("2_dhyl4")]
-transform = Transform3D(0.5187833, -0.72730756, 0.44931886, -0.8141154, -0.58070296, 0, 0.2609208, -0.36579752, -0.8933712, 24533.764, 1209.0947, 8929.37)
+transform = Transform3D(-0.10088226, 0.41586882, 0.9038117, -0.80174714, -0.57188076, 0.17364815, 0.58908737, -0.7071107, 0.39111426, 24533.764, 1209.0947, 8929.37)
 light_color = Color(1, 0.796, 0.32, 1)
 light_energy = 0.5
 directional_shadow_mode = 0
