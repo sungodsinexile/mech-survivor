@@ -13,12 +13,12 @@
 [ext_resource type="Material" uid="uid://7kqvwo5sdacs" path="res://materials/surfaces/rough_ground.tres" id="8_isn8t"]
 [ext_resource type="Material" path="res://materials/surfaces/sluice_concrete.tres" id="8_ykyxg"]
 [ext_resource type="Shape3D" uid="uid://bcroipxn8jrkc" path="res://courses/Dry Dock_collision/groundcollision.res" id="9_5rt62"]
+[ext_resource type="Material" uid="uid://72lqjnqq2a7r" path="res://materials/horizon_shadow.tres" id="9_6836d"]
 [ext_resource type="ArrayMesh" uid="uid://r2b4ob3m20s" path="res://kits/Landscapes/Format+1.blend" id="9_ym0np"]
 [ext_resource type="Material" uid="uid://v422b0wtdyfx" path="res://materials/bunny_poster.tres" id="10_evlqh"]
 [ext_resource type="Material" uid="uid://3f2fxnwctkte" path="res://materials/whale_poster.tres" id="10_mwtnv"]
 [ext_resource type="PlaneMesh" uid="uid://fr1y7nv3hg3k" path="res://art/meshes/billboard_mesh.tres" id="12_gtuw3"]
 [ext_resource type="ArrayMesh" uid="uid://w0tsd0v66qxq" path="res://kits/dry_dock/OBS_POST.obj" id="13_ewxao"]
-[ext_resource type="Material" uid="uid://dgyjxu2ho4f5k" path="res://materials/illustrated/dirt.tres" id="14_8f42k"]
 [ext_resource type="Material" uid="uid://p5437gmxtjrn" path="res://materials/illustrated/painted_steel.tres" id="14_dhyl4"]
 [ext_resource type="Texture2D" uid="uid://dyrmtr5jbocce" path="res://art/2D/posters/racing_poster3.png" id="14_hus6r"]
 [ext_resource type="Material" uid="uid://jr2y58oic76e" path="res://materials/koss_cyan.tres" id="14_isn8t"]
@@ -122,9 +122,6 @@ size = Vector3(1000000, 10, 1000000)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xoy2e"]
 albedo_color = Color(0, 0.285, 0.38, 1)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cn8w7"]
-albedo_color = Color(0.1376, 0.31791332, 0.43, 1)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_xoy2e"]
 material = ExtResource("10_mwtnv")
@@ -681,8 +678,29 @@ shadow_mesh = SubResource("ArrayMesh_gaaqa")
 [sub_resource type="BoxMesh" id="BoxMesh_vgfe2"]
 size = Vector3(1668.81, 100, 1353.7361)
 
+[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_6836d"]
+data = PackedVector3Array(-834.4051, 50, 676.8681, 834.4051, 50, 676.8681, -834.4051, -50, 676.8681, 834.4051, 50, 676.8681, 834.4051, -50, 676.8681, -834.4051, -50, 676.8681, 834.4051, 50, -676.8681, -834.4051, 50, -676.8681, 834.4051, -50, -676.8681, -834.4051, 50, -676.8681, -834.4051, -50, -676.8681, 834.4051, -50, -676.8681, 834.4051, 50, 676.8681, 834.4051, 50, -676.8681, 834.4051, -50, 676.8681, 834.4051, 50, -676.8681, 834.4051, -50, -676.8681, 834.4051, -50, 676.8681, -834.4051, 50, -676.8681, -834.4051, 50, 676.8681, -834.4051, -50, -676.8681, -834.4051, 50, 676.8681, -834.4051, -50, 676.8681, -834.4051, -50, -676.8681, 834.4051, 50, 676.8681, -834.4051, 50, 676.8681, 834.4051, 50, -676.8681, -834.4051, 50, 676.8681, -834.4051, 50, -676.8681, 834.4051, 50, -676.8681, -834.4051, -50, 676.8681, 834.4051, -50, 676.8681, -834.4051, -50, -676.8681, 834.4051, -50, 676.8681, 834.4051, -50, -676.8681, -834.4051, -50, -676.8681)
+
+[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_8dcvt"]
+data = PackedVector3Array(-834.4051, 50, 676.8681, 834.4051, 50, 676.8681, -834.4051, -50, 676.8681, 834.4051, 50, 676.8681, 834.4051, -50, 676.8681, -834.4051, -50, 676.8681, 834.4051, 50, -676.8681, -834.4051, 50, -676.8681, 834.4051, -50, -676.8681, -834.4051, 50, -676.8681, -834.4051, -50, -676.8681, 834.4051, -50, -676.8681, 834.4051, 50, 676.8681, 834.4051, 50, -676.8681, 834.4051, -50, 676.8681, 834.4051, 50, -676.8681, 834.4051, -50, -676.8681, 834.4051, -50, 676.8681, -834.4051, 50, -676.8681, -834.4051, 50, 676.8681, -834.4051, -50, -676.8681, -834.4051, 50, 676.8681, -834.4051, -50, 676.8681, -834.4051, -50, -676.8681, 834.4051, 50, 676.8681, -834.4051, 50, 676.8681, 834.4051, 50, -676.8681, -834.4051, 50, 676.8681, -834.4051, 50, -676.8681, 834.4051, 50, -676.8681, -834.4051, -50, 676.8681, 834.4051, -50, 676.8681, -834.4051, -50, -676.8681, 834.4051, -50, 676.8681, 834.4051, -50, -676.8681, -834.4051, -50, -676.8681)
+
 [sub_resource type="PrismMesh" id="PrismMesh_jw8no"]
 size = Vector3(1500, 400, 1000)
+
+[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_qckpu"]
+data = PackedVector3Array(0, 200, 500, 750, -200, 500, -750, -200, 500, 0, 200, -500, -750, -200, -500, 750, -200, -500, 0, 200, 500, 0, 200, -500, 750, -200, 500, 0, 200, -500, 750, -200, -500, 750, -200, 500, 0, 200, -500, 0, 200, 500, -750, -200, -500, 0, 200, 500, -750, -200, 500, -750, -200, -500, -750, -200, 500, 750, -200, 500, -750, -200, -500, 750, -200, 500, 750, -200, -500, -750, -200, -500)
+
+[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_kwvfa"]
+data = PackedVector3Array(0, 200, 500, 750, -200, 500, -750, -200, 500, 0, 200, -500, -750, -200, -500, 750, -200, -500, 0, 200, 500, 0, 200, -500, 750, -200, 500, 0, 200, -500, 750, -200, -500, 750, -200, 500, 0, 200, -500, 0, 200, 500, -750, -200, -500, 0, 200, 500, -750, -200, 500, -750, -200, -500, -750, -200, 500, 750, -200, 500, -750, -200, -500, 750, -200, 500, 750, -200, -500, -750, -200, -500)
+
+[sub_resource type="Curve3D" id="Curve3D_qckpu"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.25772977, 0.8591282, -0.0051849494, 0, 0, 0, 0, 0, 0, 4.3751307, -6.3294635, -578.4324),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_n28uw"]
 resource_name = "Lacquer"
@@ -776,7 +794,7 @@ size = Vector3(119.993286, 130.63782, 175.77917)
 [sub_resource type="BoxShape3D" id="BoxShape3D_57k5g"]
 size = Vector3(119.993286, 130.63782, 175.77917)
 
-[sub_resource type="Curve3D" id="Curve3D_qckpu"]
+[sub_resource type="Curve3D" id="Curve3D_kwvfa"]
 resource_local_to_scene = true
 bake_interval = 0.5
 _data = {
@@ -784,57 +802,30 @@ _data = {
 "tilts": PackedFloat32Array(0, 0, 0)
 }
 point_count = 3
-
-[sub_resource type="Curve3D" id="Curve3D_kwvfa"]
-resource_local_to_scene = true
-bake_interval = 0.5
-_data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 30.908035, -49.554, 22.315222, 0, 0, 0, 0, 0, 0, 249.9449, -13.502975, -31.692333),
-"tilts": PackedFloat32Array(0, 0)
-}
-point_count = 2
 
 [sub_resource type="Curve3D" id="Curve3D_dxkyf"]
 resource_local_to_scene = true
 bake_interval = 0.5
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 30.908035, -49.554, 22.315222, 0, 0, 0, 0, 0, 0, 249.9449, -13.502975, -31.692333, 0, 0, 0, 0, 0, 0, 290.32788, -13.332855, -38.83374),
-"tilts": PackedFloat32Array(0, 0, 0)
-}
-point_count = 3
-
-[sub_resource type="Curve3D" id="Curve3D_atmtt"]
-resource_local_to_scene = true
-bake_interval = 0.5
-_data = {
 "points": PackedVector3Array(0, 0, 0, 0, 0, 0, 30.908035, -49.554, 22.315222, 0, 0, 0, 0, 0, 0, 249.9449, -13.502975, -31.692333),
 "tilts": PackedFloat32Array(0, 0)
 }
 point_count = 2
 
+[sub_resource type="Curve3D" id="Curve3D_atmtt"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 30.908035, -49.554, 22.315222, 0, 0, 0, 0, 0, 0, 249.9449, -13.502975, -31.692333, 0, 0, 0, 0, 0, 0, 290.32788, -13.332855, -38.83374),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
 [sub_resource type="Curve3D" id="Curve3D_8t2nj"]
 resource_local_to_scene = true
 bake_interval = 0.5
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.25772977, 0.8591282, -0.0051849494, 0, 0, 0, 0, 0, 0, 3.782853, -5.2954025, -495.22708),
-"tilts": PackedFloat32Array(0, 0)
-}
-point_count = 2
-
-[sub_resource type="Curve3D" id="Curve3D_j3gfe"]
-resource_local_to_scene = true
-bake_interval = 0.5
-_data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.25772977, 0.8591282, -0.0051849494, 0, 0, 0, 0, 0, 0, 4.3751307, -6.3294635, -578.4324),
-"tilts": PackedFloat32Array(0, 0)
-}
-point_count = 2
-
-[sub_resource type="Curve3D" id="Curve3D_r4wex"]
-resource_local_to_scene = true
-bake_interval = 0.5
-_data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.25772977, 0.8591282, -0.0051849494, 0, 0, 0, 0, 0, 0, 4.3751307, -6.3294635, -578.4324),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 30.908035, -49.554, 22.315222, 0, 0, 0, 0, 0, 0, 249.9449, -13.502975, -31.692333),
 "tilts": PackedFloat32Array(0, 0)
 }
 point_count = 2
@@ -857,8 +848,12 @@ gate_below = 500.0
 gate_above = 500.0
 
 [node name="BoraSun" parent="." unique_id=1303291781 instance=ExtResource("2_dhyl4")]
-transform = Transform3D(0.5038244, -0.8622235, -0.052264225, -0.40705764, -0.29035142, 0.86602527, -0.76188236, -0.41505033, -0.49726078, 24533.764, 1209.0947, 8929.37)
-directional_shadow_mode = 1
+transform = Transform3D(0.5187833, -0.72730756, 0.44931886, -0.8141154, -0.58070296, 0, 0.2609208, -0.36579752, -0.8933712, 24533.764, 1209.0947, 8929.37)
+light_color = Color(1, 0.796, 0.32, 1)
+light_energy = 0.5
+directional_shadow_mode = 0
+directional_shadow_max_distance = 1718.9
+directional_shadow_pancake_size = 1.1
 
 [node name="RoadPoint" type="Marker3D" parent="." unique_id=1333165753]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1487.0195, 666.75507, 957.1208)
@@ -1673,7 +1668,7 @@ mesh = ExtResource("9_ym0np")
 
 [node name="Ground2" type="MeshInstance3D" parent="Environment/Terrain/Ground" unique_id=665788384]
 transform = Transform3D(-1.724063, 0, 1.6219351, 0, 2, 0, -0.6335684, 0, -1.7240632, 6192.872, -7811.284, -16220.663)
-material_override = ExtResource("14_8f42k")
+material_override = ExtResource("9_6836d")
 mesh = ExtResource("9_ym0np")
 
 [node name="groundcollision" type="StaticBody3D" parent="Environment/Terrain/Ground/Ground2" unique_id=1284359816]
@@ -1688,17 +1683,17 @@ shape = ExtResource("9_5rt62")
 
 [node name="ScifiDowntownCity" type="MeshInstance3D" parent="Environment/Terrain" unique_id=1332075251]
 transform = Transform3D(-2.677372, 0, 99.964195, 0, 100.50004, 0, -99.964195, 0, -2.677372, 58772.594, -557.57324, 26508.744)
-material_override = SubResource("StandardMaterial3D_cn8w7")
+material_override = ExtResource("9_6836d")
 mesh = ExtResource("37_snlre")
 
 [node name="ScifiDowntownCity2" type="MeshInstance3D" parent="Environment/Terrain" unique_id=1835841892]
 transform = Transform3D(11.658523, 0, 9.438159, 0, 15.075, 0, -9.438159, 0, 11.658523, 17843.02, -298.00046, 14413.477)
-material_override = SubResource("StandardMaterial3D_cn8w7")
+material_override = ExtResource("9_6836d")
 mesh = ExtResource("37_snlre")
 
 [node name="ScifiDowntownCity3" type="MeshInstance3D" parent="Environment/Terrain" unique_id=677276308]
 transform = Transform3D(11.658523, 0, 9.438159, 0, 15.075, 0, -9.438159, 0, 11.658523, 17843.02, -298.00046, 4733.1396)
-material_override = SubResource("StandardMaterial3D_cn8w7")
+material_override = ExtResource("9_6836d")
 mesh = ExtResource("37_snlre")
 
 [node name="ContainerWall" type="Node3D" parent="Environment/Terrain" unique_id=319102301]
@@ -3094,6 +3089,7 @@ material_override = SubResource("ShaderMaterial_sq6pn")
 
 [node name="Railings" parent="Environment/KerchBridge_Basic" index="6" unique_id=1929346480]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8065886, 0, 0)
+visible = false
 material_override = ExtResource("17_q6b4v")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic/Railings" index="0" unique_id=660085169]
@@ -3155,6 +3151,7 @@ shape = ExtResource("41_6pxl1")
 
 [node name="Railings2" type="MeshInstance3D" parent="Environment/KerchBridge_Basic" unique_id=2088362040]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -512.4461, 0, 0)
+visible = false
 material_override = ExtResource("35_snlre")
 mesh = SubResource("ArrayMesh_ag3yr")
 
@@ -3211,274 +3208,147 @@ shape = ExtResource("45_dyq37")
 [node name="cgtrader_optimized_Sci-Fi_08_Free" parent="Environment/KerchBridge_Basic" unique_id=1484908798 instance=ExtResource("46_v884w")]
 transform = Transform3D(0.09666708, 0, -0.025602294, 0, 0.06666668, 0, 0.025602294, 0, 0.09666708, -285.9311, 54.648903, 25.121918)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Environment/KerchBridge_Basic" unique_id=825128155]
+[node name="ramp" type="MeshInstance3D" parent="Environment/KerchBridge_Basic" unique_id=825128155]
 transform = Transform3D(0.009989924, 0, 0, 0, 0.005323353, 0, 2.3283064e-10, 0, 0.009429606, -256.18317, 38.41797, 19.635193)
 mesh = SubResource("BoxMesh_vgfe2")
 surface_material_override/0 = ExtResource("8_ykyxg")
 
-[node name="MeshInstance3D2" type="MeshInstance3D" parent="Environment/KerchBridge_Basic" unique_id=1240796410]
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic/ramp" unique_id=1467366128]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic/ramp/StaticBody3D" unique_id=503350184]
+shape = SubResource("ConcavePolygonShape3D_6836d")
+
+[node name="ramp2" type="MeshInstance3D" parent="Environment/KerchBridge_Basic" unique_id=1240796410]
 transform = Transform3D(0.009989924, 0, 0, 0, 0.005323353, 0, 2.3283064e-10, 0, 0.009429606, -256.18317, 38.41797, 31.402786)
 mesh = SubResource("BoxMesh_vgfe2")
 surface_material_override/0 = ExtResource("8_ykyxg")
 
-[node name="MeshInstance3D3" type="MeshInstance3D" parent="Environment/KerchBridge_Basic" unique_id=1494259802]
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic/ramp2" unique_id=220515646]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic/ramp2/StaticBody3D" unique_id=492353507]
+shape = SubResource("ConcavePolygonShape3D_8dcvt")
+
+[node name="ramp3" type="MeshInstance3D" parent="Environment/KerchBridge_Basic" unique_id=1494259802]
 transform = Transform3D(0.009989924, 0, 0, 0, 0.005323353, 0, 2.3283064e-10, 0, 0.009429606, -248.1051, 39.38668, 31.104002)
 mesh = SubResource("PrismMesh_jw8no")
 surface_material_override/0 = ExtResource("8_ykyxg")
 
-[node name="MeshInstance3D4" type="MeshInstance3D" parent="Environment/KerchBridge_Basic" unique_id=2085111226]
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic/ramp3" unique_id=1807562877]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic/ramp3/StaticBody3D" unique_id=1062267444]
+shape = SubResource("ConcavePolygonShape3D_qckpu")
+
+[node name="ramp4" type="MeshInstance3D" parent="Environment/KerchBridge_Basic" unique_id=2085111226]
 transform = Transform3D(0.009989924, 0, 0, 0, 0.005323353, 0, 2.3283064e-10, 0, 0.009429606, -248.1051, 39.38668, 19.55695)
 mesh = SubResource("PrismMesh_jw8no")
 surface_material_override/0 = ExtResource("8_ykyxg")
 
-[node name="KerchBridge_Basic2" parent="Environment" unique_id=706914952 instance=ExtResource("42_rt6to")]
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic/ramp4" unique_id=1312841187]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic/ramp4/StaticBody3D" unique_id=1862211415]
+shape = SubResource("ConcavePolygonShape3D_kwvfa")
+
+[node name="GrindRail7" parent="Environment/KerchBridge_Basic" unique_id=1975012768 instance=ExtResource("53_yicr8")]
+transform = Transform3D(0.000735322, 0, -0.099997304, 0, 0.06666668, 0, 0.099997304, 0, 0.000735322, -304.69592, 41.89318, 36.279068)
+curve = SubResource("Curve3D_qckpu")
+
+[node name="BGBridge" parent="Environment" unique_id=706914952 instance=ExtResource("42_rt6to")]
 transform = Transform3D(7.9113717, 0, -6.1163883, 0, 14.999999, 0, 6.1163883, 0, 7.9113717, 16729.402, -213.08667, 1638.5132)
 
-[node name="Fairway_Protection" parent="Environment/KerchBridge_Basic2" index="0" unique_id=768590478]
-material_override = ExtResource("30_isn8t")
+[node name="Fairway_Protection" parent="Environment/BGBridge" index="0" unique_id=768590478]
+material_override = ExtResource("9_6836d")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection" index="0" unique_id=1727143572]
+[node name="Piers" parent="Environment/BGBridge" index="1" unique_id=988908230]
+material_override = ExtResource("9_6836d")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=434789822]
-shape = SubResource("ConvexPolygonShape3D_evlqh")
-
-[node name="CollisionShape3D2" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=703418915]
-shape = SubResource("ConvexPolygonShape3D_mwtnv")
-
-[node name="CollisionShape3D3" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1315405936]
-shape = SubResource("ConvexPolygonShape3D_4dqdi")
-
-[node name="CollisionShape3D4" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1252937829]
-shape = SubResource("ConvexPolygonShape3D_sq6pn")
-
-[node name="CollisionShape3D5" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=2145139067]
-shape = SubResource("ConvexPolygonShape3D_c02gy")
-
-[node name="CollisionShape3D6" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1936956354]
-shape = SubResource("ConvexPolygonShape3D_4doo2")
-
-[node name="CollisionShape3D7" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=103243624]
-shape = SubResource("ConvexPolygonShape3D_qe30f")
-
-[node name="CollisionShape3D8" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=841581296]
-shape = SubResource("ConvexPolygonShape3D_8f42k")
-
-[node name="CollisionShape3D9" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1285779857]
-shape = SubResource("ConvexPolygonShape3D_ivkwh")
-
-[node name="CollisionShape3D10" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1037207718]
-shape = SubResource("ConvexPolygonShape3D_5rt62")
-
-[node name="CollisionShape3D11" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1392512707]
-shape = SubResource("ConvexPolygonShape3D_llkbl")
-
-[node name="CollisionShape3D12" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1906569217]
-shape = SubResource("ConvexPolygonShape3D_khmfn")
-
-[node name="CollisionShape3D13" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1312494627]
-shape = SubResource("ConvexPolygonShape3D_bs6q2")
-
-[node name="CollisionShape3D14" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=76199470]
-shape = SubResource("ConvexPolygonShape3D_ewxao")
-
-[node name="CollisionShape3D15" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=2036855780]
-shape = SubResource("ConvexPolygonShape3D_dhyl4")
-
-[node name="CollisionShape3D16" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=21763472]
-shape = SubResource("ConvexPolygonShape3D_57k5g")
-
-[node name="CollisionShape3D17" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=210965149]
-shape = SubResource("ConvexPolygonShape3D_rt6to")
-
-[node name="CollisionShape3D18" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1150069323]
-shape = SubResource("ConvexPolygonShape3D_gtuw3")
-
-[node name="CollisionShape3D19" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1104600390]
-shape = SubResource("ConvexPolygonShape3D_hus6r")
-
-[node name="CollisionShape3D20" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1706765013]
-shape = SubResource("ConvexPolygonShape3D_vfeqk")
-
-[node name="CollisionShape3D21" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=244792719]
-shape = SubResource("ConvexPolygonShape3D_3o1tb")
-
-[node name="CollisionShape3D22" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=856800602]
-shape = SubResource("ConvexPolygonShape3D_isn8t")
-
-[node name="CollisionShape3D23" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1079392129]
-shape = SubResource("ConvexPolygonShape3D_snlre")
-
-[node name="CollisionShape3D24" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1359214527]
-shape = SubResource("ConvexPolygonShape3D_yicr8")
-
-[node name="CollisionShape3D25" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=316617753]
-shape = SubResource("ConvexPolygonShape3D_56gm4")
-
-[node name="CollisionShape3D26" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1156881614]
-shape = SubResource("ConvexPolygonShape3D_2527y")
-
-[node name="CollisionShape3D27" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1248161855]
-shape = SubResource("ConvexPolygonShape3D_q6b4v")
-
-[node name="CollisionShape3D28" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1467586615]
-shape = SubResource("ConvexPolygonShape3D_yy7pj")
-
-[node name="CollisionShape3D29" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1863575470]
-shape = SubResource("ConvexPolygonShape3D_n28uw")
-
-[node name="CollisionShape3D30" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1421072785]
-shape = SubResource("ConvexPolygonShape3D_ywco7")
-
-[node name="CollisionShape3D31" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1288787695]
-shape = SubResource("ConvexPolygonShape3D_plp46")
-
-[node name="CollisionShape3D32" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection/StaticBody3D" unique_id=1851598469]
-shape = SubResource("ConvexPolygonShape3D_gnis5")
-
-[node name="Piers" parent="Environment/KerchBridge_Basic2" index="1" unique_id=988908230]
-material_override = ExtResource("30_isn8t")
-
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic2/Piers" index="0" unique_id=184547881]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Piers/StaticBody3D" unique_id=270821050]
-shape = ExtResource("31_57k5g")
-
-[node name="Rail_Arch" parent="Environment/KerchBridge_Basic2" index="2" unique_id=1507762137]
+[node name="Rail_Arch" parent="Environment/BGBridge" index="2" unique_id=1507762137]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8065886, 0, 0)
-material_override = SubResource("ShaderMaterial_4dqdi")
+material_override = ExtResource("9_6836d")
 
-[node name="Rail_Deck" parent="Environment/KerchBridge_Basic2" index="3" unique_id=1938939594]
+[node name="Rail_Deck" parent="Environment/BGBridge" index="3" unique_id=1938939594]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8065886, 0, 0)
-material_override = ExtResource("8_ykyxg")
+material_override = ExtResource("9_6836d")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic2/Rail_Deck" index="0" unique_id=599477673]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Rail_Deck/StaticBody3D" unique_id=562291394]
-shape = SubResource("ConcavePolygonShape3D_56gm4")
-
-[node name="Rail_Hangers" parent="Environment/KerchBridge_Basic2" index="4" unique_id=971979258]
+[node name="Rail_Hangers" parent="Environment/BGBridge" index="4" unique_id=971979258]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8065886, 0, 0)
-material_override = ExtResource("6_nd7n3")
+material_override = ExtResource("9_6836d")
 
-[node name="Rail_Truss" parent="Environment/KerchBridge_Basic2" index="5" unique_id=1431379066]
+[node name="Rail_Truss" parent="Environment/BGBridge" index="5" unique_id=1431379066]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8065886, 0, 0)
-material_override = SubResource("ShaderMaterial_sq6pn")
+material_override = ExtResource("9_6836d")
 
-[node name="Railings" parent="Environment/KerchBridge_Basic2" index="6" unique_id=1929346480]
+[node name="Railings" parent="Environment/BGBridge" index="6" unique_id=1929346480]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8065886, 0, 0)
-material_override = ExtResource("35_snlre")
+visible = false
+material_override = ExtResource("9_6836d")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic2/Railings" index="0" unique_id=61069273]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Railings/StaticBody3D" unique_id=1717432072]
-shape = ExtResource("39_sbpow")
-
-[node name="Road_Arch" parent="Environment/KerchBridge_Basic2" index="7" unique_id=2010021143]
+[node name="Road_Arch" parent="Environment/BGBridge" index="7" unique_id=2010021143]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8065886, 0, 0)
-material_override = SubResource("ShaderMaterial_c02gy")
+material_override = ExtResource("9_6836d")
 
-[node name="Road_Deck" parent="Environment/KerchBridge_Basic2" index="8" unique_id=76623634]
+[node name="Road_Deck" parent="Environment/BGBridge" index="8" unique_id=76623634]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8065886, 0, 0)
-material_override = ExtResource("8_ykyxg")
+material_override = ExtResource("9_6836d")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic2/Road_Deck" index="0" unique_id=2079535134]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Road_Deck/StaticBody3D" unique_id=1159053987]
-shape = SubResource("ConcavePolygonShape3D_n28uw")
-
-[node name="Road_Hangers" parent="Environment/KerchBridge_Basic2" index="9" unique_id=590932876]
+[node name="Road_Hangers" parent="Environment/BGBridge" index="9" unique_id=590932876]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8065886, 0, 0)
-material_override = ExtResource("6_nd7n3")
+material_override = ExtResource("9_6836d")
 
-[node name="Rail_Arch2" type="MeshInstance3D" parent="Environment/KerchBridge_Basic2" unique_id=750232127]
+[node name="Rail_Arch2" type="MeshInstance3D" parent="Environment/BGBridge" unique_id=750232127]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -512.4461, 0, 0)
-material_override = SubResource("ShaderMaterial_4dqdi")
+material_override = ExtResource("9_6836d")
 mesh = SubResource("ArrayMesh_sxy34")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic2/Rail_Arch2" unique_id=973898585]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Rail_Arch2/StaticBody3D" unique_id=1360041945]
-shape = ExtResource("40_18iss")
-
-[node name="Rail_Deck2" type="MeshInstance3D" parent="Environment/KerchBridge_Basic2" unique_id=1342499386]
+[node name="Rail_Deck2" type="MeshInstance3D" parent="Environment/BGBridge" unique_id=1342499386]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -512.4461, 0, 0)
-material_override = ExtResource("8_ykyxg")
+material_override = ExtResource("9_6836d")
 mesh = SubResource("ArrayMesh_salm0")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic2/Rail_Deck2" unique_id=897370998]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Rail_Deck2/StaticBody3D" unique_id=2099214030]
-shape = SubResource("ConcavePolygonShape3D_plp46")
-
-[node name="Rail_Hangers2" type="MeshInstance3D" parent="Environment/KerchBridge_Basic2" unique_id=1016661444]
+[node name="Rail_Hangers2" type="MeshInstance3D" parent="Environment/BGBridge" unique_id=1016661444]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -512.4461, 0, 0)
-material_override = ExtResource("6_nd7n3")
+material_override = ExtResource("9_6836d")
 mesh = SubResource("ArrayMesh_1ceqs")
 
-[node name="Rail_Truss2" type="MeshInstance3D" parent="Environment/KerchBridge_Basic2" unique_id=574635695]
+[node name="Rail_Truss2" type="MeshInstance3D" parent="Environment/BGBridge" unique_id=574635695]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -512.4461, 0, 0)
-material_override = SubResource("ShaderMaterial_sq6pn")
+material_override = ExtResource("9_6836d")
 mesh = SubResource("ArrayMesh_6xqe0")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic2/Rail_Truss2" unique_id=33627002]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Rail_Truss2/StaticBody3D" unique_id=155270812]
-shape = ExtResource("41_6pxl1")
-
-[node name="Railings2" type="MeshInstance3D" parent="Environment/KerchBridge_Basic2" unique_id=563133256]
+[node name="Railings2" type="MeshInstance3D" parent="Environment/BGBridge" unique_id=563133256]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -512.4461, 0, 0)
-material_override = ExtResource("35_snlre")
+visible = false
+material_override = ExtResource("9_6836d")
 mesh = SubResource("ArrayMesh_ag3yr")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic2/Railings2" unique_id=1846103598]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Railings2/StaticBody3D" unique_id=1805569833]
-shape = ExtResource("42_b0h32")
-
-[node name="Road_Arch2" type="MeshInstance3D" parent="Environment/KerchBridge_Basic2" unique_id=210798433]
+[node name="Road_Arch2" type="MeshInstance3D" parent="Environment/BGBridge" unique_id=210798433]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -512.4461, 0, 0)
-material_override = SubResource("ShaderMaterial_c02gy")
+material_override = ExtResource("9_6836d")
 mesh = SubResource("ArrayMesh_83m2f")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic2/Road_Arch2" unique_id=224288472]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Road_Arch2/StaticBody3D" unique_id=220129575]
-shape = ExtResource("43_wdisv")
-
-[node name="Road_Deck2" type="MeshInstance3D" parent="Environment/KerchBridge_Basic2" unique_id=719456086]
+[node name="Road_Deck2" type="MeshInstance3D" parent="Environment/BGBridge" unique_id=719456086]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -512.4461, 0, 0)
-material_override = ExtResource("8_ykyxg")
+material_override = ExtResource("9_6836d")
 mesh = SubResource("ArrayMesh_sql2c")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic2/Road_Deck2" unique_id=928674301]
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/BGBridge/Road_Deck2" unique_id=928674301]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Road_Deck2/StaticBody3D" unique_id=861663084]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/BGBridge/Road_Deck2/StaticBody3D" unique_id=861663084]
 shape = SubResource("ConcavePolygonShape3D_18iss")
 
-[node name="Road_Hangers2" type="MeshInstance3D" parent="Environment/KerchBridge_Basic2" unique_id=658280644]
+[node name="Road_Hangers2" type="MeshInstance3D" parent="Environment/BGBridge" unique_id=658280644]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -512.4461, 0, 0)
-material_override = ExtResource("6_nd7n3")
+material_override = ExtResource("9_6836d")
 mesh = SubResource("ArrayMesh_sg8kp")
 
-[node name="Fairway_Protection2" type="MeshInstance3D" parent="Environment/KerchBridge_Basic2" unique_id=1041009565]
+[node name="Fairway_Protection2" type="MeshInstance3D" parent="Environment/BGBridge" unique_id=1041009565]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -526.6691, 0, 9.536743e-07)
-material_override = ExtResource("30_isn8t")
+material_override = ExtResource("9_6836d")
 mesh = SubResource("ArrayMesh_cqdf0")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection2" unique_id=952669844]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Fairway_Protection2/StaticBody3D" unique_id=1104402879]
-shape = ExtResource("44_lbqq3")
-
-[node name="Piers2" type="MeshInstance3D" parent="Environment/KerchBridge_Basic2" unique_id=1483304117]
+[node name="Piers2" type="MeshInstance3D" parent="Environment/BGBridge" unique_id=1483304117]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -526.6691, 0, 9.536743e-07)
-material_override = ExtResource("30_isn8t")
+material_override = ExtResource("9_6836d")
 mesh = SubResource("ArrayMesh_xjuv6")
-
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic2/Piers2" unique_id=1211403781]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic2/Piers2/StaticBody3D" unique_id=821061696]
-shape = ExtResource("45_dyq37")
 
 [node name="Highway" type="Node3D" parent="Environment" unique_id=1337502373]
 
@@ -3508,7 +3378,7 @@ surface_material_override/0 = ExtResource("48_wdisv")
 shape = ExtResource("49_ok2uk")
 
 [node name="TransportShip9" type="MeshInstance3D" parent="Environment/Highway" unique_id=1719748954 groups=["ram_target"]]
-transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -497.7505, 400.891, -1637.8945)
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -503.49356, 400.891, -1659.328)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = ExtResource("48_wdisv")
 
@@ -3517,18 +3387,8 @@ surface_material_override/0 = ExtResource("48_wdisv")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip9/StaticBody3D" unique_id=1593336557]
 shape = ExtResource("50_v884w")
 
-[node name="TransportShip17" type="MeshInstance3D" parent="Environment/Highway" unique_id=1818172761 groups=["ram_target"]]
-transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -310.88434, 400.891, -1579.1755)
-mesh = ExtResource("28_snlre")
-surface_material_override/0 = ExtResource("48_wdisv")
-
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip17" unique_id=453205381]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip17/StaticBody3D" unique_id=934937260]
-shape = ExtResource("50_v884w")
-
 [node name="TransportShip16" type="MeshInstance3D" parent="Environment/Highway" unique_id=301752228 groups=["ram_target"]]
-transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 497.91504, 400.891, -1765.7513)
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 119.79488, 400.891, -1673.7439)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = ExtResource("48_wdisv")
 
@@ -3538,7 +3398,7 @@ surface_material_override/0 = ExtResource("48_wdisv")
 shape = ExtResource("50_v884w")
 
 [node name="TransportShip10" type="MeshInstance3D" parent="Environment/Highway" unique_id=43476487 groups=["ram_target"]]
-transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 163.43973, 400.891, -1738.3826)
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 156.77585, 400.891, -1763.2526)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = SubResource("ShaderMaterial_n28uw")
 
@@ -3548,7 +3408,7 @@ surface_material_override/0 = SubResource("ShaderMaterial_n28uw")
 shape = ExtResource("51_p5sac")
 
 [node name="TransportShip8" type="MeshInstance3D" parent="Environment/Highway" unique_id=1033438604 groups=["ram_target"]]
-transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -760.14386, 393.2451, -1491.1227)
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -868.464, 393.2451, -1411.3427)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = SubResource("ShaderMaterial_ywco7")
 
@@ -3566,16 +3426,6 @@ surface_material_override/0 = SubResource("ShaderMaterial_ywco7")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip18/StaticBody3D" unique_id=1577317747]
 shape = ExtResource("52_o4r35")
-
-[node name="TransportShip11" type="MeshInstance3D" parent="Environment/Highway" unique_id=1249388517 groups=["ram_target"]]
-transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 1357.8796, 400.891, -2048.5737)
-mesh = ExtResource("28_snlre")
-surface_material_override/0 = ExtResource("48_wdisv")
-
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip11" unique_id=1129722888]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip11/StaticBody3D" unique_id=1715268722]
-shape = ExtResource("53_hxveh")
 
 [node name="TransportShip12" type="MeshInstance3D" parent="Environment/Highway" unique_id=409002312 groups=["ram_target"]]
 transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 2136.126, 400.891, -2381.9097)
@@ -3608,7 +3458,7 @@ surface_material_override/0 = SubResource("ShaderMaterial_n28uw")
 shape = ExtResource("54_ivrb3")
 
 [node name="TransportShip15" type="MeshInstance3D" parent="Environment/Highway" unique_id=1425363579 groups=["ram_target"]]
-transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 1087.35, 400.891, -2041.6155)
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 824.0815, 400.891, -1973.5657)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = SubResource("ShaderMaterial_n28uw")
 
@@ -3616,16 +3466,6 @@ surface_material_override/0 = SubResource("ShaderMaterial_n28uw")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip15/StaticBody3D" unique_id=1674744779]
 shape = ExtResource("54_ivrb3")
-
-[node name="TransportShip13" type="MeshInstance3D" parent="Environment/Highway" unique_id=1957513386 groups=["ram_target"]]
-transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 658.9031, 400.891, -1980.3901)
-mesh = ExtResource("28_snlre")
-surface_material_override/0 = SubResource("ShaderMaterial_ywco7")
-
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip13" unique_id=556192544]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip13/StaticBody3D" unique_id=2082417750]
-shape = ExtResource("55_6836d")
 
 [node name="TransportShip19" type="MeshInstance3D" parent="Environment/Highway" unique_id=224375992 groups=["ram_target"]]
 transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 1250.6849, 400.891, -1967.4553)
@@ -3638,7 +3478,7 @@ surface_material_override/0 = ExtResource("48_wdisv")
 shape = ExtResource("50_v884w")
 
 [node name="TransportShip20" type="MeshInstance3D" parent="Environment/Highway" unique_id=217439813 groups=["ram_target"]]
-transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 2110.6497, 400.891, -2250.2778)
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 2102.761, 400.891, -2279.7188)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = ExtResource("48_wdisv")
 
@@ -3658,7 +3498,7 @@ surface_material_override/0 = ExtResource("48_wdisv")
 shape = ExtResource("53_hxveh")
 
 [node name="TransportShip21" type="MeshInstance3D" parent="Environment/Highway" unique_id=529958119 groups=["ram_target"]]
-transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 1840.1199, 400.891, -2243.3196)
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 2229.0051, 400.891, -2218.7502)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = SubResource("ShaderMaterial_n28uw")
 
@@ -3668,13 +3508,53 @@ surface_material_override/0 = SubResource("ShaderMaterial_n28uw")
 shape = ExtResource("54_ivrb3")
 
 [node name="TransportShip22" type="MeshInstance3D" parent="Environment/Highway" unique_id=1110824483 groups=["ram_target"]]
-transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 1411.673, 400.891, -2182.0942)
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 1358.904, 400.891, -2061.3079)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = SubResource("ShaderMaterial_ywco7")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip22" unique_id=1225443374]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip22/StaticBody3D" unique_id=1950301251]
+shape = ExtResource("55_6836d")
+
+[node name="TransportShip25" type="MeshInstance3D" parent="Environment/Highway" unique_id=2022382241 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 2517.2654, 400.891, -2443.8003)
+mesh = ExtResource("28_snlre")
+surface_material_override/0 = SubResource("ShaderMaterial_ywco7")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip25" unique_id=49223967]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip25/StaticBody3D" unique_id=480676993]
+shape = ExtResource("55_6836d")
+
+[node name="TransportShip26" type="MeshInstance3D" parent="Environment/Highway" unique_id=249369665 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 3239.625, 400.891, -2498.1084)
+mesh = ExtResource("28_snlre")
+surface_material_override/0 = SubResource("ShaderMaterial_ywco7")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip26" unique_id=1869963597]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip26/StaticBody3D" unique_id=2056009312]
+shape = ExtResource("55_6836d")
+
+[node name="TransportShip27" type="MeshInstance3D" parent="Environment/Highway" unique_id=1905200825 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 722.6964, 400.891, -2016.6348)
+mesh = ExtResource("28_snlre")
+surface_material_override/0 = ExtResource("48_wdisv")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip27" unique_id=2121147191]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip27/StaticBody3D" unique_id=1706336802]
+shape = ExtResource("50_v884w")
+
+[node name="TransportShip28" type="MeshInstance3D" parent="Environment/Highway" unique_id=841955720 groups=["ram_target"]]
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, 919.1504, 400.891, -2065.0576)
+mesh = ExtResource("28_snlre")
+surface_material_override/0 = SubResource("ShaderMaterial_ywco7")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Highway/TransportShip28" unique_id=1881906323]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip28/StaticBody3D" unique_id=1034963289]
 shape = ExtResource("55_6836d")
 
 [node name="TransportShip6" type="MeshInstance3D" parent="Environment/Highway" unique_id=1424361351 groups=["ram_target"]]
@@ -4931,25 +4811,21 @@ transform = Transform3D(-28.964588, -7.813588, -3.4154274e-07, -6.404519e-14, -1
 material_override = ExtResource("41_rt6to")
 mesh = ExtResource("69_8dcvt")
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1291352331]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7156, 0, 2231)
-visible = false
-
 [node name="GrindRail" parent="." unique_id=1673897920 instance=ExtResource("53_yicr8")]
 transform = Transform3D(1, 0, 0, 0, 0.9999999, 0, 0, 0, 0.99999994, -1497.8888, 444.2251, -1305.6787)
-curve = SubResource("Curve3D_qckpu")
+curve = SubResource("Curve3D_kwvfa")
 
 [node name="GrindRail2" parent="." unique_id=1367976252 instance=ExtResource("53_yicr8")]
 transform = Transform3D(1, 0, 0, 0, 0.9999999, 0, 0, 0, 0.99999994, -1546.9211, 444.2251, -1267.8297)
-curve = SubResource("Curve3D_kwvfa")
+curve = SubResource("Curve3D_dxkyf")
 
 [node name="GrindRail3" parent="." unique_id=97151612 instance=ExtResource("53_yicr8")]
 transform = Transform3D(1, 0, 0, 0, 0.9999999, 0, 0, 0, 0.99999994, -1538.0547, 444.2251, -1448.9417)
-curve = SubResource("Curve3D_dxkyf")
+curve = SubResource("Curve3D_atmtt")
 
 [node name="GrindRail4" parent="." unique_id=166000172 instance=ExtResource("53_yicr8")]
 transform = Transform3D(1, 0, 0, 0, 0.9999999, 0, 0, 0, 0.99999994, -1570.8674, 460.20044, -1323.5107)
-curve = SubResource("Curve3D_atmtt")
+curve = SubResource("Curve3D_8t2nj")
 
 [node name="Catwalk" type="MeshInstance3D" parent="." unique_id=663110547]
 transform = Transform3D(5.467375, 0, -19.238186, 0, 20, 0, 19.238186, 0, 5.467375, -2473.4978, 183.15396, -1345.2035)
@@ -5244,18 +5120,6 @@ placements = Array[Dictionary]([{
 }])
 finish = ExtResource("6_nd7n3")
 
-[node name="GrindRail5" parent="." unique_id=1124114333 instance=ExtResource("53_yicr8")]
-transform = Transform3D(0.26312414, 0, -0.964762, 0, 1, 0, 0.964762, 0, 0.26312414, -2334.5012, 422.80582, -1100.7305)
-curve = SubResource("Curve3D_8t2nj")
-
-[node name="GrindRail6" parent="." unique_id=1943081463 instance=ExtResource("53_yicr8")]
-transform = Transform3D(0.26312414, 0, -0.964762, 0, 1, 0, 0.964762, 0, 0.26312414, -2145.5225, 422.80582, -1142.4269)
-curve = SubResource("Curve3D_j3gfe")
-
-[node name="GrindRail7" parent="." unique_id=1975012768 instance=ExtResource("53_yicr8")]
-transform = Transform3D(0.26312414, 0, -0.964762, 0, 1, 0, 0.964762, 0, 0.26312414, -1772.6649, 415.31097, -1130.692)
-curve = SubResource("Curve3D_r4wex")
-
 [editable path="BoraSun"]
 [editable path="Environment/KerchBridge_Basic"]
-[editable path="Environment/KerchBridge_Basic2"]
+[editable path="Environment/BGBridge"]

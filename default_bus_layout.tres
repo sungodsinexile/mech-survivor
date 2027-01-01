@@ -51,6 +51,10 @@ damping = 0.35
 hipass = 0.15
 wet = 0.0
 
+[sub_resource type="AudioEffectDistortion" id="AudioEffectDistortion_j3pel"]
+resource_name = "Distortion"
+mode = 3
+
 [sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_e2wrs"]
 cutoff_hz = 9000.0
 
@@ -109,6 +113,8 @@ bus/7/mute = false
 bus/7/bypass_fx = false
 bus/7/volume_db = 0.0
 bus/7/send = &"SFX"
+bus/7/effect/0/effect = SubResource("AudioEffectDistortion_j3pel")
+bus/7/effect/0/enabled = true
 bus/8/name = &"Skate"
 bus/8/solo = false
 bus/8/mute = false
