@@ -702,6 +702,15 @@ _data = {
 }
 point_count = 2
 
+[sub_resource type="BoxMesh" id="BoxMesh_jw8no"]
+size = Vector3(452.93066, 10, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6836d"]
+size = Vector3(452.93066, 10, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8dcvt"]
+size = Vector3(452.93066, 10, 1)
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_n28uw"]
 resource_name = "Lacquer"
 render_priority = 0
@@ -3251,6 +3260,46 @@ shape = SubResource("ConcavePolygonShape3D_kwvfa")
 [node name="GrindRail7" parent="Environment/KerchBridge_Basic" unique_id=1975012768 instance=ExtResource("53_yicr8")]
 transform = Transform3D(0.000735322, 0, -0.099997304, 0, 0.06666668, 0, 0.099997304, 0, 0.000735322, -304.69592, 41.89318, 36.279068)
 curve = SubResource("Curve3D_qckpu")
+
+[node name="highway_wall" type="MeshInstance3D" parent="Environment/KerchBridge_Basic" unique_id=1609633139]
+transform = Transform3D(1.0000002, 0, 2.9802322e-08, 0, 1.0000812, 0, -2.9802322e-08, 0, 1.0000002, -21.591003, 42.24877, 12.374878)
+material_override = ExtResource("8_ykyxg")
+mesh = SubResource("BoxMesh_jw8no")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic/highway_wall" unique_id=1483219317]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic/highway_wall/StaticBody3D" unique_id=1607718922]
+shape = SubResource("BoxShape3D_6836d")
+
+[node name="highway_wall2" type="MeshInstance3D" parent="Environment/KerchBridge_Basic" unique_id=760709483]
+transform = Transform3D(1.0000002, 0, 2.9802322e-08, 0, 1.0000451, 0, -2.9802322e-08, 0, 1.0000002, -244.1888, 42.24877, 38.296597)
+material_override = ExtResource("8_ykyxg")
+mesh = SubResource("BoxMesh_jw8no")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic/highway_wall2" unique_id=401820638]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic/highway_wall2/StaticBody3D" unique_id=1643607651]
+shape = SubResource("BoxShape3D_8dcvt")
+
+[node name="highway_wall3" type="MeshInstance3D" parent="Environment/KerchBridge_Basic" unique_id=727208780]
+transform = Transform3D(1.0000002, 0, 2.9802322e-08, 0, 1.0000451, 0, -2.9802322e-08, 0, 1.0000002, -32.16519, 42.24877, 38.29659)
+material_override = ExtResource("8_ykyxg")
+mesh = SubResource("BoxMesh_jw8no")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic/highway_wall3" unique_id=2014060134]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic/highway_wall3/StaticBody3D" unique_id=572782901]
+shape = SubResource("BoxShape3D_8dcvt")
+
+[node name="highway_wall4" type="MeshInstance3D" parent="Environment/KerchBridge_Basic" unique_id=571354987]
+transform = Transform3D(1.0000002, 0, 2.9802322e-08, 0, 1.0000451, 0, -2.9802322e-08, 0, 1.0000002, -533.42456, 42.24877, 38.296604)
+material_override = ExtResource("8_ykyxg")
+mesh = SubResource("BoxMesh_jw8no")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic/highway_wall4" unique_id=1652582275]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic/highway_wall4/StaticBody3D" unique_id=453273622]
+shape = SubResource("BoxShape3D_8dcvt")
 
 [node name="BGBridge" parent="Environment" unique_id=706914952 instance=ExtResource("42_rt6to")]
 transform = Transform3D(7.9113717, 0, -6.1163883, 0, 14.999999, 0, 6.1163883, 0, 7.9113717, 16729.402, -213.08667, 1638.5132)
