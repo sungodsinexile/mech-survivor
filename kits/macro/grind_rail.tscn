@@ -18,4 +18,4 @@ capture_radius = 3.0
 generate_beam = true
 beam_width = 3.0
 beam_depth = 3.0
-beam_color = Color(4.1310115, 1.6180819, 0, 1)
+beam_color = Color(1.4369954, 0.6398503, 0.17834525, 1)

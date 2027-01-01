@@ -152,6 +152,24 @@ data = PackedVector3Array(-123.749, 61.9801, -84.7648, -114.5665, 53.644497, -49
 [sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_sq6pn"]
 data = PackedVector3Array(181.6655, 33.2477, -48.6176, 175.2935, 70.8937, -46.1429, 184.3082, 32.1578, -73.526695, 184.77289, 2.8543, -48.2383, 181.6655, 33.2477, -48.6176, 184.3082, 32.1578, -73.526695, 184.77289, 2.8543, -48.2383, 184.3082, 32.1578, -73.526695, 187.02739, 2.0011, -73.861, 175.2935, 70.8937, -46.1429, 175.0221, 84.9685, -69.4839, 184.3082, 32.1578, -73.526695, 175.2935, 70.8937, -46.1429, 172.8492, 93.3124, -63.801598, 175.0221, 84.9685, -69.4839, 138.0625, 1.9519999, -78.8614, 184.3082, 32.1578, -73.526695, 156.80809, 42.886997, -76.344, 184.3082, 32.1578, -73.526695, 138.0625, 1.9519999, -78.8614, 187.02739, 2.0011, -73.861, 135.98059, 33.305798, -78.4954, 138.0625, 1.9519999, -78.8614, 156.80809, 42.886997, -76.344, 175.0221, 84.9685, -69.4839, 156.80809, 42.886997, -76.344, 184.3082, 32.1578, -73.526695, 156.80809, 42.886997, -76.344, 146.2844, 83.4275, -72.5868, 135.98059, 33.305798, -78.4954, 175.0221, 84.9685, -69.4839, 146.2844, 83.4275, -72.5868, 156.80809, 42.886997, -76.344, 175.0221, 84.9685, -69.4839, 167.63159, 95.6441, -63.640797, 146.2844, 83.4275, -72.5868, 172.8492, 93.3124, -63.801598, 167.63159, 95.6441, -63.640797, 175.0221, 84.9685, -69.4839, 167.63159, 95.6441, -63.640797, 172.8492, 93.3124, -63.801598, 165.85289, 95.458, -55.620697, 153.3796, 97.5767, -63.4656, 146.2844, 83.4275, -72.5868, 167.63159, 95.6441, -63.640797, 167.63159, 95.6441, -63.640797, 165.85289, 95.458, -55.620697, 153.3796, 97.5767, -63.4656, 149.57219, 93.287094, -66.8657, 146.2844, 83.4275, -72.5868, 153.3796, 97.5767, -63.4656, 153.53589, 96.756294, -60.1969, 153.3796, 97.5767, -63.4656, 165.85289, 95.458, -55.620697, 185.1653, 0.0402, -72.199196, 183.3214, 0.8129, -50.2561, 187.02739, 2.0011, -73.861, 187.02739, 2.0011, -73.861, 183.3214, 0.8129, -50.2561, 184.77289, 2.8543, -48.2383, 138.0625, 1.9519999, -78.8614, 185.1653, 0.0402, -72.199196, 187.02739, 2.0011, -73.861, 132.9162, 0.4526, -55.2481, 184.77289, 2.8543, -48.2383, 183.3214, 0.8129, -50.2561, 185.1653, 0.0402, -72.199196, 132.9162, 0.4526, -55.2481, 183.3214, 0.8129, -50.2561, 130.7415, 2.3614, -53.696697, 184.77289, 2.8543, -48.2383, 132.9162, 0.4526, -55.2481, 139.5063, 0, -76.8469, 185.1653, 0.0402, -72.199196, 138.0625, 1.9519999, -78.8614, 138.0625, 1.9519999, -78.8614, 130.7415, 2.3614, -53.696697, 139.5063, 0, -76.8469, 139.5063, 0, -76.8469, 132.9162, 0.4526, -55.2481, 185.1653, 0.0402, -72.199196, 139.5063, 0, -76.8469, 130.7415, 2.3614, -53.696697, 132.9162, 0.4526, -55.2481, 135.98059, 33.305798, -78.4954, 130.7415, 2.3614, -53.696697, 138.0625, 1.9519999, -78.8614, 130.7415, 2.3614, -53.696697, 135.98059, 33.305798, -78.4954, 131.0997, 20.778, -57.8304, 174.8306, 24.6283, -45.4426, 184.77289, 2.8543, -48.2383, 130.7415, 2.3614, -53.696697, 184.77289, 2.8543, -48.2383, 174.8306, 24.6283, -45.4426, 181.6655, 33.2477, -48.6176, 154.0873, 28.487598, -48.1707, 174.8306, 24.6283, -45.4426, 130.7415, 2.3614, -53.696697, 130.7415, 2.3614, -53.696697, 137.1117, 25.611, -50.093597, 154.0873, 28.487598, -48.1707, 174.8306, 24.6283, -45.4426, 170.96309, 59.8905, -42.5233, 181.6655, 33.2477, -48.6176, 154.0873, 28.487598, -48.1707, 170.96309, 59.8905, -42.5233, 174.8306, 24.6283, -45.4426, 137.1117, 25.611, -50.093597, 170.96309, 59.8905, -42.5233, 154.0873, 28.487598, -48.1707, 170.96309, 59.8905, -42.5233, 175.2935, 70.8937, -46.1429, 181.6655, 33.2477, -48.6176, 137.1117, 25.611, -50.093597, 141.1819, 48.9827, -48.9259, 170.96309, 59.8905, -42.5233, 165.85289, 95.458, -55.620697, 175.2935, 70.8937, -46.1429, 170.96309, 59.8905, -42.5233, 165.85289, 95.458, -55.620697, 170.96309, 59.8905, -42.5233, 141.1819, 48.9827, -48.9259, 165.85289, 95.458, -55.620697, 172.8492, 93.3124, -63.801598, 175.2935, 70.8937, -46.1429, 141.1819, 48.9827, -48.9259, 146.02159, 90.069595, -61.889698, 165.85289, 95.458, -55.620697, 153.53589, 96.756294, -60.1969, 165.85289, 95.458, -55.620697, 146.02159, 90.069595, -61.889698, 141.1819, 48.9827, -48.9259, 138.6526, 61.200798, -56.1292, 146.02159, 90.069595, -61.889698, 137.1117, 25.611, -50.093597, 130.7415, 2.3614, -53.696697, 131.0997, 20.778, -57.8304, 138.6526, 61.200798, -56.1292, 137.1117, 25.611, -50.093597, 131.0997, 20.778, -57.8304, 141.1819, 48.9827, -48.9259, 137.1117, 25.611, -50.093597, 138.6526, 61.200798, -56.1292, 135.98059, 33.305798, -78.4954, 138.6526, 61.200798, -56.1292, 131.0997, 20.778, -57.8304, 135.98059, 33.305798, -78.4954, 146.2844, 83.4275, -72.5868, 138.6526, 61.200798, -56.1292, 138.6526, 61.200798, -56.1292, 146.2844, 83.4275, -72.5868, 146.02159, 90.069595, -61.889698, 146.02159, 90.069595, -61.889698, 146.2844, 83.4275, -72.5868, 149.57219, 93.287094, -66.8657, 149.57219, 93.287094, -66.8657, 153.53589, 96.756294, -60.1969, 146.02159, 90.069595, -61.889698, 153.3796, 97.5767, -63.4656, 153.53589, 96.756294, -60.1969, 149.57219, 93.287094, -66.8657)
 
+[sub_resource type="Curve3D" id="Curve3D_6836d"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 30.580688, -33.04065, 27.47815, 0, 0, 0, 0, 0, 0, 11.67395, 30.676025, -77.69043, 0, 0, 0, 0, 0, 0, 21.206177, 29.315796, -157.98273),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve3D_8dcvt"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0.23, 0, 0, 0, 0, 0, 0, 0, 1.517456, 0.22998047, -100.35162),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_evlqh"]
 points = PackedVector3Array(-96.081345, 6.0238094, 3.6403532, -100.09643, -0.669312, -5.7290993, -99.962166, 5.7999997, -5.326242, -100.09643, -0.669312, 6.3185186, -96.081345, -0.669312, -3.0509338, -99.962166, 5.7999997, 5.9156613, -97.4201, 6.0238094, -5.7290993, -97.4201, -0.669312, 6.3185186, -97.4201, 6.0238094, 6.3185186, -96.081345, 6.0238094, -3.0509338, -96.081345, -0.669312, 3.6403532, -97.4201, -0.669312, -5.7290993)
 
@@ -758,24 +776,6 @@ size = Vector3(119.993286, 130.63782, 175.77917)
 [sub_resource type="BoxShape3D" id="BoxShape3D_57k5g"]
 size = Vector3(119.993286, 130.63782, 175.77917)
 
-[sub_resource type="Curve3D" id="Curve3D_6836d"]
-resource_local_to_scene = true
-bake_interval = 0.5
-_data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 30.908035, -49.554, 22.315222, 0, 0, 0, 0, 0, 0, 249.9449, -13.502975, -31.692333, 0, 0, 0, 0, 0, 0, 290.32788, -13.332855, -38.83374),
-"tilts": PackedFloat32Array(0, 0, 0)
-}
-point_count = 3
-
-[sub_resource type="Curve3D" id="Curve3D_8dcvt"]
-resource_local_to_scene = true
-bake_interval = 0.5
-_data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 30.908035, -49.554, 22.315222, 0, 0, 0, 0, 0, 0, 249.9449, -13.502975, -31.692333),
-"tilts": PackedFloat32Array(0, 0)
-}
-point_count = 2
-
 [sub_resource type="Curve3D" id="Curve3D_qckpu"]
 resource_local_to_scene = true
 bake_interval = 0.5
@@ -790,6 +790,51 @@ resource_local_to_scene = true
 bake_interval = 0.5
 _data = {
 "points": PackedVector3Array(0, 0, 0, 0, 0, 0, 30.908035, -49.554, 22.315222, 0, 0, 0, 0, 0, 0, 249.9449, -13.502975, -31.692333),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_dxkyf"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 30.908035, -49.554, 22.315222, 0, 0, 0, 0, 0, 0, 249.9449, -13.502975, -31.692333, 0, 0, 0, 0, 0, 0, 290.32788, -13.332855, -38.83374),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve3D_atmtt"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 30.908035, -49.554, 22.315222, 0, 0, 0, 0, 0, 0, 249.9449, -13.502975, -31.692333),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_8t2nj"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.25772977, 0.8591282, -0.0051849494, 0, 0, 0, 0, 0, 0, 3.782853, -5.2954025, -495.22708),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_j3gfe"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.25772977, 0.8591282, -0.0051849494, 0, 0, 0, 0, 0, 0, 4.3751307, -6.3294635, -578.4324),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_r4wex"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.25772977, 0.8591282, -0.0051849494, 0, 0, 0, 0, 0, 0, 4.3751307, -6.3294635, -578.4324),
 "tilts": PackedFloat32Array(0, 0)
 }
 point_count = 2
@@ -812,8 +857,7 @@ gate_below = 500.0
 gate_above = 500.0
 
 [node name="BoraSun" parent="." unique_id=1303291781 instance=ExtResource("2_dhyl4")]
-transform = Transform3D(0.07968757, 0.12754789, 0.9886259, -0.80619246, -0.5750516, 0.13917309, 0.58626217, -0.80811334, 0.057003688, 24533.764, 1209.0947, 8929.37)
-light_energy = 1.0
+transform = Transform3D(0.5038244, -0.8622235, -0.052264225, -0.40705764, -0.29035142, 0.86602527, -0.76188236, -0.41505033, -0.49726078, 24533.764, 1209.0947, 8929.37)
 directional_shadow_mode = 1
 
 [node name="RoadPoint" type="Marker3D" parent="." unique_id=1333165753]
@@ -2493,33 +2537,53 @@ transform = Transform3D(-4.371139e-08, 1, -4.371139e-08, 0, -4.371139e-08, -1, -
 material_overlay = ExtResource("15_ok2uk")
 mesh = ExtResource("12_gtuw3")
 
-[node name="koss2" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1342762506]
-transform = Transform3D(-4.371139e-08, 1, -4.371139e-08, 0, -4.371139e-08, -1, -1, -4.371139e-08, 1.9106855e-15, -1484.2745, 627.1677, 674.9718)
-material_overlay = ExtResource("17_v884w")
-mesh = ExtResource("12_gtuw3")
-
 [node name="koss11" type="MeshInstance3D" parent="Environment/Billboards" unique_id=2128444654]
 transform = Transform3D(-4.371139e-08, -1, 4.371139e-08, 0.011522189, 4.3204835e-08, 0.9999336, -0.9999336, 4.4212136e-08, 0.011522189, -1441.16, 615.2133, 868.10724)
 material_overlay = ExtResource("19_ivrb3")
 mesh = ExtResource("12_gtuw3")
 
 [node name="koss12" type="MeshInstance3D" parent="Environment/Billboards/koss11" unique_id=637649639]
-transform = Transform3D(1.0000002, 0, 0, -7.1054274e-15, 1, 7.71605e-15, 0, 5.551115e-16, 1.0000002, 69.76947, 0, -0.8039551)
+transform = Transform3D(1.0000002, 0, 0, 0, 1, 0, 0, 0, 1.0000002, 69.76947, 0, -0.8039551)
 material_overlay = ExtResource("19_ivrb3")
 mesh = ExtResource("12_gtuw3")
 
 [node name="koss13" type="MeshInstance3D" parent="Environment/Billboards/koss11" unique_id=257663280]
-transform = Transform3D(1.0000004, 0, -9.313226e-10, -1.0658141e-14, 1, 7.771561e-15, 9.313226e-10, 5.551115e-16, 1.0000004, 140.08118, 0, -1.6141357)
+transform = Transform3D(0.99984807, 0, 0.017452411, 0, 1, 0, -0.017452411, 0, 0.99984807, 140, 0, -1.5)
 material_overlay = ExtResource("19_ivrb3")
 mesh = ExtResource("12_gtuw3")
 
 [node name="koss14" type="MeshInstance3D" parent="Environment/Billboards/koss11" unique_id=956672615]
-transform = Transform3D(1.0000004, 0, -9.313226e-10, -1.0658141e-14, 1, 7.771561e-15, 9.313226e-10, 5.551115e-16, 1.0000004, 210.45459, 0, -2.4250488)
+transform = Transform3D(1.0000004, 0, -9.313226e-10, -1.0658141e-14, 1, 7.771561e-15, 9.313226e-10, 5.551115e-16, 1.0000004, 210, 0, -2.425)
 material_overlay = ExtResource("19_ivrb3")
 mesh = ExtResource("12_gtuw3")
 
 [node name="koss15" type="MeshInstance3D" parent="Environment/Billboards/koss11" unique_id=610662812]
-transform = Transform3D(1.0000005, 0, -9.313226e-10, -1.4210855e-14, 1, 1.1435297e-14, 9.313226e-10, 5.551115e-16, 1.0000005, 280.7663, 0, -3.2352905)
+transform = Transform3D(1.0000005, 0, -9.313226e-10, -1.4210855e-14, 1, 1.1435297e-14, 9.313226e-10, 5.551115e-16, 1.0000005, 280, 0, -2.8)
+material_overlay = ExtResource("19_ivrb3")
+mesh = ExtResource("12_gtuw3")
+
+[node name="koss12" type="MeshInstance3D" parent="Environment/Billboards" unique_id=153912569]
+transform = Transform3D(0.03489949, 0.99939084, -4.3684757e-08, 0, -4.371139e-08, -0.99999994, -0.9993908, 0.034899496, -1.5255053e-09, -1498.6155, 622.89624, 826.95685)
+material_overlay = ExtResource("19_ivrb3")
+mesh = ExtResource("12_gtuw3")
+
+[node name="koss12" type="MeshInstance3D" parent="Environment/Billboards/koss12" unique_id=817564061]
+transform = Transform3D(0.99928266, 0, -0.037876092, -7.126452e-15, 1, 7.716449e-15, 0.037876092, 5.551115e-16, 0.99928266, 69.3311, -0.27230287, -0.23453319)
+material_overlay = ExtResource("19_ivrb3")
+mesh = ExtResource("12_gtuw3")
+
+[node name="koss13" type="MeshInstance3D" parent="Environment/Billboards/koss12" unique_id=1539599326]
+transform = Transform3D(0.99928266, 0, -0.037876092, -7.126452e-15, 1, 7.716449e-15, 0.037876092, 5.551115e-16, 0.99928266, 139.42578, -0.27230287, 2.422285)
+material_overlay = ExtResource("19_ivrb3")
+mesh = ExtResource("12_gtuw3")
+
+[node name="koss14" type="MeshInstance3D" parent="Environment/Billboards/koss12" unique_id=2057454679]
+transform = Transform3D(0.99928266, 0, -0.037876092, -7.126452e-15, 1, 7.716449e-15, 0.037876092, 5.551115e-16, 0.99928266, 209.28053, -0.27230287, 5.070009)
+material_overlay = ExtResource("19_ivrb3")
+mesh = ExtResource("12_gtuw3")
+
+[node name="koss15" type="MeshInstance3D" parent="Environment/Billboards/koss12" unique_id=370274361]
+transform = Transform3D(0.99928266, 0, -0.037876092, -7.126452e-15, 1, 7.716449e-15, 0.037876092, 5.551115e-16, 0.99928266, 279.78384, -0.27230287, 7.7423153)
 material_overlay = ExtResource("19_ivrb3")
 mesh = ExtResource("12_gtuw3")
 
@@ -2562,7 +2626,7 @@ mesh = ExtResource("12_gtuw3")
 
 [node name="koss6" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1479055139]
 transform = Transform3D(0.3105519, 0.95055634, -3.600169e-08, 1.2384268e-08, -4.192034e-08, -1, -0.95055634, 0.3105519, -2.4790388e-08, -1379.4922, 643.8324, 101.421165)
-material_override = ExtResource("17_q6b4v")
+material_overlay = ExtResource("21_6836d")
 mesh = ExtResource("12_gtuw3")
 
 [node name="koss10" type="MeshInstance3D" parent="Environment/Billboards" unique_id=518073375]
@@ -2572,12 +2636,12 @@ mesh = ExtResource("12_gtuw3")
 
 [node name="koss7" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1406012476]
 transform = Transform3D(0.3105519, 0.95055634, -3.600169e-08, 1.2384268e-08, -4.192034e-08, -1, -0.95055634, 0.3105519, -2.4790388e-08, -1337.7837, 643.8324, -26.24284)
-material_override = ExtResource("14_isn8t")
+material_override = ExtResource("15_ok2uk")
 mesh = ExtResource("12_gtuw3")
 
 [node name="koss9" type="MeshInstance3D" parent="Environment/Billboards" unique_id=328945156]
-transform = Transform3D(0.48576868, -0.11844325, 5.177319e-09, 0, -2.1855694e-08, -0.5, 0.11844325, 0.48576868, -2.1233623e-08, -1120.7659, 444.4957, -421.6987)
-material_override = ExtResource("14_isn8t")
+transform = Transform3D(0.45570952, -0.2057397, 8.993169e-09, -4.3144925e-16, -2.1855694e-08, -0.5, 0.2057397, 0.45570952, -1.9919694e-08, -1117.5087, 432.39594, -446.93005)
+material_overlay = ExtResource("15_ok2uk")
 mesh = ExtResource("12_gtuw3")
 
 [node name="novak4" type="MeshInstance3D" parent="Environment/Billboards" unique_id=1841162840]
@@ -2639,7 +2703,7 @@ mesh = ExtResource("38_ivkwh")
 shape = ExtResource("20_bs6q2")
 
 [node name="PillarRock" type="MeshInstance3D" parent="Environment/Rocks" unique_id=463898620]
-transform = Transform3D(0.5386364, 0, 0.84253836, -0.22856446, 0.9625003, 0.1461217, -0.8109434, -0.27128077, 0.5184377, -965.85846, 356.18332, -539.7876)
+transform = Transform3D(0.5386364, 0, 0.84253836, -0.22856446, 0.9625003, 0.1461217, -0.8109434, -0.27128077, 0.5184377, -956.4315, 356.18332, -561.6246)
 material_override = ExtResource("17_snlre")
 mesh = ExtResource("39_bs6q2")
 
@@ -2649,7 +2713,7 @@ mesh = ExtResource("39_bs6q2")
 shape = SubResource("ConcavePolygonShape3D_mwtnv")
 
 [node name="PillarRock4" type="MeshInstance3D" parent="Environment/Rocks" unique_id=696728385]
-transform = Transform3D(0.9631962, 0, -0.2687994, 0, 1, 0, 0.2687994, 0, 0.9631962, -931.4086, 257.62048, -507.22842)
+transform = Transform3D(0.9631962, 0, -0.2687994, 0, 1, 0, 0.2687994, 0, 0.9631962, -861.65674, 257.62048, -507.22842)
 material_override = ExtResource("17_snlre")
 mesh = ExtResource("39_bs6q2")
 
@@ -2659,13 +2723,23 @@ mesh = ExtResource("39_bs6q2")
 shape = SubResource("ConcavePolygonShape3D_mwtnv")
 
 [node name="PillarRock6" type="MeshInstance3D" parent="Environment/Rocks" unique_id=962772655]
-transform = Transform3D(-0.35538685, 0, -0.9347194, 0, 1, 0, 0.9347194, 0, -0.35538685, -1098.2052, 187.51666, -756.5614)
+transform = Transform3D(-0.35538685, 0, -0.9347194, 0, 1, 0, 0.9347194, 0, -0.35538685, -1062.2382, 187.51666, -680.5026)
 material_override = ExtResource("20_yicr8")
 mesh = ExtResource("39_bs6q2")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/PillarRock6" unique_id=288095990]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/PillarRock6/StaticBody3D" unique_id=773452071]
+shape = SubResource("ConcavePolygonShape3D_mwtnv")
+
+[node name="PillarRock7" type="MeshInstance3D" parent="Environment/Rocks" unique_id=168603367]
+transform = Transform3D(-0.17525376, 0.8909535, -0.41891265, -0.9692732, -0.08153963, 0.2320788, 0.17261346, 0.4467135, 0.87786764, -1111.8751, 143.45973, -899.87134)
+material_override = ExtResource("20_yicr8")
+mesh = ExtResource("39_bs6q2")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/PillarRock7" unique_id=61639174]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/PillarRock7/StaticBody3D" unique_id=1129799130]
 shape = SubResource("ConcavePolygonShape3D_mwtnv")
 
 [node name="PillarRock2" type="MeshInstance3D" parent="Environment/Rocks" unique_id=1641201062]
@@ -2689,7 +2763,7 @@ mesh = ExtResource("39_bs6q2")
 shape = SubResource("ConcavePolygonShape3D_4dqdi")
 
 [node name="PillarRock5" type="MeshInstance3D" parent="Environment/Rocks" unique_id=379721463]
-transform = Transform3D(-0.38551077, -5.9604645e-08, -0.9227033, 0.21591191, 0.97223675, -0.090209305, 0.89708614, -0.23399931, -0.37480772, -1076.3743, 240.53404, -583.8567)
+transform = Transform3D(-0.38551077, -5.9604645e-08, -0.9227033, 0.21591191, 0.97223675, -0.090209305, 0.89708614, -0.23399931, -0.37480772, -1138.6621, 240.53404, -583.8567)
 material_override = ExtResource("20_yicr8")
 mesh = ExtResource("39_bs6q2")
 
@@ -2699,7 +2773,7 @@ mesh = ExtResource("39_bs6q2")
 shape = SubResource("ConcavePolygonShape3D_4dqdi")
 
 [node name="SmallRock2" type="MeshInstance3D" parent="Environment/Rocks" unique_id=309188778]
-transform = Transform3D(0.958721, -0.28434855, 0, 0.28434855, 0.958721, 0, 0, 0, 1, -1227.6348, 381.37598, -186.81575)
+transform = Transform3D(0.958721, -0.28434855, 0, 0.28434855, 0.958721, 0, 0, 0, 1, -1253.1677, 381.37598, -186.81575)
 material_override = ExtResource("20_yicr8")
 mesh = ExtResource("40_ewxao")
 
@@ -2749,7 +2823,7 @@ mesh = ExtResource("41_dhyl4")
 shape = ExtResource("24_ewxao")
 
 [node name="SmallRockPile2" type="MeshInstance3D" parent="Environment/Rocks" unique_id=1775730813]
-transform = Transform3D(0.587555, 0.11669304, 0.034087047, -0.11430551, 0.5875686, -0.041200023, -0.041393742, 0.033851568, 0.5976125, -1478.4562, 592.9396, 357.76035)
+transform = Transform3D(0.587555, 0.11669305, 0.034087047, -0.10329636, 0.5679198, -0.16369796, -0.06410188, 0.15443411, 0.57623005, -1478.4562, 595.6593, 363.7476)
 material_override = ExtResource("20_yicr8")
 mesh = ExtResource("41_dhyl4")
 
@@ -2766,16 +2840,6 @@ mesh = ExtResource("41_dhyl4")
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/SmallRockPile12" unique_id=1740958227]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/SmallRockPile12/StaticBody3D" unique_id=1442547472]
-shape = ExtResource("25_dhyl4")
-
-[node name="SmallRockPile3" type="MeshInstance3D" parent="Environment/Rocks" unique_id=1151723410]
-transform = Transform3D(0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1, -1483.8765, 601.0451, 432.5193)
-material_override = ExtResource("17_snlre")
-mesh = ExtResource("41_dhyl4")
-
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/Rocks/SmallRockPile3" unique_id=282844293]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/SmallRockPile3/StaticBody3D" unique_id=2021710337]
 shape = ExtResource("25_dhyl4")
 
 [node name="SmallRockPile4" type="MeshInstance3D" parent="Environment/Rocks" unique_id=67709503]
@@ -2857,6 +2921,14 @@ mesh = ExtResource("41_dhyl4")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Rocks/SmallRockPile11/StaticBody3D" unique_id=1116995612]
 shape = ExtResource("25_dhyl4")
+
+[node name="GrindRail" parent="Environment/Rocks" unique_id=1012818087 instance=ExtResource("53_yicr8")]
+transform = Transform3D(0.92668706, 0, -0.37583387, 0, 1, 0, 0.37583387, 0, 0.92668706, -1466.9905, 641.6412, 317.73004)
+curve = SubResource("Curve3D_6836d")
+
+[node name="GrindRail2" parent="Environment/Rocks" unique_id=1588772351 instance=ExtResource("53_yicr8")]
+transform = Transform3D(0.97418743, 0, -0.2257407, 0, 1, 0, 0.2257407, 0, 0.97418743, -1370.9291, 636.70593, 154.68768)
+curve = SubResource("Curve3D_8dcvt")
 
 [node name="Cranes" type="Node3D" parent="Environment" unique_id=1448624136]
 
@@ -3759,9 +3831,6 @@ mesh = SubResource("ArrayMesh_lipsb")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Environment/Dam and Walls/Cube_003_Cube_008" unique_id=116444011]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Dam and Walls/Cube_003_Cube_008/StaticBody3D" unique_id=1928663874]
-shape = ExtResource("15_khmfn")
-
 [node name="Cube_003_Cube_010" type="MeshInstance3D" parent="Environment/Dam and Walls" unique_id=1558928190]
 transform = Transform3D(-8.313239, 5.5578833, -2.4294283e-07, 0, -4.3711393e-07, -10, -5.5578833, -8.313239, 3.6338324e-07, -1294.1761, 597.7562, 269.9356)
 material_override = ExtResource("8_ykyxg")
@@ -4118,7 +4187,7 @@ material_override = ExtResource("41_rt6to")
 mesh = ExtResource("42_gtuw3")
 
 [node name="ObsPost3" type="MeshInstance3D" parent="Environment/People/ObsDeck" unique_id=679493103]
-transform = Transform3D(0.1357659, 0, -4.898119, 0, 4.9, 0, 4.898119, 0, 0.1357659, -1499.9218, 632.22125, 673.52875)
+transform = Transform3D(0.1357659, 0, -4.898119, 0, 4.9, 0, 4.898119, 0, 0.1357659, -1510.4633, 646.6652, 666.4946)
 mesh = ExtResource("13_ewxao")
 surface_material_override/0 = ExtResource("17_57k5g")
 surface_material_override/1 = ExtResource("6_nd7n3")
@@ -4868,19 +4937,19 @@ visible = false
 
 [node name="GrindRail" parent="." unique_id=1673897920 instance=ExtResource("53_yicr8")]
 transform = Transform3D(1, 0, 0, 0, 0.9999999, 0, 0, 0, 0.99999994, -1497.8888, 444.2251, -1305.6787)
-curve = SubResource("Curve3D_6836d")
+curve = SubResource("Curve3D_qckpu")
 
 [node name="GrindRail2" parent="." unique_id=1367976252 instance=ExtResource("53_yicr8")]
 transform = Transform3D(1, 0, 0, 0, 0.9999999, 0, 0, 0, 0.99999994, -1546.9211, 444.2251, -1267.8297)
-curve = SubResource("Curve3D_8dcvt")
+curve = SubResource("Curve3D_kwvfa")
 
 [node name="GrindRail3" parent="." unique_id=97151612 instance=ExtResource("53_yicr8")]
 transform = Transform3D(1, 0, 0, 0, 0.9999999, 0, 0, 0, 0.99999994, -1538.0547, 444.2251, -1448.9417)
-curve = SubResource("Curve3D_qckpu")
+curve = SubResource("Curve3D_dxkyf")
 
 [node name="GrindRail4" parent="." unique_id=166000172 instance=ExtResource("53_yicr8")]
-transform = Transform3D(1, 0, 0, 0, 0.9999999, 0, 0, 0, 0.99999994, -1546.9211, 444.2251, -1336.202)
-curve = SubResource("Curve3D_kwvfa")
+transform = Transform3D(1, 0, 0, 0, 0.9999999, 0, 0, 0, 0.99999994, -1570.8674, 460.20044, -1323.5107)
+curve = SubResource("Curve3D_atmtt")
 
 [node name="Catwalk" type="MeshInstance3D" parent="." unique_id=663110547]
 transform = Transform3D(5.467375, 0, -19.238186, 0, 20, 0, 19.238186, 0, 5.467375, -2473.4978, 183.15396, -1345.2035)
@@ -4992,6 +5061,8 @@ placements = Array[Dictionary]([{
 "side": 1.0
 }])
 finish = ExtResource("6_nd7n3")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Scatter_RoadPoint19" unique_id=771343315]
 
 [node name="Scatter_RoadPoint34" type="Node3D" parent="." unique_id=1688606740]
 script = ExtResource("84_6836d")
@@ -5172,6 +5243,18 @@ placements = Array[Dictionary]([{
 "side": 1.0
 }])
 finish = ExtResource("6_nd7n3")
+
+[node name="GrindRail5" parent="." unique_id=1124114333 instance=ExtResource("53_yicr8")]
+transform = Transform3D(0.26312414, 0, -0.964762, 0, 1, 0, 0.964762, 0, 0.26312414, -2334.5012, 422.80582, -1100.7305)
+curve = SubResource("Curve3D_8t2nj")
+
+[node name="GrindRail6" parent="." unique_id=1943081463 instance=ExtResource("53_yicr8")]
+transform = Transform3D(0.26312414, 0, -0.964762, 0, 1, 0, 0.964762, 0, 0.26312414, -2145.5225, 422.80582, -1142.4269)
+curve = SubResource("Curve3D_j3gfe")
+
+[node name="GrindRail7" parent="." unique_id=1975012768 instance=ExtResource("53_yicr8")]
+transform = Transform3D(0.26312414, 0, -0.964762, 0, 1, 0, 0.964762, 0, 0.26312414, -1772.6649, 415.31097, -1130.692)
+curve = SubResource("Curve3D_r4wex")
 
 [editable path="BoraSun"]
 [editable path="Environment/KerchBridge_Basic"]
