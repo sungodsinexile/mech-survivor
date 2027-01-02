@@ -11,8 +11,10 @@ signal rebuilt
 @export var opening_moment: RaceMoment
 ## Name shown in the game's course menu. The file name is separate.
 @export var display_name := "New experiment"
-## Metres between automatic checkpoints. Ignored once you place checkpoints yourself.
+## Metres between automatic checkpoints. Manual checkpoints take precedence.
 @export_range(60.0,250.0,5.0) var checkpoint_spacing := 120.0
+## Fill in around manual gates and scan open ground on world-boundary A to B courses.
+@export var hybrid_checkpoints := false
 ## F6 runs the test section instead of the whole track.
 @export var section_on_f6 := false
 ## V1 keeps old tracks exactly as they were. Every Track Lab tool needs V2.
@@ -94,7 +96,7 @@ func _process(dt: float) -> void:
 	# Follow edits closely on a normal track, and back off when one takes long to rebuild.
 	if _wait < maxf(0.12,_rebuild_seconds*4.0): return
 	_wait=0.0
-	var signature := str([opening_moment,road_surface,road_color,road_thickness,checkpoint_spacing,global_transform,geometry_version,closed_circuit,race_to_finish,round_sharp_joins,section_speed_kmh,section_charge_fraction,show_surface_normals,world_boundaries,world_reset_y,gate_extra_width,gate_below,gate_above])
+	var signature := str([opening_moment,road_surface,road_color,road_thickness,checkpoint_spacing,hybrid_checkpoints,global_transform,geometry_version,closed_circuit,race_to_finish,round_sharp_joins,section_speed_kmh,section_charge_fraction,show_surface_normals,world_boundaries,world_reset_y,gate_extra_width,gate_below,gate_above])
 	for c in get_children():
 		if c is TrackPoint: signature+=str([c.name,c.position,c.road_width,c.bank_deg,c.left_wall,c.right_wall,c.road_surface,c.road_color,c.moment,c.v2_properties()])
 		elif c is TrackBlocker: signature+=str([c.name,c.transform,c.shape,c.size])

@@ -3,6 +3,7 @@ extends RefCounted
 ## a reset both derive the active encounter from the current road station.
 const DEFAULT := preload("res://cinematics/interloper.tres")
 var rams := preload("res://scripts/race/ram_sequence.gd").new()
+var field := preload("res://scripts/race/rival_direction.gd").new()
 var retry := {}
 var preview := ""
 var opened := false
