@@ -95,9 +95,15 @@ func tick(race: Race, dt: float) -> void:
 				intro.begin(race,settings,true)
 			seen[active] = true
 	if intro.playing:
-		if intro.pursuit: rig.wake(intro.clock)
+		intro.rig = rig
+		intro.weapons = weapons
 		intro.advance(race,actor,dt)
 		if intro.playing: return
+		if weapons: weapons.disarm()
+		if intro.pursuit and intro.enemy_shown:
+			# It sets off from where the reveal left it.
+			var from := course.nearest_s(actor.global_position)
+			rig.take_over(m.progress_s,from,(actor.global_position-course.center(from)).dot(course.lateral_dir(from)),(m.global_position-course.center(m.progress_s)).dot(course.lateral_dir(m.progress_s)))
 		_note(race,"pursuit_release")
 	intro.launch(dt)
 	if race.pack != null:

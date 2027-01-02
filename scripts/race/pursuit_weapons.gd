@@ -191,6 +191,42 @@ func _launch(race: Race, seq: Sequence, pace: float, side: float) -> void:
 	Sfx.play("interloper_missiles")
 	race.director._note(race,"missile_volley")
 
+## For the reveal. Nothing here hurts anyone.
+func show_fire(race: Race, muzzle: Vector3, at: Vector3, dt: float) -> void:
+	trace_life -= dt
+	cooldown -= dt
+	if trace_life <= 0: trace.hide()
+	if cooldown > 0: return
+	cooldown = 0.085
+	var ray := at-muzzle
+	trace.global_transform = Transform3D(Basis.looking_at(ray.normalized(),Vector3.UP).scaled_local(Vector3(0.22,0.22,ray.length())),(at+muzzle)*0.5)
+	trace.reset_physics_interpolation()
+	trace.show()
+	trace_life = 0.05
+	MachineFx.of(race).star(muzzle,3.4,Color.GOLD,0.07)
+	if Sfx.enabled and gun.stream and not gun.playing: gun.play()
+
+func show_volley(tubes: Array[Vector3], marks: Array[Vector3]) -> void:
+	pattern = AssaultPattern.new()
+	pattern.flight_seconds = 1.75
+	pattern.stagger_seconds = 0.13
+	starts = tubes
+	goals = marks
+	arcs.clear()
+	flight = 0
+	salvo = true
+	salvo_hit = true
+	for i in goals.size():
+		var out := (goals[i]-starts[i]).cross(Vector3.UP).normalized()*(18.0 if i%2 else -18.0)
+		arcs.append(out*(0.5+i*0.3)+Vector3.UP*(34.0+7.0*i))
+		rockets[i].global_position = starts[i]
+		rockets[i].reset_physics_interpolation()
+		rockets[i].show()
+	Sfx.play("interloper_missiles")
+
+func show_tick(race: Race, dt: float) -> void:
+	if salvo: _fly(race,dt)
+
 func _fly(race: Race, dt: float) -> void:
 	flight += dt
 	var fx := MachineFx.of(race)

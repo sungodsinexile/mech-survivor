@@ -42,6 +42,10 @@ const POSES := {
 	"waking": {"time": 1.5, "hips": Vector3(0, 6.1, 0.2), "lean": -0.12, "foot_L": Vector3(-5.0, 1.5, 2.9), "foot_R": Vector3(5.0, 1.5, 2.9),
 		"blade_L": Vector3(-7.0, 7.75, -9.6), "blade_R": Vector3(7.0, 7.75, -9.6), "tip_L": Vector3(-0.02, 0.5, 0), "tip_R": Vector3(-0.02, 0.5, 0),
 		"engines": 0.25, "tilt": 0.1, "cab": Vector3(0, -0.5, -0.5), "cab_nod": 0.05, "boom": 0.45, "gun_nod": 0.1, "mast": 0.0, "squint": 0.8, "main": 0.2, "calf": 0.0, "sparks": 0.0, "stride": 0.0},
+	"rearing": {"time": 0.75, "hips": Vector3(0, 9.6, 0.6), "lean": 0.3, "foot_L": Vector3(-5.6, 1.5, -1.8), "foot_R": Vector3(5.6, 1.5, 2.4),
+		"blade_L": Vector3(-13.2, 21.5, -4.0), "blade_R": Vector3(13.2, 21.5, -4.0), "tip_L": Vector3(-0.42, 0.1, -0.42), "tip_R": Vector3(-0.42, 0.1, -0.42),
+		"tilt": -0.1, "cab_nod": -0.32, "gun_nod": 0.05, "spin": 1.0, "doors": 1.0, "lids": 1.0, "mast": 0.0, "squint": 0.0, "main": 1.6, "motors": 0.7, "calf": 0.6, "sparks": 0.0, "stride": 0.0, "shake": 0.5},
+	"planted": {"time": 0.28, "hips": Vector3(0, 6.4, -1.2), "lean": -0.4, "squint": 0.7, "main": 0.9, "sparks": 0.0, "stride": 0.0},
 	"skating": {},
 	"beside": {"time": 0.8, "turn": -0.5, "bank": -0.05, "cab_turn": -0.3, "gun_turn": -0.45, "gun_nod": 0.3, "spin": 1.0, "squint": 0.6,
 		"blade_R": Vector3(11.0, 6.0, -0.4), "blade_L": Vector3(-10.8, 6.0, 1.2)},
@@ -74,6 +78,15 @@ var damage := 0:                    ## how many wrecks it has hit. Real broken p
 		if _part.is_empty(): return
 		for lost: Array in [["mast", 3], ["crate_L", 3], ["blade_L", 4], ["tilt_cyl_L", 4]]:
 			_part[lost[0]].visible = v < lost[1]
+## 0 to 1: lost in shadow. Everything but the lamps and the eye goes dark. For the reveal.
+var shade := 0.0:
+	set(v):
+		shade = v
+		_veil.albedo_color = Color(0.03, 0.02, 0.07, v)
+		for m in _body:
+			m.material_overlay = _veil if v > 0.01 else null
+var _veil := StandardMaterial3D.new()
+var _body: Array[MeshInstance3D] = []
 var now := {}                       ## the numbers on show this frame
 var worst_reach := 0.0              ## 1 means a limb is at full stretch. For tests
 var piston_gap := 0.0               ## over 0 means a piston rod came out of its barrel. For tests
@@ -111,6 +124,11 @@ func _ready() -> void:
 				n.set_meta("no_style", true)      # StyleDirector would freeze these at their first brightness
 		else:
 			_part[String(n.name)] = n
+	_veil.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_veil.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for n: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if not n.has_meta("no_style"):
+			_body.append(n)
 	for k: String in _part:
 		_rest[k] = _in_model(_part[k])
 	for s in SIDES:

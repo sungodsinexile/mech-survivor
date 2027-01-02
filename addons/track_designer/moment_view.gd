@@ -153,6 +153,7 @@ func _process(_dt: float) -> void:
 			var target: String = stage.anchors[key]
 			if frames.has(target):
 				frame = frames[target] * (stage.global_transform.affine_inverse()*pivot.global_transform).affine_inverse()
+			elif target == "@wall": warning = "@wall finds its spot in the game. Shown on open ground here\n"
 			else: warning = "Missing anchor " + target + "\n"
 			break
 	var placement := frame.affine_inverse()
