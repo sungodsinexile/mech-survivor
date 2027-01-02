@@ -130,9 +130,26 @@ static func straight(c: Course, s: float, reach: float) -> bool:
 		if c.forward(maxf(0,s+25.0*(i+1))).slide(Vector3.UP).normalized().dot(ahead) < 0.985: return false
 	return true
 
+## Height of the road under one lane. NAN where the road is broken away and there is only the drop.
+static func floor_at(c: Course, s: float, offset: float) -> float:
+	var road := c as AuthoredCourse
+	if road == null or road.data.version == 1 or road.ground == null: return c.center(s).y
+	var lowest := road.pos[road.idx(s)].y-40.0
+	for near: float in [0.0,-6.0,6.0]:
+		var y := road._floor_y(s,offset+near)
+		if not is_nan(y) and y > lowest: return y
+	return NAN
+
+## A point on that lane. Over a hole it carries on level with the road's own line.
+static func footing(c: Course, s: float, offset: float) -> Vector3:
+	var at := c.center(s)+c.lateral_dir(s)*offset
+	var y := floor_at(c,s,offset)
+	at.y = c.pos[c.idx(s)].y-6.0 if is_nan(y) else y
+	return at
+
 ## Standing on the road at a station, a distance from the middle, turned and leaning.
 func place(c: Course, s: float, offset: float, turn := 0.0, roll := 0.0) -> Transform3D:
-	var at := c.center(s)+c.lateral_dir(s)*offset
+	var at := footing(c,s,offset)
 	return Transform3D(Basis.looking_at(c.forward(s))*Basis(Vector3.UP,turn)*Basis(Vector3.BACK,roll),at)
 
 # Sweep from shin to chest. Use identical bounds for scheduling and actual hits.
@@ -165,10 +182,10 @@ func _front(c: Course, span: Vector2, mesh: MeshInstance3D) -> float:
 	var offset := clampf((center-c.center(station_s)).dot(c.lateral_dir(station_s)),-half,half)
 	var start := maxf(span.x,station_s-radius)
 	var finish := minf(span.y,station_s+radius)
-	var a := c.center(start)+c.lateral_dir(start)*offset+Vector3.UP*1.6
+	var a := footing(c,start,offset)+Vector3.UP*1.6
 	while start < finish:
 		var stop := minf(start+5.0,finish)
-		var b := c.center(stop)+c.lateral_dir(stop)*offset+Vector3.UP*1.6
+		var b := footing(c,stop,offset)+Vector3.UP*1.6
 		var hit: Variant = _hit_wreck(mesh,a,b)
 		if hit != null:
 			return lerpf(start,stop,clampf(a.distance_to(hit)/maxf(0.001,a.distance_to(b)),0,1))
@@ -208,7 +225,7 @@ func _paint_lane(c: Course, s: float, grow: float) -> void:
 		for i: int in [0,1,2,0,2,3]:
 			var p: Vector2 = points[i]
 			wave.surface_set_color(color)
-			wave.surface_add_vertex(c.center(p.y)+c.lateral_dir(p.y)*(lane+p.x)+Vector3.UP*0.45)
+			wave.surface_add_vertex(footing(c,p.y,lane+p.x)+Vector3.UP*0.45)
 	var k := start
 	while k < stop:
 		var e := minf(k+10.0,stop)
@@ -226,8 +243,8 @@ func _lane_stop(c: Course, s: float) -> float:
 	var k := s
 	while k < minf(s+SIGHT,end_s):
 		var e := minf(k+20.0,end_s)
-		var a := c.center(k)+c.lateral_dir(k)*lane+Vector3.UP*1.6
-		var b := c.center(e)+c.lateral_dir(e)*lane+Vector3.UP*1.6
+		var a := footing(c,k,lane)+Vector3.UP*1.6
+		var b := footing(c,e,lane)+Vector3.UP*1.6
 		var hit: Variant = _collision(a,b)
 		if hit != null:
 			prey = found
@@ -248,13 +265,15 @@ func tick(race: Race, actor: Node3D, flank: Transform3D, dt: float, rig: Node3D 
 	var c := race.course
 	var s := m.progress_s
 	var side := (m.global_position-c.center(s)).dot(c.lateral_dir(s))
-	var height := m.global_position.y-c.center(s).y
+	var height := m.global_position.y-footing(c,s,side).y
 	var pace := maxf(0,m.velocity.dot(c.forward(s)))
 	var warn := config.tracking_seconds + config.dodge_seconds
 	var fx := MachineFx.of(race)
 	# It reaches the player at closing speed after `run` seconds, so this is how far back it waits.
 	var run := config.dodge_seconds*(1.0-WINDUP)
-	var wait := config.closing_speed*run/1.5
+	var wait := minf(config.closing_speed*run/1.5,config.lineup_distance)
+	# Starting nearer, it holds back longer and lunges harder. Same arrival time, same passing speed.
+	var lunge := config.closing_speed*run/maxf(1.0,wait)
 	var view := m.rig
 	time += dt
 	match phase:
@@ -323,7 +342,7 @@ func tick(race: Race, actor: Node3D, flank: Transform3D, dt: float, rig: Node3D 
 			var old_x := across
 			var u := time/run
 			# Speeds up all the way in, then keeps the speed it had at the pass.
-			station = launched+speed*time+(-wait*(1.0-(u*u*0.5+u*0.5)) if u < 1.0 else config.closing_speed*(time-run))
+			station = launched+speed*time+(-wait*(1.0-pow(u,lunge)) if u < 1.0 else config.closing_speed*(time-run))
 			station = clampf(station,old,end_s)
 			var gap := station-s
 			# A player who is well clear still gets a close shave.
@@ -344,8 +363,8 @@ func tick(race: Race, actor: Node3D, flank: Transform3D, dt: float, rig: Node3D 
 			var strike := pass_player and miss < config.hit_width*0.5 and lerpf(previous_height,height,fraction) < 7.0
 			var stop := lerpf(old,station,fraction) if strike else station
 			var stop_x := lerpf(old_x,across,fraction) if strike else across
-			var a := c.center(old)+c.lateral_dir(old)*old_x+Vector3.UP*1.6
-			var b := c.center(stop)+c.lateral_dir(stop)*stop_x+Vector3.UP*1.6
+			var a := footing(c,old,old_x)+Vector3.UP*1.6
+			var b := footing(c,stop,stop_x)+Vector3.UP*1.6
 			var hit: Variant = _collision(a,b)
 			if pass_player and not strike:
 				view.add_shake(0.55*clampf(1.0-(miss-LANE)/14.0,0.15,1.0))
@@ -384,7 +403,7 @@ func tick(race: Race, actor: Node3D, flank: Transform3D, dt: float, rig: Node3D 
 			view.pursuit_close = move_toward(view.pursuit_close,0.0,dt*1.4)
 			_paint_lane(c,s,0.0)
 			if held:
-				# Stuck in the wreck until the player and the camera are well past it.
+				# Stuck in the wreck until it is out of shot behind the camera. Then it gives chase.
 				actor.global_transform = place(c,station,across,yaw-side_on*0.35*smoothstep(0,0.3,time))
 				if hits >= config.hits_to_disable:
 					if time < 1.0: return
@@ -396,7 +415,7 @@ func tick(race: Race, actor: Node3D, flank: Transform3D, dt: float, rig: Node3D 
 					m.pursuit_armor_lock = false
 					race.director._note(race,"ram_disabled")
 					return
-				if s-station < 210.0 and time < 2.4: return
+				if s-station < view.back_now+30.0 and time < 2.4: return
 				held = false
 				time = 0
 				rig.take_over(rig.beside,station,across,side)

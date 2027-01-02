@@ -9,7 +9,16 @@ extends Node3D
 var player: RacerMech
 var pursuit_distance := 2.6
 var pursuit_height := 6.0
-var pursuit_pull := 0.0
+var pursuit_pull := 0.0      # 0 normal chase, 1 pursuit framing. Not scaled by motion comfort.
+## The boss to keep in shot, and half its current width. Null when there is nothing to frame.
+var pursuit_boss: Node3D
+var pursuit_half := 17.0
+var pursuit_reach := 80.0    # the furthest the camera may pull back for it
+var pursuit_share := 0.4     # how much of it to keep in shot once it is far behind
+var _reach := 0.0            # extra pull-back in use, in metres
+const BOSS_TALL := 23.0
+const BOSS_LONG := 9.0       # half
+const RISE := 0.28           # climbs this much for every metre of extra pull-back
 ## Ram framing. `pursuit_shot` swings out to the far side to show the boss lining up on your
 ## shoulder. `pursuit_close` then drops in behind you for the pass. Both run 0 to 1.
 var pursuit_shot := 0.0
@@ -62,6 +71,9 @@ const RUMBLE_CHANGE_THRESHOLD := 0.025
 var _joy_device := -1
 var _running_device := -1
 var _burn_t := -1.0          # seconds into this armor burn, -1 when there is none
+## Metres from the racer to the camera now, for anything that must stay out of shot.
+var back_now: float:
+	get: return global_position.distance_to(player.global_position)
 # Framing mode is shared across scenes via camera settings.
 var framing_mode: int:
 	get: return Game.camera_settings.mode
@@ -192,14 +204,22 @@ func _process(dt: float) -> void:
 	var height := lerpf(settings.number("height_low"), settings.number("height_high"), framing_ratio) + look_pitch * settings.number("look_pitch_range")
 	dist = lerpf(dist,settings.number("distance_high") * pursuit_distance,pursuit_pull)
 	height += pursuit_pull * pursuit_height
-	_shot = lerpf(_shot,pursuit_shot*pursuit_pull,1.0-exp(-14.0*dt))
+	# Motion comfort tames the sideways swing. The pull-back is framing, so it always applies in full.
+	_shot = lerpf(_shot,pursuit_shot*pursuit_pull*settings.number("motion_amount"),1.0-exp(-14.0*dt))
 	_close = lerpf(_close,pursuit_close,1.0-exp(-14.0*dt))
 	var ram := []
 	for i in RAM_WIDE.size(): ram.append(lerpf(RAM_WIDE[i],RAM_NEAR[i],_close))
 	dist = lerpf(dist,ram[0],_shot)
 	height = lerpf(height,ram[1],_shot)
 	var across := d.cross(Vector3.UP) * pursuit_side
-	var cam_pos := p + Vector3.UP * height - d * dist + across * float(ram[2]) * _shot + d.cross(Vector3.UP) * settings.number("side_offset") + Vector3.UP * (-vy * dist * 0.5 * settings.number("slope_follow"))
+	var target := p + Vector3.UP * settings.number("aim_height") + d * settings.number("look_ahead") + Vector3.UP * vy * 10.0 * settings.number("slope_follow")
+	target = target.lerp(p + Vector3.UP * float(ram[5]) + d * float(ram[4]) + across * float(ram[3]),_shot)
+	var root := p + Vector3.UP * height - d * dist + across * float(ram[2]) * _shot + d.cross(Vector3.UP) * settings.number("side_offset") + Vector3.UP * (-vy * dist * 0.5 * settings.number("slope_follow"))
+	var extra := _boss_reach(p, d, root, target, dist) * pursuit_pull
+	# Out briskly, back in gently.
+	_reach = lerpf(_reach, extra, 1.0 - exp(-(4.5 if extra > _reach else 1.8) * dt))
+	dist += _reach
+	var cam_pos := root + (Vector3.UP * RISE - d) * _reach
 	# Don't dip below the road behind you.
 	if player.course != null:
 		var ry := player.course.center(player.progress_s).y
@@ -221,8 +241,6 @@ func _process(dt: float) -> void:
 		if global_position.y < floor_y:
 			global_position.y = floor_y
 			_spring_velocity.y = maxf(0.0, _spring_velocity.y)
-	var target := p + Vector3.UP * settings.number("aim_height") + d * settings.number("look_ahead") + Vector3.UP * vy * 10.0 * settings.number("slope_follow")
-	target = target.lerp(p + Vector3.UP * float(ram[5]) + d * float(ram[4]) + across * float(ram[3]),_shot)
 	look_at(target, Vector3.UP)
 	var desired_fov: float = lerpf(settings.fov_target(spd),ram[6],_shot)
 	if is_zero_approx(settings.number("fov_boost")):
@@ -243,6 +261,44 @@ func _process(dt: float) -> void:
 	strain = lerpf(strain, strain_target, 1.0 - exp(-settings.number("fov_response") * dt))
 	_update_feedback(dt, cam_pos)
 	_update_rumble(dt)
+
+
+## How much further back the camera must go to hold the boss as well as the racer. All of it when it
+## is near, a share of it when it has dropped behind. The racer stays the middle of the picture.
+func _boss_reach(p: Vector3, d: Vector3, root: Vector3, target: Vector3, dist: float) -> float:
+	if not is_instance_valid(pursuit_boss) or pursuit_pull <= 0.0: return 0.0
+	var most := maxf(0.0, pursuit_reach - dist)
+	var behind := (p - pursuit_boss.global_position).dot(d)
+	# Too far back for any sensible camera: let it go instead of straining after it.
+	var keep := 1.0 - smoothstep(pursuit_reach * 0.85, pursuit_reach * 1.15, behind)
+	if keep <= 0.0 or most <= 0.0: return 0.0
+	var share := lerpf(1.0, pursuit_share, smoothstep(15.0, 45.0, behind))
+	var at := pursuit_boss.global_transform
+	var points: Array[Vector3] = []
+	# The blades are at its front, so the tail is narrower. Its feet may run off the bottom edge. Chasing those would only shrink the racer.
+	for x: float in [-1.0, 1.0]:
+		for y: float in [-0.5, 1.0]:
+			for z: float in [-1.0, 1.0]:
+				points.append(at * Vector3(x * pursuit_half * share * (0.55 if z > 0.0 else 1.0), BOSS_TALL * 0.5 * (1.0 + y * share), z * BOSS_LONG * share))
+	var screen := get_viewport().get_visible_rect().size
+	var tall := tan(deg_to_rad(_fov) * 0.5) * 0.94
+	var wide := tall * screen.x / maxf(1.0, screen.y)
+	if _holds(points, root, target, wide, tall): return 0.0
+	var low := 0.0
+	var high := most
+	for i in 7:
+		var mid := (low + high) * 0.5
+		if _holds(points, root + (Vector3.UP * RISE - d) * mid, target, wide, tall): high = mid
+		else: low = mid
+	return high * keep
+
+
+static func _holds(points: Array[Vector3], eye: Vector3, target: Vector3, wide: float, tall: float) -> bool:
+	var view := Basis.looking_at(target - eye).inverse()
+	for point in points:
+		var v := view * (point - eye)
+		if v.z > -1.0 or absf(v.x) > -v.z * wide or absf(v.y) > -v.z * tall: return false
+	return true
 
 
 func _update_feedback(dt: float, equilibrium: Vector3) -> void:
@@ -373,6 +429,7 @@ func reset_lab_camera() -> void:
 	_phase = 0.0
 	_roll = 0.0
 	_initialized = false
+	_reach = 0.0
 	_slope_pitch = 0.0
 	_visual_y = player.global_position.y
 	_spring_velocity = Vector3.ZERO

@@ -13,14 +13,24 @@ extends Resource
 ## Optional replacement for the playlist until Escape. Use a looping stream.
 @export_group("Pursuit")
 @export var chase_music: AudioStream
-@export_range(1,5,0.1) var distance_multiplier := 2.6
-@export_range(0,20,0.5) var extra_height := 6.0
+## The closest the camera sits during the chase, as a multiple of its normal distance at speed.
+@export_range(1,15,0.1,"or_greater") var distance_multiplier := 2.6
+## Metres above the normal camera height.
+@export_range(0,100,0.5,"or_greater","or_less","suffix:m") var extra_height := 6.0
+## Pull back and up on its own, as far as it takes to keep the boss in shot: all of it when it is
+## near, part of it when it is far behind. Off leaves the camera at the two settings above.
+@export var keep_boss_in_shot := true
+## The furthest the camera may go to do that. Raise it to see more of the boss, lower it to keep
+## the racer bigger.
+@export_range(40,250,1,"or_greater","suffix:m") var furthest_camera := 80.0
+## How much of the boss to keep in shot at its furthest. 1 is all of it.
+@export_range(0.1,1.0,0.05) var far_share := 0.4
 @export_enum("Left","Right") var flank := 0
-## Sideways distance to the boss between attacks. It is about 35 m wide with its blades out.
-@export_range(8,60,0.5) var separation := 30.0
+## Clear road between you and the boss's near side between attacks.
+@export_range(0,80,0.5,"or_greater","suffix:m") var separation := 13.0
 ## How far behind you it sits when you are slow, and when you are fast.
-@export_range(-20,20,0.5) var near_gap := 0.0
-@export_range(-10,40,0.5) var far_gap := 18.0
+@export_range(-60,60,0.5,"or_greater","or_less","suffix:m") var near_gap := 0.0
+@export_range(-60,120,0.5,"or_greater","or_less","suffix:m") var far_gap := 18.0
 
 @export_group("Ramming")
 ## Name above the counter-based health bar when the chase begins.
@@ -36,6 +46,9 @@ extends Resource
 @export_range(0.3,3.0,0.05) var tracking_seconds := 1.1
 ## From DODGE (the lane turns red and stops) to the boss reaching you.
 @export_range(0.2,2.0,0.05) var dodge_seconds := 0.6
+## The furthest it drops behind you to line up. Nearer keeps it better in shot. It does not change
+## when it reaches you or how fast it is going.
+@export_range(20,120,1,"or_greater","suffix:m") var lineup_distance := 46.0
 ## How much faster than you it is going as it passes.
 @export_range(40,220,5) var closing_speed := 100.0
 @export_range(0.3,3.0,0.05) var recovery_seconds := 0.75

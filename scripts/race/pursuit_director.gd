@@ -83,6 +83,8 @@ func tick(race: Race, dt: float) -> void:
 			settings = data.pursuit_moments.get(data.pursuits[active].x,DEFAULT)
 			m.rig.pursuit_distance = settings.distance_multiplier
 			m.rig.pursuit_height = settings.extra_height
+			m.rig.pursuit_reach = settings.furthest_camera
+			m.rig.pursuit_share = settings.far_share
 			rig.reset(settings.flank)
 			actor.show()
 			rams.begin(race,data.pursuits[active],settings)
@@ -128,7 +130,7 @@ func tick(race: Race, dt: float) -> void:
 	var span := course.data.pursuits[active]
 	var u := clampf((m.progress_s-span.x)/(span.y-span.x),0.0,1.0)
 	var pull := 1.0-smoothstep(0.96,1.0,u)
-	m.rig.pursuit_pull = pull * Game.camera_settings.number("motion_amount")
+	m.rig.pursuit_pull = pull
 	# The Interloper gains under braking and banks
 	# across the bridge. Sample the course behind P1 so the flight follows bends.
 	var gap := lerpf(maxf(settings.far_gap,settings.near_gap),settings.near_gap,pressure)
@@ -137,14 +139,19 @@ func tick(race: Race, dt: float) -> void:
 	var lateral := (m.global_position-course.center(m.progress_s)).dot(side)
 	# Between attacks the rig drives. During one, ram_sequence does, and the rig picks up from there.
 	var attacking := rams.phase != rams.Phase.FLANK and (rams.phase != rams.Phase.RETURN or rams.held)
-	if not attacking: actor.global_transform = rig.flank_pose(course,rams,station,lateral,pace*m.tuning.top_speed,elapsed,dt)
+	if not attacking: actor.global_transform = rig.flank_pose(course,rams,station,lateral,pace*m.tuning.top_speed,gap,m.rig.back_now,dt)
 	rig.beside = station
 	rig.station = station+rig.lag
 	var was := rams.phase
 	rams.tick(race,actor,actor.global_transform,dt,rig)
+	actor.global_position = rig.settle(course,actor.global_position,rams.station if attacking and was != rams.Phase.FLANK else rig.station,dt,elapsed <= dt)
 	if rams.phase == rams.Phase.RETURN and was != rams.phase and not rams.held: rig.take_over(station,rams.station,rams.across,lateral)
 	if active < 0 or not m.is_alive(): return
 	rig.drive(race,rams,lateral,weapons != null and weapons.age > 0.0 and weapons.burst > 0.0 and not weapons.spent,weapons != null and weapons.salvo,dt)
+	# Nothing to frame once it is stuck in a wreck behind you.
+	var lost := rams.phase == rams.Phase.DOWN or rams.held and rams.station < m.progress_s
+	m.rig.pursuit_boss = actor if settings.keep_boss_in_shot and rig.model.visible and not lost else null
+	m.rig.pursuit_half = rig.half
 	if weapons: weapons.tick(race,rams,rig.muzzle.global_position,pace*m.tuning.top_speed,lateral,dt)
 	if elapsed <= dt: actor.reset_physics_interpolation()
 
@@ -173,6 +180,7 @@ func _end(race: Race) -> void:
 		weapons = null
 	rams.clear(race)
 	race.player.rig.pursuit_pull = 0.0
+	race.player.rig.pursuit_boss = null
 	actor.hide()
 	intro.clear_launch()
 	if music:
