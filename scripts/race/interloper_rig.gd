@@ -129,12 +129,14 @@ func take_over(by: float, from_s: float, from_x: float, lateral: float) -> void:
 		wing = signf(from_x-lateral)
 		intended = wing
 
-## The reveal: parked as roadworks, then the blades part.
-func wake(clock: float) -> void:
+## Playing its part in the reveal. The cinematic says which pose.
+func act(pose: String, cut := false) -> void:
 	model.visible = true
-	if clock < 0.95:
-		if model.pose != "parked": model.snap("parked")
-	else: model.go("waking")
+	model.handed = 1.0
+	model.over = {}
+	if not model.POSES.has(pose): return
+	if cut: model.snap(pose)
+	else: model.go(pose)
 
 func drive(race: Race, sequence: Sequence, lateral: float, firing: bool, salvo: bool, dt: float) -> void:
 	var at := Sequence.Phase
