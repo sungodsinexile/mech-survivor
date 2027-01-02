@@ -730,6 +730,16 @@ shader_parameter/scratches = 0.0
 shader_parameter/repeat_m = 18.0
 shader_parameter/fade_m = 90.0
 
+[sub_resource type="BoxMesh" id="BoxMesh_7otci"]
+material = ExtResource("17_snlre")
+size = Vector3(50, 50, 50)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_8ad46"]
+material = ExtResource("18_rt6to")
+top_radius = 25.0
+bottom_radius = 25.0
+height = 20.0
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qvoyl"]
 resource_name = "Material.001"
 cull_mode = 2
@@ -849,7 +859,7 @@ gate_below = 500.0
 gate_above = 500.0
 
 [node name="BoraSun" parent="." unique_id=1303291781 instance=ExtResource("2_dhyl4")]
-transform = Transform3D(0.96500176, -0.25124434, 0.07515041, -0.09498349, -0.06775107, 0.99317044, -0.24443687, -0.9655496, -0.08924397, 24533.764, 1209.0947, 8929.37)
+transform = Transform3D(-0.70710665, -0.03700711, 0.70613754, 0, 0.99862945, 0.052335948, -0.70710665, 0.03700711, -0.70613754, 24533.764, 1209.0947, 8929.37)
 light_color = Color(1, 0.796, 0.32, 1)
 light_energy = 0.5
 directional_shadow_mode = 0
@@ -1456,8 +1466,6 @@ segment_mode = 1
 [node name="RoadPoint69" type="Marker3D" parent="." unique_id=432417536]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2584.249, 425.5934, -1363.4866)
 script = ExtResource("2_a8s1n")
-race_cue = 1
-moment = ExtResource("5_6836d")
 road_width = 98.0
 left_wall = 3.0
 right_wall = 3.0
@@ -1528,6 +1536,8 @@ open_ground = true
 [node name="RoadPoint77" type="Marker3D" parent="." unique_id=1293378304]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2300.2695, 406.27045, -1154.7001)
 script = ExtResource("2_a8s1n")
+race_cue = 1
+moment = ExtResource("5_6836d")
 road_width = 132.0
 left_wall = 0.0
 right_wall = 0.0
@@ -3260,7 +3270,7 @@ transform = Transform3D(0.000735322, 0, -0.099997304, 0, 0.06666668, 0, 0.099997
 curve = SubResource("Curve3D_8dcvt")
 
 [node name="highway_wall" type="MeshInstance3D" parent="Environment/KerchBridge_Basic" unique_id=1609633139]
-transform = Transform3D(1.0000002, 0, 2.9802322e-08, 0, 1.0000812, 0, -2.9802322e-08, 0, 1.0000002, -21.591003, 42.24877, 12.374878)
+transform = Transform3D(1.0000002, 0, 2.9802322e-08, 0, 1.0000812, 0, -2.9802322e-08, 0, 1.0000002, -125.704, 42.249, 12.375)
 material_override = ExtResource("8_ykyxg")
 mesh = SubResource("BoxMesh_jw8no")
 
@@ -3633,6 +3643,34 @@ surface_material_override/0 = ExtResource("48_wdisv")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/Highway/TransportShip7/StaticBody3D" unique_id=1353950422]
 shape = ExtResource("57_qckpu")
 
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Environment/Highway/TransportShip7" unique_id=1701162067]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 116.0735, 56.400963, 1.9073486e-06)
+mesh = SubResource("BoxMesh_7otci")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="Environment/Highway/TransportShip7" unique_id=1812368819]
+transform = Transform3D(1, 0, 0, 0, 1.0000002, 0, 0, 0, 1, 205.0249, 56.401, 86.015625)
+mesh = SubResource("BoxMesh_7otci")
+
+[node name="MeshInstance3D5" type="MeshInstance3D" parent="Environment/Highway/TransportShip7" unique_id=1672288961]
+transform = Transform3D(1, 0, 0, 0, 1.0000002, 0, 0, 0, 1, 306.08527, 43.349648, 86.015625)
+mesh = SubResource("CylinderMesh_8ad46")
+
+[node name="MeshInstance3D6" type="MeshInstance3D" parent="Environment/Highway/TransportShip7" unique_id=1581312792]
+transform = Transform3D(1, 0, 0, 0, 1.0000002, 0, 0, 0, 1, 364.66693, 43.349648, 86.015625)
+mesh = SubResource("CylinderMesh_8ad46")
+
+[node name="MeshInstance3D7" type="MeshInstance3D" parent="Environment/Highway/TransportShip7" unique_id=1741156174]
+transform = Transform3D(1, 0, 0, 0, 1.0000002, 0, 0, 0, 1, 338.02985, 63.119343, 86.015625)
+mesh = SubResource("CylinderMesh_8ad46")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="Environment/Highway/TransportShip7" unique_id=55773144]
+transform = Transform3D(1, 0, 0, 0, 1.0000002, 0, 0, 0, 1, 319.3341, 56.401, -28.444145)
+mesh = SubResource("BoxMesh_7otci")
+
+[node name="MeshInstance3D4" type="MeshInstance3D" parent="Environment/Highway/TransportShip7" unique_id=813546663]
+transform = Transform3D(1, 0, 0, 0, 1.0000002, 0, 0, 0, 1, 315.25037, 108.06747, -28.444145)
+mesh = SubResource("BoxMesh_7otci")
+
 [node name="Scaffold3" type="MeshInstance3D" parent="Environment/Highway" unique_id=755937004]
 transform = Transform3D(9.827874, 0, 2.32871, 0, 10.1, 0, -2.32871, 0, 9.827874, -1985.9939, 286.32907, -1315.8431)
 material_override = ExtResource("35_snlre")
@@ -3644,7 +3682,7 @@ material_override = ExtResource("35_snlre")
 mesh = ExtResource("68_dyq37")
 
 [node name="SmallBox" type="MeshInstance3D" parent="Environment/Highway" unique_id=1551704500]
-transform = Transform3D(9.595684, 0, 2.814755, 0, 10, 0, -2.814755, 0, 9.595684, -2236.4602, 399.99185, -969.34094)
+transform = Transform3D(9.595684, 0, 2.814755, 0, 10, 0, -2.814755, 0, 9.595684, -2085.219, 399.99185, -887.4254)
 material_override = ExtResource("35_snlre")
 mesh = ExtResource("69_scppu")
 
@@ -4920,8 +4958,19 @@ transform = Transform3D(1, 0, 0, 0, 0.9999999, 0, 0, 0, 0.99999994, -1570.8674, 
 curve = SubResource("Curve3D_atmtt")
 
 [node name="Catwalk" type="MeshInstance3D" parent="." unique_id=663110547]
-transform = Transform3D(5.467375, 0, -19.238186, 0, 20, 0, 19.238186, 0, 5.467375, -2473.4978, 183.15396, -1345.2035)
+transform = Transform3D(5.467375, 0, -19.238186, 0, 20, 0, 19.238186, 0, 5.467375, -2473.4978, 176.54971, -1345.2035)
 mesh = ExtResource("56_q6b4v")
+surface_material_override/0 = ExtResource("35_snlre")
+
+[node name="Catwalk3" type="MeshInstance3D" parent="." unique_id=1348610943]
+transform = Transform3D(5.467375, 0, -19.238186, 0, 20, 0, 19.238186, 0, 5.467375, -2784.0862, 160.08392, -1256.9362)
+mesh = ExtResource("56_q6b4v")
+surface_material_override/0 = ExtResource("35_snlre")
+
+[node name="Catwalk2" type="MeshInstance3D" parent="." unique_id=799896653]
+transform = Transform3D(5.467375, 0, -19.238186, 0, 20, 0, 19.238186, 0, 5.467375, -2128.2324, 176.54971, -1443.3258)
+mesh = ExtResource("56_q6b4v")
+surface_material_override/0 = ExtResource("35_snlre")
 
 [node name="CityPatrolVehicle" type="MeshInstance3D" parent="." unique_id=1541858466]
 transform = Transform3D(-0.18433776, 0.011243191, 0.076767094, 0, 0.1978889, -0.028982507, -0.07758605, -0.02671285, -0.18239197, -1600.6271, 775.8957, 902.4125)
