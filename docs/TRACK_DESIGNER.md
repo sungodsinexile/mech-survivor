@@ -68,11 +68,23 @@ On an open V2 road, select one road point at a time in Track Lab.
 
 With the default resource, the first forward crossing pauses the race clock and rival physics for a 7.5 second reveal, once P1 is on the ground. P1 skids to a stop, the camera swings over the shoulder to the boss parked by the nearest wall, he wakes, rears up, fires over P1 and slams down, and the camera swings back to the chase view. **Enter / Start** skips to **RUN!**, which returns control immediately. There is no second countdown. Nothing in the reveal does damage. Crossing the same cue again after a reset does not replay the cutaway. If P1 is in the air, grinding or spinning at entry, the director waits up to 120 m for a safe stop, then continues the chase without interrupting the maneuver.
 
-The single sealed pursuer uses scripted ram contacts and stays outside the race standings. It stays on the ground, closes as forward speed falls and drops back at speed. At full camera motion the default chase distance is 2.6 times the configured high-speed distance with 6 m of extra height and a left flank between attacks, easing back over the final 4% of the interval. Rivals more than 80 m behind on the same straight can request forward boost on a clear, nearly straight run. Race exports include `pursuit_start`, `pursuit_release` (when a cutaway plays), and `pursuit_end` with time and station.
+The single sealed pursuer uses scripted ram contacts and stays outside the race standings. It stays on the ground, closes as forward speed falls and drops back at speed. It starts on the left flank and the camera eases back to normal over the final 4% of the interval. See **Frame the boss** below. Rivals more than 80 m behind on the same straight can request forward boost on a clear, nearly straight run. Race exports include `pursuit_start`, `pursuit_release` (when a cutaway plays), and `pursuit_end` with time and station.
+
+### Frame the boss
+
+The camera pulls back and up on its own, just far enough to hold the boss as well as your racer. Near you, all of it stays in shot. Further behind, part of it does. Your racer stays in the middle. These are in the **Pursuit** group of the entry Moment:
+
+- **Distance Multiplier** and **Extra Height** set the closest view. The camera only moves out from there. 1 is the normal distance at speed. Neither has an upper limit, type any number. They used to be scaled down by Camera inertia & effects. Now you get the number you set.
+- **Furthest Camera** is how far it may pull back. Higher shows more of the boss, lower keeps your racer bigger.
+- **Far Share** is how much of the boss stays in shot at its furthest.
+- **Separation** is clear road between you and its near side, blades included. It gives way if you steer into it.
+- **Near Gap** and **Far Gap** are how far behind you it sits when you are slow and fast. Negative puts it ahead. This changes the picture most: every metre behind you pushes the camera back about a metre.
+- **Lineup Distance** (Ramming group) is the furthest it drops back to line up a ram. It does not change when it reaches you or how fast it is going.
+- **Keep Boss In Shot** off gives you a fixed camera again.
 
 ### Direct a ramming encounter
 
-Select the **Interloper enters** point and use **Preview moment**. Skip the reveal with Enter or Start. For the first test, accelerate down the highway. During **TARGETING** it drops back to your shoulder, shuts, and paints a yellow lane that follows you and ends at the wreck it would hit. **DODGE!** turns the lane red and fixes it. Leave the lane. It swerves in from the side and goes straight down it. The camera swings out to show all of this, scaled by Camera inertia & effects. You can escape at the jump with zero counters.
+Select the **Interloper enters** point and use **Preview moment**. Skip the reveal with Enter or Start. For the first test, accelerate down the highway. During **TARGETING** it drops back to your shoulder, shuts, and paints a yellow lane that follows you and ends at the wreck it would hit. **DODGE!** turns the lane red and fixes it. Leave the lane. It swerves in from the side and goes straight down it. The camera pulls back to keep it in shot. A small sideways swing is scaled by Camera inertia & effects. You can escape at the jump with zero counters.
 
 - **Use the cars.** Leave the entry Moment empty for the default or enable **Ramming → Use Ram Targets** on your own copy. Mark individual vehicles between entry and Escape. No intermediate cues are needed. At entry the director reads each visible vehicle once and plans a pass **Counter Lead** metres before its near face (45 m by default, 90 m on Dry Dock). Cars just after a bend are left out, because the boss needs about 500 m of straight road to line up. This assumes stationary vehicles. Move a car and restart the preview to retime it.
 - **Spacing.** The attacker keeps the full warning and skips cars that arrive too soon after recovery. Faster runs can therefore see fewer charges. If you want a particular car to get an attack, leave room before it or use explicit Ram points. The attacker tracks the player, so the pilot must still bait the attack and dodge.
@@ -88,7 +100,7 @@ Select the **Interloper enters** point and use **Preview moment**. Skip the reve
 
 The road preview labels entry points in orange, Escape in green, Ram in pink and standalone moments in purple. The plan and height maps ring the same points in those colors. The first Escape closes the pursuit.
 
-**Flank** sets the starting side. Between attacks the Interloper looks ahead for visible **ram target** meshes and picks a gap between them. If there is none, or the road bends, it waits out of shot behind the camera. To change sides it also drops back first, so it never crosses your view. It drives through untagged scenery, which does not break yet. Committed charges still follow the locked line.
+**Flank** sets the starting side. Between attacks the Interloper looks ahead for visible **ram target** meshes and picks a gap between them, folding its blades for a tight one. Only when there is no gap at all does it wait out of shot behind the camera. To change sides it pulls ahead and cuts across in front of you, so it stays in shot and never hides your racer. It follows the road surface in its own lane and steers clear of holes. It drives through untagged scenery, which does not break yet. Committed charges still follow the locked line.
 
 In **Sound Board → Combat**, adjust `interloper_missiles` (double chirp at launch), `interloper_track` (rising buzz while lining up) and `interloper_dodge` (sharp lock signal). These play on the Cockpit bus so distance from the camera does not mask the warning.
 

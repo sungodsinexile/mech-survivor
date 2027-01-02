@@ -303,7 +303,7 @@ func _perform(race: Race, actor: Node3D, dt: float) -> void:
 ## Swings round the player between the live chase camera and a view over their shoulder.
 func _orbit(race: Race) -> void:
 	var m := race.player
-	if clock > timeline.get_animation("play").length*0.5: m.rig.pursuit_pull = Game.camera_settings.number("motion_amount")
+	if clock > timeline.get_animation("play").length*0.5: m.rig.pursuit_pull = 1.0
 	var chase := m.rig.cam.global_transform
 	var middle := m.global_position
 	var face: Vector3 = enemy.global_position if enemy else anchor-forward*50.0
@@ -333,7 +333,7 @@ func _release(race: Race) -> void:
 	var m := race.player
 	if pursuit:
 		m.brake_in = 0.0
-		m.rig.pursuit_pull = Game.camera_settings.number("motion_amount")
+		m.rig.pursuit_pull = 1.0
 		m.rig.reset_lab_camera()
 		Game.style_event.emit("RUN",0.0)
 		Sfx.play("interloper_run")

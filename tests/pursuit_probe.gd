@@ -54,7 +54,7 @@ func _run() -> void:
 	check("nothing left over from the reveal",not director.weapons.salvo and director.rig.model.shade==0.0)
 	race.hud._update_boss(0.1)
 	check("boss bar appears on release",race.hud.boss_segments==director.settings.hits_to_disable and race.hud.boss.value==1.0)
-	check("RUN restores chase immediately",not director.intro.playing and player.rig.cam.is_current() and director.intro.caption.text=="RUN!" and is_equal_approx(player.rig.pursuit_pull,Game.camera_settings.number("motion_amount")))
+	check("RUN restores chase immediately",not director.intro.playing and player.rig.cam.is_current() and director.intro.caption.text=="RUN!" and is_equal_approx(player.rig.pursuit_pull,1.0))
 	director.rams.hits = 1
 	await _frames(2)
 	check("one of three counters removes a third",race.hud.boss_segments==3 and is_equal_approx(race.hud.boss.value,2.0/3.0))
@@ -67,7 +67,7 @@ func _run() -> void:
 	var close: float = actor.global_position.distance_to(player.global_position)
 	player.velocity = course.forward(250)*player.tuning.top_speed*1.5
 	director.tick(race,4.0)
-	check("speed opens a gap with sustained framing",actor.global_position.distance_to(player.global_position)>close+4.0 and is_equal_approx(player.rig.pursuit_pull,Game.camera_settings.number("motion_amount")))
+	check("speed opens a gap with sustained framing",actor.global_position.distance_to(player.global_position)>close+4.0 and is_equal_approx(player.rig.pursuit_pull,1.0))
 	var rival: RacerMech = race.pack.rivals[0]
 	rival.progress_s = 210
 	player.progress_s = 410
