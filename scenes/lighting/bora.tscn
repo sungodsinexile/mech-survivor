@@ -17,8 +17,8 @@ in_3d_space = true
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_3esyk"]
 shader = ExtResource("1_ydi2h")
-shader_parameter/back_color_top = Color(0.000561734, 0.040833585, 0.11448736, 1)
-shader_parameter/back_color_bottom = Color(0.09557959, 0.064591505, 0.17235991, 1)
+shader_parameter/back_color_top = Color(1, 0.49411765, 0, 1)
+shader_parameter/back_color_bottom = Color(0.654902, 0.29803923, 0, 1)
 shader_parameter/sun_size = 0.0
 shader_parameter/sun_softness = 1.0
 shader_parameter/sun_glow_size = 0.0
@@ -39,10 +39,10 @@ shader_parameter/cloud_top_scale = 0.5
 shader_parameter/clouds_power = 0.9290000203775
 shader_parameter/cloud_transtion_start = 0.80000001192093
 shader_parameter/cloud_transtion_end = 0.89999997615814
-shader_parameter/cloud_color_bright = Color(0.13725491, 0.14509805, 0.12156863, 1)
-shader_parameter/cloud_color_dark = Color(0.17160484, 0.13813224, 0.028100092, 1)
+shader_parameter/cloud_color_bright = Color(1, 0.48235294, 0.003921569, 1)
+shader_parameter/cloud_color_dark = Color(1, 0.63529414, 0.003921569, 1)
 shader_parameter/cloud_color_edges_mix = Color(1, 1, 1, 1)
-shader_parameter/cloud_color_edges_add = Color(1, 1, 1, 1)
+shader_parameter/cloud_color_edges_add = Color(0.043137256, 1, 0, 1)
 shader_parameter/cloud_edges = 1.0
 shader_parameter/hor_speed = 0.02
 shader_parameter/hor_layer0_speed_mult = 0.05
