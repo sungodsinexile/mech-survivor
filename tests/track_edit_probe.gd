@@ -78,7 +78,21 @@ func _world_checkpoint() -> void:
 		c.ground.stretches.append({"s0":300.0,"s1":450.0,"rows":4,"cols":7,"step":50.0,"y":heights,"state":cells,"route":[4,4,4,4]})
 		check("open restart preference and rival stagger",is_equal_approx(c.respawn_xform(station).origin.x,60.0) and is_equal_approx(c.respawn_beside(station,6.0).origin.x,66.0))
 		check("open scan reports fallback",TrackEdit.describe_open(c.ground,station).contains("Fallback"))
+		check("manual gates alone by default",g.checkpoints.size()==1 and c.ground.open_checkpoints().is_empty())
+		layout.hybrid_checkpoints=true
+		layout.checkpoint_spacing=100
+		var hybrid := _compiled(layout)
+		check("hybrid keeps custom gate and inserts road gates",hybrid.checkpoints.has(station) and hybrid.checkpoints.size()>1 and hybrid.custom_gates.has(hybrid.idx(station)) and hybrid.solo_errors.is_empty(),str(hybrid.checkpoints))
+		c.ground.geometry=hybrid
+		check("hybrid finds an open restart away from the pinned gate",c.ground.open_checkpoints()==PackedFloat32Array([440.0]),str(c.ground.open_checkpoints()))
+		c.ground.holes.append({"s0":480.0,"s1":495.0})
+		check("no automatic restart on a jump approach",c.ground.open_checkpoints().is_empty())
+		c.ground.holes.clear()
 		cells.fill(LaneFloor.NOTHING)
+		check("no automatic restart over missing floor",c.ground.open_checkpoints().is_empty())
+		c.ground.geometry=g
+		layout.hybrid_checkpoints=false
+		layout.checkpoint_spacing=120
 		check("missing restart floor reported",TrackEdit.describe_open(c.ground,station).contains("No clear reset"))
 		gate.restart_side=15
 		check("restart preference invalidates previous ghost",g.fingerprint!=_compiled(layout).fingerprint)

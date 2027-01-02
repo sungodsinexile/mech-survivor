@@ -92,6 +92,10 @@ func read_ground() -> void:
 		if mover.target() is CollisionObject3D: moving.append((mover.target() as CollisionObject3D).get_rid())
 	ground=LaneFloor.new(data)
 	ground.scan(get_world_3d().direct_space_state,moving)
+	if data.hybrid_checkpoints and not data.closed:
+		checkpoints=data.checkpoints.duplicate()
+		checkpoints.append_array(ground.open_checkpoints())
+		checkpoints.sort()
 	print("[open ground] %d stretches, %d holes, read in %d ms" % [ground.stretches.size(),ground.holes.size(),Time.get_ticks_msec()-began])
 
 func _floor_y(s: float, sideways: float) -> float:

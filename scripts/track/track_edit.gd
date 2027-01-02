@@ -650,7 +650,7 @@ const ITEM_HELP := [
 	"An entry gate, an island and an exit gate over 80 m. Drivers must cross the road and come back.",
 	"Where the race begins. On a circuit it is also the finish. Moves the existing one.",
 	"Where an A to B race ends. Leave about 160 m of road after it. Moves the existing one.",
-	"A gate drivers must pass, and where they restart after a fall. Placing one replaces all the automatic checkpoints.",
+	"A gate drivers must pass, and where they restart after a fall. Turn on Hybrid checkpoints to keep automatic gates too.",
 	"Where “Drive test section” begins. Moves the existing one.",
 	"Where “Drive test section” ends. Moves the existing one."]
 const GATE_KINDS := {Item.START: 0, Item.CHECKPOINT: 1, Item.SECTION_START: 2, Item.SECTION_END: 3, Item.FINISH: 4}
@@ -776,6 +776,12 @@ static func describe_open(ground: LaneFloor, s: float) -> String:
 	lines.append("Keep points on the deck. Scan reaches %.0f m above and %.0f m below. Cyan tiles show the clearest route, not a guaranteed AI line." % [LaneFloor.ABOVE,LaneFloor.BELOW])
 	if grid.step>LaneFloor.SPACING*1.1:
 		lines.append("Coarse scan (%.1f m). Narrow the guide to the usable corridor to improve resolution." % grid.step)
+	if ground.geometry.hybrid_checkpoints and ground.geometry.world_boundaries and ground.geometry.finish_s>=0.0:
+		var distances := PackedStringArray()
+		for station in ground.open_checkpoints():
+			if station>grid.s0 and station<grid.s1:
+				distances.append(str(roundi(station-grid.s0)))
+		lines.append("Automatic gates, metres into this stretch: " + (", ".join(distances) if not distances.is_empty() else "none"))
 	for station in ground.geometry.checkpoints:
 		if station<=grid.s0 or station>=grid.s1: continue
 		var opening: Dictionary = ground.geometry.custom_gates.get(ground.geometry.idx(station),{})
