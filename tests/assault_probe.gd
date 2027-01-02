@@ -20,9 +20,12 @@ func _run() -> void:
 	var preset: RaceMoment = load("res://cinematics/three_waves.tres").duplicate() if three else d.DEFAULT.duplicate()
 	var pattern: AssaultPattern = preset.assault if preset.assault else load("res://cinematics/standard_assault.tres")
 	preset.use_ram_targets = false
+	preset.swipe_chance = 0.0
 	c.data.pursuit_moments[span.x] = preset
 	race.state = "run"
 	for mode in ["hold","evade","slow","override"]:
+		d.damage.clear()
+		d.beaten.clear()
 		d.previous_station = INF # Simulate Drive from point inside the pursuit, bypassing the reveal.
 		var s := span.x + 3
 		var pace := 20.0 if mode == "slow" else speed
@@ -96,19 +99,47 @@ func _run() -> void:
 	box.size = Vector3(6,16,24)
 	attack.targets.assign([test_car])
 	attack.phase = attack.Phase.FLANK
+	# Nothing else on its mind: hold the lane beside the player and look after itself.
+	var calm: RaceMoment = preset.duplicate()
+	calm.restlessness = 0.0
+	calm.swipe_chance = 0.0
+	attack.config = calm
+	var way = attack.way
+	var away: float = rig.HALF+rig.SHUT+calm.separation
+	var q: float = station-500.0
 	rig.reset(0)
-	rig.flank_pose(c,attack,station,0,140,0.0,60.0,DT)
-	check("blocked flank picks another lane early",rig.intended==1 or absf(rig.spot-preset.separation-rig.HALF)>3+rig.SHUT,str(rig.spot))
-	box.size = Vector3(90,24,30)
-	test_car.global_basis = Basis.looking_at(c.forward(station))
-	var pose: Transform3D = rig.flank_pose(c,attack,station,0,140,0.0,60.0,DT)
-	for i in 240: pose = rig.flank_pose(c,attack,station,0,140,0.0,60.0,DT)
-	var out: float = (pose.origin-c.center(station)).dot(c.lateral_dir(station))
-	check("wide vehicle passed on the ground",absf(out+preset.separation+rig.HALF)>45+rig.SHUT and absf(pose.origin.y-c.center(station).y)<1.0,str(out))
+	var struck := false
+	var late := false
+	test_car.global_position = c.center(station)-c.lateral_dir(station)*(calm.separation+rig.HALF)
+	for i in 420:
+		q += 140*DT
+		var pose: Transform3D = rig.roam(way,attack,q,0,140,0.0,60.0,99.0,true,DT)
+		var rel := pose.origin-test_car.global_position
+		if absf(rel.dot(c.forward(station))) < 14 and absf(rel.dot(c.lateral_dir(station))) < 3+rig.half-1: struck = true
+		if absf(pose.origin.y-c.center(rig.station).y) > 1.0: late = true
+	check("drives round a car in its lane, on the ground",not struck and not late,str(rig.x))
 	test_car.hide()
 	rig.reset(1)
-	for i in 300: rig.flank_pose(c,attack,station,0,140,0.0,60.0,DT)
-	check("keeps its side on open highway",rig.wing==1)
+	q = station-500.0
+	for i in 300:
+		q += 140*DT
+		rig.roam(way,attack,q,0,140,0.0,60.0,99.0,true,DT)
+	check("keeps its side when calm",rig.wing==1 and rig.x > rig.HALF and rig.x < away+20.0,str(rig.x))
+	var braked: float = rig.station
+	for i in 20:
+		q += 40*DT
+		rig.roam(way,attack,q,0,40,0.0,60.0,99.0,true,DT)
+	check("has momentum: it overshoots when you brake",rig.station-q > 8.0,str(rig.station-q))
+	# Turn round and the whole chase turns with you.
+	var was: Vector3 = way.footing(rig.station,rig.x)
+	way.dir = -1.0
+	rig.turn_back(way,0.0)
+	check("turning round does not move it",was.distance_to(way.footing(rig.station,rig.x)) < 1.5)
+	q = way.turn(q)
+	for i in 360:
+		q += 100*DT
+		rig.roam(way,attack,q,0,100,0.0,60.0,99.0,true,DT)
+	check("chases you back up the road",absf(rig.station-q) < 30.0 and rig.v > 60.0,str(rig.station-q))
 	test_car.queue_free()
 	await _frames(150)
 	print("ASSAULT: %d failures" % fails)

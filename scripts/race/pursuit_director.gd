@@ -1,6 +1,7 @@
 extends RefCounted
 ## Authored intervals, not countdowns. Seeking into a test section and rewinding after
 ## a reset both derive the active encounter from the current road station.
+const BACK_OUT := 150.0
 const DEFAULT := preload("res://cinematics/interloper.tres")
 var rams := preload("res://scripts/race/ram_sequence.gd").new()
 var field := preload("res://scripts/race/rival_direction.gd").new()
@@ -20,6 +21,10 @@ var weapons: Weapons
 var actor: Node3D
 var intro := preload("res://scripts/race/pursuit_intro.gd").new()
 var seen := {}
+var damage := {}              ## wrecks it has hit, per chase, for a player who leaves and comes back
+var beaten := {}
+var backed_out := -1          ## the chase the player last left by its entrance
+var turned := 0.0             ## how long the player has been driving the other way
 var previous_station := INF
 
 func tick(race: Race, dt: float) -> void:
@@ -51,6 +56,9 @@ func tick(race: Race, dt: float) -> void:
 			var interval := course.data.pursuits[i]
 			# On a crest a stopped frame can settle a sample backwards after release.
 			var entry := interval.x - (TrackGeometry.STEP if active == i else 0.0)
+			# Driving back out does not end it at once. The start is no safer than the middle.
+			if active == i: entry -= BACK_OUT
+			if beaten.has(i) and active != i: continue
 			if m.progress_s >= entry and m.progress_s < interval.y:
 				index = i
 				break
@@ -72,6 +80,7 @@ func tick(race: Race, dt: float) -> void:
 	previous_station = m.progress_s
 	if index != active:
 		if active >= 0:
+			if running and index < 0 and m.progress_s < course.data.pursuits[active].x: backed_out = active
 			_end(race)
 		active = index
 		elapsed = 0.0
@@ -87,7 +96,8 @@ func tick(race: Race, dt: float) -> void:
 			m.rig.pursuit_share = settings.far_share
 			rig.reset(settings.flank)
 			actor.show()
-			rams.begin(race,data.pursuits[active],settings)
+			turned = 0.0
+			rams.begin(race,data.pursuits[active],settings,damage.get(active,0))
 			if not rams.beats.is_empty():
 				if settings.weapons_enabled:
 					weapons = Weapons.new()
@@ -106,8 +116,9 @@ func tick(race: Race, dt: float) -> void:
 		if weapons: weapons.disarm()
 		if intro.pursuit and intro.enemy_shown:
 			# It sets off from where the reveal left it.
-			var from := course.nearest_s(actor.global_position)
-			rig.take_over(m.progress_s,from,(actor.global_position-course.center(from)).dot(course.lateral_dir(from)),(m.global_position-course.center(m.progress_s)).dot(course.lateral_dir(m.progress_s)))
+			var from := rams.way.turn(course.nearest_s(actor.global_position))
+			var here := rams.way.turn(m.progress_s)
+			rig.take_over(from,rams.way.side(actor.global_position,from),0.0,rams.way.side(m.global_position,here))
 		_note(race,"pursuit_release")
 	intro.launch(dt)
 	if race.pack != null:
@@ -123,39 +134,69 @@ func tick(race: Race, dt: float) -> void:
 		Sfx.hold_playlist(race,true)
 		music.play()
 	elapsed += dt
-	# During an attack the sequence takes over the normal flank pose.
-	var fwd := course.forward(m.progress_s).normalized()
-	var pace := maxf(0.0,m.velocity.dot(fwd)) / maxf(1.0,m.tuning.top_speed)
-	pressure = move_toward(pressure,1.0-smoothstep(0.85,1.35,pace),dt*0.55)
+	# It chases you whichever way you go. A knock or a spin is not turning round, so wait a moment.
+	var way := rams.way
+	var q := way.turn(m.progress_s)
+	var along := m.velocity.dot(way.forward(q).normalized())
+	turned = turned+dt if along < -9.0 and m.spin_t <= 0.0 else 0.0
+	if turned > 0.3 and rams.can_turn():
+		turned = 0.0
+		rams.turn_back(race)
+		q = way.turn(m.progress_s)
+		along = -along
+		rig.turn_back(way,way.side(m.global_position,q))
+		if weapons: weapons.beat = -1
+		_note(race,"pursuit_turn")
+	var pace := maxf(0.0,along)
+	pressure = move_toward(pressure,1.0-smoothstep(0.85,1.35,pace/maxf(1.0,m.tuning.top_speed)),dt*0.55)
 	var span := course.data.pursuits[active]
 	var u := clampf((m.progress_s-span.x)/(span.y-span.x),0.0,1.0)
-	var pull := 1.0-smoothstep(0.96,1.0,u)
-	m.rig.pursuit_pull = pull
-	# The Interloper gains under braking and banks
-	# across the bridge. Sample the course behind P1 so the flight follows bends.
+	m.rig.pursuit_pull = 1.0-smoothstep(0.96,1.0,u)
 	var gap := lerpf(maxf(settings.far_gap,settings.near_gap),settings.near_gap,pressure)
-	var station := maxf(0.0,m.progress_s-gap)
-	var side := course.lateral_dir(station)
-	var lateral := (m.global_position-course.center(m.progress_s)).dot(side)
+	var lateral := way.side(m.global_position,q)
+	var height := m.global_position.y-way.footing(q,lateral).y
 	# Between attacks the rig drives. During one, ram_sequence does, and the rig picks up from there.
-	var attacking := rams.phase != rams.Phase.FLANK and (rams.phase != rams.Phase.RETURN or rams.held)
-	if not attacking: actor.global_transform = rig.flank_pose(course,rams,station,lateral,pace*m.tuning.top_speed,gap,m.rig.back_now,dt)
-	rig.beside = station
-	rig.station = station+rig.lag
+	var attacking := rams.busy()
+	var before := actor.global_position
+	if not attacking:
+		var volley := weapons != null and weapons.salvo
+		actor.global_transform = rig.roam(way,rams,q,lateral,pace,gap,m.rig.back_now,rams.window(q,pace),volley,dt)
+		if rams.phase == rams.Phase.FLANK:
+			rig.bump(race,way,q,lateral,height,settings)
+			if elapsed > dt and before.distance_to(actor.global_position) < 30.0: rams.brush(race,before,rig)
 	var was := rams.phase
 	rams.tick(race,actor,actor.global_transform,dt,rig)
-	actor.global_position = rig.settle(course,actor.global_position,rams.station if attacking and was != rams.Phase.FLANK else rig.station,dt,elapsed <= dt)
-	if rams.phase == rams.Phase.RETURN and was != rams.phase and not rams.held: rig.take_over(station,rams.station,rams.across,lateral)
+	if not (rams.held or rams.phase == rams.Phase.DOWN):
+		actor.global_position = rig.settle(way,actor.global_position,rams.station if attacking and was != rams.Phase.FLANK else rig.station,dt,elapsed <= dt)
+	# It shot past, so it carries on at that speed and has to brake and wait for you.
+	if rams.phase == rams.Phase.RETURN and was != rams.phase and not rams.held: rig.take_over(rams.station,rams.across,pace+settings.closing_speed*0.5,lateral)
 	if active < 0 or not m.is_alive(): return
+	damage[active] = rams.hits
+	if rams.hits >= settings.hits_to_disable: beaten[active] = true
 	rig.drive(race,rams,lateral,weapons != null and weapons.age > 0.0 and weapons.burst > 0.0 and not weapons.spent,weapons != null and weapons.salvo,dt)
 	# Nothing to frame once it is stuck in a wreck behind you.
-	var lost := rams.phase == rams.Phase.DOWN or rams.held and rams.station < m.progress_s
+	var lost := rams.phase == rams.Phase.DOWN or rams.held and rams.station < q
 	m.rig.pursuit_boss = actor if settings.keep_boss_in_shot and rig.model.visible and not lost else null
 	m.rig.pursuit_half = rig.half
-	if weapons: weapons.tick(race,rams,rig.muzzle.global_position,pace*m.tuning.top_speed,lateral,dt)
+	if weapons: weapons.tick(race,rams,rig.muzzle.global_position,pace,lateral,dt)
 	if elapsed <= dt: actor.reset_physics_interpolation()
 
+## Driving back out of a chase and off the edge puts you at its start again, not the track's.
+## What you have done to the boss stays done.
+func catch_back_out(race: Race) -> bool:
+	if backed_out < 0 or retry.is_empty(): return false
+	var from := (race.course as AuthoredCourse).data.pursuits[backed_out].x
+	if race.player.progress_s > from+5.0 or race.player.progress_s < from-3000.0: return false
+	_back_to_start(race)
+	return true
+
 func retry_after_loss(race: Race) -> void:
+	damage.clear()
+	beaten.clear()
+	_back_to_start(race)
+
+func _back_to_start(race: Race) -> void:
+	backed_out = -1
 	race.next_cp = retry.gate
 	race.last_cp_s = retry.last
 	race.splits = retry.splits.duplicate()

@@ -11,15 +11,18 @@ func _run() -> void:
 	var seq = d.rams
 	var span := c.data.pursuits[0]
 	var cfg: RaceMoment = d.DEFAULT.duplicate()
-	cfg.hits_to_disable = 8 # observe all attempts
+	cfg.hits_to_disable = 30 # observe all attempts
+	cfg.swipe_chance = 0.0
 	c.data.pursuit_moments[span.x] = cfg
 	c.data.ram_stations.clear()
 	race.state = "run"
 	for pace in [140.0,166.67,110.0]:
 		if pace != 140.0:
-			span.y = c.data.distances[c.data.sample_at_point(c.data.source_names.find("RoadPoint84"))]
+			span.y = maxf(span.y,c.data.distances[c.data.sample_at_point(c.data.source_names.find("RoadPoint84"))])
 			c.data.pursuits[0] = span
 		d.previous_station = INF
+		d.damage.clear()
+		d.beaten.clear()
 		var s := span.x+3
 		player.place_at(c.respawn_xform(s))
 		player.locked = false

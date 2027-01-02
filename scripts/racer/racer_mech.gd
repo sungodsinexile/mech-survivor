@@ -457,6 +457,13 @@ func take_pursuit_fire(fraction: float, explosive: bool) -> void:
 	if rig: rig.add_shake(0.33 if explosive else 0.045)
 	_finish_destruction()
 
+## Pushed bodily by something far heavier. Never fatal by itself.
+func take_shove(push: Vector3, fraction: float) -> void:
+	if not is_alive() or race_recovering: return
+	_pay_impact(minf(tuning.armor_max*fraction,armor_charge*0.8))
+	velocity += push
+	if rig: rig.add_shake(0.3+fraction*2.5,push*0.5)
+
 func take_ram(fraction: float, forward: Vector3) -> void:
 	if not is_alive() or race_recovering: return
 	_pay_impact(tuning.armor_max * fraction)

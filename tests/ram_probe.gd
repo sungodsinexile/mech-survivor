@@ -12,6 +12,7 @@ func _run() -> void:
 	isolated.weapons_enabled = false
 	isolated.boss_name = "Test Pursuer"
 	isolated.use_ram_targets = false
+	isolated.swipe_chance = 0.0
 	# This fixture tags its own boxes. Authored cars are exercised in target_timing_probe.
 	for car in get_tree().get_nodes_in_group("ram_target"):
 		if c.is_ancestor_of(car): car.remove_from_group("ram_target")
@@ -30,6 +31,8 @@ func _run() -> void:
 		boxes.append(target)
 	for mode in ["hold","dodge","counter"]:
 		race.state = "run"
+		d.damage.clear()
+		d.beaten.clear()
 		var s := span.x + 3.0
 		player.place_at(c.respawn_xform(s))
 		player.locked = false

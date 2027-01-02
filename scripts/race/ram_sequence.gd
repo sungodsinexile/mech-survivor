@@ -1,4 +1,5 @@
 extends RefCounted
+const RoadWay = preload("res://scripts/race/road_way.gd")
 ## One ram: it drops back to your shoulder and shuts (TRACK), its lamps paint the lane you are in.
 ## DODGE fixes that lane (LOCK). It rocks back, swerves in from the side and goes straight down
 ## the lane (CHARGE). Only TRACK reads where the player is. The timeline schedules by station.
@@ -9,12 +10,17 @@ const WINDUP := 0.375         ## share of the dodge time it spends rocking back 
 const LANE := 8.0             ## half the painted lane, and half the shut blades
 const SIGHT := 260.0          ## how far ahead the lane is painted
 var phase := Phase.FLANK
+var way: RoadWay              ## the road, in the direction the chase is going. All stations here are along it
+var span := Vector2.ZERO      ## the chase, in course stations
+var back_by := 0.0            ## metres ahead of the player while it lines up
+var approach := 0.0           ## how far out to the side it is while lining up
 var beats: Array[float] = []
 var from_targets := false
 var skipped := 0
 var next := 0
 var hits := 0
 var targets: Array[MeshInstance3D] = []
+var roots: Array[Node] = []   ## the tagged nodes those meshes belong to
 var time := 0.0
 var tracking := 0.0
 var lane := 0.0
@@ -32,6 +38,7 @@ var found: MeshInstance3D     ## what _collision last hit
 var pull := 0.0               ## once past the player, it drifts to hit that wreck square
 var yaw := 0.0
 var lean := 0.0
+var tilt := 0.0               ## lean it crashed with
 var paint: MeshInstance3D
 var wave := ImmediateMesh.new()
 var previous_gap := 0.0
@@ -43,17 +50,18 @@ var message: Label
 var config: RaceMoment
 var end_s := 0.0
 
-func begin(race: Race, span: Vector2, settings: RaceMoment) -> void:
+func begin(race: Race, stretch: Vector2, settings: RaceMoment, done := 0) -> void:
 	config = settings
-	end_s = span.y
+	span = stretch
+	way = RoadWay.new(race.course)
 	phase = Phase.FLANK
-	hits = 0
+	hits = done
 	from_targets = false
 	skipped = 0
 	next = 0
 	beats.clear()
 	targets.clear()
-	var roots: Array[Node] = []
+	roots.clear()
 	for node in race.get_tree().get_nodes_in_group("ram_target"):
 		if not race.course.is_ancestor_of(node): continue
 		roots.append(node)
@@ -61,23 +69,7 @@ func begin(race: Race, span: Vector2, settings: RaceMoment) -> void:
 		for mesh in node.find_children("*","MeshInstance3D",true,false):
 			targets.append(mesh)
 	if not settings.charges_enabled: return
-	var data := (race.course as AuthoredCourse).data
-	for cue in data.ram_stations:
-		if cue > span.x and cue < span.y: beats.append(cue)
-	if beats.is_empty() and settings.use_ram_targets:
-		for root in roots:
-			var front := INF
-			for mesh in targets:
-				if mesh == root or root.is_ancestor_of(mesh):
-					front = minf(front,_front(race.course,span,mesh))
-			if front < span.y and front-settings.counter_lead > span.x:
-				# Lining up on a bend would swing the boss and its lane off the road.
-				if straight(race.course,front-settings.counter_lead-480.0,580.0): beats.append(front-settings.counter_lead)
-		from_targets = not beats.is_empty()
-	if beats.is_empty():
-		for beat in settings.charge_beats:
-			if beat > 0 and beat < 1: beats.append(lerpf(span.x,span.y,beat))
-	beats.sort()
+	_plan(race)
 	if beats.is_empty(): return
 	race.player.pursuit_armor_lock = true
 	overlay = CanvasLayer.new()
@@ -106,6 +98,50 @@ func begin(race: Race, span: Vector2, settings: RaceMoment) -> void:
 	paint.material_override = ink
 	race.add_child(paint)
 
+## List the rams for the way the chase is going now.
+func _plan(race: Race) -> void:
+	beats.clear()
+	next = 0
+	from_targets = false
+	var from_q := minf(way.turn(span.x),way.turn(span.y))
+	end_s = maxf(way.turn(span.x),way.turn(span.y))
+	for cue in (race.course as AuthoredCourse).data.ram_stations:
+		if cue > span.x and cue < span.y: beats.append(way.turn(cue))
+	if beats.is_empty() and config.use_ram_targets:
+		for root in roots:
+			var front := INF
+			for mesh in targets:
+				if mesh == root or root.is_ancestor_of(mesh): front = minf(front,_front(from_q,mesh))
+			if front < end_s and front-config.counter_lead > from_q:
+				# Lining up on a bend would swing the boss and its lane off the road.
+				if way.straight(front-config.counter_lead-480.0,580.0):
+					beats.append(front-config.counter_lead)
+		from_targets = not beats.is_empty()
+	if beats.is_empty():
+		for beat in config.charge_beats:
+			if beat > 0 and beat < 1: beats.append(way.turn(lerpf(span.x,span.y,beat)))
+	beats.sort()
+
+## In the middle of something it cannot drop.
+func busy() -> bool: return phase != Phase.FLANK and (phase != Phase.RETURN or held)
+func can_turn() -> bool: return phase == Phase.FLANK or phase == Phase.TRACK or phase == Phase.RETURN and not held
+
+## The player has turned round, so the chase runs the other way.
+func turn_back(race: Race) -> void:
+	way.dir = -way.dir
+	station = way.turn(station)
+	across = -across
+	yaw = 0.0
+	if phase == Phase.TRACK:
+		phase = Phase.FLANK
+		message.text = ""
+	if not beats.is_empty(): _plan(race)
+
+## Seconds until it wants to line up the next ram.
+func window(q: float, pace: float) -> float:
+	if next >= beats.size(): return 99.0
+	return (beats[next]-q)/maxf(pace,1.0)-config.tracking_seconds-config.dodge_seconds
+
 func clear(race: Race) -> void:
 	race.player.pursuit_armor_lock = false
 	if is_instance_valid(overlay): overlay.queue_free()
@@ -122,36 +158,6 @@ func _cue(text: String, color: Color, size := 0.047) -> void:
 	message.add_theme_color_override("font_color",color)
 	message.add_theme_font_size_override("font_size",roundi(message.get_viewport_rect().size.y*size))
 
-## True if the road hardly turns over the next stretch. Also false where swapped handles make
-## the centre line double back on itself, which a racer never sees but the boss would follow.
-static func straight(c: Course, s: float, reach: float) -> bool:
-	var ahead := c.forward(maxf(0,s)).slide(Vector3.UP).normalized()
-	for i in ceili(reach/25.0):
-		if c.forward(maxf(0,s+25.0*(i+1))).slide(Vector3.UP).normalized().dot(ahead) < 0.985: return false
-	return true
-
-## Height of the road under one lane. NAN where the road is broken away and there is only the drop.
-static func floor_at(c: Course, s: float, offset: float) -> float:
-	var road := c as AuthoredCourse
-	if road == null or road.data.version == 1 or road.ground == null: return c.center(s).y
-	var lowest := road.pos[road.idx(s)].y-40.0
-	for near: float in [0.0,-6.0,6.0]:
-		var y := road._floor_y(s,offset+near)
-		if not is_nan(y) and y > lowest: return y
-	return NAN
-
-## A point on that lane. Over a hole it carries on level with the road's own line.
-static func footing(c: Course, s: float, offset: float) -> Vector3:
-	var at := c.center(s)+c.lateral_dir(s)*offset
-	var y := floor_at(c,s,offset)
-	at.y = c.pos[c.idx(s)].y-6.0 if is_nan(y) else y
-	return at
-
-## Standing on the road at a station, a distance from the middle, turned and leaning.
-func place(c: Course, s: float, offset: float, turn := 0.0, roll := 0.0) -> Transform3D:
-	var at := footing(c,s,offset)
-	return Transform3D(Basis.looking_at(c.forward(s))*Basis(Vector3.UP,turn)*Basis(Vector3.BACK,roll),at)
-
 # Sweep from shin to chest. Use identical bounds for scheduling and actual hits.
 # The box turns with the wreck. A road-aligned box would put corners far out over open road.
 func _hit_wreck(mesh: MeshInstance3D, a: Vector3, b: Vector3) -> Variant:
@@ -166,26 +172,27 @@ func _hit_wreck(mesh: MeshInstance3D, a: Vector3, b: Vector3) -> Variant:
 
 # Find the near face on a drivable line through this car, ignoring its export pivot.
 # Only done when entering the chase. Test the road floor even on open-ground spans.
-func _front(c: Course, span: Vector2, mesh: MeshInstance3D) -> float:
+func _front(from_q: float, mesh: MeshInstance3D) -> float:
 	if not mesh.mesh or not mesh.is_visible_in_tree(): return INF
 	var box := (mesh.global_transform*mesh.get_aabb()).grow(config.counter_margin)
 	var center := box.get_center()
 	var radius := box.size.length()*0.5+10.0
 	var best := INF
-	var station_s := span.x
+	var q := from_q
+	var c := way.course
 	for i in range(c.idx(span.x),c.idx(span.y)+1,6):
 		var dist := c.pos[i].distance_squared_to(center)
 		if dist < best:
 			best = dist
-			station_s = c.s_of[i]
-	var half := maxf(0,c.road_width(station_s)*0.5-2.0)
-	var offset := clampf((center-c.center(station_s)).dot(c.lateral_dir(station_s)),-half,half)
-	var start := maxf(span.x,station_s-radius)
-	var finish := minf(span.y,station_s+radius)
-	var a := footing(c,start,offset)+Vector3.UP*1.6
+			q = way.turn(c.s_of[i])
+	var half := maxf(0,way.road_width(q)*0.5-2.0)
+	var offset := clampf(way.side(center,q),-half,half)
+	var start := maxf(from_q,q-radius)
+	var finish := minf(end_s,q+radius)
+	var a := way.footing(start,offset)+Vector3.UP*1.6
 	while start < finish:
 		var stop := minf(start+5.0,finish)
-		var b := footing(c,stop,offset)+Vector3.UP*1.6
+		var b := way.footing(stop,offset)+Vector3.UP*1.6
 		var hit: Variant = _hit_wreck(mesh,a,b)
 		if hit != null:
 			return lerpf(start,stop,clampf(a.distance_to(hit)/maxf(0.001,a.distance_to(b)),0,1))
@@ -204,6 +211,37 @@ func _collision(a: Vector3, b: Vector3) -> Variant:
 			found = target
 	return nearest
 
+## Into a wreck, however it got there.
+func _crash(race: Race, hit: Vector3, at: float, aside: float, fast: float, rig: Node3D) -> void:
+	hits += 1
+	# Its nose is against the wreck, not inside it.
+	station = maxf(0.0,at-12.0)
+	across = aside
+	tilt = lean
+	if message:
+		_cue("DISABLED" if hits >= config.hits_to_disable else "IMPACT  %d / %d" % [hits,config.hits_to_disable],RaceHud.PAPER)
+	if rig and rig.is_inside_tree(): load("res://scripts/race/wreck_blast.gd").burst(race,hit,way.forward(station)*fast,found,rig.model,hits,hits >= config.hits_to_disable,config.impact_punch)
+	Sfx.play("interloper_counter")
+	Sfx.play("enemy_explode",hit)
+	Sfx.play("crash",hit)
+	race.director._note(race,"ram_counter")
+	if hits >= config.hits_to_disable: Sfx.play("interloper_disabled")
+	_recover(true)
+
+## Between attacks it can still be driven into one. That counts.
+func brush(race: Race, before: Vector3, rig: Node3D) -> void:
+	if phase != Phase.FLANK or beats.is_empty() or targets.is_empty() or hits >= config.hits_to_disable: return
+	var q: float = rig.station
+	var a := before+Vector3.UP*1.6
+	var b := way.footing(q,rig.x)+Vector3.UP*1.6
+	if a.distance_squared_to(b) < 0.0001: return
+	var hit: Variant = _collision(a,b)
+	if hit == null: return
+	if rig.squeezed <= 0.0: return
+	side_on = -rig.wing
+	yaw = rig.yaw
+	_crash(race,hit,q,rig.x,maxf(rig.v,60.0),rig)
+
 func _recover(crashed: bool) -> void:
 	stagger = crashed
 	held = crashed
@@ -211,7 +249,7 @@ func _recover(crashed: bool) -> void:
 	phase = Phase.RETURN
 
 ## Chevrons on the road, from just behind the player to the wreck at the end of the lane.
-func _paint_lane(c: Course, s: float, grow: float) -> void:
+func _paint_lane(s: float, grow: float) -> void:
 	wave.clear_surfaces()
 	paint.visible = grow > 0.01
 	if not paint.visible: return
@@ -225,7 +263,7 @@ func _paint_lane(c: Course, s: float, grow: float) -> void:
 		for i: int in [0,1,2,0,2,3]:
 			var p: Vector2 = points[i]
 			wave.surface_set_color(color)
-			wave.surface_add_vertex(footing(c,p.y,lane+p.x)+Vector3.UP*0.45)
+			wave.surface_add_vertex(way.footing(p.y,lane+p.x)+Vector3.UP*0.45)
 	var k := start
 	while k < stop:
 		var e := minf(k+10.0,stop)
@@ -238,13 +276,13 @@ func _paint_lane(c: Course, s: float, grow: float) -> void:
 	wave.surface_end()
 
 ## The first wreck down this lane, or as far as the lane is painted.
-func _lane_stop(c: Course, s: float) -> float:
+func _lane_stop(s: float) -> float:
 	prey = null
 	var k := s
 	while k < minf(s+SIGHT,end_s):
 		var e := minf(k+20.0,end_s)
-		var a := footing(c,k,lane)+Vector3.UP*1.6
-		var b := footing(c,e,lane)+Vector3.UP*1.6
+		var a := way.footing(k,lane)+Vector3.UP*1.6
+		var b := way.footing(e,lane)+Vector3.UP*1.6
 		var hit: Variant = _collision(a,b)
 		if hit != null:
 			prey = found
@@ -258,14 +296,14 @@ func tick(race: Race, actor: Node3D, flank: Transform3D, dt: float, rig: Node3D 
 	if beats.is_empty(): return
 	if phase == Phase.DOWN:
 		time += dt
-		actor.global_transform = place(race.course,station,across,yaw)
+		actor.global_transform = way.place(station,across,yaw)
 		if time > 5.0: actor.hide()
 		return
 	var m := race.player
-	var c := race.course
-	var s := m.progress_s
-	var side := (m.global_position-c.center(s)).dot(c.lateral_dir(s))
-	var height := m.global_position.y-footing(c,s,side).y
+	var c := way
+	var s := way.turn(m.progress_s)
+	var side := way.side(m.global_position,s)
+	var height := m.global_position.y-way.footing(s,side).y
 	var pace := maxf(0,m.velocity.dot(c.forward(s)))
 	var warn := config.tracking_seconds + config.dodge_seconds
 	var fx := MachineFx.of(race)
@@ -293,8 +331,12 @@ func tick(race: Race, actor: Node3D, flank: Transform3D, dt: float, rig: Node3D 
 			next += 1
 			time = 0
 			phase = Phase.TRACK
-			side_on = rig.shoulder(c,self,s-wait,side,pace,SHOULDER)
+			side_on = rig.shoulder(way,self,s-wait,side,pace,SHOULDER)
 			from = Vector2(rig.station-s,rig.x)
+			back_by = from.x
+			across = rig.x
+			yaw = rig.yaw+rig.spin
+			lean = rig.lean
 			view.pursuit_side = -side_on
 			_cue("TARGETING",Color("ffd568"))
 			Sfx.play("interloper_track")
@@ -305,27 +347,37 @@ func tick(race: Race, actor: Node3D, flank: Transform3D, dt: float, rig: Node3D 
 			lane = side
 			# Changing shoulder happens behind the camera.
 			var dip := 45.0*sin(PI*e) if signf(from.y-side) != side_on else 0.0
-			station = maxf(0,s+lerpf(from.x,-wait+3.0,e)-dip)
-			across = lerpf(from.y,lane+side_on*SHOULDER,e)
-			yaw = side_on*0.34*smoothstep(0.45,0.95,t)
-			lean = 0.0
-			actor.global_transform = place(c,station,across,yaw)
+			var to := lerpf(from.x,-wait+3.0,e)-dip
+			# Coming back from in front of you, it gets out of your lane first.
+			var clear := absf(across-side) > LANE+14.0
+			if from.x > 20.0 and back_by > 18.0 and not clear: to = maxf(to,22.0)
+			back_by = move_toward(back_by,to,150.0*dt)
+			station = maxf(0,s+back_by)
+			# It slides over at its own pace. Your swerves reach it late, and it leans into them.
+			var was := across
+			var reach := lerpf(10.0,46.0,smoothstep(0.0,0.2,t))
+			across = move_toward(was,lerpf(from.y,lane+side_on*SHOULDER,smoothstep(0,0.4,t)),reach*dt)
+			yaw = lerp_angle(yaw,side_on*0.34*smoothstep(0.45,0.95,t),1.0-exp(-6.0*dt))
+			lean = lerpf(lean,clampf(-(across-was)/maxf(dt,0.001)*0.007,-0.3,0.3),1.0-exp(-7.0*dt))
+			actor.global_transform = way.place(station,across,yaw)
 			view.pursuit_shot = smoothstep(0.05,0.66,t)
-			lane_end = _lane_stop(c,s)
-			_paint_lane(c,s,smoothstep(0.5,0.72,t))
+			lane_end = _lane_stop(s)
+			_paint_lane(s,smoothstep(0.5,0.72,t))
 			if time >= tracking:
 				phase = Phase.LOCK
 				time = 0
+				approach = across-lane
 				_cue("DODGE!",Color("ff582d"),0.078)
 				Sfx.play("interloper_dodge")
 				race.director._note(race,"ram_commit")
 		Phase.LOCK:
 			var t := clampf(time/(config.dodge_seconds*WINDUP),0,1)
 			station = maxf(0,s-wait+3.0-3.0*smoothstep(0,1,t))
-			across = lane+side_on*(SHOULDER+1.5*smoothstep(0,1,t))
-			actor.global_transform = place(c,station,across,yaw)
+			lean = lerpf(lean,0.0,1.0-exp(-7.0*dt))
+			across = lane+lerpf(approach,side_on*(SHOULDER+1.5),smoothstep(0,1,t))
+			actor.global_transform = way.place(station,across,yaw)
 			view.pursuit_shot = 1.0
-			_paint_lane(c,s,1.0)
+			_paint_lane(s,1.0)
 			if t >= 1:
 				speed = pace
 				launched = s
@@ -363,8 +415,8 @@ func tick(race: Race, actor: Node3D, flank: Transform3D, dt: float, rig: Node3D 
 			var strike := pass_player and miss < config.hit_width*0.5 and lerpf(previous_height,height,fraction) < 7.0
 			var stop := lerpf(old,station,fraction) if strike else station
 			var stop_x := lerpf(old_x,across,fraction) if strike else across
-			var a := footing(c,old,old_x)+Vector3.UP*1.6
-			var b := footing(c,stop,stop_x)+Vector3.UP*1.6
+			var a := way.footing(old,old_x)+Vector3.UP*1.6
+			var b := way.footing(stop,stop_x)+Vector3.UP*1.6
 			var hit: Variant = _collision(a,b)
 			if pass_player and not strike:
 				view.add_shake(0.55*clampf(1.0-(miss-LANE)/14.0,0.15,1.0))
@@ -372,20 +424,9 @@ func tick(race: Race, actor: Node3D, flank: Transform3D, dt: float, rig: Node3D 
 			previous_gap = gap
 			previous_side = side
 			previous_height = height
-			_paint_lane(c,s,1.0 if hit == null and not strike and station < lane_end else 0.0)
+			_paint_lane(s,1.0 if hit == null and not strike and station < lane_end else 0.0)
 			if hit != null:
-				hits += 1
-				# Its nose is against the wreck, not inside it.
-				station = maxf(0.0,lerpf(old,stop,a.distance_to(hit)/maxf(0.001,a.distance_to(b)))-12.0)
-				across = stop_x
-				_cue("DISABLED" if hits >= config.hits_to_disable else "IMPACT  %d / %d" % [hits,config.hits_to_disable],RaceHud.PAPER)
-				fx.crash(hit,Vector3.UP,c.forward(stop)*(speed+config.closing_speed),true,Color.ORANGE,hit.y-1)
-				for i in 3: fx.sparks(hit+Vector3.UP*(3.0+i*3.0),-c.forward(stop),16,45,1.4,hit.y-1.6)
-				Sfx.play("interloper_counter")
-				m.rig.add_shake(0.5)
-				race.director._note(race,"ram_counter")
-				if hits >= config.hits_to_disable: Sfx.play("interloper_disabled")
-				_recover(true)
+				_crash(race,hit,lerpf(old,stop,a.distance_to(hit)/maxf(0.001,a.distance_to(b))),stop_x,speed+config.closing_speed,rig)
 			elif strike:
 				_cue("HIT" if miss < config.hit_width*0.35 else "GRAZE",Color.ORANGE_RED)
 				fx.hit(b,-c.forward(stop),1.0,Color.ORANGE,b.y-1.6)
@@ -397,20 +438,26 @@ func tick(race: Race, actor: Node3D, flank: Transform3D, dt: float, rig: Node3D 
 				_cue("",RaceHud.PAPER)
 				race.director._note(race,"ram_miss")
 				_recover(false)
-			actor.global_transform = place(c,station,across,yaw,lean)
+			actor.global_transform = way.place(station,across,yaw,lean)
 		Phase.RETURN:
 			view.pursuit_shot = move_toward(view.pursuit_shot,0.0,dt*1.4)
 			view.pursuit_close = move_toward(view.pursuit_close,0.0,dt*1.4)
-			_paint_lane(c,s,0.0)
+			_paint_lane(s,0.0)
 			if held:
 				# Stuck in the wreck until it is out of shot behind the camera. Then it gives chase.
-				actor.global_transform = place(c,station,across,yaw-side_on*0.35*smoothstep(0,0.3,time))
+				# Flung back off it, spinning, and down hard.
+				var t := clampf(time/0.75,0.0,1.0)
+				var back := 16.0*(1.0-pow(1.0-t,3.0))
+				actor.global_transform = way.place(station-back,across+side_on*9.0*smoothstep(0.0,1.0,t),yaw-side_on*0.95*(1.0-pow(1.0-t,2.5)),lerpf(tilt,0.0,t)+side_on*0.34*sin(PI*minf(t*1.25,1.0)))
+				actor.global_position.y += 7.0*sin(PI*minf(t*1.35,1.0))
 				if hits >= config.hits_to_disable:
 					if time < 1.0: return
 					# It stays where it fell.
 					phase = Phase.DOWN
 					time = 0
-					yaw -= side_on*0.35
+					yaw -= side_on*0.95
+					station -= 16.0
+					across += side_on*9.0
 					message.text = ""
 					m.pursuit_armor_lock = false
 					race.director._note(race,"ram_disabled")
@@ -418,7 +465,8 @@ func tick(race: Race, actor: Node3D, flank: Transform3D, dt: float, rig: Node3D 
 				if s-station < view.back_now+30.0 and time < 2.4: return
 				held = false
 				time = 0
-				rig.take_over(rig.beside,station,across,side)
+				# It is out of shot by now, so it can start from just behind the camera.
+				rig.take_over(maxf(station,s-view.back_now-30.0),across,pace,side)
 				return
 			actor.global_transform = flank
 			if time >= config.recovery_seconds:

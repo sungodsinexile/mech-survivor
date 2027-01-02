@@ -640,6 +640,7 @@ func _respawn_destroyed_player() -> void:
 func _on_fell(trapped := false) -> void:
 	telemetry.note_reset(self, player, "trapped" if trapped else "fall / manual reset / off course")
 	_fade = 1.0
+	if not trapped and director.catch_back_out(self): return
 	var s := last_cp_s
 	if section_test and (course as AuthoredCourse).data.version==2:
 		_apply_section_entry()

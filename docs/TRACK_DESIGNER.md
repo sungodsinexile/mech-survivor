@@ -77,10 +77,21 @@ The camera pulls back and up on its own, just far enough to hold the boss as wel
 - **Distance Multiplier** and **Extra Height** set the closest view. The camera only moves out from there. 1 is the normal distance at speed. Neither has an upper limit, type any number. They used to be scaled down by Camera inertia & effects. Now you get the number you set.
 - **Furthest Camera** is how far it may pull back. Higher shows more of the boss, lower keeps your racer bigger.
 - **Far Share** is how much of the boss stays in shot at its furthest.
-- **Separation** is clear road between you and its near side, blades included. It gives way if you steer into it.
+- **Separation** is clear road between you and its near side when it is alongside, blades included.
 - **Near Gap** and **Far Gap** are how far behind you it sits when you are slow and fast. Negative puts it ahead. This changes the picture most: every metre behind you pushes the camera back about a metre.
 - **Lineup Distance** (Ramming group) is the furthest it drops back to line up a ram. It does not change when it reaches you or how fast it is going.
 - **Keep Boss In Shot** off gives you a fixed camera again.
+
+### How it drives
+
+The Interloper is not attached to your racer. It has its own speed and weight, and picks a new move every couple of seconds: alongside, out wide, ahead and looking back at you, across in front of you, behind your shoulder, or a **sideswipe**. So a boost leaves it behind and hard braking makes it overshoot. It steers round **ram target** wrecks and holes in the road, folding its blades for a tight gap, and never sits between you and the camera for long.
+
+- **Restlessness** (Driving group) is how much it moves about. 0 stays beside you.
+- **Swipe Chance** and **Swipe Damage** control the sideswipe. It raises its blades for 0.7 s first. A hit shoves you sideways and can't finish you.
+- Steer into it and you shove each other. Crowd it into a wreck and that counts as a counter.
+- **Turn round and it turns too.** It brakes, swings about and chases you back, with its guns and rams working that way as well. It stops where the chase began. Drive off that end and you restart the chase with its damage kept. If it destroys you, its damage resets as before.
+
+**Impact Punch** (Ramming group) is the ink flash, freeze and slow motion when it hits a wreck. 0 keeps only the explosion. Each of the first four wrecks also takes a piece off it. The code is in `scripts/race/interloper_rig.gd` and `wreck_blast.gd`.
 
 ### Direct a ramming encounter
 
@@ -100,7 +111,7 @@ Select the **Interloper enters** point and use **Preview moment**. Skip the reve
 
 The road preview labels entry points in orange, Escape in green, Ram in pink and standalone moments in purple. The plan and height maps ring the same points in those colors. The first Escape closes the pursuit.
 
-**Flank** sets the starting side. Between attacks the Interloper looks ahead for visible **ram target** meshes and picks a gap between them, folding its blades for a tight one. Only when there is no gap at all does it wait out of shot behind the camera. To change sides it pulls ahead and cuts across in front of you, so it stays in shot and never hides your racer. It follows the road surface in its own lane and steers clear of holes. It drives through untagged scenery, which does not break yet. Committed charges still follow the locked line.
+**Flank** sets the starting side. See **How it drives** for what the Interloper does between attacks.
 
 In **Sound Board → Combat**, adjust `interloper_missiles` (double chirp at launch), `interloper_track` (rising buzz while lining up) and `interloper_dodge` (sharp lock signal). These play on the Cockpit bus so distance from the camera does not mask the warning.
 

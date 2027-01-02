@@ -75,10 +75,10 @@ func tick(race: Race, seq: Sequence, muzzle: Vector3, pace: float, side: float, 
 		if trace.visible or salvo or gun.playing: disarm()
 		return
 	var target := seq.beats[seq.next]
-	var remaining := (target-race.player.progress_s)/maxf(pace,1.0)-seq.config.tracking_seconds-seq.config.dodge_seconds
+	var remaining := (target-seq.way.turn(race.player.progress_s))/maxf(pace,1.0)-seq.config.tracking_seconds-seq.config.dodge_seconds
 	if beat != seq.next:
 		beat = seq.next
-		pattern = (race.course as AuthoredCourse).data.assaults.get(target,seq.config.assault)
+		pattern = (race.course as AuthoredCourse).data.assaults.get(seq.way.turn(target),seq.config.assault)
 		if not pattern: pattern = STANDARD
 		age = -0.7 if beat == 0 else 0.0
 		aim = side
@@ -127,21 +127,20 @@ func tick(race: Race, seq: Sequence, muzzle: Vector3, pace: float, side: float, 
 		burst += dt
 		if cooldown <= 0:
 			cooldown = 1.0/pattern.rounds_per_second
-			_shoot(race,muzzle,pace,side)
+			_shoot(race,seq.way,muzzle,pace,side)
 	else:
 		gun.stop()
 		if room: _launch(race,seq,pace,side)
 		else: spent = true
 
-func _shoot(race: Race, muzzle: Vector3, pace: float, side: float) -> void:
+func _shoot(race: Race, c: Sequence.RoadWay, muzzle: Vector3, pace: float, side: float) -> void:
 	var m := race.player
-	var c := race.course
 	# Walk a diagonal line up the road. At speed it passes beside the pilot.
 	var lag := clampf(pace*pattern.aim_lag-12,0,8)
-	var s := maxf(0,m.progress_s-lag)
+	var s := maxf(0,c.turn(m.progress_s)-lag)
 	var line := aim + sin(fired*2.4)*1.5
 	if lag >= 1.8:
-		s = minf(c.length,m.progress_s+lerpf(24,-6,burst/maxf(pattern.burst_seconds,0.01)))
+		s = minf(c.course.length,c.turn(m.progress_s)+lerpf(24,-6,burst/maxf(pattern.burst_seconds,0.01)))
 		line += (1.0 if fired%2 else -1.0)*lag
 	var at := c.center(s)+c.lateral_dir(s)*line+Vector3.UP*0.15
 	var fx := MachineFx.of(race)
@@ -161,7 +160,7 @@ func _shoot(race: Race, muzzle: Vector3, pace: float, side: float) -> void:
 	if hit: m.take_pursuit_fire(pattern.round_damage,false)
 
 func _launch(race: Race, seq: Sequence, pace: float, side: float) -> void:
-	var c := race.course
+	var c := seq.way
 	var m := race.player
 	starts.clear()
 	goals.clear()
@@ -171,7 +170,7 @@ func _launch(race: Race, seq: Sequence, pace: float, side: float) -> void:
 	volleys += 1
 	for i in pattern.missile_count:
 		var t := pattern.flight_seconds+i*pattern.stagger_seconds
-		var s := minf(seq.end_s,m.progress_s+pace*t)
+		var s := minf(seq.end_s,c.turn(m.progress_s)+pace*t)
 		var flank := -1.0 if i%2 else 1.0
 		var lateral := c.lateral_dir(s)
 		var offset := side+flank*ceilf(i*0.5)*pattern.blast_radius*2.4

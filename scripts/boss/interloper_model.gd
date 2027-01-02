@@ -45,6 +45,8 @@ const POSES := {
 	"rearing": {"time": 0.75, "hips": Vector3(0, 9.6, 0.6), "lean": 0.3, "foot_L": Vector3(-5.6, 1.5, -1.8), "foot_R": Vector3(5.6, 1.5, 2.4),
 		"blade_L": Vector3(-13.2, 21.5, -4.0), "blade_R": Vector3(13.2, 21.5, -4.0), "tip_L": Vector3(-0.42, 0.1, -0.42), "tip_R": Vector3(-0.42, 0.1, -0.42),
 		"tilt": -0.1, "cab_nod": -0.32, "gun_nod": 0.05, "spin": 1.0, "doors": 1.0, "lids": 1.0, "mast": 0.0, "squint": 0.0, "main": 1.6, "motors": 0.7, "calf": 0.6, "sparks": 0.0, "stride": 0.0, "shake": 0.5},
+	"cocked": {"time": 0.5, "hips": Vector3(0, 8.0, -0.6), "lean": 0.02, "blade_L": Vector3(-12.6, 13.0, -4.0), "blade_R": Vector3(12.6, 13.0, -4.0), "tip_L": Vector3(0.3, 0.1, -0.3), "tip_R": Vector3(0.3, 0.1, -0.3),
+		"tilt": 0.0, "cab_nod": -0.1, "gun_nod": 0.1, "squint": 0.1, "main": 1.2, "calf": 0.6, "sparks": 1.4, "shake": 0.3},
 	"planted": {"time": 0.28, "hips": Vector3(0, 6.4, -1.2), "lean": -0.4, "squint": 0.7, "main": 0.9, "sparks": 0.0, "stride": 0.0},
 	"skating": {},
 	"beside": {"time": 0.8, "turn": -0.5, "bank": -0.05, "cab_turn": -0.3, "gun_turn": -0.45, "gun_nod": 0.3, "spin": 1.0, "squint": 0.6,
@@ -71,13 +73,17 @@ const FINISH := {"shell": "lacquer", "hull": "lacquer", "shade": "lacquer", "sig
 var pose := "skating"
 var handed := 1.0                   ## 1 when the player is on its right, -1 on its left. Turns it the other way
 var over := {}                      ## numbers that win over the pose, for example {"lids": 1.0}
-var damage := 0:                    ## how many wrecks it has hit. Real broken parts come later
+## How many wrecks it has hit. Each one takes something off it.
+const LOST := [["crate_R", "door_R"], ["engine_R_shell"], ["mast", "crate_L"], ["blade_L", "tilt_cyl_L"]]
+var damage := 0:
 	set(v):
 		if v == damage: return
 		damage = v
 		if _part.is_empty(): return
-		for lost: Array in [["mast", 3], ["crate_L", 3], ["blade_L", 4], ["tilt_cyl_L", 4]]:
-			_part[lost[0]].visible = v < lost[1]
+		for i in LOST.size():
+			for id: String in LOST[i]:
+				var gone := piece(id)
+				if gone: gone.visible = v <= i
 ## 0 to 1: lost in shadow. Everything but the lamps and the eye goes dark. For the reveal.
 var shade := 0.0:
 	set(v):
@@ -148,6 +154,11 @@ func _ready() -> void:
 	_spray.material_override.shader = preload("res://shaders/fx/scrape.gdshader")
 	add_child(_spray)
 	snap(pose)
+
+
+## A joint, or one painted mesh of a joint, by name.
+func piece(id: String) -> Node3D:
+	return _part[id] if _part.has(id) else find_child(id, true, false) as Node3D
 
 
 ## Where a part is now, in the world.

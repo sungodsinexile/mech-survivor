@@ -32,6 +32,15 @@ extends Resource
 @export_range(-60,60,0.5,"or_greater","or_less","suffix:m") var near_gap := 0.0
 @export_range(-60,120,0.5,"or_greater","or_less","suffix:m") var far_gap := 18.0
 
+@export_group("Driving")
+## How much it moves about between attacks: surging ahead, swinging wide, cutting across you.
+## 0 stays beside you. 1 is never still.
+@export_range(0,1,0.05) var restlessness := 0.6
+## How often it takes a swipe at you with a blade. It rears up first. 0 never does.
+@export_range(0,1,0.05) var swipe_chance := 0.5
+## Armor a swipe costs, as a share of a full bar. It also shoves you sideways. It can't finish you.
+@export_range(0,0.5,0.01) var swipe_damage := 0.1
+
 @export_group("Ramming")
 ## Name above the counter-based health bar when the chase begins.
 @export var boss_name := "INTERLOPER"
@@ -59,6 +68,8 @@ extends Resource
 @export_range(1,8) var hits_to_disable := 2
 ## How far outside a wreck the middle of the boss can be and still hit it.
 @export_range(0.5,8,0.1) var counter_margin := 2.6
+## The freeze, slow motion and flash when it hits a wreck. 0 leaves only the explosion.
+@export_range(0,1.5,0.05) var impact_punch := 1.0
 @export_group("Weapons")
 @export var weapons_enabled := true
 ## An empty slot uses the standard pattern. A Ram point can override it.
