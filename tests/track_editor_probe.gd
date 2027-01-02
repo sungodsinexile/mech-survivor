@@ -17,6 +17,25 @@ func run(plugin: EditorPlugin, root: TrackLayout) -> void:
 	var tree := plugin.get_tree()
 	plugin._show_dock()
 	check("toolbar button opens the dock", plugin.toolbar_button.pressed.is_connected(plugin._show_dock) and dock.track == root)
+	var initial: Vector2 = dock.get_combined_minimum_size()
+	dock._new_panel.show()
+	dock.tell("Test notification ".repeat(30),dock.GOOD)
+	dock.moment_view.show()
+	var expanded: Vector2 = dock.get_combined_minimum_size()
+	check("dynamic content cannot increase dock height",initial.y==expanded.y and expanded.y<135*EditorInterface.get_editor_scale(),str(expanded))
+	dock.moment_view.hide()
+	dock._new_panel.hide()
+	dock.notice.hide()
+	dock._with_rivals.button_pressed = true
+	check("header shows pack mode",dock.drive_button.text=="Race")
+	dock._with_rivals.button_pressed = false
+	dock._tabs.current_tab = dock.Page.BUILD
+	dock.use_tool(dock.Tool.PLACE_ITEM)
+	dock._tabs.current_tab = dock.Page.SETUP
+	check("leaving Build cancels placement",dock.tool==dock.Tool.NONE and dock._pages[dock.Page.SETUP].visible)
+	dock._summary.pressed.emit()
+	check("summary opens diagnostics",dock._tabs.current_tab==dock.Page.TEST and not dock.problem_section.folded)
+	dock._tabs.current_tab = dock.Page.EDIT
 	var history := plugin.get_undo_redo().get_history_undo_redo(plugin.get_undo_redo().get_object_history_id(root))
 
 	if root.scene_file_path.get_file() == "_editor_probe_optimize.tscn":
