@@ -57,6 +57,12 @@ signal rebuilt
 @export var show_surface_normals := false
 var geometry: TrackGeometry
 var _preview: Node3D
+# Editor session only. Toggling this must not recompile the road or dirty the scene.
+var _point_marks: Node3D
+var point_marks_visible := false:
+	set(value):
+		point_marks_visible = value
+		if is_instance_valid(_point_marks): _point_marks.visible = value
 var _floor_tiles: MeshInstance3D
 var _last := ""
 var _wait := 0.0
@@ -166,35 +172,38 @@ func refresh() -> void:
 			_direction_arrows()
 			_flight_lines()
 			_open_lanes()
+		_point_marks = Node3D.new()
+		_preview.add_child(_point_marks)
+		_point_marks.visible = point_marks_visible
 		var point_number := 0
 		for child in get_children():
 			if child is TrackPoint:
 				point_number+=1
 				var cue: String = child.cue_label()
 				if cue.is_empty():
-					_dot(child.position,Color(0.2,0.85,1),0.022)
-					_label(str(point_number),child.position,Color.WHITE,Vector2(0,44))
+					_dot(child.position,Color(0.2,0.85,1),0.012,_point_marks)
+					_label(str(point_number),child.position,Color.WHITE,Vector2(0,26),18,_point_marks)
 				else:
-					_dot(child.position,child.cue_color(),0.032)
-					_label("%d  •  %s" % [point_number,cue],child.position,child.cue_color(),Vector2(0,52))
+					_dot(child.position,child.cue_color(),0.016,_point_marks)
+					_label("%d  •  %s" % [point_number,cue],child.position,child.cue_color(),Vector2(0,32),20,_point_marks)
 			elif child is TrackBlocker or child is TrackMarker:
 				_dot(child.position,Color(1,0.55,0.2),0.014)
 		update_configuration_warnings()
 	_rebuild_seconds=(Time.get_ticks_msec()-started)/1000.0
 	rebuilt.emit()
 
-func _show_mesh(mesh: Mesh, color: Color) -> MeshInstance3D:
+func _show_mesh(mesh: Mesh, color: Color, parent: Node3D = _preview) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh=mesh
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color=color
 	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	mi.material_override=mat
-	_preview.add_child(mi)
+	parent.add_child(mi)
 	return mi
 
 ## Text that stays the same size on screen however far away the camera is.
-func _label(title: String,p: Vector3,color: Color,offset := Vector2.ZERO,text_size := 30) -> void:
+func _label(title: String,p: Vector3,color: Color,offset := Vector2.ZERO,text_size := 30,parent: Node3D = _preview) -> void:
 	var l := Label3D.new()
 	l.text=title
 	l.font_size=text_size
@@ -205,14 +214,14 @@ func _label(title: String,p: Vector3,color: Color,offset := Vector2.ZERO,text_si
 	l.offset=offset
 	l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	l.modulate=color
-	_preview.add_child(l)
+	parent.add_child(l)
 	l.position=p
 
 ## A round marker, also the same size on screen from any distance.
-func _dot(p: Vector3,color: Color,size: float) -> void:
+func _dot(p: Vector3,color: Color,size: float,parent: Node3D = _preview) -> void:
 	var quad := QuadMesh.new()
 	quad.size=Vector2.ONE*size
-	var mi := _show_mesh(quad,color)
+	var mi := _show_mesh(quad,color,parent)
 	var mat := mi.material_override as StandardMaterial3D
 	mat.albedo_texture=_round_texture()
 	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
