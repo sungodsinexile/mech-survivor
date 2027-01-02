@@ -1,6 +1,14 @@
 # FRAMECROSS · Dry Dock
 
-**Next run** — Does a rival make you change your line during the chase or on the way home?
+## Current question · Can saving boost buy a pass?
+
+- [x] Check shared tuning at 0c3ae0f. From cruise, 20 seconds of continuous forward boost left Medium with 4.56/6 energy at 504 km/h, Light 3.99 at 504 and Heavy 4.13 at 511. None touched armor. Isolated flat ground calculation in Godot at 60 Hz, no steering, contacts or AI. Hybrid sustain bills only applied thrust, so holding the ceiling costs little. Predictive AI also budgets a 40% armor reserve and a 0.25 start buffer. Equal speed leaves no closing advantage from extra fuel.
+- [ ] On the same Speedway straight, follow one same-frame rival. Compare holding boost with saving it until corner exit. Record entry gap, exit speeds, energy and gap before braking. Stop after a matched pair. Did saving energy create a passing opportunity? Keep tuning fixed.
+
+<details>
+<summary>Earlier Dry Dock checks · parked</summary>
+
+**Rival comparison** — Does a rival make you change your line during the chase or on the way home?
 
 Run the same grid twice with Momentum preview (D). Under **Esc → AI & Racecraft → Rival simulation**, choose **Reduce hidden rigs** and then **Directed pack**. Restart each run. Keep the cars, tuning and boss unchanged.
 
@@ -31,3 +39,5 @@ If nobody is close enough to matter, fix staging and rerun. If the pack makes do
 - [x] Hidden rig sleep, attack wake-up, and an optional director catch-up test.
 
 **Parked** — Wall kick until a line benefits from it, companion drone until a short callout has been tested, extra bosses and scripting tools. Keep the rhythmic car clusters and weightier attack sounds.
+
+</details>
