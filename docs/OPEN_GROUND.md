@@ -38,7 +38,11 @@ They can choose simple rails above floor or spanning a hole, provided the approa
 
 ## Checkpoints
 
-Automatic checkpoints stop 60 m short of open ground and carry on after it. For a long stretch, place your own: it shows as a frame to drive through, and a restart there finds the nearest clear floor. The start line has to be on road.
+By default, automatic checkpoints stop before open ground and resume on road. The start line needs road under it.
+
+Enable **Hybrid checkpoints** in Track Lab to fill in around hand-placed gates. Dry Dock uses this setting. On A to B tracks with **World boundaries**, the race also scans open ground before driving. It looks for wide, straight, clear restarts and skips jump approaches and landings. These extra gates use the world crossing limits and have no painted frame. Select an open point to see their distances into that stretch. Check the floor scan after moving props or changing guide height.
+
+Select a single road point and click **Add checkpoint here** to place a marker at the corresponding guide position. It stays there if you move the point later. Adjust the marker to cover all intended lines. A manually placed gate takes priority over nearby generated gates.
 
 ## Gap or open ground?
 
@@ -95,7 +99,7 @@ retain their previous behavior.
 1. Put the last approach point at the lip. Put the next point **where racers land**, several frames of travel down the deck. At 400 km/h a racer covers about 111 m each second. A point directly under a cliff can send the guide almost vertically downward. Track Lab flags open descents steeper than the floor scanner accepts.
 2. For a measured jump use **Gap** from lip to landing. For a drivable ramp keep **Open ground** on and follow its surface. Place intermediate points at changes of slope. Keep the guide on the deck beneath overhead rails so rivals can scan a grounded route.
 3. V2 road width accepts up to 1,000 m in the dock, Inspector and edge gizmo. Keep the guide only as wide as the useful racing corridor. A very large scan makes the grid coarser, and tight bends can narrow the compiled width. Select an open point to see scan resolution warnings, cyan route tiles and checkpoint fallback reports. The cyan path estimates clearance. The pilot also considers speed, rivals and rails.
-4. On a world-boundary track select a **Checkpoint** and choose **Opening → Use marker position**. Move the marker to the deck at the base of the opening. Set width and reach above and below it to cover both routes. Yaw turns the opening relative to guide heading. The blue rectangle shows where forward crossings count. The nearest guide sample sets order. Check this order after moving a marker near stacked routes. Adding the first manual checkpoint replaces all automatic ones.
+4. On a world-boundary track select a **Checkpoint** and choose **Opening → Use marker position**. Move the marker to the deck at the base of the opening. Set width and reach above and below it to cover both routes. Yaw turns the opening relative to guide heading. The blue rectangle shows where forward crossings count. The nearest guide sample sets order. Check this order after moving a marker near stacked routes. With **Hybrid checkpoints** off, the first manual gate replaces all automatic ones.
 5. Put checkpoints on settled floor after the landing. **Restart side** biases the fallback on open ground in metres from the guide, positive to the right. Orange marks the request. Select an open point to see the actual scanned fallback or a warning. The scan looks for clear floor up to 60 m back. If none exists, move the checkpoint before testing, since the default guide fallback may be airborne. A marker that excludes the ordinary driving line can still strand rivals. Test both routes in a pack.
 
 Recovery uses a small per-racer history (5 samples/s, up to 50); only grounded,

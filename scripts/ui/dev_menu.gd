@@ -266,6 +266,8 @@ func _ready() -> void:
 	_help(tuning, "Shared across frames: comfort, framing, tracking, position spring and controller feedback.")
 	var pilot := _tab("AI & Racecraft")
 	_help(pilot, "Predictive AI sliders affect policy A only. Rivals use Momentum preview (D) unless you choose another in Session.")
+	_select(pilot,"rival_detail","Rival simulation",["Full simulation","Reduce hidden rigs","Directed pack (Dry Dock test)"],func(i: int): Game.rival_detail_mode=i)
+	_help(pilot,"Directed pack brings trailing rivals back behind you on pursuit courses. Select before restarting a race for comparisons.")
 	_profile_check = _check(pilot,"Race CPU profiling overlay",Game.set_ai_profile)
 	_rig_lod_check = _check(pilot,"Distant rival foot IK optimization",func(on): Game.rig_ray_lod=on)
 	_rig_pose_check = _check(pilot,"Cached / distant blended poses (IK A/B)",func(on): Game.rig_pose_cache=on)
@@ -414,6 +416,7 @@ func _lab() -> Node:
 
 func _sync(sync_session := true) -> void:
 	_ai_debug_check.set_pressed_no_signal(Game.ai_debug)
+	_selectors["rival_detail"].select(Game.rival_detail_mode)
 	_profile_check.set_pressed_no_signal(Game.ai_profile)
 	_rig_lod_check.set_pressed_no_signal(Game.rig_ray_lod)
 	_rig_pose_check.set_pressed_no_signal(Game.rig_pose_cache)

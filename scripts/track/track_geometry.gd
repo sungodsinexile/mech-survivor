@@ -49,6 +49,8 @@ var length := 0.0
 var n := 0
 var start_s := 0.0
 var checkpoints := PackedFloat32Array()
+var hybrid_checkpoints := false
+var checkpoint_interval := 120.0
 ## Explicit world openings indexed by their guide sample. Default checkpoints have no entry.
 var custom_gates: Dictionary = {}
 ## A to B races only: where the run ends, in metres along the road. -1 on every other track.
@@ -123,6 +125,8 @@ func compile(layout: Node) -> void:
 	if version==2 and (not is_finite(section_speed) or section_speed<0.0 or not is_finite(section_charge) or section_charge<0 or section_charge>1):
 		section_errors.append("Invalid section entry speed or charge.")
 	var source := [VERSION, layout.get("checkpoint_spacing")]
+	hybrid_checkpoints = layout is TrackLayout and layout.hybrid_checkpoints
+	if hybrid_checkpoints: source.append("hybrid_checkpoints")
 	if version==2: source.append([V2_COMPILER_REVISION,closed,section_speed,section_charge])
 	# Only added for A to B races, so every older track keeps its fingerprint and its ghosts.
 	wall_brace = version==2 and bool(layout.get("wall_brace"))
@@ -191,6 +195,10 @@ func compile(layout: Node) -> void:
 	for i in points.size():
 		var p := points[i]
 		var next := points[(i+1)%points.size()]
+		if version==2 and p.segment_mode==TrackPoint.SHAPE_HANDLES and (closed or i<points.size()-1):
+			var chord := Vector2(next.position.x-p.position.x,next.position.z-p.position.z).normalized()
+			if p.outgoing_handle.normalized().dot(chord)<-0.9 or next.incoming_handle.normalized().dot(chord)>0.9:
+				report("%s → %s: a handle points backwards. Check for a loop in the guide." % [p.name,next.name],false,[str(p.name),str(next.name)])
 		if not p.position.is_finite():
 			report("%s: non-finite position." % p.name,true,[str(p.name)])
 		elif (closed or i<points.size()-1) and p.position.distance_to(next.position) < (12.0 if version==1 else 0.05):
@@ -356,12 +364,15 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 	if is_race and race_length<80.0:
 		session_issue("The finish must be at least 80 m after the start.",solo_errors,[])
 		return
-	var automatic := checkpoints.is_empty() and (closed or is_race)
+	var manual := checkpoints.duplicate()
+	var automatic := (hybrid_checkpoints or manual.is_empty()) and (closed or is_race)
 	if automatic:
 		var spacing := float(layout.get("checkpoint_spacing"))
 		if not is_finite(spacing) or spacing < 60.0 or spacing > 250.0:
 			errors.append("Checkpoint spacing must be 60–250 m.")
 			return
+		checkpoint_interval = spacing
+		checkpoints.clear()
 		var count := maxi(2, ceili(race_length/spacing))
 		for i in range(1,count):
 			checkpoints.append(distances[idx(start_s+race_length*i/count)])
@@ -373,7 +384,7 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 	var prev_s := start_s
 	if automatic and not (gaps.is_empty() and open_stretches.is_empty()):
 		# Move a checkpoint back to where a restart can still make the jump, or drop it. On open ground
-		# only you know what a good restart is, so automatic ones stop short of it.
+		# hybrid gates wait for LaneFloor to read the actual collision.
 		var kept := PackedFloat32Array()
 		var last_kept := 0.0
 		for s in checkpoints:
@@ -383,23 +394,35 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 			kept.append(distances[idx(start_s+d)])
 			last_kept=d
 		checkpoints=kept
-	elif not gaps.is_empty():
+	if automatic and not manual.is_empty():
+		var merged := Array(manual)
 		for s in checkpoints:
+			var room := true
+			for pinned in manual:
+				if absf(distance_from_start(s)-distance_from_start(pinned))<42.0:
+					room=false
+					break
+			if room: merged.append(s)
+		merged.sort_custom(func(a,b): return distance_from_start(a)<distance_from_start(b))
+		checkpoints=PackedFloat32Array(merged)
+	if not gaps.is_empty():
+		for s in manual:
 			if near_gap(s): report("Checkpoint at %s is too close to a gap. A restart there may not reach the far side." % location(idx(s)),false,segment_nodes(idx(s)))
 	if not gaps.is_empty() and near_gap(start_s): report("The start is too close to a gap for a standing start to clear it.",false,segment_nodes(idx(start_s)))
 	if in_open(start_s): session_issue("The start is on open ground. The grid needs road under it.",solo_errors,segment_nodes(idx(start_s)))
+	var scan_note := " before open-ground scan" if hybrid_checkpoints and world_boundaries and is_race and not open_stretches.is_empty() else ""
 	for s in checkpoints:
 		var d := distance_from_start(s)
 		if d-prev < 40.0 or race_length-d < 40.0:
 			session_issue("Checkpoints must be ≥40 m apart and away from start: %s / %s." % [location(idx(prev_s)),location(idx(s))],solo_errors,segment_nodes(idx(prev_s))+segment_nodes(idx(s)))
 			break
 		if d-prev > 300.0:
-			report("Checkpoint gap exceeds 300 m: %s / %s." % [location(idx(prev_s)),location(idx(s))],false,segment_nodes(idx(prev_s))+segment_nodes(idx(s)))
+			report("Checkpoint gap exceeds 300 m%s: %s / %s." % [scan_note,location(idx(prev_s)),location(idx(s))],false,segment_nodes(idx(prev_s))+segment_nodes(idx(s)))
 		prev = d
 		prev_s = s
 	var last_gate := finish_s if is_race else start_s
 	if (closed or is_race) and race_length-prev > 300.0:
-		report("Final checkpoint gap exceeds 300 m: %s / %s." % [location(idx(prev_s)),location(idx(last_gate))],false,segment_nodes(idx(prev_s))+segment_nodes(idx(last_gate)))
+		report("Final checkpoint gap exceeds 300 m%s: %s / %s." % [scan_note,location(idx(prev_s)),location(idx(last_gate))],false,segment_nodes(idx(prev_s))+segment_nodes(idx(last_gate)))
 	if not closed and not is_race:
 		if section_start<0: section_start=minf(6.0,length*0.1)
 		if section_end<0: section_end=length-minf(6.0,length*0.1)
@@ -442,6 +465,7 @@ func _compile_features(layout: Node, marks: Array[TrackMarker], bs: Array[TrackB
 		if is_race or round_sharp_joins: clearances.push_front([24.0,10.0])
 		for i in checkpoints.size():
 			var nominal := checkpoints[i]
+			if manual.has(nominal): continue
 			var before := start_s if i==0 else checkpoints[i-1]
 			var after := last_gate if i==checkpoints.size()-1 else checkpoints[i+1]
 			var found := false

@@ -132,6 +132,8 @@ var ai_profile := false
 var rig_ray_lod := true
 # A/B: cached analytic limb poses (visual only; independent of foot ray sampling).
 var rig_pose_cache := false
+# Session comparison. 0 full, 1 reduced hidden rigs, 2 directed pursuit pack.
+var rival_detail_mode := 1
 var race_profile := preload("res://scripts/race/race_profiler.gd").new()
 
 func set_ai_profile(on: bool) -> void:
@@ -155,6 +157,8 @@ func _ready() -> void:
 	# Startup override for reproducible probes; subsequent menu changes survive
 	# scene restarts rather than being overwritten by the command-line value.
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--rival-detail="):
+			rival_detail_mode = clampi(int(arg.get_slice("=",1)),0,2)
 		if arg == "--optimized-ik":
 			rig_pose_cache = true
 		elif arg == "--baseline-ik":

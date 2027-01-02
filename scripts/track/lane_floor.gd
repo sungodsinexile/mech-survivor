@@ -44,6 +44,33 @@ func scan(space: PhysicsDirectSpaceState3D, ignore: Array[RID] = []) -> void:
 	for open in geometry.open_stretches: _scan_stretch(open, spacing, space, ignore)
 
 
+## Only wide world gates can cover alternate routes. Keep the run-up and landing clear.
+func open_checkpoints() -> PackedFloat32Array:
+	var result := PackedFloat32Array()
+	if not geometry.hybrid_checkpoints or not geometry.world_boundaries or geometry.closed or geometry.finish_s < 0.0:
+		return result
+	var s := geometry.start_s
+	while s + geometry.checkpoint_interval < geometry.finish_s - 100.0:
+		s += geometry.checkpoint_interval
+		if _stretch_at(s).is_empty() or crosses_hole(s-120.0,s+420.0): continue
+		var i := geometry.idx(s)
+		if geometry.widths[i]<24.0 or absf(geometry.tangents[i].y)>0.22: continue
+		if geometry.tangents[geometry.idx(s-60.0)].dot(geometry.tangents[geometry.idx(s+60.0)])<0.985: continue
+		if not geometry.clear_spawn(s,10.0): continue
+		var clear := true
+		for gate in geometry.checkpoints:
+			if absf(gate-s)<60.0:
+				clear=false
+				break
+		if not clear: continue
+		for offset in [-6.0,0.0,6.0]:
+			if state_at(s,offset)!=CLEAR or not blocked(s-6.0,offset,s+32.0,offset).is_empty():
+				clear=false
+				break
+		if clear: result.append(s)
+	return result
+
+
 func _widest(open: Dictionary) -> float:
 	var widest := 2.0
 	var s: float = open.s0

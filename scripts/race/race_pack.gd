@@ -155,6 +155,8 @@ func _grid_transform(s: float, lateral: float) -> Transform3D:
 func set_running(running: bool, unlocked: bool) -> void:
 	for m in rivals:
 		var active: bool = float(records[m]["finish"]) < 0.0 and not m.race_recovering
+		if records[m].has("route_only"): continue
+		if not running or not active: m.model.reduced_presentation = false
 		m.set_physics_process(running and active)
 		if m.locked and unlocked and active and race.course.gap1<=race.course.gap0:
 			m.bot.begin_launch()
@@ -230,6 +232,7 @@ func _respawn(m: RacerMech, reason := "fall/reset", destroyed := false) -> void:
 	# Place_at clears speed and uses the same checkpoint/reset rules as P1.
 
 func tick(dt: float) -> void:
+	race.director.field.prepare(self)
 	var c := race.course
 	for m in rivals:
 		var rec: Dictionary = records[m]
@@ -241,6 +244,7 @@ func tick(dt: float) -> void:
 				_respawn(m,"armor depleted",true)
 				m.set_physics_process(true)
 			continue
+		if race.director.field.update(self,m,rec,dt): continue
 		rec["peak"] = maxf(float(rec["peak"]), m.kmh())
 		var s := m.progress_s
 		var previous: float = rec["previous_s"]

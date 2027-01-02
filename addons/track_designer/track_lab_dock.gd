@@ -283,7 +283,8 @@ func _build_track_settings() -> void:
 		func(i: int) -> void:
 			if i != TrackEdit.type_of(track): commit(TrackEdit.set_type(track, i)))
 	_type_help = _text(box, "", true)
-	_track_number(box, "Checkpoint every", "Distance between automatic checkpoints. Ignored once you place your own.", "checkpoint_spacing", 60, 250, 5, "m")
+	_track_number(box, "Checkpoint every", "Distance between automatic checkpoints. Manual gates replace automatic gates unless Hybrid checkpoints is enabled.", "checkpoint_spacing", 60, 250, 5, "m")
+	_track_toggle(box,"Hybrid checkpoints","Keep automatic gates around manual ones. On world-boundary A to B courses, use collision to find restarts on open ground too.","hybrid_checkpoints")
 	_moment_tools(box)
 	_track_toggle(box,"Wall brace","Hold jump into a wall to kick off. Tap just before contact for a stronger rebound.","wall_brace")
 	_track_toggle(box, "World boundaries", "Use explicit world Y and reset boxes instead of the road's height. Allows landing below the guide.", "world_boundaries")
@@ -738,6 +739,10 @@ func _moment_tools(box: VBoxContainer, point: TrackPoint = null) -> void:
 
 ## The road between this point and the next.
 func _show_stretch(box: VBoxContainer, point: TrackPoint) -> void:
+	_button(box,"Add checkpoint here","Pin a checkpoint to this position on the guide.",func() -> void:
+		var sample := track.geometry.sample_at_point(TrackEdit.points_of(track).find(point))
+		if sample < 0: return
+		commit(TrackEdit.place_item(track,TrackEdit.Item.CHECKPOINT,track.geometry.distances[sample],0.0,1.0)))
 	if not track.closed_circuit:
 		_choice(box,"Race cue","Place Ram at the intended intercept between Interloper enters and Escape. The first Ram overrides automatic vehicle timing for this pursuit.",TrackPoint.CUE_NAMES,
 			func() -> int: return point.race_cue,
@@ -911,7 +916,7 @@ func _show_gate(box: VBoxContainer, gate: TrackMarker) -> void:
 	_show_when(_choice(box,"Opening","World checkpoints keep their order along the guide.",["Snap to guide","Use marker position"],
 		func() -> int: return int(gate.custom_gate),
 		func(i: int) -> void: _set_property([gate],"custom_gate",i==1,"Change checkpoint opening")),world)
-	_show_when(_text(box,"Move the marker to the base of the opening. Blue shows the crossing limits. The nearest guide point sets order and heading. A manual checkpoint replaces automatic spacing.",true),custom)
+	_show_when(_text(box,"Move the marker to the base of the opening. Blue shows the crossing limits. The nearest guide point sets order and heading. Enable Hybrid checkpoints to retain automatic spacing.",true),custom)
 	for spec in [["Width","gate_width",1,2000,"m"],["Above","gate_above",1,1000,"m"],["Below","gate_below",0,1000,"m"],["Yaw from guide","gate_yaw",-89,89,"°"],["Restart side","restart_side",-500,500,"m"]]:
 		var property: String = spec[1]
 		_show_when(_number(box,spec[0],"",spec[2],spec[3],1,spec[4],

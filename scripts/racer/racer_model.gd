@@ -62,6 +62,10 @@ var _lod_ground_n := {}
 var _lod_stance := ""
 var _lod_sample_due := true
 var ik_pose_skipped := false
+# The director owns visibility and the look-ahead margin. An active strike
+# always wakes the rig since RigMoves emits its gameplay contact from apply().
+var reduced_presentation := false
+var presentation_asleep := false
 var _hidden_ticks := 0
 var _hidden_stance := ""
 var _own := 0.0            # 0..1, different for every racer, so a pack never strides in step
@@ -248,7 +252,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 ## Dust or sparks thrown up by a landing. power about 0.3 (light) to 1.8 (a stomp).
 func land_dust(normal: Vector3, velocity: Vector3, power: float) -> void:
-	if ghost or not is_inside_tree():
+	if ghost or not is_inside_tree() or _can_sleep():
 		return
 	var fx := MachineFx.of(self)
 	var hit := _ray(Vector3(0, 1.0, 0), Vector3(0, -2.5, 0))
@@ -274,10 +278,44 @@ func stop_at_wall(from: Vector3, to: Vector3) -> Vector3:
 
 
 # ------------------------------------------------------------------ each tick
+func _can_sleep() -> bool:
+	return reduced_presentation and mech is RacerMech and mech.is_rival and not ghost and not still and moves.current == ""
+
+
+func _wake_rig(st: Dictionary) -> void:
+	# The old pose might be kilometres away. Rebuild from current state without
+	# a phantom landing, a skate trail back to the last point or a false ignition.
+	_spr.clear()
+	_limb_cache.clear()
+	_invalidate_pose_lod()
+	_prev_v = st["v"]
+	_grounded = st["grounded"]
+	_was_boost = st["boost"]
+	_thrust = 1.0 if _was_boost else 0.0
+	_ignite = 0.0
+	_burn = 0.0
+	for s in SIDES:
+		_under[s] = "none"
+		_dust_due[s] = 0.0
+
+
 func _physics_process(dt: float) -> void:
 	var profiling := Game.ai_profile
 	var tick := Time.get_ticks_usec() if profiling else 0
+	if _can_sleep():
+		if not presentation_asleep:
+			presentation_asleep = true
+			_foot_at.clear()
+			for f in _main_flames: f.hide()
+			for f in _heel_flames: f.hide()
+			if is_instance_valid(_blade): _blade.hide()
+			ik_pose_skipped = true
+			ik_solves = 0
+			ik_cache_hits = 0
+		if profiling: Game.race_profile.add("rig",Time.get_ticks_usec()-tick)
+		return
 	var st := _read_mech()
+	if presentation_asleep: _wake_rig(st)
 	var tg := _stance(st, dt)
 	_react(tg, st, dt)
 	_place_body(tg)          # so moves know where the shoulders and hips are
@@ -293,6 +331,9 @@ func _physics_process(dt: float) -> void:
 	_update_blade()
 	targets = tg
 	_effects(st)
+	if presentation_asleep:
+		presentation_asleep = false
+		reset_physics_interpolation()
 	if profiling: Game.race_profile.add("rig",Time.get_ticks_usec()-tick)
 
 
@@ -519,7 +560,7 @@ func _ground(tg: RigTargets, dt: float) -> void:
 	# per-foot world raycasts. Hold the previous visual correction between
 	# staggered 20 Hz samples. Near racers, active attacks and P1 stay full rate.
 	var sample_ground := true
-	if Game.rig_ray_lod and mech is RacerMech and mech.is_rival and moves.current=="":
+	if not presentation_asleep and Game.rig_ray_lod and mech is RacerMech and mech.is_rival and moves.current=="":
 		var cam := get_viewport().get_camera_3d()
 		if cam!=null and cam.global_position.distance_squared_to(global_position)>140.0*140.0:
 			sample_ground = (Engine.get_physics_frames()+get_instance_id())%3==0
@@ -538,7 +579,7 @@ func _ground(tg: RigTargets, dt: float) -> void:
 				n = turn.inverse() * (global_basis.orthonormalized().inverse() * (hit["normal"] as Vector3))
 				if n.y < 0.5:
 					n = Vector3.UP
-		var k := 1.0 - exp(-45.0 * dt)
+		var k := 1.0 if presentation_asleep else 1.0 - exp(-45.0 * dt)
 		_ground_y[s] = lerpf(_ground_y[s], y, k)
 		_ground_n[s] = (_ground_n[s] as Vector3).lerp(n.normalized(), k).normalized()
 		tg.foot[s].y += _ground_y[s] * tg.planted[s]
@@ -574,7 +615,7 @@ func _invalidate_pose_lod() -> void:
 func _pose(tg: RigTargets, st: Dictionary) -> void:
 	var far := false
 	var hidden := false
-	if Game.rig_pose_cache and mech is RacerMech and mech.is_rival and not ghost and not still and moves.current == "" and st["name"] != "spin":
+	if not presentation_asleep and Game.rig_pose_cache and mech is RacerMech and mech.is_rival and not ghost and not still and moves.current == "" and st["name"] != "spin":
 		var cam := get_viewport().get_camera_3d()
 		if cam != null:
 			var offset := global_position - cam.global_position

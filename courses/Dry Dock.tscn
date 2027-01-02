@@ -843,6 +843,7 @@ point_count = 2
 script = ExtResource("1_m8epv")
 display_name = "Dry Dock"
 checkpoint_spacing = 240.0
+hybrid_checkpoints = true
 section_on_f6 = true
 geometry_version = 2
 closed_circuit = false
@@ -1583,8 +1584,8 @@ road_width = 248.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 3
-outgoing_handle = Vector2(-533.42474, 153.88458)
-incoming_handle = Vector2(182.99605, -52.78082)
+outgoing_handle = Vector2(182.99605, -52.78082)
+incoming_handle = Vector2(-533.42474, 153.88458)
 open_ground = true
 
 [node name="RoadPoint83" type="Marker3D" parent="." unique_id=871792725]
@@ -1594,8 +1595,8 @@ road_width = 248.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 3
-outgoing_handle = Vector2(-645.2268, 176.16039)
-incoming_handle = Vector2(535.5761, -146.22144)
+outgoing_handle = Vector2(535.5761, -146.22144)
+incoming_handle = Vector2(-645.2268, 176.16039)
 open_ground = true
 
 [node name="RoadPoint84" type="Marker3D" parent="." unique_id=1413597480]
@@ -1606,8 +1607,8 @@ road_width = 248.0
 left_wall = 0.0
 right_wall = 0.0
 segment_mode = 1
-outgoing_handle = Vector2(-1436.1289, 384.17548)
-incoming_handle = Vector2(646.1234, -172.84296)
+outgoing_handle = Vector2(646.1234, -172.84296)
+incoming_handle = Vector2(-1436.1289, 384.17548)
 open_ground = true
 
 [node name="RoadPoint80" type="Marker3D" parent="." unique_id=1115644897]
