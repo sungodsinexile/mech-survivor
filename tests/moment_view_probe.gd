@@ -31,10 +31,27 @@ func run(plugin: EditorPlugin, track: TrackLayout) -> void:
 		return
 	check("temporary backdrop",view.backdrop.get_parent() == stage and view.backdrop.owner == null)
 	var player := stage.get_node("AnimationPlayer") as AnimationPlayer
+	EditorInterface.get_selection().clear()
+	EditorInterface.get_selection().add_node(player)
+	EditorInterface.edit_node(player)
+	for i in 5: await tree.process_frame
+	check("camera preview stays in the dock scroll",dock._scroll.is_ancestor_of(view) and dock.get_combined_minimum_size().y < 135*EditorInterface.get_editor_scale())
+	var base := EditorInterface.get_base_control()
+	# The headless display reports a dummy 64 px window. Compare editor layout
+	# against the short test workspace requested on the command line.
+	var visible_timeline := false
+	for node in base.find_children("*","AnimationPlayerEditor",true,false):
+		if not node.is_visible_in_tree(): continue
+		var rect: Rect2 = node.get_global_rect()
+		print("Timeline ",rect)
+		visible_timeline = rect.size.y > 0 and rect.end.y <= 600*EditorInterface.get_editor_scale()
+	check("animation timeline fits short workspace",visible_timeline)
 	player.play("play")
 	player.pause()
-	for pair in [[0.1,"Vista/Glide","RoadPoint69"],[3.0,"Drop/Dive","RoadPoint82"],[5.0,"Finish/Goal","@finish"],[7.0,"Grid",""],[0.3,"Vista/Glide","RoadPoint69"]]:
-		player.seek(pair[0],true)
+	var clip := player.get_animation("play")
+	var cuts := clip.find_track(NodePath(".:shot"),Animation.TYPE_VALUE)
+	for pair in [[0,"Vista/Glide","RoadPoint69"],[1,"Drop/Dive","RoadPoint82"],[2,"Finish/Goal","@finish"],[3,"Grid",""],[0,"Vista/Glide","RoadPoint69"]]:
+		player.seek(clip.track_get_key_time(cuts,pair[0])+0.05,true)
 		await tree.process_frame
 		await tree.process_frame
 		check("cut "+pair[1],view.active == stage.get_node(pair[1]))

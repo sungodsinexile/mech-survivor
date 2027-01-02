@@ -123,7 +123,6 @@ func _ready() -> void:
 	_help(layout, "L1/R1: switch tabs   •   Esc / Select: close")
 
 	var session := _tab("Session")
-	_button(session, "Export campaign report", func(): _telemetry_status.text = Campaign.export_saved())
 	_help(session, "Set up your next run, then launch once. Resume / Esc discards unlaunched session choices.")
 	_select(session, "environment", "Environment", ["Race", "Piloting laboratory"], _select_environment)
 	_select(session, "frame", "Frame", ["Light", "Medium", "Heavy"], func(_i): _refresh_session())
@@ -153,19 +152,18 @@ func _ready() -> void:
 	_roster_controls.add_child(roster_buttons)
 	_button(roster_buttons,"All match player",func(): _set_pending_roster(_selectors["frame"].selected+1))
 	_button(roster_buttons,"Auto rotation",func(): _set_pending_roster(0))
+	var lineup := _drawer(_roster_controls,"Individual rival frames")
 	for i in range(Game.MAX_RACERS-1):
 		var key := "rival_frame_%d" % i
-		_select(_roster_controls,key,"Rival %02d" % (i+1),["Auto","Light","Medium","Heavy"],func(_i): pass)
+		_select(lineup,key,"Rival %02d" % (i+1),["Auto","Light","Medium","Heavy"],func(_i): pass)
 		_roster_rows.append(_selectors[key].get_parent())
-	_ai_debug_check = _check(_race_controls, "Predictive AI trajectory overlay", func(on): Game.ai_debug = on)
 	_clear_ghost = _button(_race_controls, "Clear solo best + ghost for current setup", _confirm_clear_ghost)
-	_button(session, "Quit game", func(): get_tree().quit())
 
+	var reference := _drawer(session,"Controller & keyboard")
 	var controls := GridContainer.new()
 	controls.columns = 3
 	controls.focus_mode = Control.FOCUS_ALL   # so a controller can scroll down to it
 	controls.add_theme_constant_override("h_separation", 18)
-	_help(session, "Controls")
 	for row: Array in [["", "Controller", "Keyboard"]] + CONTROLS:
 		for i in 3:
 			var cell := Label.new()
@@ -175,32 +173,36 @@ func _ready() -> void:
 				cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				cell.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			controls.add_child(cell)
-	_help(session, "* Right-stick vector mode: see Experiments. X (keyboard) = reverse thrust; combine Q/E or X with Z/C for diagonals.")
-	session.add_child(controls)
+	_help(reference, "* Right-stick vector mode: see Experiments. X (keyboard) = reverse thrust; combine Q/E or X with Z/C for diagonals.")
+	reference.add_child(controls)
+
+	_button(session, "Export campaign report", func(): _telemetry_status.text = Campaign.export_saved())
+	_button(session, "Quit game", func(): get_tree().quit())
 
 	var experiments := _tab("Experiments")
 	_experiment_save = _button(experiments, "Save settings as default", _save_experiment_defaults)
 	_experiment_status = _help(experiments, "Save to reload these experiment choices on next launch.")
 	_experiment_saved = Game.experiment_snapshot()
-	_help(experiments, "Only unfinished comparisons remain. Momentum handling and separate reserves are standard; choose the propulsion comparator below.")
-	_select(experiments, "boost_input", "Boost controls", ["Square + shoulders (baseline)", "Right stick (8-direction vectoring)", "Right stick (hybrid kick + sustain)"], func(i):
+	var boost := _drawer(experiments,"Boost controls & speed")
+	_select(boost, "boost_input", "Boost controls", ["Square + shoulders (baseline)", "Right stick (8-direction vectoring)", "Right stick (hybrid kick + sustain)"], func(i):
 		Game.boost_input_mode = Game.BOOST_INPUT_MODES[i]
 		_restart())
-	_help(experiments, "Vectoring: right stick up = sustained boost; other seven sectors = directional impulses (hold to repeat after cooldown). Left stick up or R2 = throttle. No camera look or Square/L1/R1 thrust in this mode. Uses existing Frame physics → Lateral thrust values.")
-	_help(experiments, "Hybrid: flick for a prepaid decaying kick; hold for sustained thrust in any sector. No new kick until you return to neutral and the shared ignition cooldown expires. Tune under Frame physics → Hybrid vectoring.")
-	_select(experiments, "boost_speed", "Boost speed regulation", ["Capped thrust (baseline)", "Resource-limited acceleration"], func(i):
+	_help(boost, "Vectoring: right stick up = sustained boost; other seven sectors = directional impulses (hold to repeat after cooldown). Left stick up or R2 = throttle. No camera look or Square/L1/R1 thrust in this mode. Uses existing Frame physics → Lateral thrust values.")
+	_help(boost, "Hybrid: flick for a prepaid decaying kick; hold for sustained thrust in any sector. No new kick until you return to neutral and the shared ignition cooldown expires. Tune under Frame physics → Hybrid vectoring.")
+	_select(boost, "boost_speed", "Boost speed regulation", ["Capped thrust (baseline)", "Resource-limited acceleration"], func(i):
 		Game.boost_speed_mode = Game.BOOST_SPEED_MODES[i]
 		_restart())
-	_help(experiments, "Resource-limited: paid forward thrust bypasses overspeed drag and can exceed the old boost cap. A generous 2x cruise-speed thrust ceiling remains for testing; ordinary drag resumes on release. Applies equally to rivals.")
-	_select(experiments, "starting_energy", "Starting energy", ["Full (baseline)", "Empty"], func(i):
+	_help(boost, "Resource-limited: paid forward thrust bypasses overspeed drag and can exceed the old boost cap. A generous 2x cruise-speed thrust ceiling remains for testing; ordinary drag resumes on release. Applies equally to rivals.")
+	var energy := _drawer(experiments,"Energy & armor")
+	_select(energy, "starting_energy", "Starting energy", ["Full (baseline)", "Empty"], func(i):
 		Game.start_energy_empty = i == 1
 		_restart())
-	_select(experiments, "armor_propulsion", "Armor-backed propulsion", ["Unrestricted (baseline)", "Active boost only"], func(i):
+	_select(energy, "armor_propulsion", "Armor-backed propulsion", ["Unrestricted (baseline)", "Active boost only"], func(i):
 		Game.armor_active_only = i == 1
 		_restart())
-	_help(experiments, "Empty + Active boost only gives a charge-up opening. Full armor; no recharge during countdown. Release to end armor-backed commitment; next start requires the ignition-cost mark. Authored section entry charge is unchanged.")
+	_help(energy, "Empty + Active boost only gives a charge-up opening. Full armor; no recharge during countdown. Release to end armor-backed commitment; next start requires the ignition-cost mark. Authored section entry charge is unchanged.")
 	var recharge_row := HBoxContainer.new()
-	experiments.add_child(recharge_row)
+	energy.add_child(recharge_row)
 	_boost_recharge_label = Label.new()
 	recharge_row.add_child(_boost_recharge_label)
 	_boost_recharge = HSlider.new()
@@ -213,28 +215,31 @@ func _ready() -> void:
 		Game.boost_recharge_scale = value
 		_boost_recharge_label.text = "Recharge while boosting: %d%%" % roundi(value * 100.0)
 		_sync_experiment_status())
-	_help(experiments, "100% preserves current energy recharge; 0% stops recharge during a committed boost. Armor recharge and impact delay unchanged. Restart the race for a clean comparison.")
-	_select(experiments, "road", "Road contact", ["Road hold (crests can throw you)", "Floor snap (old: stuck to the road)"], func(i):
+	_help(energy, "100% preserves current energy recharge; 0% stops recharge during a committed boost. Armor recharge and impact delay unchanged. Restart the race for a clean comparison.")
+	var contact := _drawer(experiments,"Road contact")
+	_select(contact, "road", "Road contact", ["Road hold (crests can throw you)", "Floor snap (old: stuck to the road)"], func(i):
 		Game.road_mode = Game.ROAD_MODES[i]
 		_restart())
-	_help(experiments, "Applies to you and every rival. Tune each frame under Frame physics → Road contact.")
-	_select(experiments, "contact", "Combat experiment", ["Enhanced contact", "Contextual melee (blade + shove)", "Reflexive shove"], func(i):
+	_help(contact, "Applies to you and every rival. Tune each frame under Frame physics → Road contact.")
+	var combat := _drawer(experiments,"Shoves & weapons")
+	_select(combat, "contact", "Combat experiment", ["Enhanced contact", "Contextual melee (blade + shove)", "Reflexive shove"], func(i):
 		Game.contact_mode = Game.CONTACT_MODES[i]
 		_restart())
-	_help(experiments, "Reflexive shove: position alongside a rival at speed. Free, once per encounter; mass and existing shove tuning apply. Manual melee remains available when ranged fire is off.")
-	_select(experiments, "ranged", "Forward ranged weapon", ["Off", "On"], func(i):
+	_help(combat, "Reflexive shove: position alongside a rival at speed. Free, once per encounter; mass and existing shove tuning apply. Manual melee remains available when ranged fire is off.")
+	_select(combat, "ranged", "Forward ranged weapon", ["Off", "On"], func(i):
 		Game.ranged_enabled = i == 1
 		_restart())
-	_select(experiments, "ranged_mode", "Ranged weapon prototype", ["Precision pulse", "Lock-on pulse", "Lock-on concussion"], func(i):
+	_select(combat, "ranged_mode", "Ranged weapon prototype", ["Precision pulse", "Lock-on pulse", "Lock-on concussion"], func(i):
 		Game.ranged_mode = Game.RANGED_MODES[i]
 		_restart())
-	_select(experiments, "ai_ranged", "Rivals use ranged weapon", ["Off", "On"], func(i):
+	_select(combat, "ai_ranged", "Rivals use ranged weapon", ["Off", "On"], func(i):
 		Game.ai_ranged_enabled = i == 1
 		_restart())
-	_help(experiments, "R1 / F fires in vector or hybrid mode. Circle / F retains fire in legacy buttons mode (R1 is lateral thrust there). Lock-on: cyan target + alert means a shot is available; assisted shots require a valid target and lead once, then fly straight. Precision is the old free-fire comparator. Concussion throws rivals sideways. Tune in Frame physics → Combat.")
-	_blade_stats = _help(experiments, "")
+	_help(combat, "R1 / F fires in vector or hybrid mode. Circle / F retains fire in legacy buttons mode (R1 is lateral thrust there). Lock-on: cyan target + alert means a shot is available; assisted shots require a valid target and lead once, then fly straight. Precision is the old free-fire comparator. Concussion throws rivals sideways. Tune in Frame physics → Combat.")
+	_blade_stats = _help(combat, "")
+	var respawn := _drawer(experiments,"Destruction & recovery")
 	var recovery_row := HBoxContainer.new()
-	experiments.add_child(recovery_row)
+	respawn.add_child(recovery_row)
 	_recovery_delay_label=Label.new()
 	recovery_row.add_child(_recovery_delay_label)
 	_recovery_delay=HSlider.new()
@@ -247,7 +252,7 @@ func _ready() -> void:
 		Game.race_recovery_delay=value
 		_recovery_delay_label.text="Destruction recovery: %.2fs" % value
 		_sync_experiment_status())
-	_help(experiments,"Same non-driving delay for player and AI after armor depletion. Falls and manual resets unchanged.")
+	_help(respawn,"Same non-driving delay for player and AI after armor depletion. Falls and manual resets unchanged.")
 	var lab_experiments := VBoxContainer.new()
 	lab_experiments.name = "LabExperiments"
 	experiments.add_child(lab_experiments)
@@ -265,32 +270,35 @@ func _ready() -> void:
 	_button(tuning, "Camera & vibration", _open_camera_panel)
 	_help(tuning, "Shared across frames: comfort, framing, tracking, position spring and controller feedback.")
 	var pilot := _tab("AI & Racecraft")
-	_help(pilot, "Predictive AI sliders affect policy A only. Rivals use Momentum preview (D) unless you choose another in Session.")
 	_select(pilot,"rival_detail","Rival simulation",["Full simulation","Reduce hidden rigs","Directed pack (Dry Dock test)"],func(i: int): Game.rival_detail_mode=i)
 	_help(pilot,"Directed pack brings trailing rivals back behind you on pursuit courses. Select before restarting a race for comparisons.")
-	_profile_check = _check(pilot,"Race CPU profiling overlay",Game.set_ai_profile)
-	_rig_lod_check = _check(pilot,"Distant rival foot IK optimization",func(on): Game.rig_ray_lod=on)
-	_rig_pose_check = _check(pilot,"Cached / distant blended poses (IK A/B)",func(on): Game.rig_pose_cache=on)
-	_help(pilot,"Measures cumulative AI, physics queries and rig CPU time; input includes AI time. Reset by toggling off/on.")
-	_pilot_slider(pilot,"Prediction horizon (seconds)","horizon",1.5,4.0,0.1)
-	_pilot_slider(pilot,"Replan interval (seconds)","replan",0.15,0.8,0.05)
-	_pilot_slider(pilot,"Extra clearance (metres)","margin",0.4,4.0,0.1)
-	_pilot_slider(pilot,"Grip confidence","confidence",0.45,1.0,0.05)
-	_pilot_slider(pilot,"Charge reserve (fraction)","reserve",0.0,0.8,0.05)
-	_pilot_slider(pilot,"Armor reserve (hybrid)","armor_reserve",0.1,1.0,0.05)
-	var efficient := _check(pilot,"Efficient open-road propulsion",func(on): Game.pilot_settings.efficient_propulsion=on)
+	var performance := _drawer(pilot,"Performance & limb IK")
+	_profile_check = _check(performance,"Race CPU profiling overlay",Game.set_ai_profile)
+	_rig_lod_check = _check(performance,"Distant rival foot IK optimization",func(on): Game.rig_ray_lod=on)
+	_rig_pose_check = _check(performance,"Cached / distant blended poses (IK A/B)",func(on): Game.rig_pose_cache=on)
+	_help(performance,"Measures cumulative AI, physics queries and rig CPU time; input includes AI time. Reset by toggling off/on.")
+	var predictive := _drawer(pilot,"Predictive driver (A)")
+	_help(predictive, "Predictive AI sliders affect policy A only. Rivals use Momentum preview (D) unless you choose another in Session.")
+	_ai_debug_check = _check(predictive, "Predictive AI trajectory overlay", func(on): Game.ai_debug = on)
+	_pilot_slider(predictive,"Prediction horizon (seconds)","horizon",1.5,4.0,0.1)
+	_pilot_slider(predictive,"Replan interval (seconds)","replan",0.15,0.8,0.05)
+	_pilot_slider(predictive,"Extra clearance (metres)","margin",0.4,4.0,0.1)
+	_pilot_slider(predictive,"Grip confidence","confidence",0.45,1.0,0.05)
+	_pilot_slider(predictive,"Charge reserve (fraction)","reserve",0.0,0.8,0.05)
+	_pilot_slider(predictive,"Armor reserve (hybrid)","armor_reserve",0.1,1.0,0.05)
+	var efficient := _check(predictive,"Efficient open-road propulsion",func(on): Game.pilot_settings.efficient_propulsion=on)
 	efficient.set_pressed_no_signal(Game.pilot_settings.efficient_propulsion)
-	_help(pilot,"Sustain useful thrust near the ceiling instead of repeatedly paying ignition costs. Disable for the Phase 5 comparison.")
-	_pilot_slider(pilot,"Extra energy before AI starts boost","boost_start_buffer",0.0,1.0,0.05)
-	_help(pilot,"Wait for a worthwhile fresh burst; already committed boost can still use armor. Zero restores the old start policy.")
-	var familiar := _check(pilot,"Extended preview after first lap",func(on): Game.pilot_settings.familiarity=on)
+	_help(predictive,"Sustain useful thrust near the ceiling instead of repeatedly paying ignition costs. Disable for the Phase 5 comparison.")
+	_pilot_slider(predictive,"Extra energy before AI starts boost","boost_start_buffer",0.0,1.0,0.05)
+	_help(predictive,"Wait for a worthwhile fresh burst; already committed boost can still use armor. Zero restores the old start policy.")
+	var familiar := _check(predictive,"Extended preview after first lap",func(on): Game.pilot_settings.familiarity=on)
 	familiar.set_pressed_no_signal(Game.pilot_settings.familiarity)
-	var escape := _check(pilot,"Active blocked-corridor recovery",func(on): Game.pilot_settings.active_escape=on)
+	var escape := _check(predictive,"Active blocked-corridor recovery",func(on): Game.pilot_settings.active_escape=on)
 	escape.set_pressed_no_signal(Game.pilot_settings.active_escape)
-	_pilot_slider(pilot,"Advanced crest hold allowance","crest_hold_fraction",0.0,0.8,0.05)
-	_help(pilot,"Fraction of real road-hold pull considered by the advanced speed candidate; 0 restores the gravity-only cap.")
-	var ai_status := _help(pilot,"")
-	_button(pilot,"Save predictive AI settings",func(): ai_status.text=Game.pilot_settings.save())
+	_pilot_slider(predictive,"Advanced crest hold allowance","crest_hold_fraction",0.0,0.8,0.05)
+	_help(predictive,"Fraction of real road-hold pull considered by the advanced speed candidate; 0 restores the gravity-only cap.")
+	var ai_status := _help(predictive,"")
+	_button(predictive,"Save predictive AI settings",func(): ai_status.text=Game.pilot_settings.save())
 	_button(tuning, "Sound mixer", func(): _open_panel(Sfx.mixer))
 	_help(tuning, "Bus and individual sound levels, preview, mute and audio file sync.")
 
@@ -345,13 +353,33 @@ func _ready() -> void:
 	_help(_visual_controls, "Armor and boost gauges while nothing is happening. They always turn solid when spent, hit or low.")
 	var lab_notice := _help(visuals, "Visual style and race HUD are available on race courses. Camera comfort settings are under Tuning.")
 	lab_notice.name = "LabNotice"
-	_build_effects(visuals)
+	_build_effects(_drawer(visuals,"Speed & machine effects"))
 	_visual_saved = _visual_snapshot()
 	# Keep the single launch action visible even when session options scroll.
 	_launch = _button(layout, "OK — Launch / restart run", _launch_session)
 	layout.move_child(_launch, layout.get_child_count() - 2)
 	_tabs.tab_changed.connect(func(index): _launch.visible = index == 0)
 	visible = false
+
+
+# A stable focus target for controller navigation. Keep the contents alive
+# when folded so pending session edits and slider state survive tab changes.
+func _drawer(parent: Control, title: String) -> VBoxContainer:
+	var toggle := Button.new()
+	toggle.text = "+   " + title
+	toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	toggle.custom_minimum_size.y = 40
+	toggle.toggle_mode = true
+	toggle.add_theme_color_override("font_color",Color("9edbe9"))
+	parent.add_child(toggle)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation",10)
+	body.hide()
+	parent.add_child(body)
+	toggle.toggled.connect(func(expanded: bool):
+		body.visible = expanded
+		toggle.text = ("−   " if expanded else "+   ") + title)
+	return body
 
 
 func _tab(title: String) -> VBoxContainer:
@@ -536,7 +564,6 @@ func _ink_edited() -> void:
 ## One switch per effect with its sliders under it, built from FxSettings.
 func _build_effects(parent: Control) -> void:
 	var fx := Game.fx_settings
-	_help(parent, "SPEED AND MACHINE EFFECTS").modulate = Color(1.0, 0.85, 0.5)
 	_help(parent, "Open this menu mid-drift: effects freeze on screen and change as you adjust them. Raised amounts and sliding extra show once you drive on.")
 	var actions := HBoxContainer.new()
 	parent.add_child(actions)

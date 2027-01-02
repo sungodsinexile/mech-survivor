@@ -5,9 +5,9 @@ Track Lab makes closed circuits, A to B races and test roads. Use the **Track La
 ## Make a track
 
 1. Open the dock with the **Track Lab** button above the 3D view.
-2. Press **New track**, type a name, pick a type and press **Create track**. You get a small track that already drives. "Folder/name" puts it in a subfolder.
-3. Add road from **Build road**, or drag the numbered points.
-4. Press **Drive track**. F8 returns to the editor.
+2. Press **New**, type a name, pick a type and press **Create track**. You get a small track that already drives. "Folder/name" puts it in a subfolder.
+3. Add road from **Build → Build road**, or drag the numbered points.
+4. Press **Drive**. F8 returns to the editor.
 
 | Type | What it is |
 |---|---|
@@ -15,7 +15,7 @@ Track Lab makes closed circuits, A to B races and test roads. Use the **Track La
 | A to B race | The road has two ends. One run from start to finish, solo or with rivals. |
 | Test road | An open strip for trying one feature. Solo only, no finish and no records. |
 
-Change the type at any time under **Track settings**. The road stays where it is. **Copy of the open track** in the New track list makes a variant to experiment on.
+Change the type at any time under **Setup → Course**. The road stays where it is. **Copy of the open track** in the New track list makes a variant to experiment on.
 
 ## Direct a Moment
 
@@ -23,17 +23,17 @@ V2 courses support an opening before countdown and one-shot cuts along the road.
 
 ### First shot in Dry Dock
 
-1. Open **Track settings → Preview opening**. An empty slot previews the 8-second flyby without assigning it. Enable rivals to see the grid. Enter or Start skips to the normal countdown. F8 stops the test.
+1. Open **Setup → Opening cinematic → Preview opening**. An empty slot previews the flyby without assigning it. Enable rivals to see the grid. Enter or Start skips to the normal countdown. F8 stops the test.
 2. Choose **Copy** beside the opening slot and save the course. This assigns a new .tres and .tscn under cinematics. Undo restores the old assignment and keeps the files. **Edit scene** opens the assigned scene, or the shared sample if the slot is empty. Copy before changing shared assets.
 3. From the **course tab**, click **Edit scene**. Keep Track Lab visible in the cinematic tab. Click **Select AnimationPlayer**, choose **play** and scrub. The dock monitor follows the current shot. Click **Select shot camera**, then press **F** over the 3D view to frame it. Key position, rotation and FOV. Return to **Select AnimationPlayer** for the next cut.
 4. The sample pans over RoadPoint69, dives at RoadPoint82, shows the finish and looks back at the grid. On the scene root, edit **Anchors** to map each pivot to a different point by its exact node name, or use `@finish`. Moving a point moves its shot. Update the mapping if you rename a point. A missing anchor warns and leaves the pivot local.
-5. Save the cinematic. Return to the course and use **Preview opening** for the actual racers, captions, effects and race lighting. **Drive track** includes the opening only once assigned. Section tests and **Drive from point** bypass it.
+5. Save the cinematic. Return to the course and use **Preview opening** for the actual racers, captions, effects and race lighting. **Drive** includes the opening only once assigned. Section tests and **Drive from point** bypass it.
 
 **Where did the scenery go?** The FileSystem opens a reusable cinematic by itself. Opening the course in another tab does not link them. Use **Edit scene** on the track to load or refresh its temporary backdrop, including unsaved layout edits. This works even if the cinematic is already open. The backdrop is aligned to the current shot, so scrub to a camera's cut before editing it. Only the active camera's surroundings are positioned for preview. The snapshot includes visible meshes, the generated road and directional light. It stays out of the saved cinematic. For open ground or a moving player the preview origin is an estimate based on the road guide.
 
 ### On the road
 
-Select a single point. For an independent scene, leave **Race cue** at **None** and assign a Moment, or use **Copy** to start from the flyby. For a pursuit, select **Interloper enters** and pair it with **Escape**. An empty entry slot uses the shared Interloper. Use **Copy** for local changes. Click the assigned resource to tune skipping, braking, release text and music. **Preview moment** saves the course and starts a solo test at the cue without the approach. A clear spawn is required. For real braking speed and airborne behavior, drive in from an earlier point.
+Select a single point and expand **Edit → Checkpoint & race cue**. For an independent scene, leave **Race cue** at **None** and assign a Moment, or use **Copy** to start from the flyby. For a pursuit, select **Interloper enters** and pair it with **Escape**. An empty entry slot uses the shared Interloper. Use **Copy** for local changes. Click the assigned resource to tune skipping, braking, release text and music. **Preview moment** saves the course and starts a solo test at the cue without the approach. A clear spawn is required. For real braking speed and airborne behavior, drive in from an earlier point.
 
 Standalone scenes pause the field and preserve velocity unless **Emergency brake** is enabled. They play once per race on forward crossing outside active pursuits. Leave space for a grounded trigger and avoid overlapping cues. Pursuits always brake for their reveal. **Silence music** pauses the playlist for the cut. **Chase music** optionally takes over until Escape. Use a looping stream on the Music bus. With no replacement, the playlist resumes on release.
 
@@ -50,7 +50,7 @@ On an open V2 road, select one road point at a time in Track Lab.
 
 1. Give the player a clear run out of the last technical corner. Set **Race cue → Interloper enters** on the point where the highway opens.
 2. Set **Race cue → Escape** on a later point before the drop. An unmatched cue produces a warning and no chase. The pair follows those points when you reshape the road.
-3. Save and **Drive track** with rivals. For a short iteration, drive from a point before the entry. On Dry Dock, start from RoadPoint68 to see the cutaway at RoadPoint69. Starting inside the interval skips directly to pursuit.
+3. Save and **Drive** with rivals. For a short iteration, drive from a point before the entry. On Dry Dock, start from RoadPoint68 to see the cutaway at RoadPoint69. Starting inside the interval skips directly to pursuit.
 4. Compare coasting with overboost. Watch whether the player chooses to flee and can still read the next car or post as the camera pulls back. Leave a clear sightline on the left for the reveal.
 
 With the default resource, the first forward crossing pauses the race clock and rival physics for a 5.3 second reveal. **Enter / Start** skips to **RUN!**, which returns control immediately. There is no second countdown. The rider who skids into view is a cinematic double and cannot affect places or checkpoints. Crossing the same cue again after a reset does not replay the cutaway. If P1 is in the air, grinding or spinning at entry, the director waits up to 120 m for a safe stop, then continues the chase without interrupting the maneuver.
@@ -65,7 +65,7 @@ Select the **Interloper enters** point and use **Preview moment**. Skip the reve
 - **Spacing.** The attacker keeps the full warning and skips cars that arrive too soon after recovery. Faster runs can therefore see fewer charges. If you want a particular car to get an attack, leave room before it or use explicit Ram points. The attacker tracks the player, so the pilot must still bait the attack and dodge.
 - **Fallback.** If no reachable car is found or Use Ram Targets is off, **Charge Beats** are fractions of the entry-to-Escape distance. For example, 0.35 means 35% along that stretch. The default fallback is 35%, 54%, 73% and 92%. Marked vehicles still count for impacts in manual and fallback modes.
 - **Write your own script.** Select an intermediate road point and choose **Race cue → Ram**. The first explicit cue replaces the entire default list for that pursuit. Add one point per intended intercept. Aim for about 400–500 m between cues at full speed. The director anticipates contact from current speed, shortening the tracking phase when necessary. A missed or already passed cue is skipped. Acceleration, braking and recovery shift the actual crossing.
-- **Set up a counter.** Select individual car roots or Track Lab blockers, together if desired. Under **Selected**, check **Interloper ram target** and save. Place a car about 40–60 m beyond the intended intercept, leaving an open lane alongside. Line up with the car while targeted and dodge on commitment. Each pass can score one counter. A car needs a visible MeshInstance3D or a mesh child. An entire combined street or MultiMesh scatter layer is unsuitable. The tag adds no player collision. The ram checks a swept segment against mesh bounds that turn with the car, widened by **Counter Margin**. Once past you it drifts up to 14 m to hit the car square. Cars stay intact.
+- **Set up a counter.** Select individual car roots or Track Lab blockers, together if desired. Under **Edit**, check **Interloper ram target** and save. Place a car about 40–60 m beyond the intended intercept, leaving an open lane alongside. Line up with the car while targeted and dodge on commitment. Each pass can score one counter. A car needs a visible MeshInstance3D or a mesh child. An entire combined street or MultiMesh scatter layer is unsuitable. The tag adds no player collision. The ram checks a swept segment against mesh bounds that turn with the car, widened by **Counter Margin**. Once past you it drifts up to 14 m to hit the car square. Cars stay intact.
 - **Tune.** Copy the entry Moment for a local variant. Open the resource's **Ramming** group for timing, relative closing speed in m/s, damage fraction, recovery, default beats and counter threshold. Disable charges for a presentation-only pursuit. Defaults give 1.1 s tracking, about 0.6 s from lock to contact, and 35% maximum armor damage, halved on a graze. Armor recharge pauses during the threat. Energy and armor-powered boost still work. Two counters disable the machine. **Hit Width** is how much of the painted 16 m lane really hurts. Dry Dock uses 1.9 s tracking, 1.2 s to dodge, 10 m hit width and five counters. The attack never targets rivals.
 - **Failure.** Destruction during the threat restores the player's entry position, resources and checkpoint history after the regular recovery delay. The cutaway stays skipped. Time and rivals continue. Section starts inside the chase use their own entry state.
 - **Race log.** Look for ram_skipped, ram_tracking, ram_commit, ram_hit, ram_miss, ram_counter and ram_disabled. Run the scripted trajectory probe with `godot --headless --fixed-fps 60 -- --course=custom_Dry%20Dock --test=res://tests/ram_probe.gd`. Add `--fast` for 600 km/h.
@@ -93,11 +93,11 @@ With automatic targets, the director can repeat the gun and missile sequence aft
 
 On tracks using **World boundaries**, hold throttle while pinned to recover automatically after roughly 1.8 seconds. Coasting and braking do not request a reset. Recovery looks for a supported, unoccupied position at least 12 m back in the current checkpoint interval, then falls back to the checkpoint. Section tests restart at section entry. Rivals probe scenery, try steering and sideways thrust, then look for another clear approach behind the obstruction. Look for `trapped` reset events in the race export.
 
-**Track settings → Wall brace** is an optional V2 experiment. Hold jump through impact to rebound. Press jump in the final 0.18 seconds before contact for a stronger kick. The release stays within 75° of the road direction on either side. When the wall blocks the whole available arc, the frame pops up facing downtrack. No input leaves normal wall impacts in place. Compare the same corner with this disabled before deciding whether to keep it.
+**Setup → Course → Wall brace** is an optional V2 experiment. Hold jump through impact to rebound. Press jump in the final 0.18 seconds before contact for a stronger kick. The release stays within 75° of the road direction on either side. When the wall blocks the whole available arc, the frame pops up facing downtrack. No input leaves normal wall impacts in place. Compare the same corner with this disabled before deciding whether to keep it.
 
 ## Speed up large course saves and loads
 
-Save the course under `res://courses/`, then choose **Track Lab → Track settings → Optimize scene**.
+Save the course under `res://courses/`, then choose **Setup → Scene maintenance → Optimize scene**.
 Save again with **Ctrl+S** and commit both the `.tscn` and its sibling `<course>_collision/` folder.
 Keep the course in text format so Track Lab can discover it and Git can show layout edits.
 
@@ -111,18 +111,18 @@ references and leaves the files on disk for redo. Keep files referenced by any c
 ### Make room for an encounter
 
 1. Select the first point **after** the stretch you want to lengthen. Ctrl-select any scenery groups, gates, blockers or reset volumes that should move with it in the Scene tree. Choose direct children of the track root, leaving unrelated landmarks alone.
-2. In **Selected → Move / rotate section…**, choose the final point in **Through**. One selected point defaults to the rest of the road. Selecting two uses the entire range between them, in scene order. Circuit ranges stop at the last point without wrapping.
+2. In **Edit → Insert or move points → Move / rotate section…**, choose the final point in **Through**. One selected point defaults to the rest of the road. Selecting two uses the entire range between them, in scene order. Circuit ranges stop at the last point without wrapping.
 3. Set relative X/Y/Z distances in metres and an optional Y turn in degrees about the first point. Enable **Include selected scenery / markers** if wanted. **Apply section move** is one undo step. Check both connecting bends afterwards. Rebuild any affected scatter layers, which store fixed placements.
 4. Select the point before the newly opened space. Set the count beside **Insert after selected** and insert 1–16 points. One inserts at the midpoint. Intervals divide the curve parameter, so actual distances can vary. The road may smooth itself again. Open stretches stay open. Gaps need a road shape before subdivision.
 5. Drive from the preceding bend. At 400 km/h, 1,100 m buys about ten seconds. Test the approach before adding scenery.
 
 ### Estimate how long a section plays
 
-Open **Speed preview → Show seconds ahead in 3D** and set a speed (default 400 km/h). Pick a point for the distance, time and elevation change to its neighbour. Shift-select more points to measure from the first to the last in road order. Pink marks show where 1, 2, 3 and 5 seconds of travel would take you from the first point. They stop at the guide end or one lap. This assumes constant speed along the guide, including through open ground and jumps. Verify the actual racing line in Drive Track. The preview stays out of saved scenes.
+Open **Test → Speed preview → Show seconds ahead in 3D** and set a speed (default 400 km/h). Pick a point for the distance, time and elevation change to its neighbour. Shift-select more points to measure from the first to the last in road order. Pink marks show where 1, 2, 3 and 5 seconds of travel would take you from the first point. They stop at the guide end or one lap. This assumes constant speed along the guide, including through open ground and jumps. Verify the actual racing line in Drive Track. The preview stays out of saved scenes.
 
 ### Shape land around the road
 
-Select a road point, then **Build road → Add terrain region**. A separate 1 km square is centered on that point. This leaves imported landscapes untouched. Hide or move overlapping scenery and disable its collision on a test copy if needed. A region is a new surface, not a modifier for a Blender mesh.
+Select a road point, then **Build → Build road → Add terrain region**. A separate 1 km square is centered on that point. This leaves imported landscapes untouched. Hide or move overlapping scenery and disable its collision on a test copy if needed. A region is a new surface, not a modifier for a Blender mesh.
 
 - In the Inspector, set **Size**, **Base Height**, **Relief**, **Surface Material** and optional grayscale **Heightmap**. Black adds zero and white adds **Height Range**. Use position and Y rotation. Keep node scale at one and the region upright.
 - Add **TerrainStamp** children for hills, flat pads and slopes. These apply in child order after the heightmap. The final road fit follows the compiled built road, including width, elevation and banking.
@@ -132,11 +132,11 @@ Select a road point, then **Build road → Add terrain region**. A separate 1 km
 
 ### Test a turn
 
-**Selected → Add scatter → Source → Chevron boards**. Pick the outside edge and set **Point to** manually in the direction of travel. Try 6 m height, 30 m spacing and a vertical offset above the barrier. These fixed-colour signs have no collision. Use **Rebuild scatter** after moving the road.
+**Edit → Scatter layers → Add scatter → Source → Chevron boards**. Pick the outside edge and set **Point to** manually in the direction of travel. Try 6 m height, 30 m spacing and a vertical offset above the barrier. These fixed-colour signs have no collision. Use **Rebuild scatter** after moving the road.
 
 ## Dress a road with scatter
 
-Select one V2 road point and open **Add scatter**. **Stretches** counts outgoing segments from that point. Under **Source**, choose a generated profile or **Mesh / kit**. For imported props, choose **Mesh** for a single imported OBJ or **Kit folder** for a seeded mix of meshes directly inside a project folder. Use the optional name filter to include any matching term, such as `post,box`. Press **Generate scatter** and save the course. Each layer is a single undoable edit.
+Select one V2 road point and open **Edit → Scatter layers → Add scatter**. **Stretches** counts outgoing segments from that point. Under **Source**, choose a generated profile or **Mesh / kit**. For imported props, choose **Mesh** for a single imported OBJ or **Kit folder** for a seeded mix of meshes directly inside a project folder. Use the optional name filter to include any matching term, such as `post,box`. Press **Generate scatter** and save the course. Each layer is a single undoable edit.
 
 | Try this with the Dry Dock kit | Placement | Settings |
 |---|---|---|
@@ -158,16 +158,25 @@ Spacing divides the run into approximately equal slots. Density sets the target 
 
 For individual mesh props, **Surface** defaults to **Built road**. Pick **Road + open ground** or **Open ground only** to place props on static deck or terrain collision. See [Open ground](OPEN_GROUND.md) for guide height and support requirements. Gaps are always skipped. Joined runs and procedural profiles need a built road. Each mesh layer supports up to 256 placed objects. Split longer runs, lower density or increase spacing. Swept profiles follow the road mesh sampling independently of that limit. Folders support imported OBJ and Mesh resources, including mesh .tres and .res files. Packed scenes are excluded.
 
-## The dock, top to bottom
+## Find a tool
 
-- **Status.** Type, length, height range and whether it can be raced. **Drive from point** starts at the selected point, at **Point speed**. It needs no markers and does not change the track.
-- **Map.** The track from above, and its height along the road. Click a point to select it. Drag on the upper map to move it, on the lower one to raise or lower it.
-- **Build road.** **Draw road with clicks** adds a smooth arc to wherever you click. The pieces use the sizes beneath them: Climb is the height change over the whole piece, negative for downhill. New road goes after the selected point, or at the end. In the middle of an open road, everything further along moves to make room, obstacles included. **Close the loop** turns an open road into a circuit.
-- **Problems.** Red stops you driving, yellow limits what you can race, white is worth checking. **Show me** goes to the spot.
-- **Selected.** Every value of the selected point, obstacle or gate. Shift-click several points to change them together.
-- **Make it move.** Makes the selected obstacle or kit piece slide or spin. See [Making things move](MOVING_OBJECTS.md).
-- **Obstacles and gates.** Pick one, press **Place with a click**, then click the road. Esc stops.
-- **Track settings.** Name, type, checkpoint spacing and test section settings.
+**Open**, **New** and **Drive** stay above the scrolling area. Drive changes to **Race** with rivals enabled. Click the status line to review warnings. Each tab remembers its own scroll position. Leaving Build cancels click placement.
+
+| Goal | Where to go |
+| --- | --- |
+| Change width, bank, walls or slope | Edit → select one or more road points |
+| Move, split or insert points | Edit → Position or Insert or move points |
+| Choose a curve, gap or guide over scenery | Edit → Curve & open ground |
+| Add a gate or cinematic cue at a point | Edit → Checkpoint & race cue |
+| Dress a stretch or change a material | Edit → Scatter layers or Surface & color |
+| Look at the whole route | Edit → Map & elevation. Drag on the plan to move a point or on the profile to raise it. |
+| Extend a road | Build → Build road. Set Piece dimensions before adding a piece. Middle insertions move everything downstream. |
+| Add an obstacle or gate | Build → Obstacles and gates → Place with a click. Esc stops placement. |
+| Try a corner | Select one point and press From here. Set Point speed in Test. |
+| Set the grid or check a run | Test → Playtest, Problems, Speed preview or Test section settings |
+| Change rules, recoveries, opening shot or save performance | Setup → Course, Checkpoints & recovery, Opening cinematic or Scene maintenance |
+
+When adding tools, keep only fixed-height actions above the scroll area. Add controls to the existing task group. Keep diagnostics, help and previews inside the scroll. Run the editor and moment probes at 1024 × 600 after layout changes.
 
 In the 3D view, click a numbered dot from any distance to select it. The two red handles drag the road's width. Everything can be undone.
 
@@ -240,8 +249,8 @@ Any other node under the layout root, such as [scrapyard kit](SCRAPYARD_KIT.md) 
 
 - Closed circuits support ordinary solo/pack races and isolated solo sections. **Start / finish** and **Checkpoint + reset** are optional markers; automatic timing gates remain available. Grid/reset clearance is evaluated separately by session format.
 - Test roads always run solo sections. Without explicit section markers, start and end default to a short distance inside each end. Add a Section start or end marker to override. Closed section tests require a start marker and can infer an end.
-- Under **Track settings**, set **Section start speed** and **Section start boost** (0–1). The countdown releases the mech at that entry speed and charge. A section reset returns to the same initial condition and continues the timer; Start/Enter restarts the entire session. Section tests do not write lap ghosts.
-- **Drive track** and **Drive test section** save first. F6 opens the configured mode; test roads always use section mode. In-game Session → Course lists saved scenes. A requested unsupported pack falls back to solo if valid, or a valid section if available; otherwise the session reports why it cannot start. Open sections disable race-format switching.
+- Under **Test → Test section settings**, set **Section start speed** and **Section start boost** (0–1). The countdown releases the mech at that entry speed and charge. A section reset returns to the same initial condition and continues the timer; Start/Enter restarts the entire session. Section tests do not write lap ghosts.
+- **Drive** and **Drive test section** save first. F6 opens the configured mode; test roads always use section mode. In-game Session → Course lists saved scenes. A requested unsupported pack falls back to solo if valid, or a valid section if available; otherwise the session reports why it cannot start. Open sections disable race-format switching.
 - Press F8 to return to editor, revise, save and try again.
 
 The diagnostics panel distinguishes malformed geometry (red) from session restrictions and advisories (yellow). A narrow road that cannot accommodate the standard pack grid may still be a useful solo experiment. Pack sessions default to five machines; Session → Starting grid size enables up to 16 total. Extra rows are checked at runtime against width, blocker clearance, checkpoint and row separation; if fewer fit, the menu disables larger fields and reports the reduced count. The existing pack/reset validation remains in force. Select markers beneath a diagnostic and press F in the viewport. Steep grades and near-overlaps are advisories in V2, but real folded/inverted road edges and undefined frames cannot compile. Overlapping routes still have ambiguous projection; do not treat that advisory as support for branching or overpasses.
@@ -260,7 +269,7 @@ Design your own experiments: flat radius comparison, tighter hairpins, increasin
 
 `AuthoredCourse` adapts the reference stations to existing race/movement APIs. V2 interpolates frames and projection to centerline segments and exposes `surface_at(s,lateral)`, `surface_normal(s,lateral)`, `horizontal_curvature(s)` and `vertical_curvature(s)`. Open queries clamp instead of wrapping. Existing AI still consumes the old course interface; the V2 compiler does not alter RacerMech, frame presets, tuning resources, or rival policy. Centerline projection remains a single-route approximation. This is not full spatial navigation.
 
-Turn on **Show surface direction** under Track settings for cyan reference normal guides in the preview. Preview geometry is transient. True contact normals must be measured from physics; visual smoothing is not evidence of collision smoothness.
+Turn on **Show surface direction** under Setup → Course for cyan reference normal guides in the preview. Preview geometry is transient. True contact normals must be measured from physics; visual smoothing is not evidence of collision smoothness.
 
 V2 caps are operational safeguards: 512 source markers, 60,000 dense/reference sample budget, 1.5 million road vertices, finite nondegenerate geometry and a nonvertical alignment frame. Very large experiments may need splitting. Bank is limited to below ±90°; width and wall values must be positive/nonnegative and within compiler safety bounds. No hard maximum rideable grade.
 

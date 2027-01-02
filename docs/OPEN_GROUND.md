@@ -78,7 +78,7 @@ Run it for `light`, `medium` and `heavy`. A rail or jump that only one frame can
 
 ## World-boundary courses (V2)
 
-For a multilevel course, turn on **World boundaries** in Track Lab → Track settings.
+For a multilevel course, turn on **World boundaries** in Setup → Checkpoints & recovery.
 The lane still guides progress and rivals, but falling below the lane no longer resets
 a racer. Set **Reset below world Y** to your water/abyss elevation (absolute metres).
 Use **Add reset volume** to place an invisible, non-solid box; move/rotate it in the
@@ -129,7 +129,7 @@ godot --headless --fixed-fps 60 --path . -- --course=custom__world_recovery_prob
 
 ## Scatter props on a deck or terrain
 
-Select the road point where the guide enters the deck. In **Selected → Add scatter → Mesh / kit**, choose a mesh or kit folder and an individual placement rule. Set **Surface** to **Open ground only** for the deck or **Road + open ground** for a layer crossing both surfaces. Existing layers default to **Built road**. Joined runs, swept barriers, fences and chevron boards remain on built road.
+Select the road point where the guide enters the deck. In **Edit → Scatter layers → Add scatter → Mesh / kit**, choose a mesh or kit folder and an individual placement rule. Set **Surface** to **Open ground only** for the deck or **Road + open ground** for a layer crossing both surfaces. Existing layers default to **Built road**. Joined runs, swept barriers, fences and chevron boards remain on built road.
 
 1. Start with **Centre** and **Decoration**. Choose **Stretches** to cover the deck, then **Generate scatter**. If you use edge placement, the edges follow the guide width. Narrow the guide or adjust the offset if the deck ends sooner.
 2. The tool looks for static world collision from 3 m above the guide to 15 m below it. It aligns each base to the floor normal and applies **Vertical offset** along that normal. Keep the guide near the intended level on stacked decks. Unmarked static roofs can count as floor.

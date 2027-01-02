@@ -43,6 +43,13 @@ func _run() -> void:
 	check("controls are listed and reachable with a controller", list.size() == 1 and (list[0] as Control).focus_mode == Control.FOCUS_ALL)
 	DevMenu._input(shoulder)
 	check("right shoulder moves to next menu tab", DevMenu._tabs.current_tab == 1)
+	var energy: Control = DevMenu._selectors["starting_energy"].get_parent().get_parent()
+	var drawer := energy.get_parent().get_child(energy.get_index()-1) as Button
+	check("energy is a separate folded group",drawer != null and not energy.visible)
+	if drawer:
+		drawer.button_pressed = true
+		check("opening energy leaves boost controls folded",energy.is_visible_in_tree() and not DevMenu._selectors["boost_input"].is_visible_in_tree())
+		drawer.button_pressed = false
 	DevMenu._input(shoulder)
 	check("right shoulder reaches tuning tab", DevMenu._tabs.current_tab == 2)
 	var panel := get_tree().get_first_node_in_group("tuning_panel") as TuningPanel
