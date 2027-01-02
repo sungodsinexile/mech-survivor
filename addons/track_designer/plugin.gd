@@ -8,6 +8,7 @@ const TrackLabDock := preload("res://addons/track_designer/track_lab_dock.gd")
 const TrackPointGizmo := preload("res://addons/track_designer/track_point_gizmo.gd")
 const MoverGizmo := preload("res://addons/track_designer/mover_gizmo.gd")
 const PICK_RADIUS := 14.0
+const POINT_RADIUS := 6.0
 
 var speed_preview := preload("res://addons/track_designer/speed_preview.gd").new()
 var dock: TrackLabDock
@@ -184,10 +185,14 @@ func _forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
 ## Road points, obstacles and gates can be clicked by their dot at any distance.
 func _marker_near(camera: Camera3D, at: Vector2) -> Node3D:
 	var best: Node3D
-	var nearest := PICK_RADIUS * EditorInterface.get_editor_scale()
+	var scale := EditorInterface.get_editor_scale()
+	var nearest := PICK_RADIUS * scale
 	for child in dock.track.get_children():
-		if not (child is TrackPoint or child is TrackBlocker or child is TrackMarker) or camera.is_position_behind(child.position): continue
+		if not (child is TrackPoint or child is TrackBlocker or child is TrackMarker): continue
+		if child is TrackPoint and not dock.track.point_marks_visible: continue
+		if camera.is_position_behind(child.position): continue
 		var distance := camera.unproject_position(child.position).distance_to(at)
+		if child is TrackPoint and distance > POINT_RADIUS * scale: continue
 		if distance < nearest:
 			nearest = distance
 			best = child

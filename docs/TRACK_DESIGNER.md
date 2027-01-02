@@ -191,7 +191,7 @@ For individual mesh props, **Surface** defaults to **Built road**. Pick **Road +
 
 When adding tools, keep only fixed-height actions above the scroll area. Add controls to the existing task group. Keep diagnostics, help and previews inside the scroll. Run the editor and moment probes at 1024 × 600 after layout changes.
 
-In the 3D view, click a numbered dot from any distance to select it. The two red handles drag the road's width. Everything can be undone.
+Toggle **Points** in the top row of Track Lab to show numbered road dots and race cues in 3D. Click a dot to select it. Turn **Points** off to hide the overlay and stop Track Lab picking road points while moving scenery. It starts off each editor session. Scene tree and map selection still work. The two red handles drag the road's width. Everything can be undone.
 
 ### Labels and saved names
 

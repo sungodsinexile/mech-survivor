@@ -44,6 +44,24 @@ func run(plugin: EditorPlugin, root: TrackLayout) -> void:
 
 	# An old V1 course: tools explain themselves, upgrading is undoable.
 	var points := TrackEdit.points_of(root)
+	var camera := EditorInterface.get_editor_viewport_3d(0).get_camera_3d()
+	var point := points[3]
+	var old_camera := camera.global_transform
+	camera.global_transform = Transform3D(Basis.IDENTITY,point.position + Vector3.BACK * 10)
+	var click := InputEventMouseButton.new()
+	click.position = camera.unproject_position(point.position)
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	var geo := root.geometry
+	check("hidden road dots pass through clicks",not root._point_marks.visible and plugin._forward_3d_gui_input(camera,click)==EditorPlugin.AFTER_GUI_INPUT_PASS)
+	dock._points_button.button_pressed = true
+	check("Points shows dots without rebuilding",root._point_marks.visible and root._point_marks.get_child_count()==points.size()*2 and geo==root.geometry)
+	check("direct dot click picks point",plugin._marker_near(camera,click.position)==point)
+	check("beside dot is free for transforms",plugin._marker_near(camera,click.position+Vector2.RIGHT*9*EditorInterface.get_editor_scale())==null)
+	root.refresh()
+	check("road rebuild keeps points on",root._point_marks.visible)
+	dock._points_button.button_pressed = false
+	camera.global_transform = old_camera
 	var before := root.geometry.fingerprint
 	dock.add_piece(0)
 	check("old tracks ask to be upgraded first", dock.notice.visible and root.geometry.fingerprint == before)

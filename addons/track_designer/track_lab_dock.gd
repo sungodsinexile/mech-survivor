@@ -22,6 +22,7 @@ var selected_points: Array[TrackPoint] = []
 # Pinned at the top
 var _open_menu: MenuButton
 var _new_button: Button
+var _points_button := Button.new()
 var moment_view := preload("res://addons/track_designer/moment_view.gd").new()
 var _new_panel: VBoxContainer
 var new_name: LineEdit
@@ -159,6 +160,13 @@ func _build_top(row: HBoxContainer) -> void:
 			new_name.grab_focus())
 	_new_button.toggle_mode = true
 	_new_button.size_flags_horizontal = SIZE_EXPAND_FILL
+
+	_points_button.text = "Points"
+	_points_button.toggle_mode = true
+	_points_button.tooltip_text = "Show and pick numbered road points in 3D. Turn off for scenery and transform work."
+	_points_button.toggled.connect(func(on: bool) -> void:
+		if is_instance_valid(track): track.point_marks_visible = on)
+	row.add_child(_points_button)
 
 	_new_panel = VBoxContainer.new()
 	_body.add_child(_new_panel)
@@ -1439,6 +1447,7 @@ func look_for_track() -> void:
 	selected_points = []
 	_selection_signature = ""
 	if is_instance_valid(track):
+		track.point_marks_visible = _points_button.button_pressed
 		track.rebuilt.connect(_refresh_all)
 		if track.geometry == null: track.refresh()
 		_on_selection_changed()
@@ -1447,7 +1456,7 @@ func look_for_track() -> void:
 
 func _refresh_all() -> void:
 	var has_track := is_instance_valid(track) and track.geometry != null
-	for control: Control in [_track_area,drive_button,_tabs,_summary]: control.visible = has_track
+	for control: Control in [_track_area,drive_button,_tabs,_summary,_points_button]: control.visible = has_track
 	_new_panel.visible = _new_button.button_pressed or not has_track
 	new_type.set_item_disabled(COPY_OPEN_TRACK, not has_track)
 	if not has_track:
