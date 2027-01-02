@@ -1,0 +1,99 @@
+[gd_scene format=3 uid="uid://b8gohg17gcktk"]
+
+[ext_resource type="Script" uid="uid://3bl5og1k3jxt" path="res://scripts/track/track_layout.gd" id="1_gjaub"]
+[ext_resource type="Script" uid="uid://c73ypy4ukqjbl" path="res://scripts/track/track_point.gd" id="2_wprak"]
+[ext_resource type="Script" uid="uid://btoqpkf4p6cc3" path="res://scripts/track/track_blocker.gd" id="3_wprak"]
+
+[node name="Track" type="Node3D" unique_id=356539665]
+script = ExtResource("1_gjaub")
+display_name = "Parking Garage"
+geometry_version = 2
+closed_circuit = false
+race_to_finish = true
+round_sharp_joins = true
+
+[node name="RoadPoint" type="Marker3D" parent="." unique_id=472288249]
+script = ExtResource("2_wprak")
+road_width = 121.0
+segment_mode = 3
+outgoing_handle = Vector2(-0.28615388, -90.71032)
+
+[node name="RoadPoint5" type="Marker3D" parent="." unique_id=991721573]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 0, -270)
+script = ExtResource("2_wprak")
+road_width = 121.0
+segment_mode = 4
+outgoing_handle = Vector2(-0.05819529, -78.32426)
+incoming_handle = Vector2(0, 90.71078)
+
+[node name="RoadPoint2" type="Marker3D" parent="." unique_id=1892856143]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -78.89774, -43, -378.84235)
+script = ExtResource("2_wprak")
+road_width = 121.0
+bank_deg = 15.0
+segment_mode = 2
+arc_angle_deg = -180.0
+incoming_handle = Vector2(-53.22475, 57.46146)
+
+[node name="RoadPoint3" type="Marker3D" parent="." unique_id=334594571]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 341.1568, 0, -770.9308)
+script = ExtResource("2_wprak")
+road_width = 121.0
+segment_mode = 1
+
+[node name="RoadPoint4" type="Marker3D" parent="." unique_id=274180709]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 387.18787, 0, -179.34656)
+script = ExtResource("2_wprak")
+road_width = 121.0
+bank_deg = 25.0
+segment_mode = 1
+arc_angle_deg = -180.0
+
+[node name="RoadPoint6" type="Marker3D" parent="." unique_id=1021911457]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 393.00662, 6, -104.57262)
+script = ExtResource("2_wprak")
+road_width = 121.0
+bank_deg = 10.0
+segment_mode = 1
+
+[node name="RoadPoint7" type="Marker3D" parent="." unique_id=221873823]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 398.82538, 0, 159.89224)
+script = ExtResource("2_wprak")
+road_width = 121.0
+bank_deg = -10.0
+
+[node name="Cylinder" type="Marker3D" parent="." unique_id=1104012975]
+transform = Transform3D(0.9997007, 0, -0.024464494, 0, 1.0000001, 0, 0.024464494, 0, 0.9997007, -121.215256, -38.225544, -581.5539)
+script = ExtResource("3_wprak")
+shape = 1
+size = Vector3(24, 3, 24)
+
+[node name="Cylinder2" type="Marker3D" parent="." unique_id=893885751]
+transform = Transform3D(0.9868204, 0, -0.16181964, 0, 1.0000001, 0, 0.16181964, 0, 0.9868204, -186.98193, -20.511286, -626.57745)
+script = ExtResource("3_wprak")
+shape = 1
+size = Vector3(24, 3, 24)
+
+[node name="Cylinder3" type="Marker3D" parent="." unique_id=1429410503]
+transform = Transform3D(0.954382, 0, -0.29858842, 0, 1, 0, 0.29858842, 0, 0.954382, -109.45647, -32.149467, -650.6089)
+script = ExtResource("3_wprak")
+shape = 1
+size = Vector3(24, 3, 24)
+
+[node name="Cylinder4" type="Marker3D" parent="." unique_id=2035111787]
+transform = Transform3D(-0.9969858, 0, -0.07758494, 0, 1.0000001, 0, 0.07758494, 0, -0.9969858, 344.4077, -6.5163193, -468.6187)
+script = ExtResource("3_wprak")
+shape = 1
+size = Vector3(24, 3, 24)
+
+[node name="Cylinder5" type="Marker3D" parent="." unique_id=553687552]
+transform = Transform3D(-0.99698746, 0, -0.07756314, 0, 1, 0, 0.07756314, 0, -0.99698746, 387.35706, 7.737128, -432.0946)
+script = ExtResource("3_wprak")
+shape = 1
+size = Vector3(24, 3, 24)
+
+[node name="Cylinder6" type="Marker3D" parent="." unique_id=710163792]
+transform = Transform3D(-0.99698746, 0, -0.07756314, 0, 1, 0, 0.07756314, 0, -0.99698746, 351.56128, -8.902393, -388.69165)
+script = ExtResource("3_wprak")
+shape = 1
+size = Vector3(24, 3, 24)

@@ -25,4 +25,43 @@ extends AudioStreamPlayer
 ## When it plays, and what it's for.
 @export_multiline var notes := ""
 
+@export_group("Stand-in")
+## No files of its own yet? Play this key's files (or one file: "clang_02") instead, shaped by the settings here
+## plus the node's own Pitch Scale and Bus. The moment real files named <key>_NN exist,
+## "Sync audio files" switches to them and clears the shaping.
+@export var borrow := ""
+## Set by the sync: true while this sound is using borrowed files.
+@export var stand_in := false
+## The bus to go back to once real files arrive (stand-ins often sit on an effect bus).
+@export var home_bus := &""
+## Stop after this many seconds (0 = play it all). Turns a long recording into a short hit.
+@export_range(0.0, 5.0, 0.01) var cut := 0.0
+## Fade out over this long at the cut.
+@export_range(0.01, 2.0, 0.01) var release := 0.08
+## Start at a random point between these two times (s). For slicing different hits out of
+## one long recording, and so several copies of a loop don't run in step. (0, 0) = the start.
+@export var start_between := Vector2.ZERO
+## Other sounds on the board to play at the same moment.
+@export var also: PackedStringArray = []
+
 var last_play := -99.0
+
+
+## Does it need trimming, or can it simply be played?
+func trimmed() -> bool:
+	return cut > 0.0 or start_between.y > 0.0
+
+
+func start_point() -> float:
+	return randf_range(start_between.x, start_between.y)
+
+
+## Real recordings have arrived: drop everything that was only there to disguise others.
+func retire_stand_in() -> void:
+	stand_in = false
+	pitch_scale = 1.0
+	cut = 0.0
+	start_between = Vector2.ZERO
+	also = PackedStringArray()
+	if home_bus != &"":
+		bus = home_bus

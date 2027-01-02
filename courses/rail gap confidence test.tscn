@@ -1,0 +1,84 @@
+[gd_scene format=3 uid="uid://bnfn5rhy5icsk"]
+
+[ext_resource type="Script" uid="uid://3bl5og1k3jxt" path="res://scripts/track/track_layout.gd" id="1_25gpd"]
+[ext_resource type="Script" uid="uid://c73ypy4ukqjbl" path="res://scripts/track/track_point.gd" id="2_l2uop"]
+[ext_resource type="PackedScene" path="res://kits/macro/grind_rail.tscn" id="3_l2uop"]
+[ext_resource type="PackedScene" uid="uid://dfy84e3b010d4" path="res://kits/scrapyard_details/container.glb" id="4_bs4cr"]
+
+[sub_resource type="Curve3D" id="Curve3D_nplsw"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0.23, 0, 0, 0, 0, 0, 0, 0, 25.389399, 0.23, -33.314583, 0, 0, 0, 0, 0, 0, 28.223312, -2.0734234, -60.29657, 0, 0, 0, 0, 0, 0, 20.889858, -4.609659, -86.09335, 0, 0, 0, 0, 0, 0, 3.658062, -15.113237, -102.56122),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="Curve3D_bs4cr"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0.23, 0, 0, 0, 0, 0, 0, 0, 0, 6.218937, -100),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_8s1um"]
+resource_local_to_scene = true
+bake_interval = 0.5
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0.23, 0, 0, 0, 0, 0, 0, 0, 0, 10.212925, -70.4624, 0, 0, 0, 0, 0, 0, 0.51033974, 11.396721, -76.08334),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[node name="Track" type="Node3D" unique_id=1988699846]
+script = ExtResource("1_25gpd")
+display_name = "Rail Gap Confidence Test"
+geometry_version = 2
+closed_circuit = false
+race_to_finish = true
+round_sharp_joins = true
+
+[node name="RoadPoint" type="Marker3D" parent="." unique_id=1089439869]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 60, 0)
+script = ExtResource("2_l2uop")
+road_width = 36.0
+segment_mode = 1
+
+[node name="RoadPoint2" type="Marker3D" parent="." unique_id=498562780]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 55, -220.12595)
+script = ExtResource("2_l2uop")
+road_width = 36.0
+segment_mode = 1
+arc_angle_deg = -60.0
+open_ground = true
+
+[node name="RoadPoint3" type="Marker3D" parent="." unique_id=1377985820]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 55, -302.33783)
+script = ExtResource("2_l2uop")
+road_width = 36.0
+segment_mode = 1
+
+[node name="RoadPoint4" type="Marker3D" parent="." unique_id=1010234129]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 55, -520.126)
+script = ExtResource("2_l2uop")
+road_width = 36.0
+
+[node name="GrindRail" parent="." unique_id=1964622464 instance=ExtResource("3_l2uop")]
+transform = Transform3D(1, 0, 0, 0, 0.98864263, -0.15028574, 0, 0.15028574, 0.98864263, 8.138985, 54.328705, -210.05782)
+curve = SubResource("Curve3D_nplsw")
+capture_radius = 3.0
+min_alignment = 0.1
+
+[node name="Container" parent="." unique_id=560250639 instance=ExtResource("4_bs4cr")]
+transform = Transform3D(1.8551818, 0.7471945, 0, -0.7471945, 1.8551818, 0, 0, 0, 2, -23.239449, 47.35324, -253.79613)
+
+[node name="GrindRail2" parent="." unique_id=1657938528 instance=ExtResource("3_l2uop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.39902592, 51.17193, -220.04211)
+curve = SubResource("Curve3D_bs4cr")
+capture_radius = 3.0
+
+[node name="GrindRail3" parent="." unique_id=1719698407 instance=ExtResource("3_l2uop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.238259, 54.901527, -196.0443)
+curve = SubResource("Curve3D_8s1um")

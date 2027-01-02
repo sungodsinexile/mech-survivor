@@ -1,0 +1,4846 @@
+{
+  "purpose": "Same six-Medium benchmark as Phase 1; Momentum preview D",
+  "courses": {
+    "ridgeline": {
+      "metadata": {
+        "ai_policy_requested": "momentum_preview",
+        "benchmark": {
+          "kind": "scripted_reference_pack",
+          "p1_controller": "course_driver_no_jets",
+          "planning_ms_p95": 0.112,
+          "profile": "CPU ms / physics tick (avg | peak)\nInputs incl. AI  0.41 | 2.17\n  AI planning  0.02 | 1.57\nMove & slide  1.86 | 23.33\nTrack projection  0.13 | 7.90\nRig / visual FX  2.35 | 11.71\n  Pose solving / applying  1.16 | 8.25\nOther body logic  0.70 | 65.43",
+          "requested_duration_s": 30.0,
+          "wall_ms_p95": 11.799
+        },
+        "checkpoints_m": [
+          135.0,
+          235.0,
+          335.0,
+          435.0,
+          535.0,
+          635.0,
+          735.0,
+          835.0,
+          935.0,
+          1035.0,
+          1135.0,
+          1235.0,
+          1335.0,
+          1435.0,
+          1535.0,
+          1635.0,
+          1735.0,
+          1835.0,
+          1935.0,
+          2035.0,
+          2135.0,
+          2235.0,
+          2335.0,
+          2435.0,
+          2535.0,
+          2635.0,
+          2735.0,
+          2835.0,
+          2935.0,
+          3035.0,
+          3135.0,
+          3235.0
+        ],
+        "course_id": "ridgeline",
+        "course_title": "RIDGELINE",
+        "finish_s_m": -1.0,
+        "grind_rails": [],
+        "length_m": 3343.38159179688,
+        "max_rows": 120000,
+        "physics_hz": 60,
+        "race_mode": "pack",
+        "racer_count_requested": 6,
+        "recorded_utc": "2026-12-28T19:09:08",
+        "rival_frame_overrides": [
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium"
+        ],
+        "sample_hz": 10.0,
+        "schema_version": 11,
+        "section_end_m": null,
+        "section_start_m": null,
+        "section_test": false,
+        "start_s_m": 35.0,
+        "track_revision": ""
+      },
+      "truncated": false,
+      "recorded_duration_s": 30.017,
+      "racers": [
+        {
+          "racer": {
+            "frame": "medium",
+            "id": "P1",
+            "is_player": true,
+            "name": "Player"
+          },
+          "duration_s": 30.017000000000003,
+          "average_kmh": 238.1529385081787,
+          "minimum_kmh": 0.0,
+          "drift_s": 0,
+          "ground_brake_s": 0,
+          "propulsion_active_s": 0,
+          "energy_empty_s": 0,
+          "spinout_s": 0,
+          "destruction_recovery_s": 0,
+          "ignitions_or_side_events": 0,
+          "ignition_or_side_cost": 0.0,
+          "hybrid_sustain_cost": 0.0,
+          "hybrid_ignition_fraction": null,
+          "propulsion_cost": 0.0,
+          "armor_propulsion_cost": 0.0,
+          "energy_propulsion_cost": 0.0,
+          "armor_propulsion_fraction": null,
+          "impact_cost": 0.0,
+          "crashes": 0,
+          "scrapes": 0,
+          "contacts": 0,
+          "resets": 0,
+          "falls": 0,
+          "drift_initiations": 0,
+          "landing_speed_retained_cumulative_mps": 0.0,
+          "slide_speed_lost_cumulative_mps": 0.012,
+          "validated_progress_gain_m": 1990.012,
+          "progress_per_propulsion_unit_m": null,
+          "progress_per_armor_unit_m": null,
+          "ignitions_per_validated_km": 0.0,
+          "propulsion_cost_per_validated_km": 0.0,
+          "lap_times": [],
+          "finished": false,
+          "last_sample_s": 30.017,
+          "laps_completed": 0,
+          "next_checkpoint": 20,
+          "observed_s": 25.017000000000085,
+          "leading_uncontested_s": 0,
+          "position_changes": 0,
+          "physical_within_20m_s": 0,
+          "physical_within_50m_s": 0,
+          "physical_within_100m_s": 0,
+          "racing_within_20m_s": 0,
+          "racing_within_50m_s": 0,
+          "racing_within_100m_s": 0,
+          "station_sectors": {
+            "850:1100": {
+              "duration_s": 3.7,
+              "average_kmh": 251.34314594594593,
+              "minimum_kmh": 250.218,
+              "drift_s": 0,
+              "ground_brake_s": 0,
+              "propulsion_active_s": 0,
+              "energy_empty_s": 0,
+              "spinout_s": 0,
+              "destruction_recovery_s": 0,
+              "elapsed_s": 3.5999999999999996,
+              "entry_kmh": 251.73360000000002,
+              "exit_kmh": 250.9488,
+              "exit_over_entry": 0.99688241855676,
+              "ignitions_or_side_events": 0,
+              "ignition_or_side_cost": 0.0,
+              "hybrid_sustain_cost": 0.0,
+              "hybrid_ignition_fraction": null,
+              "propulsion_cost": 0.0,
+              "armor_propulsion_cost": 0.0,
+              "energy_propulsion_cost": 0.0,
+              "armor_propulsion_fraction": null,
+              "impact_cost": 0.0,
+              "crashes": 0,
+              "scrapes": 0,
+              "contacts": 0,
+              "resets": 0,
+              "falls": 0,
+              "drift_initiations": 0,
+              "landing_speed_retained_cumulative_mps": 0.0,
+              "slide_speed_lost_cumulative_mps": 0.001
+            }
+          },
+          "checkpoint_times": [
+            {
+              "lap": 1,
+              "cp": 1,
+              "time_s": 2.533,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 197.99640000000002
+            },
+            {
+              "lap": 1,
+              "cp": 2,
+              "time_s": 4.2,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 230.5368
+            },
+            {
+              "lap": 1,
+              "cp": 3,
+              "time_s": 5.717,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 241.68600000000004
+            },
+            {
+              "lap": 1,
+              "cp": 4,
+              "time_s": 7.183,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 249.282
+            },
+            {
+              "lap": 1,
+              "cp": 5,
+              "time_s": 8.617,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 255.26160000000002
+            },
+            {
+              "lap": 1,
+              "cp": 6,
+              "time_s": 10.017,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 258.10920000000004
+            },
+            {
+              "lap": 1,
+              "cp": 7,
+              "time_s": 11.433,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 251.8632
+            },
+            {
+              "lap": 1,
+              "cp": 8,
+              "time_s": 12.85,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 251.6976
+            },
+            {
+              "lap": 1,
+              "cp": 9,
+              "time_s": 14.267,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 251.84519999999998
+            },
+            {
+              "lap": 1,
+              "cp": 10,
+              "time_s": 15.7,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 250.4988
+            },
+            {
+              "lap": 1,
+              "cp": 11,
+              "time_s": 17.133,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 251.2368
+            },
+            {
+              "lap": 1,
+              "cp": 12,
+              "time_s": 18.567,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 251.73360000000002
+            },
+            {
+              "lap": 1,
+              "cp": 13,
+              "time_s": 20.0,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 251.9748
+            },
+            {
+              "lap": 1,
+              "cp": 14,
+              "time_s": 21.417,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 251.10360000000003
+            },
+            {
+              "lap": 1,
+              "cp": 15,
+              "time_s": 22.833,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 251.62199999999999
+            },
+            {
+              "lap": 1,
+              "cp": 16,
+              "time_s": 24.25,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 251.8308
+            },
+            {
+              "lap": 1,
+              "cp": 17,
+              "time_s": 25.667,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 251.9028
+            },
+            {
+              "lap": 1,
+              "cp": 18,
+              "time_s": 27.083,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 251.1504
+            },
+            {
+              "lap": 1,
+              "cp": 19,
+              "time_s": 28.517,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 250.80120000000002
+            },
+            {
+              "lap": 1,
+              "cp": 20,
+              "time_s": 29.95,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 251.10719999999998
+            }
+          ],
+          "checkpoint_sectors": {
+            "8:16": {
+              "duration_s": 11.4,
+              "average_kmh": 251.43966315789478,
+              "minimum_kmh": 250.218,
+              "drift_s": 0,
+              "ground_brake_s": 0,
+              "propulsion_active_s": 0,
+              "energy_empty_s": 0,
+              "spinout_s": 0,
+              "destruction_recovery_s": 0,
+              "elapsed_s": 11.4,
+              "entry_kmh": 251.6976,
+              "exit_kmh": 251.8308
+            }
+          }
+        },
+        {
+          "racer": {
+            "aggression": 0.64,
+            "ai_policy": "momentum_preview",
+            "frame": "medium",
+            "id": "AI01",
+            "initial_lane_m": -6.0,
+            "is_player": false,
+            "name": "MICA",
+            "rail_interest": 1.0,
+            "traversal_caution": 1.0
+          },
+          "duration_s": 30.017000000000003,
+          "average_kmh": 385.1215807575707,
+          "minimum_kmh": 17.009999999999998,
+          "drift_s": 3.583,
+          "ground_brake_s": 1.6840000000000002,
+          "propulsion_active_s": 8.782,
+          "energy_empty_s": 1.5070000000000001,
+          "spinout_s": 0,
+          "destruction_recovery_s": 0,
+          "ignitions_or_side_events": 24,
+          "ignition_or_side_cost": 8.4,
+          "hybrid_sustain_cost": 3.86,
+          "hybrid_ignition_fraction": 0.6851549755301795,
+          "propulsion_cost": 12.26,
+          "armor_propulsion_cost": 5.484,
+          "energy_propulsion_cost": 6.776,
+          "armor_propulsion_fraction": 0.4473083197389886,
+          "impact_cost": 0.128,
+          "crashes": 0,
+          "scrapes": 1,
+          "contacts": 0,
+          "resets": 0,
+          "falls": 0,
+          "drift_initiations": 4,
+          "landing_speed_retained_cumulative_mps": 0.0,
+          "slide_speed_lost_cumulative_mps": 102.366,
+          "validated_progress_gain_m": 3215.252,
+          "progress_per_propulsion_unit_m": 262.25546492659055,
+          "progress_per_armor_unit_m": 586.2968636032093,
+          "ignitions_per_validated_km": 7.464422695328391,
+          "propulsion_cost_per_validated_km": 3.8130759268635863,
+          "lap_times": [],
+          "finished": false,
+          "last_sample_s": 30.017,
+          "laps_completed": 0,
+          "next_checkpoint": 32,
+          "observed_s": 25.017000000000085,
+          "physical_within_20m_s": 13.09999999999997,
+          "racing_within_20m_s": 11.499999999999975,
+          "physical_within_50m_s": 25.017000000000085,
+          "racing_within_50m_s": 25.017000000000085,
+          "physical_within_100m_s": 25.017000000000085,
+          "racing_within_100m_s": 25.017000000000085,
+          "position_changes": 3,
+          "leading_uncontested_s": 0,
+          "station_sectors": {
+            "850:1100": {
+              "duration_s": 2.9000000000000004,
+              "average_kmh": 336.8333793103448,
+              "minimum_kmh": 268.6608,
+              "drift_s": 0.7330000000000001,
+              "ground_brake_s": 0.48300000000000004,
+              "propulsion_active_s": 0.533,
+              "energy_empty_s": 0.5,
+              "spinout_s": 0,
+              "destruction_recovery_s": 0,
+              "elapsed_s": 2.8000000000000007,
+              "entry_kmh": 503.90999999999997,
+              "exit_kmh": 291.4812,
+              "exit_over_entry": 0.5784390069655295,
+              "ignitions_or_side_events": 1,
+              "ignition_or_side_cost": 0.3500000000000001,
+              "hybrid_sustain_cost": 0.5029999999999997,
+              "hybrid_ignition_fraction": 0.41031652989449025,
+              "propulsion_cost": 0.8529999999999998,
+              "armor_propulsion_cost": 0.5740000000000001,
+              "energy_propulsion_cost": 0.2789999999999997,
+              "armor_propulsion_fraction": 0.672919109026964,
+              "impact_cost": 0.128,
+              "crashes": 0,
+              "scrapes": 1,
+              "contacts": 0,
+              "resets": 0,
+              "falls": 0,
+              "drift_initiations": 1,
+              "landing_speed_retained_cumulative_mps": 0.0,
+              "slide_speed_lost_cumulative_mps": 34.353
+            }
+          },
+          "checkpoint_times": [
+            {
+              "lap": 1,
+              "cp": 1,
+              "time_s": 1.683,
+              "gap_to_P1_s": -0.8499999999999999,
+              "speed_kmh": 302.364
+            },
+            {
+              "lap": 1,
+              "cp": 2,
+              "time_s": 2.65,
+              "gap_to_P1_s": -1.5500000000000003,
+              "speed_kmh": 436.3704
+            },
+            {
+              "lap": 1,
+              "cp": 3,
+              "time_s": 3.4,
+              "gap_to_P1_s": -2.3169999999999997,
+              "speed_kmh": 504.0
+            },
+            {
+              "lap": 1,
+              "cp": 4,
+              "time_s": 4.117,
+              "gap_to_P1_s": -3.066,
+              "speed_kmh": 501.57
+            },
+            {
+              "lap": 1,
+              "cp": 5,
+              "time_s": 4.833,
+              "gap_to_P1_s": -3.7840000000000007,
+              "speed_kmh": 502.9272
+            },
+            {
+              "lap": 1,
+              "cp": 6,
+              "time_s": 5.55,
+              "gap_to_P1_s": -4.467,
+              "speed_kmh": 501.57
+            },
+            {
+              "lap": 1,
+              "cp": 7,
+              "time_s": 6.283,
+              "gap_to_P1_s": -5.1499999999999995,
+              "speed_kmh": 503.62200000000007
+            },
+            {
+              "lap": 1,
+              "cp": 8,
+              "time_s": 6.967,
+              "gap_to_P1_s": -5.883,
+              "speed_kmh": 504.0
+            },
+            {
+              "lap": 1,
+              "cp": 9,
+              "time_s": 7.75,
+              "gap_to_P1_s": -6.5169999999999995,
+              "speed_kmh": 400.4028
+            },
+            {
+              "lap": 1,
+              "cp": 10,
+              "time_s": 9.05,
+              "gap_to_P1_s": -6.649999999999999,
+              "speed_kmh": 280.54800000000006
+            },
+            {
+              "lap": 1,
+              "cp": 11,
+              "time_s": 10.3,
+              "gap_to_P1_s": -6.832999999999998,
+              "speed_kmh": 318.6288
+            },
+            {
+              "lap": 1,
+              "cp": 12,
+              "time_s": 11.4,
+              "gap_to_P1_s": -7.167,
+              "speed_kmh": 359.2368
+            },
+            {
+              "lap": 1,
+              "cp": 13,
+              "time_s": 12.417,
+              "gap_to_P1_s": -7.583,
+              "speed_kmh": 400.23
+            },
+            {
+              "lap": 1,
+              "cp": 14,
+              "time_s": 13.317,
+              "gap_to_P1_s": -8.100000000000001,
+              "speed_kmh": 385.9056
+            },
+            {
+              "lap": 1,
+              "cp": 15,
+              "time_s": 14.117,
+              "gap_to_P1_s": -8.715999999999998,
+              "speed_kmh": 425.1384
+            },
+            {
+              "lap": 1,
+              "cp": 16,
+              "time_s": 14.917,
+              "gap_to_P1_s": -9.333,
+              "speed_kmh": 451.42199999999997
+            },
+            {
+              "lap": 1,
+              "cp": 17,
+              "time_s": 15.783,
+              "gap_to_P1_s": -9.884000000000002,
+              "speed_kmh": 381.762
+            },
+            {
+              "lap": 1,
+              "cp": 18,
+              "time_s": 16.8,
+              "gap_to_P1_s": -10.282999999999998,
+              "speed_kmh": 350.7912
+            },
+            {
+              "lap": 1,
+              "cp": 19,
+              "time_s": 17.733,
+              "gap_to_P1_s": -10.783999999999999,
+              "speed_kmh": 392.0328
+            },
+            {
+              "lap": 1,
+              "cp": 20,
+              "time_s": 18.617,
+              "gap_to_P1_s": -11.332999999999998,
+              "speed_kmh": 409.4892
+            },
+            {
+              "lap": 1,
+              "cp": 21,
+              "time_s": 19.5,
+              "gap_to_P1_s": null,
+              "speed_kmh": 362.0772
+            },
+            {
+              "lap": 1,
+              "cp": 22,
+              "time_s": 20.433,
+              "gap_to_P1_s": null,
+              "speed_kmh": 337.5828
+            },
+            {
+              "lap": 1,
+              "cp": 23,
+              "time_s": 21.4,
+              "gap_to_P1_s": null,
+              "speed_kmh": 373.4208
+            },
+            {
+              "lap": 1,
+              "cp": 24,
+              "time_s": 22.383,
+              "gap_to_P1_s": null,
+              "speed_kmh": 368.25480000000005
+            },
+            {
+              "lap": 1,
+              "cp": 25,
+              "time_s": 23.35,
+              "gap_to_P1_s": null,
+              "speed_kmh": 404.568
+            },
+            {
+              "lap": 1,
+              "cp": 26,
+              "time_s": 24.25,
+              "gap_to_P1_s": null,
+              "speed_kmh": 457.7688
+            },
+            {
+              "lap": 1,
+              "cp": 27,
+              "time_s": 25.05,
+              "gap_to_P1_s": null,
+              "speed_kmh": 455.166
+            },
+            {
+              "lap": 1,
+              "cp": 28,
+              "time_s": 25.783,
+              "gap_to_P1_s": null,
+              "speed_kmh": 487.9656
+            },
+            {
+              "lap": 1,
+              "cp": 29,
+              "time_s": 26.533,
+              "gap_to_P1_s": null,
+              "speed_kmh": 455.7276
+            },
+            {
+              "lap": 1,
+              "cp": 30,
+              "time_s": 27.3,
+              "gap_to_P1_s": null,
+              "speed_kmh": 397.3464
+            },
+            {
+              "lap": 1,
+              "cp": 31,
+              "time_s": 28.317,
+              "gap_to_P1_s": null,
+              "speed_kmh": 316.6956
+            },
+            {
+              "lap": 1,
+              "cp": 32,
+              "time_s": 29.567,
+              "gap_to_P1_s": null,
+              "speed_kmh": 308.30039999999997
+            }
+          ],
+          "checkpoint_sectors": {
+            "8:16": {
+              "duration_s": 8.0,
+              "average_kmh": 364.31653500000004,
+              "minimum_kmh": 268.6608,
+              "drift_s": 0.883,
+              "ground_brake_s": 0.48300000000000004,
+              "propulsion_active_s": 1.75,
+              "energy_empty_s": 0.635,
+              "spinout_s": 0,
+              "destruction_recovery_s": 0,
+              "elapsed_s": 7.95,
+              "entry_kmh": 504.0,
+              "exit_kmh": 451.42199999999997
+            }
+          }
+        },
+        {
+          "racer": {
+            "aggression": 0.58,
+            "ai_policy": "momentum_preview",
+            "frame": "medium",
+            "id": "AI02",
+            "initial_lane_m": 6.0,
+            "is_player": false,
+            "name": "FERRITE",
+            "rail_interest": 1.0,
+            "traversal_caution": 1.0
+          },
+          "duration_s": 30.017000000000003,
+          "average_kmh": 393.7852933604291,
+          "minimum_kmh": 17.009999999999998,
+          "drift_s": 3.484,
+          "ground_brake_s": 0.65,
+          "propulsion_active_s": 8.169,
+          "energy_empty_s": 1.24,
+          "spinout_s": 0,
+          "destruction_recovery_s": 0,
+          "ignitions_or_side_events": 24,
+          "ignition_or_side_cost": 8.4,
+          "hybrid_sustain_cost": 3.325,
+          "hybrid_ignition_fraction": 0.7164179104477612,
+          "propulsion_cost": 11.725,
+          "armor_propulsion_cost": 4.897,
+          "energy_propulsion_cost": 6.827999999999999,
+          "armor_propulsion_fraction": 0.41765458422174845,
+          "impact_cost": 0.72,
+          "crashes": 0,
+          "scrapes": 0,
+          "contacts": 0,
+          "resets": 0,
+          "falls": 0,
+          "drift_initiations": 5,
+          "landing_speed_retained_cumulative_mps": 0.0,
+          "slide_speed_lost_cumulative_mps": 98.715,
+          "validated_progress_gain_m": 3275.3129999999996,
+          "progress_per_propulsion_unit_m": 279.3443923240938,
+          "progress_per_armor_unit_m": 668.8407188074331,
+          "ignitions_per_validated_km": 7.327543962973921,
+          "propulsion_cost_per_validated_km": 3.579810540244551,
+          "lap_times": [],
+          "finished": false,
+          "last_sample_s": 30.017,
+          "laps_completed": 0,
+          "next_checkpoint": 32,
+          "observed_s": 25.017000000000085,
+          "physical_within_20m_s": 9.116999999999983,
+          "racing_within_20m_s": 8.116999999999987,
+          "physical_within_50m_s": 23.417000000000062,
+          "racing_within_50m_s": 22.317000000000046,
+          "physical_within_100m_s": 25.017000000000085,
+          "racing_within_100m_s": 24.417000000000076,
+          "position_changes": 3,
+          "leading_uncontested_s": 0,
+          "station_sectors": {
+            "850:1100": {
+              "duration_s": 1.8,
+              "average_kmh": 494.24140000000006,
+              "minimum_kmh": 478.8,
+              "drift_s": 0,
+              "ground_brake_s": 0,
+              "propulsion_active_s": 0.468,
+              "energy_empty_s": 0.034,
+              "spinout_s": 0,
+              "destruction_recovery_s": 0,
+              "elapsed_s": 1.7000000000000002,
+              "entry_kmh": 494.42400000000004,
+              "exit_kmh": 502.56,
+              "exit_over_entry": 1.0164555118683558,
+              "ignitions_or_side_events": 2,
+              "ignition_or_side_cost": 0.6999999999999997,
+              "hybrid_sustain_cost": 0.03500000000000014,
+              "hybrid_ignition_fraction": 0.9523809523809522,
+              "propulsion_cost": 0.7349999999999994,
+              "armor_propulsion_cost": 0.357,
+              "energy_propulsion_cost": 0.37799999999999945,
+              "armor_propulsion_fraction": 0.48571428571428604,
+              "impact_cost": 0.0,
+              "crashes": 0,
+              "scrapes": 0,
+              "contacts": 0,
+              "resets": 0,
+              "falls": 0,
+              "drift_initiations": 0,
+              "landing_speed_retained_cumulative_mps": 0.0,
+              "slide_speed_lost_cumulative_mps": 2.784
+            }
+          },
+          "checkpoint_times": [
+            {
+              "lap": 1,
+              "cp": 1,
+              "time_s": 1.7,
+              "gap_to_P1_s": -0.833,
+              "speed_kmh": 241.77960000000002
+            },
+            {
+              "lap": 1,
+              "cp": 2,
+              "time_s": 2.767,
+              "gap_to_P1_s": -1.4330000000000003,
+              "speed_kmh": 421.3692
+            },
+            {
+              "lap": 1,
+              "cp": 3,
+              "time_s": 3.533,
+              "gap_to_P1_s": -2.1839999999999997,
+              "speed_kmh": 504.0
+            },
+            {
+              "lap": 1,
+              "cp": 4,
+              "time_s": 4.25,
+              "gap_to_P1_s": -2.933,
+              "speed_kmh": 502.12080000000003
+            },
+            {
+              "lap": 1,
+              "cp": 5,
+              "time_s": 4.967,
+              "gap_to_P1_s": -3.6500000000000012,
+              "speed_kmh": 500.6304
+            },
+            {
+              "lap": 1,
+              "cp": 6,
+              "time_s": 5.683,
+              "gap_to_P1_s": -4.334,
+              "speed_kmh": 503.84159999999997
+            },
+            {
+              "lap": 1,
+              "cp": 7,
+              "time_s": 6.4,
+              "gap_to_P1_s": -5.0329999999999995,
+              "speed_kmh": 504.0
+            },
+            {
+              "lap": 1,
+              "cp": 8,
+              "time_s": 7.117,
+              "gap_to_P1_s": -5.733,
+              "speed_kmh": 496.9152
+            },
+            {
+              "lap": 1,
+              "cp": 9,
+              "time_s": 7.8,
+              "gap_to_P1_s": -6.467,
+              "speed_kmh": 501.0948000000001
+            },
+            {
+              "lap": 1,
+              "cp": 10,
+              "time_s": 8.533,
+              "gap_to_P1_s": -7.167,
+              "speed_kmh": 481.5
+            },
+            {
+              "lap": 1,
+              "cp": 11,
+              "time_s": 9.25,
+              "gap_to_P1_s": -7.882999999999999,
+              "speed_kmh": 498.9564
+            },
+            {
+              "lap": 1,
+              "cp": 12,
+              "time_s": 9.983,
+              "gap_to_P1_s": -8.584,
+              "speed_kmh": 503.7588
+            },
+            {
+              "lap": 1,
+              "cp": 13,
+              "time_s": 10.7,
+              "gap_to_P1_s": -9.3,
+              "speed_kmh": 495.1044
+            },
+            {
+              "lap": 1,
+              "cp": 14,
+              "time_s": 11.417,
+              "gap_to_P1_s": -10.000000000000002,
+              "speed_kmh": 498.4416
+            },
+            {
+              "lap": 1,
+              "cp": 15,
+              "time_s": 12.217,
+              "gap_to_P1_s": -10.615999999999998,
+              "speed_kmh": 409.4964
+            },
+            {
+              "lap": 1,
+              "cp": 16,
+              "time_s": 13.367,
+              "gap_to_P1_s": -10.883,
+              "speed_kmh": 305.0208
+            },
+            {
+              "lap": 1,
+              "cp": 17,
+              "time_s": 14.4,
+              "gap_to_P1_s": -11.267000000000001,
+              "speed_kmh": 349.2756
+            },
+            {
+              "lap": 1,
+              "cp": 18,
+              "time_s": 15.317,
+              "gap_to_P1_s": -11.765999999999998,
+              "speed_kmh": 379.1376
+            },
+            {
+              "lap": 1,
+              "cp": 19,
+              "time_s": 16.467,
+              "gap_to_P1_s": -12.05,
+              "speed_kmh": 297.3744
+            },
+            {
+              "lap": 1,
+              "cp": 20,
+              "time_s": 17.7,
+              "gap_to_P1_s": -12.25,
+              "speed_kmh": 329.21279999999996
+            },
+            {
+              "lap": 1,
+              "cp": 21,
+              "time_s": 18.733,
+              "gap_to_P1_s": null,
+              "speed_kmh": 328.212
+            },
+            {
+              "lap": 1,
+              "cp": 22,
+              "time_s": 19.7,
+              "gap_to_P1_s": null,
+              "speed_kmh": 329.5152
+            },
+            {
+              "lap": 1,
+              "cp": 23,
+              "time_s": 20.717,
+              "gap_to_P1_s": null,
+              "speed_kmh": 363.9024
+            },
+            {
+              "lap": 1,
+              "cp": 24,
+              "time_s": 21.717,
+              "gap_to_P1_s": null,
+              "speed_kmh": 379.88640000000004
+            },
+            {
+              "lap": 1,
+              "cp": 25,
+              "time_s": 22.65,
+              "gap_to_P1_s": null,
+              "speed_kmh": 416.898
+            },
+            {
+              "lap": 1,
+              "cp": 26,
+              "time_s": 23.55,
+              "gap_to_P1_s": null,
+              "speed_kmh": 454.16519999999997
+            },
+            {
+              "lap": 1,
+              "cp": 27,
+              "time_s": 24.317,
+              "gap_to_P1_s": null,
+              "speed_kmh": 467.13239999999996
+            },
+            {
+              "lap": 1,
+              "cp": 28,
+              "time_s": 25.067,
+              "gap_to_P1_s": null,
+              "speed_kmh": 488.77200000000005
+            },
+            {
+              "lap": 1,
+              "cp": 29,
+              "time_s": 25.817,
+              "gap_to_P1_s": null,
+              "speed_kmh": 453.29040000000003
+            },
+            {
+              "lap": 1,
+              "cp": 30,
+              "time_s": 26.533,
+              "gap_to_P1_s": null,
+              "speed_kmh": 416.3976
+            },
+            {
+              "lap": 1,
+              "cp": 31,
+              "time_s": 27.633,
+              "gap_to_P1_s": null,
+              "speed_kmh": 296.3232
+            },
+            {
+              "lap": 1,
+              "cp": 32,
+              "time_s": 28.933,
+              "gap_to_P1_s": null,
+              "speed_kmh": 314.38439999999997
+            }
+          ],
+          "checkpoint_sectors": {
+            "8:16": {
+              "duration_s": 6.2,
+              "average_kmh": 464.3073290322581,
+              "minimum_kmh": 305.67240000000004,
+              "drift_s": 1.4340000000000002,
+              "ground_brake_s": 0.117,
+              "propulsion_active_s": 1.1680000000000001,
+              "energy_empty_s": 0.085,
+              "spinout_s": 0,
+              "destruction_recovery_s": 0,
+              "elapsed_s": 6.250000000000001,
+              "entry_kmh": 496.9152,
+              "exit_kmh": 305.0208
+            }
+          }
+        },
+        {
+          "racer": {
+            "aggression": 0.52,
+            "ai_policy": "momentum_preview",
+            "frame": "medium",
+            "id": "AI03",
+            "initial_lane_m": -6.0,
+            "is_player": false,
+            "name": "KITE",
+            "rail_interest": 1.0,
+            "traversal_caution": 1.0
+          },
+          "duration_s": 30.017000000000003,
+          "average_kmh": 367.21766155178733,
+          "minimum_kmh": 17.009999999999998,
+          "drift_s": 3.668,
+          "ground_brake_s": 1.1680000000000001,
+          "propulsion_active_s": 8.867,
+          "energy_empty_s": 1.957,
+          "spinout_s": 0,
+          "destruction_recovery_s": 0,
+          "ignitions_or_side_events": 20,
+          "ignition_or_side_cost": 7.0,
+          "hybrid_sustain_cost": 4.506,
+          "hybrid_ignition_fraction": 0.6083782374413349,
+          "propulsion_cost": 11.506,
+          "armor_propulsion_cost": 5.052,
+          "energy_propulsion_cost": 6.454000000000001,
+          "armor_propulsion_fraction": 0.4390752650790891,
+          "impact_cost": 0.212,
+          "crashes": 0,
+          "scrapes": 2,
+          "contacts": 0,
+          "resets": 0,
+          "falls": 0,
+          "drift_initiations": 7,
+          "landing_speed_retained_cumulative_mps": 0.0,
+          "slide_speed_lost_cumulative_mps": 106.685,
+          "validated_progress_gain_m": 3055.091,
+          "progress_per_propulsion_unit_m": 265.5215539718408,
+          "progress_per_armor_unit_m": 604.7290182106096,
+          "ignitions_per_validated_km": 6.546449843883537,
+          "propulsion_cost_per_validated_km": 3.766172595186199,
+          "lap_times": [],
+          "finished": false,
+          "last_sample_s": 30.017,
+          "laps_completed": 0,
+          "next_checkpoint": 30,
+          "observed_s": 25.017000000000085,
+          "physical_within_20m_s": 2.600000000000001,
+          "racing_within_20m_s": 2.600000000000001,
+          "physical_within_50m_s": 5.4999999999999964,
+          "racing_within_50m_s": 5.4999999999999964,
+          "physical_within_100m_s": 11.599999999999975,
+          "racing_within_100m_s": 9.89999999999998,
+          "position_changes": 1,
+          "leading_uncontested_s": 0,
+          "station_sectors": {
+            "850:1100": {
+              "duration_s": 3.2,
+              "average_kmh": 306.35370000000006,
+              "minimum_kmh": 251.45999999999998,
+              "drift_s": 0.401,
+              "ground_brake_s": 0.48400000000000004,
+              "propulsion_active_s": 0.41700000000000004,
+              "energy_empty_s": 0.41700000000000004,
+              "spinout_s": 0,
+              "destruction_recovery_s": 0,
+              "elapsed_s": 3.0999999999999996,
+              "entry_kmh": 491.6484,
+              "exit_kmh": 251.98200000000003,
+              "exit_over_entry": 0.5125248043113738,
+              "ignitions_or_side_events": 0,
+              "ignition_or_side_cost": 0.0,
+              "hybrid_sustain_cost": 0.4379999999999997,
+              "hybrid_ignition_fraction": 0.0,
+              "propulsion_cost": 0.4380000000000006,
+              "armor_propulsion_cost": 0.43799999999999994,
+              "energy_propulsion_cost": 6.661338147750939e-16,
+              "armor_propulsion_fraction": 0.9999999999999984,
+              "impact_cost": 0.212,
+              "crashes": 0,
+              "scrapes": 2,
+              "contacts": 0,
+              "resets": 0,
+              "falls": 0,
+              "drift_initiations": 2,
+              "landing_speed_retained_cumulative_mps": 0.0,
+              "slide_speed_lost_cumulative_mps": 28.552
+            }
+          },
+          "checkpoint_times": [
+            {
+              "lap": 1,
+              "cp": 1,
+              "time_s": 1.917,
+              "gap_to_P1_s": -0.6159999999999999,
+              "speed_kmh": 301.4388
+            },
+            {
+              "lap": 1,
+              "cp": 2,
+              "time_s": 2.9,
+              "gap_to_P1_s": -1.3000000000000003,
+              "speed_kmh": 437.4576
+            },
+            {
+              "lap": 1,
+              "cp": 3,
+              "time_s": 3.65,
+              "gap_to_P1_s": -2.0669999999999997,
+              "speed_kmh": 500.2164000000001
+            },
+            {
+              "lap": 1,
+              "cp": 4,
+              "time_s": 4.367,
+              "gap_to_P1_s": -2.816,
+              "speed_kmh": 502.87679999999995
+            },
+            {
+              "lap": 1,
+              "cp": 5,
+              "time_s": 5.083,
+              "gap_to_P1_s": -3.5340000000000007,
+              "speed_kmh": 501.27119999999996
+            },
+            {
+              "lap": 1,
+              "cp": 6,
+              "time_s": 5.8,
+              "gap_to_P1_s": -4.217,
+              "speed_kmh": 502.6032
+            },
+            {
+              "lap": 1,
+              "cp": 7,
+              "time_s": 6.517,
+              "gap_to_P1_s": -4.9159999999999995,
+              "speed_kmh": 502.6392000000001
+            },
+            {
+              "lap": 1,
+              "cp": 8,
+              "time_s": 7.217,
+              "gap_to_P1_s": -5.633,
+              "speed_kmh": 503.0532
+            },
+            {
+              "lap": 1,
+              "cp": 9,
+              "time_s": 8.117,
+              "gap_to_P1_s": -6.149999999999999,
+              "speed_kmh": 346.5468
+            },
+            {
+              "lap": 1,
+              "cp": 10,
+              "time_s": 9.5,
+              "gap_to_P1_s": -6.199999999999999,
+              "speed_kmh": 251.95680000000002
+            },
+            {
+              "lap": 1,
+              "cp": 11,
+              "time_s": 10.95,
+              "gap_to_P1_s": -6.183,
+              "speed_kmh": 251.98559999999998
+            },
+            {
+              "lap": 1,
+              "cp": 12,
+              "time_s": 12.183,
+              "gap_to_P1_s": -6.384,
+              "speed_kmh": 292.8312
+            },
+            {
+              "lap": 1,
+              "cp": 13,
+              "time_s": 13.267,
+              "gap_to_P1_s": -6.7330000000000005,
+              "speed_kmh": 333.6624
+            },
+            {
+              "lap": 1,
+              "cp": 14,
+              "time_s": 14.233,
+              "gap_to_P1_s": -7.184000000000001,
+              "speed_kmh": 374.96160000000003
+            },
+            {
+              "lap": 1,
+              "cp": 15,
+              "time_s": 15.117,
+              "gap_to_P1_s": -7.7159999999999975,
+              "speed_kmh": 416.0016
+            },
+            {
+              "lap": 1,
+              "cp": 16,
+              "time_s": 15.95,
+              "gap_to_P1_s": -8.3,
+              "speed_kmh": 445.716
+            },
+            {
+              "lap": 1,
+              "cp": 17,
+              "time_s": 16.75,
+              "gap_to_P1_s": -8.917000000000002,
+              "speed_kmh": 409.4244
+            },
+            {
+              "lap": 1,
+              "cp": 18,
+              "time_s": 17.717,
+              "gap_to_P1_s": -9.366,
+              "speed_kmh": 364.66560000000004
+            },
+            {
+              "lap": 1,
+              "cp": 19,
+              "time_s": 18.667,
+              "gap_to_P1_s": -9.849999999999998,
+              "speed_kmh": 406.31399999999996
+            },
+            {
+              "lap": 1,
+              "cp": 20,
+              "time_s": 19.567,
+              "gap_to_P1_s": -10.383,
+              "speed_kmh": 387.78839999999997
+            },
+            {
+              "lap": 1,
+              "cp": 21,
+              "time_s": 20.433,
+              "gap_to_P1_s": null,
+              "speed_kmh": 400.6224
+            },
+            {
+              "lap": 1,
+              "cp": 22,
+              "time_s": 21.6,
+              "gap_to_P1_s": null,
+              "speed_kmh": 256.17240000000004
+            },
+            {
+              "lap": 1,
+              "cp": 23,
+              "time_s": 22.883,
+              "gap_to_P1_s": null,
+              "speed_kmh": 288.9396
+            },
+            {
+              "lap": 1,
+              "cp": 24,
+              "time_s": 24.1,
+              "gap_to_P1_s": null,
+              "speed_kmh": 296.2296
+            },
+            {
+              "lap": 1,
+              "cp": 25,
+              "time_s": 25.233,
+              "gap_to_P1_s": null,
+              "speed_kmh": 328.8924
+            },
+            {
+              "lap": 1,
+              "cp": 26,
+              "time_s": 26.25,
+              "gap_to_P1_s": null,
+              "speed_kmh": 384.858
+            },
+            {
+              "lap": 1,
+              "cp": 27,
+              "time_s": 27.15,
+              "gap_to_P1_s": null,
+              "speed_kmh": 435.6
+            },
+            {
+              "lap": 1,
+              "cp": 28,
+              "time_s": 27.967,
+              "gap_to_P1_s": null,
+              "speed_kmh": 466.22520000000003
+            },
+            {
+              "lap": 1,
+              "cp": 29,
+              "time_s": 28.733,
+              "gap_to_P1_s": null,
+              "speed_kmh": 440.7984
+            },
+            {
+              "lap": 1,
+              "cp": 30,
+              "time_s": 29.467,
+              "gap_to_P1_s": null,
+              "speed_kmh": 414.5004
+            }
+          ],
+          "checkpoint_sectors": {
+            "8:16": {
+              "duration_s": 8.700000000000001,
+              "average_kmh": 332.7891724137931,
+              "minimum_kmh": 251.45999999999998,
+              "drift_s": 0.501,
+              "ground_brake_s": 0.48400000000000004,
+              "propulsion_active_s": 1.5170000000000001,
+              "energy_empty_s": 0.6020000000000001,
+              "spinout_s": 0,
+              "destruction_recovery_s": 0,
+              "elapsed_s": 8.733,
+              "entry_kmh": 503.0532,
+              "exit_kmh": 445.716
+            }
+          }
+        },
+        {
+          "racer": {
+            "aggression": 0.68,
+            "ai_policy": "momentum_preview",
+            "frame": "medium",
+            "id": "AI04",
+            "initial_lane_m": 6.0,
+            "is_player": false,
+            "name": "BASALT",
+            "rail_interest": 1.0,
+            "traversal_caution": 1.0
+          },
+          "duration_s": 30.017000000000003,
+          "average_kmh": 398.25762599860076,
+          "minimum_kmh": 17.009999999999998,
+          "drift_s": 4.083,
+          "ground_brake_s": 0.48300000000000004,
+          "propulsion_active_s": 8.784,
+          "energy_empty_s": 1.324,
+          "spinout_s": 0,
+          "destruction_recovery_s": 0,
+          "ignitions_or_side_events": 24,
+          "ignition_or_side_cost": 8.4,
+          "hybrid_sustain_cost": 3.761,
+          "hybrid_ignition_fraction": 0.6907326700106898,
+          "propulsion_cost": 12.161,
+          "armor_propulsion_cost": 5.316,
+          "energy_propulsion_cost": 6.845,
+          "armor_propulsion_fraction": 0.4371351040210509,
+          "impact_cost": 0.36,
+          "crashes": 0,
+          "scrapes": 0,
+          "contacts": 0,
+          "resets": 0,
+          "falls": 0,
+          "drift_initiations": 4,
+          "landing_speed_retained_cumulative_mps": 0.0,
+          "slide_speed_lost_cumulative_mps": 120.398,
+          "validated_progress_gain_m": 3307.346,
+          "progress_per_propulsion_unit_m": 271.9633253844256,
+          "progress_per_armor_unit_m": 622.1493604213695,
+          "ignitions_per_validated_km": 7.256573699878997,
+          "propulsion_cost_per_validated_km": 3.6769663651761864,
+          "lap_times": [],
+          "finished": false,
+          "last_sample_s": 30.017,
+          "laps_completed": 0,
+          "next_checkpoint": 32,
+          "observed_s": 25.017000000000085,
+          "physical_within_20m_s": 10.01699999999998,
+          "racing_within_20m_s": 8.716999999999985,
+          "physical_within_50m_s": 23.417000000000062,
+          "racing_within_50m_s": 22.317000000000046,
+          "physical_within_100m_s": 25.017000000000085,
+          "racing_within_100m_s": 24.01700000000007,
+          "position_changes": 4,
+          "leading_uncontested_s": 0.9999999999999999,
+          "station_sectors": {
+            "850:1100": {
+              "duration_s": 1.9000000000000001,
+              "average_kmh": 494.01397894736834,
+              "minimum_kmh": 479.682,
+              "drift_s": 0,
+              "ground_brake_s": 0,
+              "propulsion_active_s": 0.467,
+              "energy_empty_s": 0.034,
+              "spinout_s": 0,
+              "destruction_recovery_s": 0,
+              "elapsed_s": 1.8000000000000007,
+              "entry_kmh": 490.8960000000001,
+              "exit_kmh": 503.7588,
+              "exit_over_entry": 1.0262026987386328,
+              "ignitions_or_side_events": 2,
+              "ignition_or_side_cost": 0.7000000000000002,
+              "hybrid_sustain_cost": 0.03500000000000014,
+              "hybrid_ignition_fraction": 0.9523809523809522,
+              "propulsion_cost": 0.7349999999999994,
+              "armor_propulsion_cost": 0.351,
+              "energy_propulsion_cost": 0.38399999999999945,
+              "armor_propulsion_fraction": 0.4775510204081636,
+              "impact_cost": 0.0,
+              "crashes": 0,
+              "scrapes": 0,
+              "contacts": 0,
+              "resets": 0,
+              "falls": 0,
+              "drift_initiations": 0,
+              "landing_speed_retained_cumulative_mps": 0.0,
+              "slide_speed_lost_cumulative_mps": 3.4789999999999996
+            }
+          },
+          "checkpoint_times": [
+            {
+              "lap": 1,
+              "cp": 1,
+              "time_s": 1.933,
+              "gap_to_P1_s": -0.5999999999999999,
+              "speed_kmh": 271.4868
+            },
+            {
+              "lap": 1,
+              "cp": 2,
+              "time_s": 2.983,
+              "gap_to_P1_s": -1.217,
+              "speed_kmh": 416.6892
+            },
+            {
+              "lap": 1,
+              "cp": 3,
+              "time_s": 3.75,
+              "gap_to_P1_s": -1.9669999999999996,
+              "speed_kmh": 500.2236
+            },
+            {
+              "lap": 1,
+              "cp": 4,
+              "time_s": 4.467,
+              "gap_to_P1_s": -2.716,
+              "speed_kmh": 502.8444
+            },
+            {
+              "lap": 1,
+              "cp": 5,
+              "time_s": 5.183,
+              "gap_to_P1_s": -3.434000000000001,
+              "speed_kmh": 501.2676000000001
+            },
+            {
+              "lap": 1,
+              "cp": 6,
+              "time_s": 5.917,
+              "gap_to_P1_s": -4.1,
+              "speed_kmh": 504.0
+            },
+            {
+              "lap": 1,
+              "cp": 7,
+              "time_s": 6.633,
+              "gap_to_P1_s": -4.8,
+              "speed_kmh": 496.0332
+            },
+            {
+              "lap": 1,
+              "cp": 8,
+              "time_s": 7.333,
+              "gap_to_P1_s": -5.5169999999999995,
+              "speed_kmh": 494.9532
+            },
+            {
+              "lap": 1,
+              "cp": 9,
+              "time_s": 8.05,
+              "gap_to_P1_s": -6.216999999999999,
+              "speed_kmh": 504.0
+            },
+            {
+              "lap": 1,
+              "cp": 10,
+              "time_s": 8.767,
+              "gap_to_P1_s": -6.933,
+              "speed_kmh": 489.76199999999994
+            },
+            {
+              "lap": 1,
+              "cp": 11,
+              "time_s": 9.5,
+              "gap_to_P1_s": -7.632999999999999,
+              "speed_kmh": 500.87880000000007
+            },
+            {
+              "lap": 1,
+              "cp": 12,
+              "time_s": 10.233,
+              "gap_to_P1_s": -8.334,
+              "speed_kmh": 490.32
+            },
+            {
+              "lap": 1,
+              "cp": 13,
+              "time_s": 10.95,
+              "gap_to_P1_s": -9.05,
+              "speed_kmh": 497.0304
+            },
+            {
+              "lap": 1,
+              "cp": 14,
+              "time_s": 11.683,
+              "gap_to_P1_s": -9.734000000000002,
+              "speed_kmh": 474.642
+            },
+            {
+              "lap": 1,
+              "cp": 15,
+              "time_s": 12.417,
+              "gap_to_P1_s": -10.415999999999999,
+              "speed_kmh": 458.154
+            },
+            {
+              "lap": 1,
+              "cp": 16,
+              "time_s": 13.15,
+              "gap_to_P1_s": -11.1,
+              "speed_kmh": 463.76640000000003
+            },
+            {
+              "lap": 1,
+              "cp": 17,
+              "time_s": 14.067,
+              "gap_to_P1_s": -11.600000000000001,
+              "speed_kmh": 363.492
+            },
+            {
+              "lap": 1,
+              "cp": 18,
+              "time_s": 15.283,
+              "gap_to_P1_s": -11.799999999999999,
+              "speed_kmh": 356.778
+            },
+            {
+              "lap": 1,
+              "cp": 19,
+              "time_s": 16.3,
+              "gap_to_P1_s": -12.216999999999999,
+              "speed_kmh": 384.7824
+            },
+            {
+              "lap": 1,
+              "cp": 20,
+              "time_s": 17.233,
+              "gap_to_P1_s": -12.716999999999999,
+              "speed_kmh": 379.91519999999997
+            },
+            {
+              "lap": 1,
+              "cp": 21,
+              "time_s": 18.117,
+              "gap_to_P1_s": null,
+              "speed_kmh": 395.0676
+            },
+            {
+              "lap": 1,
+              "cp": 22,
+              "time_s": 19.15,
+              "gap_to_P1_s": null,
+              "speed_kmh": 314.1396
+            },
+            {
+              "lap": 1,
+              "cp": 23,
+              "time_s": 20.267,
+              "gap_to_P1_s": null,
+              "speed_kmh": 346.8636
+            },
+            {
+              "lap": 1,
+              "cp": 24,
+              "time_s": 21.35,
+              "gap_to_P1_s": null,
+              "speed_kmh": 359.3484
+            },
+            {
+              "lap": 1,
+              "cp": 25,
+              "time_s": 22.367,
+              "gap_to_P1_s": null,
+              "speed_kmh": 394.668
+            },
+            {
+              "lap": 1,
+              "cp": 26,
+              "time_s": 23.317,
+              "gap_to_P1_s": null,
+              "speed_kmh": 408.6396
+            },
+            {
+              "lap": 1,
+              "cp": 27,
+              "time_s": 24.133,
+              "gap_to_P1_s": null,
+              "speed_kmh": 443.9664
+            },
+            {
+              "lap": 1,
+              "cp": 28,
+              "time_s": 24.917,
+              "gap_to_P1_s": null,
+              "speed_kmh": 483.26400000000007
+            },
+            {
+              "lap": 1,
+              "cp": 29,
+              "time_s": 25.667,
+              "gap_to_P1_s": null,
+              "speed_kmh": 442.3392
+            },
+            {
+              "lap": 1,
+              "cp": 30,
+              "time_s": 26.417,
+              "gap_to_P1_s": null,
+              "speed_kmh": 399.1644
+            },
+            {
+              "lap": 1,
+              "cp": 31,
+              "time_s": 27.567,
+              "gap_to_P1_s": null,
+              "speed_kmh": 285.28200000000004
+            },
+            {
+              "lap": 1,
+              "cp": 32,
+              "time_s": 28.817,
+              "gap_to_P1_s": null,
+              "speed_kmh": 316.3788
+            }
+          ],
+          "checkpoint_sectors": {
+            "8:16": {
+              "duration_s": 5.800000000000001,
+              "average_kmh": 487.7358827586206,
+              "minimum_kmh": 452.2644,
+              "drift_s": 0.25,
+              "ground_brake_s": 0,
+              "propulsion_active_s": 1.167,
+              "energy_empty_s": 0.085,
+              "spinout_s": 0,
+              "destruction_recovery_s": 0,
+              "elapsed_s": 5.817,
+              "entry_kmh": 494.9532,
+              "exit_kmh": 463.76640000000003
+            }
+          }
+        },
+        {
+          "racer": {
+            "aggression": 0.64,
+            "ai_policy": "momentum_preview",
+            "frame": "medium",
+            "id": "AI05",
+            "initial_lane_m": -6.0,
+            "is_player": false,
+            "name": "Rival05",
+            "rail_interest": 1.0,
+            "traversal_caution": 1.0
+          },
+          "duration_s": 30.017000000000003,
+          "average_kmh": 382.3420551420861,
+          "minimum_kmh": 17.009999999999998,
+          "drift_s": 3.2840000000000003,
+          "ground_brake_s": 1.4340000000000002,
+          "propulsion_active_s": 8.952,
+          "energy_empty_s": 1.856,
+          "spinout_s": 0,
+          "destruction_recovery_s": 0,
+          "ignitions_or_side_events": 22,
+          "ignition_or_side_cost": 7.7,
+          "hybrid_sustain_cost": 4.247,
+          "hybrid_ignition_fraction": 0.6445132669289362,
+          "propulsion_cost": 11.947,
+          "armor_propulsion_cost": 5.321,
+          "energy_propulsion_cost": 6.6259999999999994,
+          "armor_propulsion_fraction": 0.44538377835439863,
+          "impact_cost": 0.121,
+          "crashes": 0,
+          "scrapes": 1,
+          "contacts": 0,
+          "resets": 0,
+          "falls": 0,
+          "drift_initiations": 4,
+          "landing_speed_retained_cumulative_mps": 0.443,
+          "slide_speed_lost_cumulative_mps": 100.832,
+          "validated_progress_gain_m": 3179.215,
+          "progress_per_propulsion_unit_m": 266.10990206746465,
+          "progress_per_armor_unit_m": 597.4844953956024,
+          "ignitions_per_validated_km": 6.919947219675297,
+          "propulsion_cost_per_validated_km": 3.757845883339126,
+          "lap_times": [],
+          "finished": false,
+          "last_sample_s": 30.017,
+          "laps_completed": 0,
+          "next_checkpoint": 32,
+          "observed_s": 25.017000000000085,
+          "physical_within_20m_s": 13.499999999999968,
+          "racing_within_20m_s": 11.899999999999974,
+          "physical_within_50m_s": 25.017000000000085,
+          "racing_within_50m_s": 25.017000000000085,
+          "physical_within_100m_s": 25.017000000000085,
+          "racing_within_100m_s": 25.017000000000085,
+          "position_changes": 3,
+          "leading_uncontested_s": 0,
+          "station_sectors": {
+            "850:1100": {
+              "duration_s": 2.6,
+              "average_kmh": 375.1550307692308,
+              "minimum_kmh": 290.3652,
+              "drift_s": 0.5670000000000001,
+              "ground_brake_s": 0.533,
+              "propulsion_active_s": 0.8,
+              "energy_empty_s": 0.633,
+              "spinout_s": 0,
+              "destruction_recovery_s": 0,
+              "elapsed_s": 2.5,
+              "entry_kmh": 504.0,
+              "exit_kmh": 290.3652,
+              "exit_over_entry": 0.5761214285714286,
+              "ignitions_or_side_events": 0,
+              "ignition_or_side_cost": 0.0,
+              "hybrid_sustain_cost": 0.5540000000000003,
+              "hybrid_ignition_fraction": 0.0,
+              "propulsion_cost": 0.5540000000000003,
+              "armor_propulsion_cost": 0.552,
+              "energy_propulsion_cost": 0.002000000000000224,
+              "armor_propulsion_fraction": 0.9963898916967505,
+              "impact_cost": 0.121,
+              "crashes": 0,
+              "scrapes": 1,
+              "contacts": 0,
+              "resets": 0,
+              "falls": 0,
+              "drift_initiations": 1,
+              "landing_speed_retained_cumulative_mps": 0.443,
+              "slide_speed_lost_cumulative_mps": 29.662000000000003
+            }
+          },
+          "checkpoint_times": [
+            {
+              "lap": 1,
+              "cp": 1,
+              "time_s": 1.533,
+              "gap_to_P1_s": -1.0,
+              "speed_kmh": 281.1276
+            },
+            {
+              "lap": 1,
+              "cp": 2,
+              "time_s": 2.567,
+              "gap_to_P1_s": -1.633,
+              "speed_kmh": 424.0656
+            },
+            {
+              "lap": 1,
+              "cp": 3,
+              "time_s": 3.317,
+              "gap_to_P1_s": -2.3999999999999995,
+              "speed_kmh": 504.0
+            },
+            {
+              "lap": 1,
+              "cp": 4,
+              "time_s": 4.033,
+              "gap_to_P1_s": -3.1499999999999995,
+              "speed_kmh": 502.59600000000006
+            },
+            {
+              "lap": 1,
+              "cp": 5,
+              "time_s": 4.75,
+              "gap_to_P1_s": -3.867000000000001,
+              "speed_kmh": 501.1056
+            },
+            {
+              "lap": 1,
+              "cp": 6,
+              "time_s": 5.467,
+              "gap_to_P1_s": -4.55,
+              "speed_kmh": 502.3044
+            },
+            {
+              "lap": 1,
+              "cp": 7,
+              "time_s": 6.183,
+              "gap_to_P1_s": -5.25,
+              "speed_kmh": 503.2368000000001
+            },
+            {
+              "lap": 1,
+              "cp": 8,
+              "time_s": 6.883,
+              "gap_to_P1_s": -5.967,
+              "speed_kmh": 504.0
+            },
+            {
+              "lap": 1,
+              "cp": 9,
+              "time_s": 7.6,
+              "gap_to_P1_s": -6.667,
+              "speed_kmh": 481.3344
+            },
+            {
+              "lap": 1,
+              "cp": 10,
+              "time_s": 8.667,
+              "gap_to_P1_s": -7.0329999999999995,
+              "speed_kmh": 302.3496
+            },
+            {
+              "lap": 1,
+              "cp": 11,
+              "time_s": 9.917,
+              "gap_to_P1_s": -7.215999999999999,
+              "speed_kmh": 284.364
+            },
+            {
+              "lap": 1,
+              "cp": 12,
+              "time_s": 11.033,
+              "gap_to_P1_s": -7.534000000000001,
+              "speed_kmh": 324.73080000000004
+            },
+            {
+              "lap": 1,
+              "cp": 13,
+              "time_s": 12.05,
+              "gap_to_P1_s": -7.949999999999999,
+              "speed_kmh": 366.5952
+            },
+            {
+              "lap": 1,
+              "cp": 14,
+              "time_s": 12.967,
+              "gap_to_P1_s": -8.450000000000001,
+              "speed_kmh": 408.6216
+            },
+            {
+              "lap": 1,
+              "cp": 15,
+              "time_s": 13.8,
+              "gap_to_P1_s": -9.032999999999998,
+              "speed_kmh": 448.9776
+            },
+            {
+              "lap": 1,
+              "cp": 16,
+              "time_s": 14.617,
+              "gap_to_P1_s": -9.633,
+              "speed_kmh": 393.7212
+            },
+            {
+              "lap": 1,
+              "cp": 17,
+              "time_s": 15.65,
+              "gap_to_P1_s": -10.017000000000001,
+              "speed_kmh": 339.0624
+            },
+            {
+              "lap": 1,
+              "cp": 18,
+              "time_s": 16.633,
+              "gap_to_P1_s": -10.45,
+              "speed_kmh": 381.8952
+            },
+            {
+              "lap": 1,
+              "cp": 19,
+              "time_s": 17.55,
+              "gap_to_P1_s": -10.966999999999999,
+              "speed_kmh": 422.5464
+            },
+            {
+              "lap": 1,
+              "cp": 20,
+              "time_s": 18.433,
+              "gap_to_P1_s": -11.517,
+              "speed_kmh": 396.72
+            },
+            {
+              "lap": 1,
+              "cp": 21,
+              "time_s": 19.35,
+              "gap_to_P1_s": null,
+              "speed_kmh": 354.654
+            },
+            {
+              "lap": 1,
+              "cp": 22,
+              "time_s": 20.283,
+              "gap_to_P1_s": null,
+              "speed_kmh": 350.4348
+            },
+            {
+              "lap": 1,
+              "cp": 23,
+              "time_s": 21.3,
+              "gap_to_P1_s": null,
+              "speed_kmh": 385.3944
+            },
+            {
+              "lap": 1,
+              "cp": 24,
+              "time_s": 22.3,
+              "gap_to_P1_s": null,
+              "speed_kmh": 399.0816
+            },
+            {
+              "lap": 1,
+              "cp": 25,
+              "time_s": 23.25,
+              "gap_to_P1_s": null,
+              "speed_kmh": 381.834
+            },
+            {
+              "lap": 1,
+              "cp": 26,
+              "time_s": 24.117,
+              "gap_to_P1_s": null,
+              "speed_kmh": 437.4576
+            },
+            {
+              "lap": 1,
+              "cp": 27,
+              "time_s": 24.9,
+              "gap_to_P1_s": null,
+              "speed_kmh": 488.93760000000003
+            },
+            {
+              "lap": 1,
+              "cp": 28,
+              "time_s": 25.65,
+              "gap_to_P1_s": null,
+              "speed_kmh": 476.1792
+            },
+            {
+              "lap": 1,
+              "cp": 29,
+              "time_s": 26.417,
+              "gap_to_P1_s": null,
+              "speed_kmh": 420.1272
+            },
+            {
+              "lap": 1,
+              "cp": 30,
+              "time_s": 27.467,
+              "gap_to_P1_s": null,
+              "speed_kmh": 282.1644
+            },
+            {
+              "lap": 1,
+              "cp": 31,
+              "time_s": 28.8,
+              "gap_to_P1_s": null,
+              "speed_kmh": 307.2708
+            },
+            {
+              "lap": 1,
+              "cp": 32,
+              "time_s": 29.85,
+              "gap_to_P1_s": null,
+              "speed_kmh": 346.1796
+            }
+          ],
+          "checkpoint_sectors": {
+            "8:16": {
+              "duration_s": 7.800000000000001,
+              "average_kmh": 373.155323076923,
+              "minimum_kmh": 281.9664,
+              "drift_s": 1.2670000000000001,
+              "ground_brake_s": 0.533,
+              "propulsion_active_s": 1.8010000000000002,
+              "energy_empty_s": 0.7180000000000001,
+              "spinout_s": 0,
+              "destruction_recovery_s": 0,
+              "elapsed_s": 7.734000000000001,
+              "entry_kmh": 504.0,
+              "exit_kmh": 393.7212
+            }
+          }
+        }
+      ],
+      "experiment_settings": {
+        "ai_ranged_enabled": false,
+        "armor_active_only": false,
+        "boost_input_mode": "hybrid",
+        "boost_recharge_scale": 0.05,
+        "boost_speed_mode": "resource",
+        "contact_mode": "reflexive",
+        "lab_active_recovery": true,
+        "lab_air_alignment": true,
+        "race_recovery_delay": 2.0,
+        "ranged_enabled": true,
+        "ranged_mode": "concussive",
+        "road_mode": "hold",
+        "start_energy_empty": false
+      }
+    },
+    "shipyard": {
+      "metadata": {
+        "ai_policy_requested": "momentum_preview",
+        "benchmark": {
+          "kind": "scripted_reference_pack",
+          "p1_controller": "course_driver_no_jets",
+          "planning_ms_p95": 0.178,
+          "profile": "CPU ms / physics tick (avg | peak)\nInputs incl. AI  0.52 | 20.64\n  AI planning  0.04 | 1.49\nMove & slide  3.16 | 32.56\nTrack projection  0.41 | 7.95\nRig / visual FX  2.34 | 83.62\n  Pose solving / applying  1.17 | 81.42\nOther body logic  0.63 | 13.74",
+          "requested_duration_s": 40.0,
+          "wall_ms_p95": 13.665
+        },
+        "checkpoints_m": [
+          117.737182617188,
+          235.474365234375,
+          352.461639404297,
+          470.198791503906,
+          587.935974121094,
+          729.670532226562,
+          799.412963867188,
+          940.397583007812,
+          1058.134765625,
+          1175.87194824219,
+          1269.61181640625,
+          1642.32116699219,
+          1763.80798339844,
+          1881.54516601562,
+          2011.28100585938,
+          2116.26953125,
+          2234.0068359375,
+          2351.74389648438,
+          2469.48120117188,
+          2587.21826171875,
+          2704.20556640625,
+          2821.94287109375,
+          2939.67993164062,
+          3057.41723632812,
+          3175.154296875,
+          3292.1416015625,
+          3409.87866210938,
+          3527.61596679688,
+          3645.35302734375,
+          3763.09033203125,
+          3880.07763671875,
+          3997.81469726562,
+          4115.5517578125,
+          4233.2890625,
+          4351.0263671875,
+          4468.013671875,
+          4585.75048828125
+        ],
+        "course_id": "custom_Shipyard%20%281st%20level%29",
+        "course_title": "Shipyard (1st level)",
+        "finish_s_m": -1.0,
+        "grind_rails": [],
+        "length_m": 4703.48789346218,
+        "max_rows": 120000,
+        "physics_hz": 60,
+        "race_mode": "pack",
+        "racer_count_requested": 6,
+        "recorded_utc": "2026-12-28T19:09:49",
+        "rival_frame_overrides": [
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium"
+        ],
+        "sample_hz": 10.0,
+        "schema_version": 11,
+        "section_end_m": null,
+        "section_start_m": null,
+        "section_test": false,
+        "start_s_m": 0.0,
+        "track_revision": "f1f83349d6b19d7d8a61"
+      },
+      "truncated": false,
+      "recorded_duration_s": 40.017,
+      "racers": [
+        {
+          "racer": {
+            "frame": "medium",
+            "id": "P1",
+            "is_player": true,
+            "name": "Player"
+          },
+          "duration_s": 40.017,
+          "average_kmh": 239.86025438188767,
+          "minimum_kmh": 0.0,
+          "drift_s": 0,
+          "ground_brake_s": 0.316,
+          "propulsion_active_s": 0,
+          "energy_empty_s": 0,
+          "spinout_s": 0,
+          "destruction_recovery_s": 0,
+          "ignitions_or_side_events": 0,
+          "ignition_or_side_cost": 0.0,
+          "hybrid_sustain_cost": 0.0,
+          "hybrid_ignition_fraction": null,
+          "propulsion_cost": 0.0,
+          "armor_propulsion_cost": 0.0,
+          "energy_propulsion_cost": 0.0,
+          "armor_propulsion_fraction": null,
+          "impact_cost": 0.337,
+          "crashes": 0,
+          "scrapes": 1,
+          "contacts": 0,
+          "resets": 0,
+          "falls": 0,
+          "drift_initiations": 0,
+          "landing_speed_retained_cumulative_mps": 0.0,
+          "slide_speed_lost_cumulative_mps": 5.86,
+          "validated_progress_gain_m": 2637.549,
+          "progress_per_propulsion_unit_m": null,
+          "progress_per_armor_unit_m": null,
+          "ignitions_per_validated_km": 0.0,
+          "propulsion_cost_per_validated_km": 0.0,
+          "lap_times": [],
+          "finished": false,
+          "last_sample_s": 40.017,
+          "laps_completed": 0,
+          "next_checkpoint": 20,
+          "observed_s": 35.01700000000023,
+          "leading_uncontested_s": 0,
+          "position_changes": 0,
+          "physical_within_20m_s": 0,
+          "physical_within_50m_s": 0,
+          "physical_within_100m_s": 0,
+          "racing_within_20m_s": 0,
+          "racing_within_50m_s": 0,
+          "racing_within_100m_s": 0,
+          "station_sectors": {},
+          "checkpoint_times": [
+            {
+              "lap": 1,
+              "cp": 1,
+              "time_s": 2.833,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 215.4564
+            },
+            {
+              "lap": 1,
+              "cp": 2,
+              "time_s": 4.633,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 248.4108
+            },
+            {
+              "lap": 1,
+              "cp": 3,
+              "time_s": 6.267,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 264.0528
+            },
+            {
+              "lap": 1,
+              "cp": 4,
+              "time_s": 7.917,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 251.9964
+            },
+            {
+              "lap": 1,
+              "cp": 5,
+              "time_s": 9.583,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 252.0
+            },
+            {
+              "lap": 1,
+              "cp": 6,
+              "time_s": 11.6,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 252.0
+            },
+            {
+              "lap": 1,
+              "cp": 7,
+              "time_s": 12.6,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 252.0
+            },
+            {
+              "lap": 1,
+              "cp": 8,
+              "time_s": 14.6,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 251.9964
+            },
+            {
+              "lap": 1,
+              "cp": 9,
+              "time_s": 16.283,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 252.0
+            },
+            {
+              "lap": 1,
+              "cp": 10,
+              "time_s": 17.95,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 252.0
+            },
+            {
+              "lap": 1,
+              "cp": 11,
+              "time_s": 19.283,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 252.0
+            },
+            {
+              "lap": 1,
+              "cp": 12,
+              "time_s": 25.383,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 241.0452
+            },
+            {
+              "lap": 1,
+              "cp": 13,
+              "time_s": 27.167,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 247.53959999999998
+            },
+            {
+              "lap": 1,
+              "cp": 14,
+              "time_s": 29.117,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 235.404
+            },
+            {
+              "lap": 1,
+              "cp": 15,
+              "time_s": 31.1,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 247.9104
+            },
+            {
+              "lap": 1,
+              "cp": 16,
+              "time_s": 32.65,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 277.6104
+            },
+            {
+              "lap": 1,
+              "cp": 17,
+              "time_s": 34.217,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 289.3032
+            },
+            {
+              "lap": 1,
+              "cp": 18,
+              "time_s": 35.733,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 267.606
+            },
+            {
+              "lap": 1,
+              "cp": 19,
+              "time_s": 37.367,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 238.44960000000003
+            },
+            {
+              "lap": 1,
+              "cp": 20,
+              "time_s": 39.083,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 248.22000000000003
+            }
+          ],
+          "checkpoint_sectors": {
+            "11:16": {
+              "duration_s": 13.4,
+              "average_kmh": 234.195152238806,
+              "minimum_kmh": 138.9276,
+              "drift_s": 0,
+              "ground_brake_s": 0,
+              "propulsion_active_s": 0,
+              "energy_empty_s": 0,
+              "spinout_s": 0,
+              "destruction_recovery_s": 0,
+              "elapsed_s": 13.366999999999997,
+              "entry_kmh": 252.0,
+              "exit_kmh": 277.6104
+            }
+          }
+        },
+        {
+          "racer": {
+            "aggression": 0.64,
+            "ai_policy": "momentum_preview",
+            "frame": "medium",
+            "id": "AI01",
+            "initial_lane_m": -6.0,
+            "is_player": false,
+            "name": "MICA",
+            "rail_interest": 1.0,
+            "traversal_caution": 1.0
+          },
+          "duration_s": 40.017,
+          "average_kmh": 322.005767418847,
+          "minimum_kmh": 0.3456,
+          "drift_s": 2.633,
+          "ground_brake_s": 0.5840000000000001,
+          "propulsion_active_s": 9.235000000000001,
+          "energy_empty_s": 2.406,
+          "spinout_s": 0,
+          "destruction_recovery_s": 0,
+          "ignitions_or_side_events": 23,
+          "ignition_or_side_cost": 8.05,
+          "hybrid_sustain_cost": 4.603,
+          "hybrid_ignition_fraction": 0.6362127558681736,
+          "propulsion_cost": 12.654,
+          "armor_propulsion_cost": 4.665,
+          "energy_propulsion_cost": 7.989,
+          "armor_propulsion_fraction": 0.3686581318160266,
+          "impact_cost": 1.852,
+          "crashes": 1,
+          "scrapes": 1,
+          "contacts": 0,
+          "resets": 0,
+          "falls": 0,
+          "drift_initiations": 4,
+          "landing_speed_retained_cumulative_mps": 0.0,
+          "slide_speed_lost_cumulative_mps": 60.89,
+          "validated_progress_gain_m": 3521.531,
+          "progress_per_propulsion_unit_m": 278.2938991623202,
+          "progress_per_armor_unit_m": 754.8833869239014,
+          "ignitions_per_validated_km": 6.531250186353606,
+          "propulsion_cost_per_validated_km": 3.59332347209211,
+          "lap_times": [],
+          "finished": false,
+          "last_sample_s": 40.017,
+          "laps_completed": 0,
+          "next_checkpoint": 28,
+          "observed_s": 35.01700000000023,
+          "physical_within_20m_s": 2.3000000000000007,
+          "racing_within_20m_s": 2.3000000000000007,
+          "physical_within_50m_s": 4.6,
+          "racing_within_50m_s": 4.300000000000001,
+          "physical_within_100m_s": 8.899999999999984,
+          "racing_within_100m_s": 6.499999999999993,
+          "position_changes": 2,
+          "leading_uncontested_s": 0,
+          "station_sectors": {},
+          "checkpoint_times": [
+            {
+              "lap": 1,
+              "cp": 1,
+              "time_s": 1.85,
+              "gap_to_P1_s": -0.9830000000000001,
+              "speed_kmh": 335.3472
+            },
+            {
+              "lap": 1,
+              "cp": 2,
+              "time_s": 2.883,
+              "gap_to_P1_s": -1.75,
+              "speed_kmh": 489.6144
+            },
+            {
+              "lap": 1,
+              "cp": 3,
+              "time_s": 3.717,
+              "gap_to_P1_s": -2.5500000000000003,
+              "speed_kmh": 478.49399999999997
+            },
+            {
+              "lap": 1,
+              "cp": 4,
+              "time_s": 4.65,
+              "gap_to_P1_s": -3.2669999999999995,
+              "speed_kmh": 451.7244
+            },
+            {
+              "lap": 1,
+              "cp": 5,
+              "time_s": 5.683,
+              "gap_to_P1_s": -3.9000000000000004,
+              "speed_kmh": 338.2488
+            },
+            {
+              "lap": 1,
+              "cp": 6,
+              "time_s": 7.533,
+              "gap_to_P1_s": -4.066999999999999,
+              "speed_kmh": 251.67960000000002
+            },
+            {
+              "lap": 1,
+              "cp": 7,
+              "time_s": 8.467,
+              "gap_to_P1_s": -4.132999999999999,
+              "speed_kmh": 303.93
+            },
+            {
+              "lap": 1,
+              "cp": 8,
+              "time_s": 10.2,
+              "gap_to_P1_s": -4.4,
+              "speed_kmh": 322.5528
+            },
+            {
+              "lap": 1,
+              "cp": 9,
+              "time_s": 11.467,
+              "gap_to_P1_s": -4.816000000000001,
+              "speed_kmh": 373.2876
+            },
+            {
+              "lap": 1,
+              "cp": 10,
+              "time_s": 12.583,
+              "gap_to_P1_s": -5.366999999999999,
+              "speed_kmh": 407.4984
+            },
+            {
+              "lap": 1,
+              "cp": 11,
+              "time_s": 13.383,
+              "gap_to_P1_s": -5.900000000000002,
+              "speed_kmh": 395.8704
+            },
+            {
+              "lap": 1,
+              "cp": 12,
+              "time_s": 19.65,
+              "gap_to_P1_s": -5.7330000000000005,
+              "speed_kmh": 218.73960000000002
+            },
+            {
+              "lap": 1,
+              "cp": 13,
+              "time_s": 21.5,
+              "gap_to_P1_s": -5.667000000000002,
+              "speed_kmh": 290.934
+            },
+            {
+              "lap": 1,
+              "cp": 14,
+              "time_s": 23.267,
+              "gap_to_P1_s": -5.850000000000001,
+              "speed_kmh": 234.63
+            },
+            {
+              "lap": 1,
+              "cp": 15,
+              "time_s": 25.183,
+              "gap_to_P1_s": -5.917000000000002,
+              "speed_kmh": 288.0072
+            },
+            {
+              "lap": 1,
+              "cp": 16,
+              "time_s": 26.383,
+              "gap_to_P1_s": -6.2669999999999995,
+              "speed_kmh": 349.9848
+            },
+            {
+              "lap": 1,
+              "cp": 17,
+              "time_s": 27.5,
+              "gap_to_P1_s": -6.716999999999999,
+              "speed_kmh": 310.05
+            },
+            {
+              "lap": 1,
+              "cp": 18,
+              "time_s": 28.767,
+              "gap_to_P1_s": -6.9659999999999975,
+              "speed_kmh": 348.2136
+            },
+            {
+              "lap": 1,
+              "cp": 19,
+              "time_s": 29.9,
+              "gap_to_P1_s": -7.466999999999999,
+              "speed_kmh": 369.2124
+            },
+            {
+              "lap": 1,
+              "cp": 20,
+              "time_s": 31.033,
+              "gap_to_P1_s": -8.049999999999997,
+              "speed_kmh": 392.166
+            },
+            {
+              "lap": 1,
+              "cp": 21,
+              "time_s": 32.133,
+              "gap_to_P1_s": null,
+              "speed_kmh": 392.0904
+            },
+            {
+              "lap": 1,
+              "cp": 22,
+              "time_s": 33.2,
+              "gap_to_P1_s": null,
+              "speed_kmh": 432.126
+            },
+            {
+              "lap": 1,
+              "cp": 23,
+              "time_s": 34.283,
+              "gap_to_P1_s": null,
+              "speed_kmh": 432.41040000000004
+            },
+            {
+              "lap": 1,
+              "cp": 24,
+              "time_s": 35.25,
+              "gap_to_P1_s": null,
+              "speed_kmh": 431.8128
+            },
+            {
+              "lap": 1,
+              "cp": 25,
+              "time_s": 36.383,
+              "gap_to_P1_s": null,
+              "speed_kmh": 362.2356
+            },
+            {
+              "lap": 1,
+              "cp": 26,
+              "time_s": 37.617,
+              "gap_to_P1_s": null,
+              "speed_kmh": 312.2532
+            },
+            {
+              "lap": 1,
+              "cp": 27,
+              "time_s": 38.817,
+              "gap_to_P1_s": null,
+              "speed_kmh": 358.4448
+            },
+            {
+              "lap": 1,
+              "cp": 28,
+              "time_s": 39.85,
+              "gap_to_P1_s": null,
+              "speed_kmh": 393.7356
+            }
+          ],
+          "checkpoint_sectors": {
+            "11:16": {
+              "duration_s": 13.0,
+              "average_kmh": 254.92048615384616,
+              "minimum_kmh": 0.3456,
+              "drift_s": 0.9670000000000001,
+              "ground_brake_s": 0,
+              "propulsion_active_s": 1.5510000000000002,
+              "energy_empty_s": 0.402,
+              "spinout_s": 0,
+              "destruction_recovery_s": 0,
+              "elapsed_s": 13.0,
+              "entry_kmh": 395.8704,
+              "exit_kmh": 349.9848
+            }
+          }
+        },
+        {
+          "racer": {
+            "aggression": 0.58,
+            "ai_policy": "momentum_preview",
+            "frame": "medium",
+            "id": "AI02",
+            "initial_lane_m": 6.0,
+            "is_player": false,
+            "name": "FERRITE",
+            "rail_interest": 1.0,
+            "traversal_caution": 1.0
+          },
+          "duration_s": 40.017,
+          "average_kmh": 352.56071771497113,
+          "minimum_kmh": 0.7524,
+          "drift_s": 2.416,
+          "ground_brake_s": 2.4000000000000004,
+          "propulsion_active_s": 9.451,
+          "energy_empty_s": 2.557,
+          "spinout_s": 0,
+          "destruction_recovery_s": 0,
+          "ignitions_or_side_events": 26,
+          "ignition_or_side_cost": 9.1,
+          "hybrid_sustain_cost": 4.655,
+          "hybrid_ignition_fraction": 0.6615776081424937,
+          "propulsion_cost": 13.757,
+          "armor_propulsion_cost": 5.5,
+          "energy_propulsion_cost": 8.257,
+          "armor_propulsion_fraction": 0.3997964672530348,
+          "impact_cost": 1.241,
+          "crashes": 1,
+          "scrapes": 1,
+          "contacts": 1,
+          "resets": 0,
+          "falls": 0,
+          "drift_initiations": 3,
+          "landing_speed_retained_cumulative_mps": 37.144,
+          "slide_speed_lost_cumulative_mps": 56.416,
+          "validated_progress_gain_m": 3864.035,
+          "progress_per_propulsion_unit_m": 280.87773497128734,
+          "progress_per_armor_unit_m": 702.5518181818181,
+          "ignitions_per_validated_km": 6.728717519380647,
+          "propulsion_cost_per_validated_km": 3.560267958235368,
+          "lap_times": [],
+          "finished": false,
+          "last_sample_s": 40.017,
+          "laps_completed": 0,
+          "next_checkpoint": 31,
+          "observed_s": 35.01700000000023,
+          "physical_within_20m_s": 3.2000000000000015,
+          "racing_within_20m_s": 3.2000000000000015,
+          "physical_within_50m_s": 9.99999999999998,
+          "racing_within_50m_s": 6.499999999999993,
+          "physical_within_100m_s": 13.699999999999967,
+          "racing_within_100m_s": 7.999999999999988,
+          "position_changes": 2,
+          "leading_uncontested_s": 0,
+          "station_sectors": {},
+          "checkpoint_times": [
+            {
+              "lap": 1,
+              "cp": 1,
+              "time_s": 1.9,
+              "gap_to_P1_s": -0.9330000000000003,
+              "speed_kmh": 319.734
+            },
+            {
+              "lap": 1,
+              "cp": 2,
+              "time_s": 2.95,
+              "gap_to_P1_s": -1.6829999999999998,
+              "speed_kmh": 476.4348
+            },
+            {
+              "lap": 1,
+              "cp": 3,
+              "time_s": 3.767,
+              "gap_to_P1_s": -2.5000000000000004,
+              "speed_kmh": 495.2196
+            },
+            {
+              "lap": 1,
+              "cp": 4,
+              "time_s": 4.617,
+              "gap_to_P1_s": -3.3,
+              "speed_kmh": 469.12679999999995
+            },
+            {
+              "lap": 1,
+              "cp": 5,
+              "time_s": 5.55,
+              "gap_to_P1_s": -4.033,
+              "speed_kmh": 406.5624
+            },
+            {
+              "lap": 1,
+              "cp": 6,
+              "time_s": 6.667,
+              "gap_to_P1_s": -4.933,
+              "speed_kmh": 466.3908
+            },
+            {
+              "lap": 1,
+              "cp": 7,
+              "time_s": 7.217,
+              "gap_to_P1_s": -5.383,
+              "speed_kmh": 427.49280000000005
+            },
+            {
+              "lap": 1,
+              "cp": 8,
+              "time_s": 8.4,
+              "gap_to_P1_s": -6.199999999999999,
+              "speed_kmh": 452.79359999999997
+            },
+            {
+              "lap": 1,
+              "cp": 9,
+              "time_s": 9.333,
+              "gap_to_P1_s": -6.950000000000001,
+              "speed_kmh": 462.8916
+            },
+            {
+              "lap": 1,
+              "cp": 10,
+              "time_s": 10.183,
+              "gap_to_P1_s": -7.7669999999999995,
+              "speed_kmh": 473.4432
+            },
+            {
+              "lap": 1,
+              "cp": 11,
+              "time_s": 10.883,
+              "gap_to_P1_s": -8.400000000000002,
+              "speed_kmh": 491.0904
+            },
+            {
+              "lap": 1,
+              "cp": 12,
+              "time_s": 16.8,
+              "gap_to_P1_s": -8.582999999999998,
+              "speed_kmh": 218.2932
+            },
+            {
+              "lap": 1,
+              "cp": 13,
+              "time_s": 18.667,
+              "gap_to_P1_s": -8.5,
+              "speed_kmh": 274.968
+            },
+            {
+              "lap": 1,
+              "cp": 14,
+              "time_s": 20.433,
+              "gap_to_P1_s": -8.684000000000001,
+              "speed_kmh": 235.02240000000003
+            },
+            {
+              "lap": 1,
+              "cp": 15,
+              "time_s": 22.35,
+              "gap_to_P1_s": -8.75,
+              "speed_kmh": 287.80920000000003
+            },
+            {
+              "lap": 1,
+              "cp": 16,
+              "time_s": 23.617,
+              "gap_to_P1_s": -9.032999999999998,
+              "speed_kmh": 358.3692
+            },
+            {
+              "lap": 1,
+              "cp": 17,
+              "time_s": 24.75,
+              "gap_to_P1_s": -9.466999999999999,
+              "speed_kmh": 416.9448
+            },
+            {
+              "lap": 1,
+              "cp": 18,
+              "time_s": 25.733,
+              "gap_to_P1_s": -9.999999999999996,
+              "speed_kmh": 455.64119999999997
+            },
+            {
+              "lap": 1,
+              "cp": 19,
+              "time_s": 26.7,
+              "gap_to_P1_s": -10.666999999999998,
+              "speed_kmh": 388.5084
+            },
+            {
+              "lap": 1,
+              "cp": 20,
+              "time_s": 27.867,
+              "gap_to_P1_s": -11.215999999999998,
+              "speed_kmh": 358.8084
+            },
+            {
+              "lap": 1,
+              "cp": 21,
+              "time_s": 28.933,
+              "gap_to_P1_s": null,
+              "speed_kmh": 367.7832
+            },
+            {
+              "lap": 1,
+              "cp": 22,
+              "time_s": 30.017,
+              "gap_to_P1_s": null,
+              "speed_kmh": 391.02479999999997
+            },
+            {
+              "lap": 1,
+              "cp": 23,
+              "time_s": 31.117,
+              "gap_to_P1_s": null,
+              "speed_kmh": 390.9456
+            },
+            {
+              "lap": 1,
+              "cp": 24,
+              "time_s": 32.1,
+              "gap_to_P1_s": null,
+              "speed_kmh": 443.2644
+            },
+            {
+              "lap": 1,
+              "cp": 25,
+              "time_s": 33.3,
+              "gap_to_P1_s": null,
+              "speed_kmh": 372.0816
+            },
+            {
+              "lap": 1,
+              "cp": 26,
+              "time_s": 34.583,
+              "gap_to_P1_s": null,
+              "speed_kmh": 329.1444
+            },
+            {
+              "lap": 1,
+              "cp": 27,
+              "time_s": 35.767,
+              "gap_to_P1_s": null,
+              "speed_kmh": 375.39000000000004
+            },
+            {
+              "lap": 1,
+              "cp": 28,
+              "time_s": 36.833,
+              "gap_to_P1_s": null,
+              "speed_kmh": 400.40999999999997
+            },
+            {
+              "lap": 1,
+              "cp": 29,
+              "time_s": 37.85,
+              "gap_to_P1_s": null,
+              "speed_kmh": 413.3052
+            },
+            {
+              "lap": 1,
+              "cp": 30,
+              "time_s": 38.933,
+              "gap_to_P1_s": null,
+              "speed_kmh": 406.25640000000004
+            },
+            {
+              "lap": 1,
+              "cp": 31,
+              "time_s": 39.967,
+              "gap_to_P1_s": null,
+              "speed_kmh": 447.9516
+            }
+          ],
+          "checkpoint_sectors": {
+            "11:16": {
+              "duration_s": 12.8,
+              "average_kmh": 263.04733125,
+              "minimum_kmh": 0.7524,
+              "drift_s": 0.9660000000000001,
+              "ground_brake_s": 0.267,
+              "propulsion_active_s": 1.4500000000000002,
+              "energy_empty_s": 0.518,
+              "spinout_s": 0,
+              "destruction_recovery_s": 0,
+              "elapsed_s": 12.734000000000002,
+              "entry_kmh": 491.0904,
+              "exit_kmh": 358.3692
+            }
+          }
+        },
+        {
+          "racer": {
+            "aggression": 0.52,
+            "ai_policy": "momentum_preview",
+            "frame": "medium",
+            "id": "AI03",
+            "initial_lane_m": -6.0,
+            "is_player": false,
+            "name": "KITE",
+            "rail_interest": 1.0,
+            "traversal_caution": 1.0
+          },
+          "duration_s": 40.017,
+          "average_kmh": 362.394765484669,
+          "minimum_kmh": 17.009999999999998,
+          "drift_s": 0.467,
+          "ground_brake_s": 2.4330000000000003,
+          "propulsion_active_s": 9.850000000000001,
+          "energy_empty_s": 2.124,
+          "spinout_s": 0,
+          "destruction_recovery_s": 0,
+          "ignitions_or_side_events": 28,
+          "ignition_or_side_cost": 9.8,
+          "hybrid_sustain_cost": 4.18,
+          "hybrid_ignition_fraction": 0.7010014306151645,
+          "propulsion_cost": 13.982,
+          "armor_propulsion_cost": 5.803,
+          "energy_propulsion_cost": 8.178999999999998,
+          "armor_propulsion_fraction": 0.41503361464740385,
+          "impact_cost": 0.981,
+          "crashes": 1,
+          "scrapes": 5,
+          "contacts": 0,
+          "resets": 0,
+          "falls": 0,
+          "drift_initiations": 2,
+          "landing_speed_retained_cumulative_mps": 0.0,
+          "slide_speed_lost_cumulative_mps": 7.927,
+          "validated_progress_gain_m": 4043.692,
+          "progress_per_propulsion_unit_m": 289.2069804033758,
+          "progress_per_armor_unit_m": 696.8278476650008,
+          "ignitions_per_validated_km": 6.924365159364264,
+          "propulsion_cost_per_validated_km": 3.4577312020796835,
+          "lap_times": [],
+          "finished": false,
+          "last_sample_s": 40.017,
+          "laps_completed": 0,
+          "next_checkpoint": 32,
+          "observed_s": 35.01700000000023,
+          "physical_within_50m_s": 4.899999999999999,
+          "racing_within_50m_s": 4.300000000000001,
+          "physical_within_100m_s": 9.399999999999983,
+          "racing_within_100m_s": 7.29999999999999,
+          "physical_within_20m_s": 1.3,
+          "racing_within_20m_s": 1.3,
+          "position_changes": 2,
+          "leading_uncontested_s": 0,
+          "station_sectors": {},
+          "checkpoint_times": [
+            {
+              "lap": 1,
+              "cp": 1,
+              "time_s": 2.35,
+              "gap_to_P1_s": -0.4830000000000001,
+              "speed_kmh": 358.7724
+            },
+            {
+              "lap": 1,
+              "cp": 2,
+              "time_s": 3.333,
+              "gap_to_P1_s": -1.2999999999999998,
+              "speed_kmh": 493.50600000000003
+            },
+            {
+              "lap": 1,
+              "cp": 3,
+              "time_s": 4.15,
+              "gap_to_P1_s": -2.117,
+              "speed_kmh": 496.65600000000006
+            },
+            {
+              "lap": 1,
+              "cp": 4,
+              "time_s": 5.0,
+              "gap_to_P1_s": -2.917,
+              "speed_kmh": 471.81600000000003
+            },
+            {
+              "lap": 1,
+              "cp": 5,
+              "time_s": 5.917,
+              "gap_to_P1_s": -3.6660000000000004,
+              "speed_kmh": 407.6676
+            },
+            {
+              "lap": 1,
+              "cp": 6,
+              "time_s": 7.267,
+              "gap_to_P1_s": -4.332999999999999,
+              "speed_kmh": 334.962
+            },
+            {
+              "lap": 1,
+              "cp": 7,
+              "time_s": 8.033,
+              "gap_to_P1_s": -4.567,
+              "speed_kmh": 323.9244
+            },
+            {
+              "lap": 1,
+              "cp": 8,
+              "time_s": 9.533,
+              "gap_to_P1_s": -5.067,
+              "speed_kmh": 358.7652
+            },
+            {
+              "lap": 1,
+              "cp": 9,
+              "time_s": 10.633,
+              "gap_to_P1_s": -5.650000000000002,
+              "speed_kmh": 399.33720000000005
+            },
+            {
+              "lap": 1,
+              "cp": 10,
+              "time_s": 11.633,
+              "gap_to_P1_s": -6.317,
+              "speed_kmh": 440.5536
+            },
+            {
+              "lap": 1,
+              "cp": 11,
+              "time_s": 12.383,
+              "gap_to_P1_s": -6.900000000000002,
+              "speed_kmh": 434.0376
+            },
+            {
+              "lap": 1,
+              "cp": 12,
+              "time_s": 15.383,
+              "gap_to_P1_s": -10.0,
+              "speed_kmh": 492.9696
+            },
+            {
+              "lap": 1,
+              "cp": 13,
+              "time_s": 16.267,
+              "gap_to_P1_s": -10.900000000000002,
+              "speed_kmh": 531.8388
+            },
+            {
+              "lap": 1,
+              "cp": 14,
+              "time_s": 18.733,
+              "gap_to_P1_s": -10.384,
+              "speed_kmh": 187.4304
+            },
+            {
+              "lap": 1,
+              "cp": 15,
+              "time_s": 20.75,
+              "gap_to_P1_s": -10.350000000000001,
+              "speed_kmh": 261.45360000000005
+            },
+            {
+              "lap": 1,
+              "cp": 16,
+              "time_s": 22.05,
+              "gap_to_P1_s": -10.599999999999998,
+              "speed_kmh": 328.97520000000003
+            },
+            {
+              "lap": 1,
+              "cp": 17,
+              "time_s": 23.233,
+              "gap_to_P1_s": -10.983999999999998,
+              "speed_kmh": 285.92640000000006
+            },
+            {
+              "lap": 1,
+              "cp": 18,
+              "time_s": 24.567,
+              "gap_to_P1_s": -11.165999999999997,
+              "speed_kmh": 323.35920000000004
+            },
+            {
+              "lap": 1,
+              "cp": 19,
+              "time_s": 25.733,
+              "gap_to_P1_s": -11.633999999999997,
+              "speed_kmh": 348.642
+            },
+            {
+              "lap": 1,
+              "cp": 20,
+              "time_s": 26.85,
+              "gap_to_P1_s": -12.232999999999997,
+              "speed_kmh": 385.3944
+            },
+            {
+              "lap": 1,
+              "cp": 21,
+              "time_s": 27.883,
+              "gap_to_P1_s": null,
+              "speed_kmh": 380.826
+            },
+            {
+              "lap": 1,
+              "cp": 22,
+              "time_s": 28.983,
+              "gap_to_P1_s": null,
+              "speed_kmh": 413.37
+            },
+            {
+              "lap": 1,
+              "cp": 23,
+              "time_s": 30.067,
+              "gap_to_P1_s": null,
+              "speed_kmh": 413.892
+            },
+            {
+              "lap": 1,
+              "cp": 24,
+              "time_s": 31.033,
+              "gap_to_P1_s": null,
+              "speed_kmh": 467.2908
+            },
+            {
+              "lap": 1,
+              "cp": 25,
+              "time_s": 32.233,
+              "gap_to_P1_s": null,
+              "speed_kmh": 390.2076
+            },
+            {
+              "lap": 1,
+              "cp": 26,
+              "time_s": 33.483,
+              "gap_to_P1_s": null,
+              "speed_kmh": 348.0984
+            },
+            {
+              "lap": 1,
+              "cp": 27,
+              "time_s": 34.683,
+              "gap_to_P1_s": null,
+              "speed_kmh": 394.1676
+            },
+            {
+              "lap": 1,
+              "cp": 28,
+              "time_s": 35.75,
+              "gap_to_P1_s": null,
+              "speed_kmh": 422.2944
+            },
+            {
+              "lap": 1,
+              "cp": 29,
+              "time_s": 36.767,
+              "gap_to_P1_s": null,
+              "speed_kmh": 402.4692
+            },
+            {
+              "lap": 1,
+              "cp": 30,
+              "time_s": 37.767,
+              "gap_to_P1_s": null,
+              "speed_kmh": 396.0864
+            },
+            {
+              "lap": 1,
+              "cp": 31,
+              "time_s": 38.733,
+              "gap_to_P1_s": null,
+              "speed_kmh": 438.34680000000003
+            },
+            {
+              "lap": 1,
+              "cp": 32,
+              "time_s": 39.65,
+              "gap_to_P1_s": null,
+              "speed_kmh": 481.59360000000004
+            }
+          ],
+          "checkpoint_sectors": {
+            "11:16": {
+              "duration_s": 9.700000000000001,
+              "average_kmh": 325.2460824742268,
+              "minimum_kmh": 98.316,
+              "drift_s": 0.467,
+              "ground_brake_s": 0.5,
+              "propulsion_active_s": 1.4000000000000001,
+              "energy_empty_s": 0.48500000000000004,
+              "spinout_s": 0,
+              "destruction_recovery_s": 0,
+              "elapsed_s": 9.667000000000002,
+              "entry_kmh": 434.0376,
+              "exit_kmh": 328.97520000000003
+            }
+          }
+        },
+        {
+          "racer": {
+            "aggression": 0.68,
+            "ai_policy": "momentum_preview",
+            "frame": "medium",
+            "id": "AI04",
+            "initial_lane_m": 6.0,
+            "is_player": false,
+            "name": "BASALT",
+            "rail_interest": 1.0,
+            "traversal_caution": 1.0
+          },
+          "duration_s": 40.017,
+          "average_kmh": 408.93201199490215,
+          "minimum_kmh": 17.009999999999998,
+          "drift_s": 1.816,
+          "ground_brake_s": 3.6020000000000003,
+          "propulsion_active_s": 10.652000000000001,
+          "energy_empty_s": 3.059,
+          "spinout_s": 0,
+          "destruction_recovery_s": 0,
+          "ignitions_or_side_events": 28,
+          "ignition_or_side_cost": 9.8,
+          "hybrid_sustain_cost": 5.428,
+          "hybrid_ignition_fraction": 0.6435513527712109,
+          "propulsion_cost": 15.267,
+          "armor_propulsion_cost": 6.898,
+          "energy_propulsion_cost": 8.369,
+          "armor_propulsion_fraction": 0.45182419597825374,
+          "impact_cost": 0.033,
+          "crashes": 0,
+          "scrapes": 0,
+          "contacts": 1,
+          "resets": 0,
+          "falls": 0,
+          "drift_initiations": 2,
+          "landing_speed_retained_cumulative_mps": 0.0,
+          "slide_speed_lost_cumulative_mps": 47.239,
+          "validated_progress_gain_m": 4562.986,
+          "progress_per_propulsion_unit_m": 298.87902010873125,
+          "progress_per_armor_unit_m": 661.4940562481879,
+          "ignitions_per_validated_km": 6.136332655852988,
+          "propulsion_cost_per_validated_km": 3.3458353806038414,
+          "lap_times": [],
+          "finished": false,
+          "last_sample_s": 40.017,
+          "laps_completed": 0,
+          "next_checkpoint": 36,
+          "observed_s": 35.01700000000023,
+          "physical_within_20m_s": 3.2000000000000015,
+          "racing_within_20m_s": 3.2000000000000015,
+          "physical_within_50m_s": 5.399999999999997,
+          "racing_within_50m_s": 4.699999999999999,
+          "physical_within_100m_s": 27.41700000000012,
+          "racing_within_100m_s": 20.200000000000017,
+          "position_changes": 2,
+          "leading_uncontested_s": 0,
+          "station_sectors": {},
+          "checkpoint_times": [
+            {
+              "lap": 1,
+              "cp": 1,
+              "time_s": 2.1,
+              "gap_to_P1_s": -0.7330000000000001,
+              "speed_kmh": 365.68080000000003
+            },
+            {
+              "lap": 1,
+              "cp": 2,
+              "time_s": 3.067,
+              "gap_to_P1_s": -1.5659999999999998,
+              "speed_kmh": 494.57520000000005
+            },
+            {
+              "lap": 1,
+              "cp": 3,
+              "time_s": 3.9,
+              "gap_to_P1_s": -2.3670000000000004,
+              "speed_kmh": 504.0
+            },
+            {
+              "lap": 1,
+              "cp": 4,
+              "time_s": 4.767,
+              "gap_to_P1_s": -3.1499999999999995,
+              "speed_kmh": 467.40960000000007
+            },
+            {
+              "lap": 1,
+              "cp": 5,
+              "time_s": 5.667,
+              "gap_to_P1_s": -3.9160000000000004,
+              "speed_kmh": 428.0328
+            },
+            {
+              "lap": 1,
+              "cp": 6,
+              "time_s": 6.733,
+              "gap_to_P1_s": -4.867,
+              "speed_kmh": 496.4796
+            },
+            {
+              "lap": 1,
+              "cp": 7,
+              "time_s": 7.267,
+              "gap_to_P1_s": -5.332999999999999,
+              "speed_kmh": 384.84000000000003
+            },
+            {
+              "lap": 1,
+              "cp": 8,
+              "time_s": 8.633,
+              "gap_to_P1_s": -5.9670000000000005,
+              "speed_kmh": 361.31399999999996
+            },
+            {
+              "lap": 1,
+              "cp": 9,
+              "time_s": 9.667,
+              "gap_to_P1_s": -6.616000000000001,
+              "speed_kmh": 402.876
+            },
+            {
+              "lap": 1,
+              "cp": 10,
+              "time_s": 10.617,
+              "gap_to_P1_s": -7.332999999999998,
+              "speed_kmh": 444.6576
+            },
+            {
+              "lap": 1,
+              "cp": 11,
+              "time_s": 11.35,
+              "gap_to_P1_s": -7.933000000000002,
+              "speed_kmh": 469.51199999999994
+            },
+            {
+              "lap": 1,
+              "cp": 12,
+              "time_s": 14.35,
+              "gap_to_P1_s": -11.033,
+              "speed_kmh": 482.01480000000004
+            },
+            {
+              "lap": 1,
+              "cp": 13,
+              "time_s": 15.25,
+              "gap_to_P1_s": -11.917000000000002,
+              "speed_kmh": 516.3048
+            },
+            {
+              "lap": 1,
+              "cp": 14,
+              "time_s": 16.1,
+              "gap_to_P1_s": -13.017,
+              "speed_kmh": 556.5096000000001
+            },
+            {
+              "lap": 1,
+              "cp": 15,
+              "time_s": 17.25,
+              "gap_to_P1_s": -13.850000000000001,
+              "speed_kmh": 339.8436
+            },
+            {
+              "lap": 1,
+              "cp": 16,
+              "time_s": 18.233,
+              "gap_to_P1_s": -14.416999999999998,
+              "speed_kmh": 397.1988
+            },
+            {
+              "lap": 1,
+              "cp": 17,
+              "time_s": 19.15,
+              "gap_to_P1_s": -15.067,
+              "speed_kmh": 494.0604
+            },
+            {
+              "lap": 1,
+              "cp": 18,
+              "time_s": 20.183,
+              "gap_to_P1_s": -15.549999999999997,
+              "speed_kmh": 405.1188
+            },
+            {
+              "lap": 1,
+              "cp": 19,
+              "time_s": 21.217,
+              "gap_to_P1_s": -16.15,
+              "speed_kmh": 393.17400000000004
+            },
+            {
+              "lap": 1,
+              "cp": 20,
+              "time_s": 22.2,
+              "gap_to_P1_s": -16.883,
+              "speed_kmh": 406.404
+            },
+            {
+              "lap": 1,
+              "cp": 21,
+              "time_s": 23.267,
+              "gap_to_P1_s": null,
+              "speed_kmh": 389.8944
+            },
+            {
+              "lap": 1,
+              "cp": 22,
+              "time_s": 24.317,
+              "gap_to_P1_s": null,
+              "speed_kmh": 428.78520000000003
+            },
+            {
+              "lap": 1,
+              "cp": 23,
+              "time_s": 25.35,
+              "gap_to_P1_s": null,
+              "speed_kmh": 432.1512
+            },
+            {
+              "lap": 1,
+              "cp": 24,
+              "time_s": 26.267,
+              "gap_to_P1_s": null,
+              "speed_kmh": 484.27559999999994
+            },
+            {
+              "lap": 1,
+              "cp": 25,
+              "time_s": 27.4,
+              "gap_to_P1_s": null,
+              "speed_kmh": 403.884
+            },
+            {
+              "lap": 1,
+              "cp": 26,
+              "time_s": 28.6,
+              "gap_to_P1_s": null,
+              "speed_kmh": 362.16720000000004
+            },
+            {
+              "lap": 1,
+              "cp": 27,
+              "time_s": 29.767,
+              "gap_to_P1_s": null,
+              "speed_kmh": 408.71160000000003
+            },
+            {
+              "lap": 1,
+              "cp": 28,
+              "time_s": 30.817,
+              "gap_to_P1_s": null,
+              "speed_kmh": 390.096
+            },
+            {
+              "lap": 1,
+              "cp": 29,
+              "time_s": 31.783,
+              "gap_to_P1_s": null,
+              "speed_kmh": 417.5784
+            },
+            {
+              "lap": 1,
+              "cp": 30,
+              "time_s": 32.933,
+              "gap_to_P1_s": null,
+              "speed_kmh": 362.8152
+            },
+            {
+              "lap": 1,
+              "cp": 31,
+              "time_s": 34.05,
+              "gap_to_P1_s": null,
+              "speed_kmh": 403.83
+            },
+            {
+              "lap": 1,
+              "cp": 32,
+              "time_s": 35.083,
+              "gap_to_P1_s": null,
+              "speed_kmh": 445.3956
+            },
+            {
+              "lap": 1,
+              "cp": 33,
+              "time_s": 36.05,
+              "gap_to_P1_s": null,
+              "speed_kmh": 470.9124
+            },
+            {
+              "lap": 1,
+              "cp": 34,
+              "time_s": 36.933,
+              "gap_to_P1_s": null,
+              "speed_kmh": 475.1928
+            },
+            {
+              "lap": 1,
+              "cp": 35,
+              "time_s": 37.8,
+              "gap_to_P1_s": null,
+              "speed_kmh": 464.0436
+            },
+            {
+              "lap": 1,
+              "cp": 36,
+              "time_s": 38.883,
+              "gap_to_P1_s": null,
+              "speed_kmh": 331.5744
+            }
+          ],
+          "checkpoint_sectors": {
+            "11:16": {
+              "duration_s": 6.9,
+              "average_kmh": 454.86229565217394,
+              "minimum_kmh": 337.05,
+              "drift_s": 0,
+              "ground_brake_s": 1.068,
+              "propulsion_active_s": 1.336,
+              "energy_empty_s": 0.35200000000000004,
+              "spinout_s": 0,
+              "destruction_recovery_s": 0,
+              "elapsed_s": 6.883000000000001,
+              "entry_kmh": 469.51199999999994,
+              "exit_kmh": 397.1988
+            }
+          }
+        },
+        {
+          "racer": {
+            "aggression": 0.64,
+            "ai_policy": "momentum_preview",
+            "frame": "medium",
+            "id": "AI05",
+            "initial_lane_m": -6.0,
+            "is_player": false,
+            "name": "Rival05",
+            "rail_interest": 1.0,
+            "traversal_caution": 1.0
+          },
+          "duration_s": 40.017,
+          "average_kmh": 414.66112767074,
+          "minimum_kmh": 17.009999999999998,
+          "drift_s": 1.483,
+          "ground_brake_s": 4.55,
+          "propulsion_active_s": 10.533000000000001,
+          "energy_empty_s": 2.922,
+          "spinout_s": 0,
+          "destruction_recovery_s": 0,
+          "ignitions_or_side_events": 29,
+          "ignition_or_side_cost": 10.15,
+          "hybrid_sustain_cost": 5.215,
+          "hybrid_ignition_fraction": 0.6605922551252847,
+          "propulsion_cost": 15.367,
+          "armor_propulsion_cost": 6.95,
+          "energy_propulsion_cost": 8.417000000000002,
+          "armor_propulsion_fraction": 0.4522678466844537,
+          "impact_cost": 0.0,
+          "crashes": 0,
+          "scrapes": 0,
+          "contacts": 0,
+          "resets": 0,
+          "falls": 0,
+          "drift_initiations": 2,
+          "landing_speed_retained_cumulative_mps": 0.0,
+          "slide_speed_lost_cumulative_mps": 36.564,
+          "validated_progress_gain_m": 4633.834,
+          "progress_per_propulsion_unit_m": 301.5444784277998,
+          "progress_per_armor_unit_m": 666.7387050359712,
+          "ignitions_per_validated_km": 6.258316547377398,
+          "propulsion_cost_per_validated_km": 3.316260358053396,
+          "lap_times": [],
+          "finished": false,
+          "last_sample_s": 40.017,
+          "laps_completed": 0,
+          "next_checkpoint": 37,
+          "observed_s": 35.01700000000023,
+          "physical_within_20m_s": 1.4,
+          "racing_within_20m_s": 1.4,
+          "physical_within_50m_s": 8.499999999999986,
+          "racing_within_50m_s": 6.499999999999993,
+          "physical_within_100m_s": 26.617000000000107,
+          "racing_within_100m_s": 19.500000000000007,
+          "leading_uncontested_s": 15.51699999999996,
+          "position_changes": 0,
+          "station_sectors": {},
+          "checkpoint_times": [
+            {
+              "lap": 1,
+              "cp": 1,
+              "time_s": 1.75,
+              "gap_to_P1_s": -1.0830000000000002,
+              "speed_kmh": 319.5936
+            },
+            {
+              "lap": 1,
+              "cp": 2,
+              "time_s": 2.817,
+              "gap_to_P1_s": -1.8159999999999998,
+              "speed_kmh": 478.8108
+            },
+            {
+              "lap": 1,
+              "cp": 3,
+              "time_s": 3.617,
+              "gap_to_P1_s": -2.6500000000000004,
+              "speed_kmh": 498.7692
+            },
+            {
+              "lap": 1,
+              "cp": 4,
+              "time_s": 4.467,
+              "gap_to_P1_s": -3.45,
+              "speed_kmh": 468.9864
+            },
+            {
+              "lap": 1,
+              "cp": 5,
+              "time_s": 5.4,
+              "gap_to_P1_s": -4.183,
+              "speed_kmh": 411.48
+            },
+            {
+              "lap": 1,
+              "cp": 6,
+              "time_s": 6.517,
+              "gap_to_P1_s": -5.082999999999999,
+              "speed_kmh": 472.8276
+            },
+            {
+              "lap": 1,
+              "cp": 7,
+              "time_s": 7.05,
+              "gap_to_P1_s": -5.55,
+              "speed_kmh": 488.6892000000001
+            },
+            {
+              "lap": 1,
+              "cp": 8,
+              "time_s": 8.117,
+              "gap_to_P1_s": -6.482999999999999,
+              "speed_kmh": 433.656
+            },
+            {
+              "lap": 1,
+              "cp": 9,
+              "time_s": 9.0,
+              "gap_to_P1_s": -7.283000000000001,
+              "speed_kmh": 477.37080000000003
+            },
+            {
+              "lap": 1,
+              "cp": 10,
+              "time_s": 9.833,
+              "gap_to_P1_s": -8.116999999999999,
+              "speed_kmh": 493.6284
+            },
+            {
+              "lap": 1,
+              "cp": 11,
+              "time_s": 10.517,
+              "gap_to_P1_s": -8.766000000000002,
+              "speed_kmh": 463.42440000000005
+            },
+            {
+              "lap": 1,
+              "cp": 12,
+              "time_s": 13.5,
+              "gap_to_P1_s": -11.883,
+              "speed_kmh": 487.01160000000004
+            },
+            {
+              "lap": 1,
+              "cp": 13,
+              "time_s": 14.4,
+              "gap_to_P1_s": -12.767000000000001,
+              "speed_kmh": 517.9752000000001
+            },
+            {
+              "lap": 1,
+              "cp": 14,
+              "time_s": 15.233,
+              "gap_to_P1_s": -13.884,
+              "speed_kmh": 413.28
+            },
+            {
+              "lap": 1,
+              "cp": 15,
+              "time_s": 16.433,
+              "gap_to_P1_s": -14.667000000000002,
+              "speed_kmh": 337.7052
+            },
+            {
+              "lap": 1,
+              "cp": 16,
+              "time_s": 17.417,
+              "gap_to_P1_s": -15.232999999999997,
+              "speed_kmh": 395.6976
+            },
+            {
+              "lap": 1,
+              "cp": 17,
+              "time_s": 18.333,
+              "gap_to_P1_s": -15.884,
+              "speed_kmh": 493.4664000000001
+            },
+            {
+              "lap": 1,
+              "cp": 18,
+              "time_s": 19.4,
+              "gap_to_P1_s": -16.333,
+              "speed_kmh": 402.5376
+            },
+            {
+              "lap": 1,
+              "cp": 19,
+              "time_s": 20.433,
+              "gap_to_P1_s": -16.933999999999997,
+              "speed_kmh": 390.67560000000003
+            },
+            {
+              "lap": 1,
+              "cp": 20,
+              "time_s": 21.417,
+              "gap_to_P1_s": -17.665999999999997,
+              "speed_kmh": 406.2384
+            },
+            {
+              "lap": 1,
+              "cp": 21,
+              "time_s": 22.483,
+              "gap_to_P1_s": null,
+              "speed_kmh": 390.2436
+            },
+            {
+              "lap": 1,
+              "cp": 22,
+              "time_s": 23.533,
+              "gap_to_P1_s": null,
+              "speed_kmh": 429.012
+            },
+            {
+              "lap": 1,
+              "cp": 23,
+              "time_s": 24.583,
+              "gap_to_P1_s": null,
+              "speed_kmh": 431.56440000000003
+            },
+            {
+              "lap": 1,
+              "cp": 24,
+              "time_s": 25.5,
+              "gap_to_P1_s": null,
+              "speed_kmh": 483.7284
+            },
+            {
+              "lap": 1,
+              "cp": 25,
+              "time_s": 26.65,
+              "gap_to_P1_s": null,
+              "speed_kmh": 400.93559999999997
+            },
+            {
+              "lap": 1,
+              "cp": 26,
+              "time_s": 27.85,
+              "gap_to_P1_s": null,
+              "speed_kmh": 362.0952
+            },
+            {
+              "lap": 1,
+              "cp": 27,
+              "time_s": 29.017,
+              "gap_to_P1_s": null,
+              "speed_kmh": 408.6396
+            },
+            {
+              "lap": 1,
+              "cp": 28,
+              "time_s": 30.067,
+              "gap_to_P1_s": null,
+              "speed_kmh": 389.9016
+            },
+            {
+              "lap": 1,
+              "cp": 29,
+              "time_s": 31.033,
+              "gap_to_P1_s": null,
+              "speed_kmh": 422.7084
+            },
+            {
+              "lap": 1,
+              "cp": 30,
+              "time_s": 32.067,
+              "gap_to_P1_s": null,
+              "speed_kmh": 421.92359999999996
+            },
+            {
+              "lap": 1,
+              "cp": 31,
+              "time_s": 33.083,
+              "gap_to_P1_s": null,
+              "speed_kmh": 461.91960000000006
+            },
+            {
+              "lap": 1,
+              "cp": 32,
+              "time_s": 34.0,
+              "gap_to_P1_s": null,
+              "speed_kmh": 450.846
+            },
+            {
+              "lap": 1,
+              "cp": 33,
+              "time_s": 34.867,
+              "gap_to_P1_s": null,
+              "speed_kmh": 494.80199999999996
+            },
+            {
+              "lap": 1,
+              "cp": 34,
+              "time_s": 35.717,
+              "gap_to_P1_s": null,
+              "speed_kmh": 500.652
+            },
+            {
+              "lap": 1,
+              "cp": 35,
+              "time_s": 36.583,
+              "gap_to_P1_s": null,
+              "speed_kmh": 460.28159999999997
+            },
+            {
+              "lap": 1,
+              "cp": 36,
+              "time_s": 37.683,
+              "gap_to_P1_s": null,
+              "speed_kmh": 331.5312
+            },
+            {
+              "lap": 1,
+              "cp": 37,
+              "time_s": 38.983,
+              "gap_to_P1_s": null,
+              "speed_kmh": 254.42280000000002
+            }
+          ],
+          "checkpoint_sectors": {
+            "11:16": {
+              "duration_s": 6.9,
+              "average_kmh": 454.08349565217395,
+              "minimum_kmh": 334.4112,
+              "drift_s": 0,
+              "ground_brake_s": 1.3330000000000002,
+              "propulsion_active_s": 1.4000000000000001,
+              "energy_empty_s": 0.402,
+              "spinout_s": 0,
+              "destruction_recovery_s": 0,
+              "elapsed_s": 6.900000000000002,
+              "entry_kmh": 463.42440000000005,
+              "exit_kmh": 395.6976
+            }
+          }
+        }
+      ],
+      "experiment_settings": {
+        "ai_ranged_enabled": false,
+        "armor_active_only": false,
+        "boost_input_mode": "hybrid",
+        "boost_recharge_scale": 0.05,
+        "boost_speed_mode": "resource",
+        "contact_mode": "reflexive",
+        "lab_active_recovery": true,
+        "lab_air_alignment": true,
+        "race_recovery_delay": 2.0,
+        "ranged_enabled": true,
+        "ranged_mode": "concussive",
+        "road_mode": "hold",
+        "start_energy_empty": false
+      }
+    },
+    "descent": {
+      "metadata": {
+        "ai_policy_requested": "momentum_preview",
+        "benchmark": {
+          "kind": "scripted_reference_pack",
+          "p1_controller": "course_driver_no_jets",
+          "planning_ms_p95": 0.095,
+          "profile": "CPU ms / physics tick (avg | peak)\nInputs incl. AI  0.36 | 5.36\n  AI planning  0.02 | 0.84\nMove & slide  2.18 | 8.53\nTrack projection  0.14 | 2.39\nRig / visual FX  2.06 | 13.31\n  Pose solving / applying  1.03 | 9.79\nOther body logic  0.49 | 3.20",
+          "requested_duration_s": 30.0,
+          "wall_ms_p95": 9.962
+        },
+        "checkpoints_m": [
+          354.0,
+          604.0,
+          854.0,
+          1104.0,
+          1354.0,
+          1604.0,
+          1854.0,
+          2104.0,
+          2354.0,
+          2604.0,
+          2854.0,
+          3434.0,
+          3684.0,
+          3934.0,
+          4184.0,
+          4434.0,
+          4684.0,
+          5474.0,
+          5724.0,
+          5974.0,
+          6224.0,
+          6474.0,
+          6724.0,
+          6974.0,
+          7224.0,
+          7474.0,
+          7724.0,
+          7974.0,
+          8224.0,
+          8824.0,
+          9074.0,
+          9324.0,
+          9574.0,
+          9824.0,
+          10074.0,
+          10324.0,
+          10574.0,
+          10824.0,
+          11144.0,
+          11394.0,
+          11644.0,
+          11894.0,
+          12144.0,
+          12394.0
+        ],
+        "course_id": "descent",
+        "course_title": "MOUNTAIN DESCENT",
+        "finish_s_m": 12618.0,
+        "grind_rails": [],
+        "length_m": 13038.0,
+        "max_rows": 120000,
+        "physics_hz": 60,
+        "race_mode": "pack",
+        "racer_count_requested": 6,
+        "recorded_utc": "2026-12-28T19:10:18",
+        "rival_frame_overrides": [
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium",
+          "medium"
+        ],
+        "sample_hz": 10.0,
+        "schema_version": 11,
+        "section_end_m": null,
+        "section_start_m": null,
+        "section_test": false,
+        "start_s_m": 34.0,
+        "track_revision": ""
+      },
+      "truncated": false,
+      "recorded_duration_s": 30.017,
+      "racers": [
+        {
+          "racer": {
+            "frame": "medium",
+            "id": "P1",
+            "is_player": true,
+            "name": "Player"
+          },
+          "duration_s": 30.017000000000003,
+          "average_kmh": 281.55158614118665,
+          "minimum_kmh": 0.0,
+          "drift_s": 0,
+          "ground_brake_s": 0.20400000000000001,
+          "propulsion_active_s": 0,
+          "energy_empty_s": 0,
+          "spinout_s": 0,
+          "destruction_recovery_s": 0,
+          "ignitions_or_side_events": 0,
+          "ignition_or_side_cost": 0.0,
+          "hybrid_sustain_cost": 0.0,
+          "hybrid_ignition_fraction": null,
+          "propulsion_cost": 0.0,
+          "armor_propulsion_cost": 0.0,
+          "energy_propulsion_cost": 0.0,
+          "armor_propulsion_fraction": null,
+          "impact_cost": 0.0,
+          "crashes": 0,
+          "scrapes": 0,
+          "contacts": 0,
+          "resets": 0,
+          "falls": 0,
+          "drift_initiations": 0,
+          "landing_speed_retained_cumulative_mps": 0.0,
+          "slide_speed_lost_cumulative_mps": 0.004,
+          "validated_progress_gain_m": 2128.0,
+          "progress_per_propulsion_unit_m": null,
+          "progress_per_armor_unit_m": null,
+          "ignitions_per_validated_km": 0.0,
+          "propulsion_cost_per_validated_km": 0.0,
+          "lap_times": [],
+          "finished": false,
+          "last_sample_s": 30.017,
+          "laps_completed": 0,
+          "next_checkpoint": 8,
+          "observed_s": 25.017000000000085,
+          "leading_uncontested_s": 0,
+          "position_changes": 0,
+          "physical_within_20m_s": 0,
+          "physical_within_50m_s": 0,
+          "physical_within_100m_s": 0,
+          "racing_within_20m_s": 0,
+          "racing_within_50m_s": 0,
+          "racing_within_100m_s": 0,
+          "station_sectors": {},
+          "checkpoint_times": [
+            {
+              "lap": 1,
+              "cp": 1,
+              "time_s": 5.95,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 330.8904
+            },
+            {
+              "lap": 1,
+              "cp": 2,
+              "time_s": 9.883,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 278.2944
+            },
+            {
+              "lap": 1,
+              "cp": 3,
+              "time_s": 13.633,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 296.2008
+            },
+            {
+              "lap": 1,
+              "cp": 4,
+              "time_s": 16.833,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 312.14160000000004
+            },
+            {
+              "lap": 1,
+              "cp": 5,
+              "time_s": 19.783,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 303.57
+            },
+            {
+              "lap": 1,
+              "cp": 6,
+              "time_s": 22.833,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 297.9828
+            },
+            {
+              "lap": 1,
+              "cp": 7,
+              "time_s": 25.917,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 293.202
+            },
+            {
+              "lap": 1,
+              "cp": 8,
+              "time_s": 29.067,
+              "gap_to_P1_s": 0.0,
+              "speed_kmh": 294.0264
+            }
+          ],
+          "checkpoint_sectors": {}
+        },
+        {
+          "racer": {
+            "aggression": 0.64,
+            "ai_policy": "momentum_preview",
+            "frame": "medium",
+            "id": "AI01",
+            "initial_lane_m": -6.0,
+            "is_player": false,
+            "name": "MICA",
+            "rail_interest": 1.0,
+            "traversal_caution": 1.0
+          },
+          "duration_s": 30.017000000000003,
+          "average_kmh": 480.82993958090424,
+          "minimum_kmh": 17.009999999999998,
+          "drift_s": 0,
+          "ground_brake_s": 0.05,
+          "propulsion_active_s": 8.736,
+          "energy_empty_s": 3.069,
+          "spinout_s": 0,
+          "destruction_recovery_s": 0,
+          "ignitions_or_side_events": 12,
+          "ignition_or_side_cost": 4.2,
+          "hybrid_sustain_cost": 5.37,
+          "hybrid_ignition_fraction": 0.438871473354232,
+          "propulsion_cost": 9.57,
+          "armor_propulsion_cost": 3.833,
+          "energy_propulsion_cost": 5.737,
+          "armor_propulsion_fraction": 0.4005224660397074,
+          "impact_cost": 0.023,
+          "crashes": 0,
+          "scrapes": 0,
+          "contacts": 2,
+          "resets": 0,
+          "falls": 0,
+          "drift_initiations": 0,
+          "landing_speed_retained_cumulative_mps": 8.996,
+          "slide_speed_lost_cumulative_mps": 1.229,
+          "validated_progress_gain_m": 3798.0,
+          "progress_per_propulsion_unit_m": 396.8652037617555,
+          "progress_per_armor_unit_m": 990.8687711974953,
+          "ignitions_per_validated_km": 3.1595576619273302,
+          "propulsion_cost_per_validated_km": 2.519747235387046,
+          "lap_times": [],
+          "finished": false,
+          "last_sample_s": 30.017,
+          "laps_completed": 0,
+          "next_checkpoint": 13,
+          "observed_s": 25.017000000000085,
+          "physical_within_20m_s": 25.017000000000085,
+          "racing_within_20m_s": 23.117000000000058,
+          "physical_within_50m_s": 25.017000000000085,
+          "racing_within_50m_s": 23.117000000000058,
+          "physical_within_100m_s": 25.017000000000085,
+          "racing_within_100m_s": 23.117000000000058,
+          "leading_uncontested_s": 0,
+          "position_changes": 0,
+          "station_sectors": {},
+          "checkpoint_times": [
+            {
+              "lap": 1,
+              "cp": 1,
+              "time_s": 3.517,
+              "gap_to_P1_s": -2.4330000000000003,
+              "speed_kmh": 509.3136
+            },
+            {
+              "lap": 1,
+              "cp": 2,
+              "time_s": 5.333,
+              "gap_to_P1_s": -4.549999999999999,
+              "speed_kmh": 623.5128000000001
+            },
+            {
+              "lap": 1,
+              "cp": 3,
+              "time_s": 7.133,
+              "gap_to_P1_s": -6.499999999999999,
+              "speed_kmh": 809.532
+            },
+            {
+              "lap": 1,
+              "cp": 4,
+              "time_s": 9.133,
+              "gap_to_P1_s": -7.699999999999999,
+              "speed_kmh": 503.9388
+            },
+            {
+              "lap": 1,
+              "cp": 5,
+              "time_s": 10.95,
+              "gap_to_P1_s": -8.833000000000002,
+              "speed_kmh": 503.82
+            },
+            {
+              "lap": 1,
+              "cp": 6,
+              "time_s": 12.767,
+              "gap_to_P1_s": -10.065999999999999,
+              "speed_kmh": 503.9388
+            },
+            {
+              "lap": 1,
+              "cp": 7,
+              "time_s": 14.55,
+              "gap_to_P1_s": -11.367,
+              "speed_kmh": 503.9388
+            },
+            {
+              "lap": 1,
+              "cp": 8,
+              "time_s": 16.4,
+              "gap_to_P1_s": -12.667000000000002,
+              "speed_kmh": 468.0504
+            },
+            {
+              "lap": 1,
+              "cp": 9,
+              "time_s": 18.5,
+              "gap_to_P1_s": null,
+              "speed_kmh": 395.1648
+            },
+            {
+              "lap": 1,
+              "cp": 10,
+              "time_s": 20.55,
+              "gap_to_P1_s": null,
+              "speed_kmh": 485.36280000000005
+            },
+            {
+              "lap": 1,
+              "cp": 11,
+              "time_s": 22.467,
+              "gap_to_P1_s": null,
+              "speed_kmh": 486.30240000000003
+            },
+            {
+              "lap": 1,
+              "cp": 12,
+              "time_s": 26.7,
+              "gap_to_P1_s": null,
+              "speed_kmh": 505.1556
+            },
+            {
+              "lap": 1,
+              "cp": 13,
+              "time_s": 28.583,
+              "gap_to_P1_s": null,
+              "speed_kmh": 395.2584
+            }
+          ],
+          "checkpoint_sectors": {}
+        },
+        {
+          "racer": {
+            "aggression": 0.58,
+            "ai_policy": "momentum_preview",
+            "frame": "medium",
+            "id": "AI02",
+            "initial_lane_m": 6.0,
+            "is_player": false,
+            "name": "FERRITE",
+            "rail_interest": 1.0,
+            "traversal_caution": 1.0
+          },
+          "duration_s": 30.017000000000003,
+          "average_kmh": 479.49264793950096,
+          "minimum_kmh": 17.009999999999998,
+          "drift_s": 0,
+          "ground_brake_s": 0.133,
+          "propulsion_active_s": 8.616,
+          "energy_empty_s": 3.402,
+          "spinout_s": 0,
+          "destruction_recovery_s": 0,
+          "ignitions_or_side_events": 13,
+          "ignition_or_side_cost": 4.55,
+          "hybrid_sustain_cost": 5.371,
+          "hybrid_ignition_fraction": 0.4586231226690858,
+          "propulsion_cost": 9.921,
+          "armor_propulsion_cost": 4.193,
+          "energy_propulsion_cost": 5.728,
+          "armor_propulsion_fraction": 0.4226388468904344,
+          "impact_cost": 0.383,
+          "crashes": 0,
+          "scrapes": 0,
+          "contacts": 2,
+          "resets": 0,
+          "falls": 0,
+          "drift_initiations": 0,
+          "landing_speed_retained_cumulative_mps": 8.228,
+          "slide_speed_lost_cumulative_mps": 2.411,
+          "validated_progress_gain_m": 3790.0,
+          "progress_per_propulsion_unit_m": 382.017941739744,
+          "progress_per_armor_unit_m": 903.8874314333414,
+          "ignitions_per_validated_km": 3.430079155672823,
+          "propulsion_cost_per_validated_km": 2.617678100263852,
+          "lap_times": [],
+          "finished": false,
+          "last_sample_s": 30.017,
+          "laps_completed": 0,
+          "next_checkpoint": 13,
+          "observed_s": 25.017000000000085,
+          "physical_within_50m_s": 25.017000000000085,
+          "physical_within_100m_s": 25.017000000000085,
+          "physical_within_20m_s": 22.817000000000053,
+          "racing_within_20m_s": 22.817000000000053,
+          "racing_within_50m_s": 22.817000000000053,
+          "racing_within_100m_s": 22.817000000000053,
+          "leading_uncontested_s": 0,
+          "position_changes": 0,
+          "station_sectors": {},
+          "checkpoint_times": [
+            {
+              "lap": 1,
+              "cp": 1,
+              "time_s": 3.633,
+              "gap_to_P1_s": -2.317,
+              "speed_kmh": 510.5952
+            },
+            {
+              "lap": 1,
+              "cp": 2,
+              "time_s": 5.433,
+              "gap_to_P1_s": -4.449999999999999,
+              "speed_kmh": 623.0988
+            },
+            {
+              "lap": 1,
+              "cp": 3,
+              "time_s": 7.25,
+              "gap_to_P1_s": -6.382999999999999,
+              "speed_kmh": 810.3384
+            },
+            {
+              "lap": 1,
+              "cp": 4,
+              "time_s": 9.233,
+              "gap_to_P1_s": -7.599999999999998,
+              "speed_kmh": 503.64000000000004
+            },
+            {
+              "lap": 1,
+              "cp": 5,
+              "time_s": 11.067,
+              "gap_to_P1_s": -8.716000000000001,
+              "speed_kmh": 503.82
+            },
+            {
+              "lap": 1,
+              "cp": 6,
+              "time_s": 12.833,
+              "gap_to_P1_s": -9.999999999999998,
+              "speed_kmh": 503.81640000000004
+            },
+            {
+              "lap": 1,
+              "cp": 7,
+              "time_s": 14.633,
+              "gap_to_P1_s": -11.284000000000002,
+              "speed_kmh": 503.7588
+            },
+            {
+              "lap": 1,
+              "cp": 8,
+              "time_s": 16.483,
+              "gap_to_P1_s": -12.584,
+              "speed_kmh": 470.48760000000004
+            },
+            {
+              "lap": 1,
+              "cp": 9,
+              "time_s": 18.567,
+              "gap_to_P1_s": null,
+              "speed_kmh": 403.8084
+            },
+            {
+              "lap": 1,
+              "cp": 10,
+              "time_s": 20.6,
+              "gap_to_P1_s": null,
+              "speed_kmh": 502.8984
+            },
+            {
+              "lap": 1,
+              "cp": 11,
+              "time_s": 22.517,
+              "gap_to_P1_s": null,
+              "speed_kmh": 491.094
+            },
+            {
+              "lap": 1,
+              "cp": 12,
+              "time_s": 26.733,
+              "gap_to_P1_s": null,
+              "speed_kmh": 506.38320000000004
+            },
+            {
+              "lap": 1,
+              "cp": 13,
+              "time_s": 28.617,
+              "gap_to_P1_s": null,
+              "speed_kmh": 384.9804
+            }
+          ],
+          "checkpoint_sectors": {}
+        },
+        {
+          "racer": {
+            "aggression": 0.52,
+            "ai_policy": "momentum_preview",
+            "frame": "medium",
+            "id": "AI03",
+            "initial_lane_m": -6.0,
+            "is_player": false,
+            "name": "KITE",
+            "rail_interest": 1.0,
+            "traversal_caution": 1.0
+          },
+          "duration_s": 30.017000000000003,
+          "average_kmh": 474.6853410400773,
+          "minimum_kmh": 17.009999999999998,
+          "drift_s": 0,
+          "ground_brake_s": 0.134,
+          "propulsion_active_s": 9.184000000000001,
+          "energy_empty_s": 5.937,
+          "spinout_s": 0,
+          "destruction_recovery_s": 0,
+          "ignitions_or_side_events": 11,
+          "ignition_or_side_cost": 3.85,
+          "hybrid_sustain_cost": 6.377,
+          "hybrid_ignition_fraction": 0.37645448323066394,
+          "propulsion_cost": 10.227,
+          "armor_propulsion_cost": 4.569,
+          "energy_propulsion_cost": 5.658,
+          "armor_propulsion_fraction": 0.4467585802288061,
+          "impact_cost": 0.021,
+          "crashes": 0,
+          "scrapes": 0,
+          "contacts": 1,
+          "resets": 0,
+          "falls": 0,
+          "drift_initiations": 0,
+          "landing_speed_retained_cumulative_mps": 6.915,
+          "slide_speed_lost_cumulative_mps": 1.138,
+          "validated_progress_gain_m": 3742.0,
+          "progress_per_propulsion_unit_m": 365.8942016231544,
+          "progress_per_armor_unit_m": 818.9975924710002,
+          "ignitions_per_validated_km": 2.939604489577766,
+          "propulsion_cost_per_validated_km": 2.733030464991983,
+          "lap_times": [],
+          "finished": false,
+          "last_sample_s": 30.017,
+          "laps_completed": 0,
+          "next_checkpoint": 13,
+          "observed_s": 25.017000000000085,
+          "physical_within_20m_s": 25.017000000000085,
+          "racing_within_20m_s": 22.317000000000046,
+          "physical_within_50m_s": 25.017000000000085,
+          "racing_within_50m_s": 22.317000000000046,
+          "physical_within_100m_s": 25.017000000000085,
+          "racing_within_100m_s": 22.317000000000046,
+          "leading_uncontested_s": 0,
+          "position_changes": 0,
+          "station_sectors": {},
+          "checkpoint_times": [
+            {
+              "lap": 1,
+              "cp": 1,
+              "time_s": 3.75,
+              "gap_to_P1_s": -2.2,
+              "speed_kmh": 509.99399999999997
+            },
+            {
+              "lap": 1,
+              "cp": 2,
+              "time_s": 5.567,
+              "gap_to_P1_s": -4.315999999999999,
+              "speed_kmh": 623.0376
+            },
+            {
+              "lap": 1,
+              "cp": 3,
+              "time_s": 7.367,
+              "gap_to_P1_s": -6.265999999999999,
+              "speed_kmh": 808.3764
+            },
+            {
+              "lap": 1,
+              "cp": 4,
+              "time_s": 9.417,
+              "gap_to_P1_s": -7.415999999999999,
+              "speed_kmh": 503.9388
+            },
+            {
+              "lap": 1,
+              "cp": 5,
+              "time_s": 11.233,
+              "gap_to_P1_s": -8.55,
+              "speed_kmh": 503.82
+            },
+            {
+              "lap": 1,
+              "cp": 6,
+              "time_s": 13.033,
+              "gap_to_P1_s": -9.799999999999999,
+              "speed_kmh": 503.81280000000004
+            },
+            {
+              "lap": 1,
+              "cp": 7,
+              "time_s": 14.833,
+              "gap_to_P1_s": -11.084000000000001,
+              "speed_kmh": 503.75519999999995
+            },
+            {
+              "lap": 1,
+              "cp": 8,
+              "time_s": 16.667,
+              "gap_to_P1_s": -12.399999999999999,
+              "speed_kmh": 462.7764
+            },
+            {
+              "lap": 1,
+              "cp": 9,
+              "time_s": 18.817,
+              "gap_to_P1_s": null,
+              "speed_kmh": 346.44239999999996
+            },
+            {
+              "lap": 1,
+              "cp": 10,
+              "time_s": 21.317,
+              "gap_to_P1_s": null,
+              "speed_kmh": 437.75640000000004
+            },
+            {
+              "lap": 1,
+              "cp": 11,
+              "time_s": 23.25,
+              "gap_to_P1_s": null,
+              "speed_kmh": 487.88640000000004
+            },
+            {
+              "lap": 1,
+              "cp": 12,
+              "time_s": 27.483,
+              "gap_to_P1_s": null,
+              "speed_kmh": 509.274
+            },
+            {
+              "lap": 1,
+              "cp": 13,
+              "time_s": 29.3,
+              "gap_to_P1_s": null,
+              "speed_kmh": 499.3884
+            }
+          ],
+          "checkpoint_sectors": {}
+        },
+        {
+          "racer": {
+            "aggression": 0.68,
+            "ai_policy": "momentum_preview",
+            "frame": "medium",
+            "id": "AI04",
+            "initial_lane_m": 6.0,
+            "is_player": false,
+            "name": "BASALT",
+            "rail_interest": 1.0,
+            "traversal_caution": 1.0
+          },
+          "duration_s": 30.017000000000003,
+          "average_kmh": 472.2535683246161,
+          "minimum_kmh": 17.009999999999998,
+          "drift_s": 0,
+          "ground_brake_s": 0.083,
+          "propulsion_active_s": 8.966000000000001,
+          "energy_empty_s": 3.402,
+          "spinout_s": 0,
+          "destruction_recovery_s": 0,
+          "ignitions_or_side_events": 11,
+          "ignition_or_side_cost": 3.85,
+          "hybrid_sustain_cost": 6.066,
+          "hybrid_ignition_fraction": 0.3882613957240823,
+          "propulsion_cost": 9.916,
+          "armor_propulsion_cost": 4.323,
+          "energy_propulsion_cost": 5.593,
+          "armor_propulsion_fraction": 0.4359620814844696,
+          "impact_cost": 0.381,
+          "crashes": 0,
+          "scrapes": 0,
+          "contacts": 1,
+          "resets": 0,
+          "falls": 0,
+          "drift_initiations": 0,
+          "landing_speed_retained_cumulative_mps": 6.424,
+          "slide_speed_lost_cumulative_mps": 1.595,
+          "validated_progress_gain_m": 3732.0,
+          "progress_per_propulsion_unit_m": 376.3614360629286,
+          "progress_per_armor_unit_m": 863.2893823733517,
+          "ignitions_per_validated_km": 2.947481243301179,
+          "propulsion_cost_per_validated_km": 2.657020364415863,
+          "lap_times": [],
+          "finished": false,
+          "last_sample_s": 30.017,
+          "laps_completed": 0,
+          "next_checkpoint": 13,
+          "observed_s": 25.017000000000085,
+          "physical_within_20m_s": 25.017000000000085,
+          "racing_within_20m_s": 22.317000000000046,
+          "physical_within_50m_s": 25.017000000000085,
+          "racing_within_50m_s": 22.317000000000046,
+          "physical_within_100m_s": 25.017000000000085,
+          "racing_within_100m_s": 22.317000000000046,
+          "leading_uncontested_s": 0,
+          "position_changes": 0,
+          "station_sectors": {},
+          "checkpoint_times": [
+            {
+              "lap": 1,
+              "cp": 1,
+              "time_s": 3.85,
+              "gap_to_P1_s": -2.1,
+              "speed_kmh": 511.4484
+            },
+            {
+              "lap": 1,
+              "cp": 2,
+              "time_s": 5.667,
+              "gap_to_P1_s": -4.215999999999999,
+              "speed_kmh": 625.2588
+            },
+            {
+              "lap": 1,
+              "cp": 3,
+              "time_s": 7.467,
+              "gap_to_P1_s": -6.1659999999999995,
+              "speed_kmh": 810.8784
+            },
+            {
+              "lap": 1,
+              "cp": 4,
+              "time_s": 9.45,
+              "gap_to_P1_s": -7.382999999999999,
+              "speed_kmh": 503.64000000000004
+            },
+            {
+              "lap": 1,
+              "cp": 5,
+              "time_s": 11.283,
+              "gap_to_P1_s": -8.500000000000002,
+              "speed_kmh": 503.82
+            },
+            {
+              "lap": 1,
+              "cp": 6,
+              "time_s": 13.067,
+              "gap_to_P1_s": -9.765999999999998,
+              "speed_kmh": 503.75519999999995
+            },
+            {
+              "lap": 1,
+              "cp": 7,
+              "time_s": 14.867,
+              "gap_to_P1_s": -11.05,
+              "speed_kmh": 503.9388
+            },
+            {
+              "lap": 1,
+              "cp": 8,
+              "time_s": 16.717,
+              "gap_to_P1_s": -12.350000000000001,
+              "speed_kmh": 464.3892000000001
+            },
+            {
+              "lap": 1,
+              "cp": 9,
+              "time_s": 18.867,
+              "gap_to_P1_s": null,
+              "speed_kmh": 331.9848
+            },
+            {
+              "lap": 1,
+              "cp": 10,
+              "time_s": 21.4,
+              "gap_to_P1_s": null,
+              "speed_kmh": 435.96
+            },
+            {
+              "lap": 1,
+              "cp": 11,
+              "time_s": 23.35,
+              "gap_to_P1_s": null,
+              "speed_kmh": 477.666
+            },
+            {
+              "lap": 1,
+              "cp": 12,
+              "time_s": 27.567,
+              "gap_to_P1_s": null,
+              "speed_kmh": 508.752
+            },
+            {
+              "lap": 1,
+              "cp": 13,
+              "time_s": 29.383,
+              "gap_to_P1_s": null,
+              "speed_kmh": 503.88120000000004
+            }
+          ],
+          "checkpoint_sectors": {}
+        },
+        {
+          "racer": {
+            "aggression": 0.64,
+            "ai_policy": "momentum_preview",
+            "frame": "medium",
+            "id": "AI05",
+            "initial_lane_m": -6.0,
+            "is_player": false,
+            "name": "Rival05",
+            "rail_interest": 1.0,
+            "traversal_caution": 1.0
+          },
+          "duration_s": 30.017000000000003,
+          "average_kmh": 489.144955178732,
+          "minimum_kmh": 17.009999999999998,
+          "drift_s": 0,
+          "ground_brake_s": 0,
+          "propulsion_active_s": 8.656,
+          "energy_empty_s": 5.154,
+          "spinout_s": 0,
+          "destruction_recovery_s": 0,
+          "ignitions_or_side_events": 10,
+          "ignition_or_side_cost": 3.5,
+          "hybrid_sustain_cost": 5.576,
+          "hybrid_ignition_fraction": 0.3856324371970031,
+          "propulsion_cost": 9.076,
+          "armor_propulsion_cost": 3.552,
+          "energy_propulsion_cost": 5.524000000000001,
+          "armor_propulsion_fraction": 0.3913618334067871,
+          "impact_cost": 0.0,
+          "crashes": 0,
+          "scrapes": 0,
+          "contacts": 0,
+          "resets": 0,
+          "falls": 0,
+          "drift_initiations": 0,
+          "landing_speed_retained_cumulative_mps": 8.209,
+          "slide_speed_lost_cumulative_mps": 1.1,
+          "validated_progress_gain_m": 3860.0,
+          "progress_per_propulsion_unit_m": 425.29748788012336,
+          "progress_per_armor_unit_m": 1086.7117117117116,
+          "ignitions_per_validated_km": 2.5906735751295336,
+          "propulsion_cost_per_validated_km": 2.351295336787565,
+          "lap_times": [],
+          "finished": false,
+          "last_sample_s": 30.017,
+          "laps_completed": 0,
+          "next_checkpoint": 13,
+          "observed_s": 25.017000000000085,
+          "physical_within_20m_s": 15.89999999999996,
+          "racing_within_20m_s": 13.999999999999966,
+          "physical_within_50m_s": 23.500000000000064,
+          "racing_within_50m_s": 19.70000000000001,
+          "physical_within_100m_s": 25.017000000000085,
+          "racing_within_100m_s": 19.70000000000001,
+          "leading_uncontested_s": 5.3169999999999975,
+          "position_changes": 0,
+          "station_sectors": {},
+          "checkpoint_times": [
+            {
+              "lap": 1,
+              "cp": 1,
+              "time_s": 3.433,
+              "gap_to_P1_s": -2.5170000000000003,
+              "speed_kmh": 510.8508
+            },
+            {
+              "lap": 1,
+              "cp": 2,
+              "time_s": 5.25,
+              "gap_to_P1_s": -4.632999999999999,
+              "speed_kmh": 623.7396
+            },
+            {
+              "lap": 1,
+              "cp": 3,
+              "time_s": 7.05,
+              "gap_to_P1_s": -6.582999999999999,
+              "speed_kmh": 808.9164000000001
+            },
+            {
+              "lap": 1,
+              "cp": 4,
+              "time_s": 9.033,
+              "gap_to_P1_s": -7.799999999999999,
+              "speed_kmh": 503.70120000000003
+            },
+            {
+              "lap": 1,
+              "cp": 5,
+              "time_s": 10.867,
+              "gap_to_P1_s": -8.916,
+              "speed_kmh": 503.82
+            },
+            {
+              "lap": 1,
+              "cp": 6,
+              "time_s": 12.65,
+              "gap_to_P1_s": -10.182999999999998,
+              "speed_kmh": 503.9388
+            },
+            {
+              "lap": 1,
+              "cp": 7,
+              "time_s": 14.433,
+              "gap_to_P1_s": -11.484000000000002,
+              "speed_kmh": 503.9388
+            },
+            {
+              "lap": 1,
+              "cp": 8,
+              "time_s": 16.283,
+              "gap_to_P1_s": -12.783999999999999,
+              "speed_kmh": 465.534
+            },
+            {
+              "lap": 1,
+              "cp": 9,
+              "time_s": 18.383,
+              "gap_to_P1_s": null,
+              "speed_kmh": 396.1368
+            },
+            {
+              "lap": 1,
+              "cp": 10,
+              "time_s": 20.417,
+              "gap_to_P1_s": null,
+              "speed_kmh": 502.53120000000007
+            },
+            {
+              "lap": 1,
+              "cp": 11,
+              "time_s": 22.183,
+              "gap_to_P1_s": null,
+              "speed_kmh": 503.3772
+            },
+            {
+              "lap": 1,
+              "cp": 12,
+              "time_s": 26.4,
+              "gap_to_P1_s": null,
+              "speed_kmh": 508.29480000000007
+            },
+            {
+              "lap": 1,
+              "cp": 13,
+              "time_s": 28.217,
+              "gap_to_P1_s": null,
+              "speed_kmh": 504.0
+            }
+          ],
+          "checkpoint_sectors": {}
+        }
+      ],
+      "experiment_settings": {
+        "ai_ranged_enabled": false,
+        "armor_active_only": false,
+        "boost_input_mode": "hybrid",
+        "boost_recharge_scale": 0.05,
+        "boost_speed_mode": "resource",
+        "contact_mode": "reflexive",
+        "lab_active_recovery": true,
+        "lab_air_alignment": true,
+        "race_recovery_delay": 2.0,
+        "ranged_enabled": true,
+        "ranged_mode": "concussive",
+        "road_mode": "hold",
+        "start_energy_empty": false
+      }
+    }
+  }
+}

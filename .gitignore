@@ -2,3 +2,18 @@
 /android/
 *.tmp
 export_presets.cfg
+
+# Temporary isolated folders for the tuning workflow regression.
+/tuning/.workflow_test_*/
+
+# Isolated temporary course probes (normal course scenes remain tracked).
+/courses/.track_probe_*.tscn
+/courses/_editor_probe_*.tscn
+
+/courses/_track_probe_*.tscn
+
+# Blender backups
+*.blend1
+
+# Python
+__pycache__/

@@ -1,0 +1,5 @@
+[gd_scene format=3 uid="uid://cqnmyrlkvvklp"]
+
+[ext_resource type="PackedScene" uid="uid://4mvvy8t333my" path="res://scenes/lighting/bora.tscn" id="1_ieqss"]
+
+[node name="BoraSun" unique_id=1303291781 instance=ExtResource("1_ieqss")]

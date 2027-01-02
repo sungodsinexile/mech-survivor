@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/track/track_layout.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/track/track_point.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/track/track_blocker.gd" id="3"]
+
+[node name="OpenPad" type="Node3D"]
+script = ExtResource("1")
+display_name = "V2 open autocross pad"
+geometry_version = 2
+closed_circuit = false
+section_on_f6 = true
+section_speed_kmh = 144.0
+section_charge_fraction = 0.5
+
+[node name="Entry" type="Marker3D" parent="."]
+script = ExtResource("2")
+segment_mode = 1
+road_width = 80.0
+left_wall = 0.0
+right_wall = 0.0
+
+[node name="Exit" type="Marker3D" parent="."]
+position = Vector3(0, 0, -300)
+script = ExtResource("2")
+road_width = 80.0
+left_wall = 0.0
+right_wall = 0.0
+
+[node name="Island" type="Marker3D" parent="."]
+position = Vector3(0, 0, -140)
+script = ExtResource("3")
+size = Vector3(10, 3, 15)

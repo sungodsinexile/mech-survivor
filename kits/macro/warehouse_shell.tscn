@@ -1,0 +1,363 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://materials/kit_concrete.tres" id="ext_1"]
+[ext_resource type="Material" path="res://materials/kit_steel.tres" id="ext_2"]
+[ext_resource type="Material" path="res://materials/kit_hull.tres" id="ext_3"]
+[ext_resource type="Material" path="res://materials/kit_dark.tres" id="ext_4"]
+[ext_resource type="Material" path="res://materials/kit_hull_ochre.tres" id="ext_5"]
+
+[sub_resource type="BoxMesh" id="sub_1"]
+material = ExtResource("ext_1")
+size = Vector3(4, 22, 4)
+
+[sub_resource type="BoxShape3D" id="sub_2"]
+size = Vector3(4, 22, 4)
+
+[sub_resource type="BoxMesh" id="sub_3"]
+material = ExtResource("ext_2")
+size = Vector3(4, 4, 80)
+
+[sub_resource type="BoxShape3D" id="sub_4"]
+size = Vector3(4, 4, 80)
+
+[sub_resource type="BoxMesh" id="sub_5"]
+material = ExtResource("ext_3")
+size = Vector3(2, 16, 18)
+
+[sub_resource type="BoxShape3D" id="sub_6"]
+size = Vector3(2, 16, 18)
+
+[sub_resource type="BoxMesh" id="sub_7"]
+material = ExtResource("ext_4")
+size = Vector3(61.588234, 2, 82)
+
+[sub_resource type="BoxShape3D" id="sub_8"]
+size = Vector3(61.588234, 2, 82)
+
+[sub_resource type="BoxMesh" id="sub_9"]
+material = ExtResource("ext_5")
+size = Vector3(2, 4, 82)
+
+[sub_resource type="BoxShape3D" id="sub_10"]
+size = Vector3(2, 4, 82)
+
+[sub_resource type="BoxMesh" id="sub_11"]
+material = ExtResource("ext_2")
+size = Vector3(116, 3, 3)
+
+[sub_resource type="BoxShape3D" id="sub_12"]
+size = Vector3(116, 3, 3)
+
+[sub_resource type="BoxMesh" id="sub_13"]
+material = ExtResource("ext_2")
+size = Vector3(53.150729, 2, 2)
+
+[sub_resource type="BoxShape3D" id="sub_14"]
+size = Vector3(53.150729, 2, 2)
+
+[node name="WarehouseShell" type="Node3D"]
+
+[node name="Pier1_0" type="StaticBody3D" parent="."]
+position = Vector3(-58, 11, -36)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Pier1_0"]
+mesh = SubResource("sub_1")
+
+[node name="Shape" type="CollisionShape3D" parent="Pier1_0"]
+shape = SubResource("sub_2")
+
+[node name="Pier1_1" type="StaticBody3D" parent="."]
+position = Vector3(-58, 11, -12)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Pier1_1"]
+mesh = SubResource("sub_1")
+
+[node name="Shape" type="CollisionShape3D" parent="Pier1_1"]
+shape = SubResource("sub_2")
+
+[node name="Pier1_2" type="StaticBody3D" parent="."]
+position = Vector3(-58, 11, 12)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Pier1_2"]
+mesh = SubResource("sub_1")
+
+[node name="Shape" type="CollisionShape3D" parent="Pier1_2"]
+shape = SubResource("sub_2")
+
+[node name="Pier1_3" type="StaticBody3D" parent="."]
+position = Vector3(-58, 11, 36)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Pier1_3"]
+mesh = SubResource("sub_1")
+
+[node name="Shape" type="CollisionShape3D" parent="Pier1_3"]
+shape = SubResource("sub_2")
+
+[node name="Eave1" type="StaticBody3D" parent="."]
+position = Vector3(-58, 22, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Eave1"]
+mesh = SubResource("sub_3")
+
+[node name="Shape" type="CollisionShape3D" parent="Eave1"]
+shape = SubResource("sub_4")
+
+[node name="Wall1_0" type="StaticBody3D" parent="."]
+position = Vector3(-58, 12, -24)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Wall1_0"]
+mesh = SubResource("sub_5")
+
+[node name="Shape" type="CollisionShape3D" parent="Wall1_0"]
+shape = SubResource("sub_6")
+
+[node name="Wall1_1" type="StaticBody3D" parent="."]
+position = Vector3(-58, 12, 24)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Wall1_1"]
+mesh = SubResource("sub_5")
+
+[node name="Shape" type="CollisionShape3D" parent="Wall1_1"]
+shape = SubResource("sub_6")
+
+[node name="Roof1" type="StaticBody3D" parent="."]
+position = Vector3(-30, 28, 0)
+rotation = Vector3(0, 0, 0.197396)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Roof1"]
+mesh = SubResource("sub_7")
+
+[node name="Shape" type="CollisionShape3D" parent="Roof1"]
+shape = SubResource("sub_8")
+
+[node name="Fascia1" type="StaticBody3D" parent="."]
+position = Vector3(-59, 22, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Fascia1"]
+mesh = SubResource("sub_9")
+
+[node name="Shape" type="CollisionShape3D" parent="Fascia1"]
+shape = SubResource("sub_10")
+
+[node name="Pier3_0" type="StaticBody3D" parent="."]
+position = Vector3(58, 11, -36)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Pier3_0"]
+mesh = SubResource("sub_1")
+
+[node name="Shape" type="CollisionShape3D" parent="Pier3_0"]
+shape = SubResource("sub_2")
+
+[node name="Pier3_1" type="StaticBody3D" parent="."]
+position = Vector3(58, 11, -12)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Pier3_1"]
+mesh = SubResource("sub_1")
+
+[node name="Shape" type="CollisionShape3D" parent="Pier3_1"]
+shape = SubResource("sub_2")
+
+[node name="Pier3_2" type="StaticBody3D" parent="."]
+position = Vector3(58, 11, 12)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Pier3_2"]
+mesh = SubResource("sub_1")
+
+[node name="Shape" type="CollisionShape3D" parent="Pier3_2"]
+shape = SubResource("sub_2")
+
+[node name="Pier3_3" type="StaticBody3D" parent="."]
+position = Vector3(58, 11, 36)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Pier3_3"]
+mesh = SubResource("sub_1")
+
+[node name="Shape" type="CollisionShape3D" parent="Pier3_3"]
+shape = SubResource("sub_2")
+
+[node name="Eave3" type="StaticBody3D" parent="."]
+position = Vector3(58, 22, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Eave3"]
+mesh = SubResource("sub_3")
+
+[node name="Shape" type="CollisionShape3D" parent="Eave3"]
+shape = SubResource("sub_4")
+
+[node name="Wall3_0" type="StaticBody3D" parent="."]
+position = Vector3(58, 12, -24)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Wall3_0"]
+mesh = SubResource("sub_5")
+
+[node name="Shape" type="CollisionShape3D" parent="Wall3_0"]
+shape = SubResource("sub_6")
+
+[node name="Wall3_1" type="StaticBody3D" parent="."]
+position = Vector3(58, 12, 24)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Wall3_1"]
+mesh = SubResource("sub_5")
+
+[node name="Shape" type="CollisionShape3D" parent="Wall3_1"]
+shape = SubResource("sub_6")
+
+[node name="Roof3" type="StaticBody3D" parent="."]
+position = Vector3(30, 28, 0)
+rotation = Vector3(0, 0, -0.197396)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Roof3"]
+mesh = SubResource("sub_7")
+
+[node name="Shape" type="CollisionShape3D" parent="Roof3"]
+shape = SubResource("sub_8")
+
+[node name="Fascia3" type="StaticBody3D" parent="."]
+position = Vector3(59, 22, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Fascia3"]
+mesh = SubResource("sub_9")
+
+[node name="Shape" type="CollisionShape3D" parent="Fascia3"]
+shape = SubResource("sub_10")
+
+[node name="Crossbeam0" type="StaticBody3D" parent="."]
+position = Vector3(0, 20, -38)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Crossbeam0"]
+mesh = SubResource("sub_11")
+
+[node name="Shape" type="CollisionShape3D" parent="Crossbeam0"]
+shape = SubResource("sub_12")
+
+[node name="TrussL0" type="StaticBody3D" parent="."]
+position = Vector3(-26, 27.5, -38)
+rotation = Vector3(0, 0, 0.208465)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="TrussL0"]
+mesh = SubResource("sub_13")
+
+[node name="Shape" type="CollisionShape3D" parent="TrussL0"]
+shape = SubResource("sub_14")
+
+[node name="TrussR0" type="StaticBody3D" parent="."]
+position = Vector3(26, 27.5, -38)
+rotation = Vector3(0, 0, -0.208465)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="TrussR0"]
+mesh = SubResource("sub_13")
+
+[node name="Shape" type="CollisionShape3D" parent="TrussR0"]
+shape = SubResource("sub_14")
+
+[node name="Crossbeam1" type="StaticBody3D" parent="."]
+position = Vector3(0, 20, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Crossbeam1"]
+mesh = SubResource("sub_11")
+
+[node name="Shape" type="CollisionShape3D" parent="Crossbeam1"]
+shape = SubResource("sub_12")
+
+[node name="TrussL1" type="StaticBody3D" parent="."]
+position = Vector3(-26, 27.5, 0)
+rotation = Vector3(0, 0, 0.208465)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="TrussL1"]
+mesh = SubResource("sub_13")
+
+[node name="Shape" type="CollisionShape3D" parent="TrussL1"]
+shape = SubResource("sub_14")
+
+[node name="TrussR1" type="StaticBody3D" parent="."]
+position = Vector3(26, 27.5, 0)
+rotation = Vector3(0, 0, -0.208465)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="TrussR1"]
+mesh = SubResource("sub_13")
+
+[node name="Shape" type="CollisionShape3D" parent="TrussR1"]
+shape = SubResource("sub_14")
+
+[node name="Crossbeam2" type="StaticBody3D" parent="."]
+position = Vector3(0, 20, 38)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Crossbeam2"]
+mesh = SubResource("sub_11")
+
+[node name="Shape" type="CollisionShape3D" parent="Crossbeam2"]
+shape = SubResource("sub_12")
+
+[node name="TrussL2" type="StaticBody3D" parent="."]
+position = Vector3(-26, 27.5, 38)
+rotation = Vector3(0, 0, 0.208465)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="TrussL2"]
+mesh = SubResource("sub_13")
+
+[node name="Shape" type="CollisionShape3D" parent="TrussL2"]
+shape = SubResource("sub_14")
+
+[node name="TrussR2" type="StaticBody3D" parent="."]
+position = Vector3(26, 27.5, 38)
+rotation = Vector3(0, 0, -0.208465)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="TrussR2"]
+mesh = SubResource("sub_13")
+
+[node name="Shape" type="CollisionShape3D" parent="TrussR2"]
+shape = SubResource("sub_14")

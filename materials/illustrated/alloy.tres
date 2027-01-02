@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/style/illustrated.gdshader" id="1"]
+
+[resource]
+resource_name = "Alloy"
+shader = ExtResource("1")
+shader_parameter/paint = Color(0.486, 0.525, 0.608, 1)
+shader_parameter/shadow = Color(0.051, 0.063, 0.129, 1)
+shader_parameter/ambient_fill = 0.24
+shader_parameter/highlight = 0.62
+shader_parameter/rim = 0.18

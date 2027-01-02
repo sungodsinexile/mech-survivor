@@ -1,0 +1,35 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dnr7eaf5kgjge"]
+
+[ext_resource type="Shader" uid="uid://ccnssnxumv6tm" path="res://shaders/surface/worn_concrete.gdshader" id="1_ycby8"]
+[ext_resource type="Texture2D" uid="uid://ct80k0uyvbae7" path="res://materials/surfaces/wear_masks.png" id="2_oltog"]
+[ext_resource type="Texture2D" uid="uid://cer2ues8kgdfm" path="res://materials/surfaces/wear_slopes.png" id="3_xrbfq"]
+
+[resource]
+resource_name = "Rough ground"
+render_priority = 0
+shader = ExtResource("1_ycby8")
+shader_parameter/wear_masks = ExtResource("2_oltog")
+shader_parameter/wear_slopes = ExtResource("3_xrbfq")
+shader_parameter/calm_at_speed = 0.8270000392825
+shader_parameter/age = 1.0
+shader_parameter/paint = Color(0.5015325, 0.3681487, 0.20618674, 1)
+shader_parameter/core = Color(0.10754738, 0.0376044, 0.049481742, 1)
+shader_parameter/dirt = Color(0.51, 0.28866, 0.08160001, 1)
+shader_parameter/runoff = Color(0.3, 0.34, 0.27, 1)
+shader_parameter/staining = 0.9200000437
+shader_parameter/grit = 0.6430000305425
+shader_parameter/shadow = Color(0.125, 0.114, 0.208, 1)
+shader_parameter/glint = Color(1, 0.93, 0.77, 1)
+shader_parameter/ambient_fill = 0.2
+shader_parameter/relief = 1.0
+shader_parameter/fade_m = 140.0
+shader_parameter/joints = 0.0
+shader_parameter/slab_m = Vector2(14, 18)
+shader_parameter/lift_m = Vector2(20, 9)
+shader_parameter/joint_width = 0.16
+shader_parameter/patchwork = 0.13
+shader_parameter/turn_deg = 0.0
+shader_parameter/crack_m = 27.738001127555
+shader_parameter/wall_damage = 0.89200004237
+shader_parameter/pitting = 1.0
+shader_parameter/break_repeats = true

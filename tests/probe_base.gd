@@ -52,9 +52,10 @@ func _place(s: float, spd: float, lateral := 0.0) -> void:
 
 
 func _set_frame(id: String) -> void:
-	var t := FrameStats.preset(id)
+	var t := TuningStore.runtime_preset(id)
 	player.tuning = t
 	player.fuel = t.fuel_max
+	player.armor_charge = t.armor_max
 	player.model.queue_free()
 	player.model = RacerModel.new()
 	player.model.mech = player

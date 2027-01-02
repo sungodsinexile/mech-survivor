@@ -1,0 +1,23 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cnereavpfp3b8"]
+
+[ext_resource type="Material" uid="uid://dw4jhc2rbhaj7" path="res://materials/illustrated/foss_paint.tres" id="1_8cvvv"]
+[ext_resource type="Shader" uid="uid://dd171rigulrmv" path="res://shaders/style/illustrated.gdshader" id="2_xwnrb"]
+
+[resource]
+resource_name = "Lacquer"
+render_priority = 0
+next_pass = ExtResource("1_8cvvv")
+shader = ExtResource("2_xwnrb")
+shader_parameter/paint = Color(0.894, 0.161, 0.212, 1)
+shader_parameter/shadow = Color(0.125, 0.035, 0.114, 1)
+shader_parameter/glint = Color(1, 0.93, 0.77, 1)
+shader_parameter/ambient_fill = 0.32
+shader_parameter/highlight = 0.84
+shader_parameter/rim = 0.34
+shader_parameter/wear = 0.0
+shader_parameter/patina = Color(0.45, 0.2, 0.09, 1)
+shader_parameter/runoff = Color(0.16, 0.29, 0.19, 1)
+shader_parameter/pigment = 0.0
+shader_parameter/scratches = 0.0
+shader_parameter/repeat_m = 18.0
+shader_parameter/fade_m = 90.0

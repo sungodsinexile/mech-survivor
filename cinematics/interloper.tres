@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RaceMoment" format=3]
+
+[ext_resource type="Script" path="res://cinematics/moment.gd" id="1"]
+[ext_resource type="PackedScene" path="res://cinematics/interloper.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+cinematic = ExtResource("2")
+emergency_brake = true
+release_caption = "RUN!"
+silence_music = true

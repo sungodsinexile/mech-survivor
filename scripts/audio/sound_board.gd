@@ -11,6 +11,8 @@ extends Node
 
 @export_tool_button("Sync audio files", "Reload") var sync_button = sync
 @export_tool_button("Stop all previews", "Stop") var stop_button = stop_all
+## After changing a recipe in scripts/audio/sound_synth.gd: remake the code-made sounds.
+@export_tool_button("Rebuild synth sounds", "AudioStreamGenerator") var synth_button = rebuild_synth
 
 
 func events() -> Array[SoundEvent]:
@@ -28,7 +30,7 @@ func _collect(n: Node, out: Array[SoundEvent]) -> void:
 
 ## Refill every sound's variants from the files on disk; add nodes for new keys.
 func sync() -> Dictionary:
-	var files := SoundFiles.scan()
+	var files := SoundFiles.prefer_recorded(SoundFiles.scan())
 	var used := {}
 	var missing: Array[String] = []
 	for e in events():
@@ -37,6 +39,11 @@ func sync() -> Dictionary:
 		used[k] = true
 		if files.has(k):
 			e.stream = SoundFiles.randomizer(files[k], e.pitch_jitter)
+			if e.stand_in:
+				e.retire_stand_in()
+		elif e.borrow != "" and not SoundFiles.named(files, e.borrow).is_empty():
+			e.stream = SoundFiles.randomizer(SoundFiles.named(files, e.borrow), e.pitch_jitter)
+			e.stand_in = true
 		else:
 			missing.append("%s (%s)" % [e.name, k])
 	var added: Array[String] = []
@@ -65,6 +72,13 @@ func sync() -> Dictionary:
 	var msg := "Sound board synced: %d sounds, %d new %s, %d with no files %s" % [events().size(), added.size(), str(added), missing.size(), str(missing)]
 	print(msg)
 	return {"added": added, "missing": missing, "message": msg}
+
+
+func rebuild_synth() -> void:
+	var made := SoundSynth.bake()
+	print("Rebuilt %d synth sounds in %s" % [made.size(), SoundFiles.SYNTH_DIR])
+	if Engine.is_editor_hint():
+		Engine.get_singleton("EditorInterface").get_resource_filesystem().scan()
 
 
 func stop_all() -> void:

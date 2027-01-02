@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/freeform_layout.gd" id="1"]
+[ext_resource type="PackedScene" path="res://worlds/macro_works.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/world/freeform_gate.gd" id="3"]
+
+[node name="MacroWorksRace" type="Node3D"]
+script = ExtResource("1")
+display_name = "Macro Works — kit playground"
+world = ExtResource("2")
+playable_bounds = AABB(-360, -30, -2250, 720, 250, 2400)
+guide_width = 110.0
+
+[node name="Start" type="Marker3D" parent="."]
+position = Vector3(0, 1, -25)
+
+[node name="Grid" type="Node3D" parent="."]
+
+[node name="Rival01" type="Marker3D" parent="Grid"]
+position = Vector3(-9, 1, -35)
+
+[node name="Rival02" type="Marker3D" parent="Grid"]
+position = Vector3(9, 1, -35)
+
+[node name="Rival03" type="Marker3D" parent="Grid"]
+position = Vector3(-9, 1, -15)
+
+[node name="Rival04" type="Marker3D" parent="Grid"]
+position = Vector3(9, 1, -15)
+
+[node name="Guidance" type="Node3D" parent="."]
+
+[node name="Entry" type="Marker3D" parent="Guidance"]
+position = Vector3(0, 0, 0)
+
+[node name="Middle" type="Marker3D" parent="Guidance"]
+position = Vector3(0, 0, -1050)
+
+[node name="End" type="Marker3D" parent="Guidance"]
+position = Vector3(0, 0, -2180)
+
+[node name="Checkpoints" type="Node3D" parent="."]
+
+[node name="GateOne" type="Marker3D" parent="Checkpoints"]
+position = Vector3(0, 0, -420)
+script = ExtResource("3")
+gate_width = 640.0
+gate_height = 100.0
+
+[node name="Reset" type="Marker3D" parent="Checkpoints/GateOne"]
+position = Vector3(0, 1, -20)
+
+[node name="GateTwo" type="Marker3D" parent="Checkpoints"]
+position = Vector3(0, 0, -985)
+script = ExtResource("3")
+gate_width = 640.0
+gate_height = 100.0
+
+[node name="Reset" type="Marker3D" parent="Checkpoints/GateTwo"]
+position = Vector3(0, 1, -20)
+
+[node name="GateThree" type="Marker3D" parent="Checkpoints"]
+position = Vector3(0, 0, -1700)
+script = ExtResource("3")
+gate_width = 640.0
+gate_height = 100.0
+
+[node name="Reset" type="Marker3D" parent="Checkpoints/GateThree"]
+position = Vector3(0, 1, -20)
+
+[node name="Finish" type="Marker3D" parent="."]
+position = Vector3(0, 0, -2080)
+script = ExtResource("3")
+gate_width = 640.0
+gate_height = 100.0

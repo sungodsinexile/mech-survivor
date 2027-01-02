@@ -1,0 +1,29 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dgyjxu2ho4f5k"]
+
+[ext_resource type="Shader" uid="uid://dnpst5f2rwdke" path="res://shaders/noise/painted_ground.gdshader" id="1_keh5i"]
+[ext_resource type="FastNoiseLite" uid="uid://c6ogxbb12b8en" path="res://shaders/noise/watercolor_paint_noise.tres" id="2_au6pq"]
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_xafeq"]
+width = 1024
+height = 1024
+noise = ExtResource("2_au6pq")
+seamless = true
+
+[resource]
+resource_name = "Dirt"
+render_priority = 0
+shader = ExtResource("1_keh5i")
+shader_parameter/paint = Color(0.5961, 0.4, 0.251, 1)
+shader_parameter/shadow = Color(0.07944175, 0.056059293, 0.10027372, 1)
+shader_parameter/glint = Color(0.44, 0.40963998, 0.33879998, 1)
+shader_parameter/ambient_fill = 0.29
+shader_parameter/highlight = 0.5
+shader_parameter/rim = 0.0
+shader_parameter/wear = 0.3600000171
+shader_parameter/patina = Color(0.3882, 0.2235, 0.1686, 1)
+shader_parameter/runoff = Color(0.20087999, 0.36, 0.115200005, 1)
+shader_parameter/pigment = 0.634000030115
+shader_parameter/scratches = 0.0
+shader_parameter/grain = SubResource("NoiseTexture2D_xafeq")
+shader_parameter/repeat_m = 100.0
+shader_parameter/fade_m = 300.0

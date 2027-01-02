@@ -1,0 +1,26 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dc2t4wxvrkuyt"]
+
+[ext_resource type="Shader" uid="uid://dd171rigulrmv" path="res://shaders/style/illustrated.gdshader" id="1"]
+[ext_resource type="FastNoiseLite" uid="uid://c6ogxbb12b8en" path="res://shaders/noise/watercolor_paint_noise.tres" id="2_wxm3g"]
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ivkwh"]
+noise = ExtResource("2_wxm3g")
+
+[resource]
+resource_name = "Scratched Steel"
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/paint = Color(0.1427109, 0.1749453, 0.2146708, 1)
+shader_parameter/shadow = Color(0.082, 0.073, 0.15, 1)
+shader_parameter/glint = Color(0.6, 0.56100005, 0.522, 1)
+shader_parameter/ambient_fill = 0.29
+shader_parameter/highlight = 0.68
+shader_parameter/rim = 0.06
+shader_parameter/wear = 0.18
+shader_parameter/patina = Color(0.251, 0.2902, 0.3569, 1)
+shader_parameter/runoff = Color(0.5765, 0.6235, 0.6745, 1)
+shader_parameter/pigment = 0.29
+shader_parameter/scratches = 0.97
+shader_parameter/grain = SubResource("NoiseTexture2D_ivkwh")
+shader_parameter/repeat_m = 6.0
+shader_parameter/fade_m = 90.0

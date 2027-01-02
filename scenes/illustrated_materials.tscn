@@ -1,0 +1,434 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://materials/illustrated/pavement.tres" id="pavement"]
+[ext_resource type="Material" path="res://materials/illustrated/concrete.tres" id="concrete"]
+[ext_resource type="Material" path="res://materials/illustrated/structural_steel.tres" id="structural_steel"]
+[ext_resource type="Material" path="res://materials/illustrated/painted_steel.tres" id="painted_steel"]
+[ext_resource type="Material" path="res://materials/illustrated/safety_paint.tres" id="safety_paint"]
+[ext_resource type="Material" path="res://materials/illustrated/lacquer.tres" id="lacquer"]
+[ext_resource type="Material" path="res://materials/illustrated/machinery.tres" id="machinery"]
+[ext_resource type="Material" path="res://materials/illustrated/alloy.tres" id="alloy"]
+[ext_resource type="Material" path="res://materials/illustrated/suit.tres" id="suit"]
+
+[ext_resource type="Material" path="res://materials/illustrated/stone_ground.tres" id="stone_ground"]
+[ext_resource type="Material" path="res://materials/illustrated/dirt.tres" id="dirt"]
+[ext_resource type="Material" path="res://materials/illustrated/rusty_steel.tres" id="rusty_steel"]
+[ext_resource type="Material" path="res://materials/illustrated/damaged_steel.tres" id="damaged_steel"]
+[ext_resource type="Material" path="res://materials/illustrated/scratched_steel.tres" id="scratched_steel"]
+[ext_resource type="Material" path="res://materials/illustrated/stained_concrete.tres" id="stained_concrete"]
+[sub_resource type="Environment" id="Env"]
+background_mode = 1
+background_color = Color(0.082, 0.09, 0.155, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.76, 1, 1)
+ambient_light_energy = 0.75
+tonemap_mode = 2
+tonemap_white = 1.5
+
+[sub_resource type="BoxMesh" id="Plinth"]
+size = Vector3(3.08, 0.53, 1.84)
+
+[sub_resource type="BoxMesh" id="Block"]
+size = Vector3(1.05, 1.05, 1.05)
+
+[sub_resource type="SphereMesh" id="Sphere"]
+radius = 0.59
+height = 1.18
+
+[node name="IllustratedMaterials" type="Node3D"]
+
+[node name="Studio" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="Key" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-42, -37, 0)
+light_color = Color(1, 0.92, 0.8, 1)
+light_energy = 1.45
+shadow_enabled = true
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(0, 9.47, 14)
+rotation_degrees = Vector3(-15, 0, 0)
+projection = 1
+size = 14.0
+current = true
+
+[node name="pavement" type="Node3D" parent="."]
+position = Vector3(-3.23, 0.0, 1)
+
+[node name="Stand" type="MeshInstance3D" parent="pavement"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="pavement"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("pavement")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="pavement"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("pavement")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="pavement"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "PAVEMENT"
+font_size = 36
+outline_size = 0
+
+[node name="concrete" type="Node3D" parent="."]
+position = Vector3(0.0, 0.0, 1)
+
+[node name="Stand" type="MeshInstance3D" parent="concrete"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="concrete"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("concrete")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="concrete"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("concrete")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="concrete"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "CONCRETE"
+font_size = 36
+outline_size = 0
+
+[node name="structural_steel" type="Node3D" parent="."]
+position = Vector3(3.23, 0.0, 1)
+
+[node name="Stand" type="MeshInstance3D" parent="structural_steel"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="structural_steel"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("structural_steel")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="structural_steel"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("structural_steel")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="structural_steel"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "STRUCTURAL STEEL"
+font_size = 36
+outline_size = 0
+
+[node name="painted_steel" type="Node3D" parent="."]
+position = Vector3(-3.23, 2.05, -1)
+
+[node name="Stand" type="MeshInstance3D" parent="painted_steel"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="painted_steel"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("painted_steel")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="painted_steel"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("painted_steel")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="painted_steel"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "PAINTED STEEL"
+font_size = 36
+outline_size = 0
+
+[node name="safety_paint" type="Node3D" parent="."]
+position = Vector3(0.0, 2.05, -1)
+
+[node name="Stand" type="MeshInstance3D" parent="safety_paint"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="safety_paint"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("safety_paint")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="safety_paint"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("safety_paint")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="safety_paint"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "SAFETY PAINT"
+font_size = 36
+outline_size = 0
+
+[node name="lacquer" type="Node3D" parent="."]
+position = Vector3(3.23, 2.05, -1)
+
+[node name="Stand" type="MeshInstance3D" parent="lacquer"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="lacquer"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("lacquer")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="lacquer"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("lacquer")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="lacquer"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "LACQUER"
+font_size = 36
+outline_size = 0
+
+[node name="machinery" type="Node3D" parent="."]
+position = Vector3(-3.23, 4.1, -3)
+
+[node name="Stand" type="MeshInstance3D" parent="machinery"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="machinery"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("machinery")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="machinery"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("machinery")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="machinery"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "MACHINERY"
+font_size = 36
+outline_size = 0
+
+[node name="alloy" type="Node3D" parent="."]
+position = Vector3(0.0, 4.1, -3)
+
+[node name="Stand" type="MeshInstance3D" parent="alloy"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="alloy"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("alloy")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="alloy"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("alloy")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="alloy"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "ALLOY"
+font_size = 36
+outline_size = 0
+
+[node name="suit" type="Node3D" parent="."]
+position = Vector3(3.23, 4.1, -3)
+
+[node name="Stand" type="MeshInstance3D" parent="suit"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="suit"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("suit")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="suit"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("suit")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="suit"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "SUIT"
+font_size = 36
+outline_size = 0
+
+[node name="stone_ground" type="Node3D" parent="."]
+position = Vector3(-3.23, 6.15, -5)
+
+[node name="Stand" type="MeshInstance3D" parent="stone_ground"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="stone_ground"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("stone_ground")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="stone_ground"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("stone_ground")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="stone_ground"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "STONE GROUND"
+font_size = 29
+outline_size = 0
+
+
+[node name="dirt" type="Node3D" parent="."]
+position = Vector3(0.0, 6.15, -5)
+
+[node name="Stand" type="MeshInstance3D" parent="dirt"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="dirt"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("dirt")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="dirt"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("dirt")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="dirt"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "DIRT"
+font_size = 29
+outline_size = 0
+
+
+[node name="rusty_steel" type="Node3D" parent="."]
+position = Vector3(3.23, 6.15, -5)
+
+[node name="Stand" type="MeshInstance3D" parent="rusty_steel"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="rusty_steel"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("rusty_steel")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="rusty_steel"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("rusty_steel")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="rusty_steel"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "RUSTY STEEL"
+font_size = 29
+outline_size = 0
+
+
+[node name="damaged_steel" type="Node3D" parent="."]
+position = Vector3(-3.23, 8.2, -7)
+
+[node name="Stand" type="MeshInstance3D" parent="damaged_steel"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="damaged_steel"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("damaged_steel")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="damaged_steel"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("damaged_steel")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="damaged_steel"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "DAMAGED STEEL"
+font_size = 29
+outline_size = 0
+
+
+[node name="scratched_steel" type="Node3D" parent="."]
+position = Vector3(0.0, 8.2, -7)
+
+[node name="Stand" type="MeshInstance3D" parent="scratched_steel"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="scratched_steel"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("scratched_steel")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="scratched_steel"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("scratched_steel")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="scratched_steel"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "SCRATCHED STEEL"
+font_size = 29
+outline_size = 0
+
+
+[node name="stained_concrete" type="Node3D" parent="."]
+position = Vector3(3.23, 8.2, -7)
+
+[node name="Stand" type="MeshInstance3D" parent="stained_concrete"]
+material_override = ExtResource("machinery")
+mesh = SubResource("Plinth")
+
+[node name="PlaneStudy" type="MeshInstance3D" parent="stained_concrete"]
+position = Vector3(-0.67, 0.79, 0)
+rotation_degrees = Vector3(0, 26, 0)
+material_override = ExtResource("stained_concrete")
+mesh = SubResource("Block")
+
+[node name="HighlightStudy" type="MeshInstance3D" parent="stained_concrete"]
+position = Vector3(0.68, 0.855, 0)
+material_override = ExtResource("stained_concrete")
+mesh = SubResource("Sphere")
+
+[node name="Caption" type="Label3D" parent="stained_concrete"]
+position = Vector3(0, 0, 0.94)
+pixel_size = 0.006
+text = "STAINED CONCRETE"
+font_size = 29
+outline_size = 0

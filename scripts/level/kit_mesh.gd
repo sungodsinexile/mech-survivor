@@ -1,3 +1,4 @@
+@tool
 class_name KitMesh
 extends RefCounted
 ## Accumulates flat-shaded triangles for one material. `xf` transforms everything
@@ -87,14 +88,14 @@ func box(center: Vector3, size: Vector3, basis := Basis.IDENTITY) -> void:
 ## A square-section bar between two points (beams, struts, cables).
 func beam(a: Vector3, b: Vector3, thick: float) -> void:
 	var d := b - a
-	var len := d.length()
-	if len < 0.01:
+	var span_length := d.length()
+	if span_length < 0.01:
 		return
-	var z := d / len
+	var z := d / span_length
 	var up := Vector3.UP if absf(z.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
 	var x := up.cross(z).normalized()
 	var y := z.cross(x)
-	box((a + b) * 0.5, Vector3(thick, thick, len), Basis(x, y, z))
+	box((a + b) * 0.5, Vector3(thick, thick, span_length), Basis(x, y, z))
 
 
 ## A lumpy faceted rock (subdivided icosahedron), radius r.

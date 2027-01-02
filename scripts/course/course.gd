@@ -45,7 +45,7 @@ const CHECK_EVERY := 250.0
 
 # Samples, every STEP metres along the centreline.
 var pos := PackedVector3Array()
-var tan := PackedVector3Array()
+var tangents := PackedVector3Array()
 var right := PackedVector3Array()     # banked
 var upv := PackedVector3Array()
 var width := PackedFloat32Array()
@@ -60,12 +60,17 @@ var seg_s := PackedFloat32Array()     # s at each control point
 
 # Features (s ranges along the lap).
 var start_s := 0.0
+var finish_s := -1.0                  # 0 or more = point to point: one run that ends here
 var gap0 := 0.0
 var gap1 := 0.0
 var mesa0 := 0.0
 var mesa1 := 0.0
 var slalom: Array = []                # [{s, lateral, r}]
 var checkpoints := PackedFloat32Array()
+var grind_rails: Array[GrindRail] = []
+var movers: Array[Mover] = []
+# Last applied mover clock, including pause and reset semantics.
+var movement_time := 0.0
 var bridge_s := 0.0                   # the overpass (upper crossing)
 var under_s := 0.0                    # the start straight under it
 
@@ -88,11 +93,50 @@ func _ready() -> void:
 	_overpass()
 	_build_road()
 	_build_walls()
+	_build_extras()
+	_build_start_gate()
+	print("[course] %.0f m, %d samples, built in %d ms" % [length, n, Time.get_ticks_msec() - t0])
+
+
+## Discover authored rails once, after the runtime scene is fully assembled.
+## All course types use the same registry; no per-frame scene searches.
+func register_grind_rails() -> void:
+	grind_rails.clear()
+	_collect_grind_rails(grind_rail_root())
+
+
+func grind_rail_root() -> Node3D:
+	return self
+
+
+## Everything that moves runs on the race clock, so it is the same in every race and stops on pause.
+func register_movers() -> void:
+	movers = Mover.all_under(grind_rail_root())
+	for mover in movers: mover.driven = true
+	move_things(0.0)
+
+
+func move_things(race_time: float) -> void:
+	movement_time = race_time
+	for mover in movers:
+		if is_instance_valid(mover): mover.set_time(race_time)
+
+
+func _collect_grind_rails(node: Node) -> void:
+	if node is GrindRail:
+		var rail := node as GrindRail
+		if rail.usable():
+			grind_rails.append(rail)
+		else:
+			push_warning("Ignoring invalid GrindRail: " + str(grind_rail_root().get_path_to(rail)))
+	for child in node.get_children():
+		_collect_grind_rails(child)
+
+
+func _build_extras() -> void:
 	_build_mesa()
 	_build_slalom()
 	_build_bridge_props()
-	_build_start_gate()
-	print("[course] %.0f m, %d samples, built in %d ms" % [length, n, Time.get_ticks_msec() - t0])
 
 
 # --- the spline ------------------------------------------------------------------
@@ -153,15 +197,19 @@ func _sample() -> void:
 		for d in range(-15, 16):
 			acc_w += w_raw[posmod(i + d, n)]
 		width[i] = acc_w / 31.0
+	_build_frames()
+
+
+func _build_frames() -> void:
 	# Frames, with banking into turns (up to ~9 degrees).
 	var bank := PackedFloat32Array()
 	bank.resize(n)
-	tan.resize(n)
+	tangents.resize(n)
 	for i in n:
-		tan[i] = (pos[(i + 1) % n] - pos[posmod(i - 1, n)]).normalized()
+		tangents[i] = (pos[(i + 1) % n] - pos[posmod(i - 1, n)]).normalized()
 	for i in n:
-		var a := tan[posmod(i - 6, n)]
-		var b := tan[(i + 6) % n]
+		var a := tangents[posmod(i - 6, n)]
+		var b := tangents[(i + 6) % n]
 		var ha := Vector2(a.x, a.z)
 		var hb := Vector2(b.x, b.z)
 		var curv := ha.angle_to(hb) / (12.0 * STEP)   # rad per metre, signed
@@ -173,11 +221,11 @@ func _sample() -> void:
 		for d in range(-8, 9):
 			b += bank[posmod(i + d, n)]
 		b /= 17.0
-		var r := tan[i].cross(Vector3.UP).normalized()
-		var u := r.cross(tan[i]).normalized()
+		var r := tangents[i].cross(Vector3.UP).normalized()
+		var u := r.cross(tangents[i]).normalized()
 		# Positive curvature = a right turn (x toward z): the right edge dips, the left rises.
-		r = r.rotated(tan[i], b)
-		u = u.rotated(tan[i], b)
+		r = r.rotated(tangents[i], b)
+		u = u.rotated(tangents[i], b)
 		right[i] = r
 		upv[i] = u
 	top_l.resize(n)
@@ -209,15 +257,14 @@ func _features() -> void:
 	under_s = seg_s[0]
 	# The kicker before the chasm: the road rises KICK_H over KICK_LEN.
 	for i in n:
-		var s := s_of[i]
-		if s > gap0 - KICK_LEN and s <= gap0:
-			var k := (s - (gap0 - KICK_LEN)) / KICK_LEN
+		var sample_s := s_of[i]
+		if sample_s > gap0 - KICK_LEN and sample_s <= gap0:
+			var k := (sample_s - (gap0 - KICK_LEN)) / KICK_LEN
 			pos[i] += Vector3.UP * KICK_H * k * k
 	# Slalom: rock columns alternating sides across the wide top straight.
 	var side := 1.0
 	var s := seg_s[5] + 70.0
 	while s < seg_s[8] - 50.0:
-		var w := width[idx(s)]
 		# Columns just off centre: no straight line through, but a tight weave works.
 		slalom.append({"s": s, "lateral": side * 7.0, "r": 5.5})
 		side = -side
@@ -250,7 +297,7 @@ func _overpass() -> void:
 				var dj := Vector2(edge.x - pos[j].x, edge.z - pos[j].z)
 				# distance from this edge to the other road's centre line (approx. by its samples)
 				var lat := absf(dj.dot(Vector2(right[j].x, right[j].z).normalized()))
-				var along := absf(dj.dot(Vector2(tan[j].x, tan[j].z).normalized()))
+				var along := absf(dj.dot(Vector2(tangents[j].x, tangents[j].z).normalized()))
 				if along > STEP * 0.6:
 					continue
 				if lat < width[j] * 0.5 + 6.0:
@@ -330,7 +377,7 @@ func _build_road() -> void:
 
 func _lip(m: KitMesh, i: int, facing: float) -> void:
 	var d := upv[i] * CHASM_DEPTH
-	var away := pos[i] - tan[i] * facing * 20.0
+	var away := pos[i] - tangents[i] * facing * 20.0
 	m.quad(_edge(i, -1), _edge(i, 1), _edge(i, 1) - d, _edge(i, -1) - d, away)
 
 
@@ -372,7 +419,7 @@ func _build_walls() -> void:
 						steel.quad(li, lj, rj, ri, inside + Vector3.UP * 100.0)
 						steel.quad(li, lj, rj, ri, inside - Vector3.UP * 100.0)
 						if i % 2 == 0:
-							marks.box((li + ri) * 0.5 - Vector3.UP * 0.2, Vector3(width[i] * 0.8, 0.12, 0.9), Basis.looking_at(tan[i], Vector3.UP))
+							marks.box((li + ri) * 0.5 - Vector3.UP * 0.2, Vector3(width[i] * 0.8, 0.12, 0.9), Basis.looking_at(tangents[i], Vector3.UP))
 					continue
 				# Rock face: leans back as it rises, with a ragged top.
 				var lean_i := out_i * (ti * 0.06 + noise.get_noise_1d(s_of[i] * sd) * 5.0)
@@ -421,7 +468,7 @@ func _build_mesa() -> void:
 		var q: int = k[0]
 		var li := pos[q] - right[q] * hw
 		var ri := pos[q] + right[q] * hw
-		m.quad(li, ri, ri + Vector3.UP * MESA_H, li + Vector3.UP * MESA_H, pos[q] + tan[q] * float(k[1]) * -20.0 + Vector3.UP * MESA_H * 0.5)
+		m.quad(li, ri, ri + Vector3.UP * MESA_H, li + Vector3.UP * MESA_H, pos[q] + tangents[q] * float(k[1]) * -20.0 + Vector3.UP * MESA_H * 0.5)
 	# The ramp: a wedge, ending RAMP_GAP before the front face.
 	var r1 := idx(mesa0 - RAMP_GAP)
 	var r0 := idx(mesa0 - RAMP_GAP - RAMP_LEN)
@@ -514,11 +561,11 @@ func _build_bridge_props() -> void:
 	var u := idx(under_s)
 	for sd: float in [-1.0, 1.0]:
 		var p := pos[u] + right[u] * sd * (width[u] * 0.5 + 0.5)
-		k.cbox(Vector3(p.x, pos[u].y + 11.0, p.z), Vector3(3.0, 22.0, 10.0), 0.6, Basis.looking_at(tan[b], Vector3.UP))
+		k.cbox(Vector3(p.x, pos[u].y + 11.0, p.z), Vector3(3.0, 22.0, 10.0), 0.6, Basis.looking_at(tangents[b], Vector3.UP))
 	for d in range(-7, 8):
 		var q := posmod(b + d, n)
 		var a := pos[q] - upv[q] * 2.6
-		lit.box(a, Vector3(width[q] * 0.6, 0.15, 0.8), Basis.looking_at(tan[q], Vector3.UP))
+		lit.box(a, Vector3(width[q] * 0.6, 0.15, 0.8), Basis.looking_at(tangents[q], Vector3.UP))
 	_chunk_body([[k.commit(), mat_steel, true], [lit.commit(), mat_strip, false]], "Piers")
 
 
@@ -526,7 +573,7 @@ func _build_start_gate() -> void:
 	var k := KitMesh.new()
 	var lit := KitMesh.new()
 	var i := idx(start_s)
-	var bas := Basis.looking_at(tan[i], Vector3.UP)
+	var bas := Basis.looking_at(tangents[i], Vector3.UP)
 	for sd: float in [-1.0, 1.0]:
 		var p := pos[i] + right[i] * sd * (width[i] * 0.5 - 1.0)
 		k.cbox(p + Vector3.UP * 14.0, Vector3(3.0, 28.0, 3.0), 0.5, bas)
@@ -569,7 +616,7 @@ func center(s: float) -> Vector3:
 
 
 func forward(s: float) -> Vector3:
-	return tan[idx(s)]
+	return tangents[idx(s)]
 
 
 func lateral_dir(s: float) -> Vector3:
@@ -583,12 +630,27 @@ func road_width(s: float) -> float:
 ## Where to put you back: on the centreline, facing down the course.
 func respawn_xform(s: float) -> Transform3D:
 	var i := idx(s)
-	return Transform3D(Basis.looking_at(tan[i], upv[i]), pos[i] + upv[i] * 1.0)
+	return Transform3D(Basis.looking_at(tangents[i], upv[i]), pos[i] + upv[i] * 1.0)
 
 
 ## Below this you've fallen (into the chasm).
 func kill_y(s: float) -> float:
 	return pos[idx(s)].y - 15.0
+
+
+## Does the road between two distances touch a hole that has to be jumped?
+func crosses_gap(_from: float, _to: float) -> bool:
+	return false
+
+
+## Is progress measured from above, ignoring height? True where machines fly far over the road.
+func ignores_height() -> bool:
+	return false
+
+
+## Grounded somewhere that is not the course? Closed courses are walled in.
+func off_course(_p: Vector3, _s: float) -> bool:
+	return false
 
 
 ## Signed distance along the lap from a to b (shortest way round).

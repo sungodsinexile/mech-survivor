@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="RaceMoment" format=3 uid="uid://cjrha1qy6c658"]
+
+[ext_resource type="Script" uid="uid://ciu4yddy405b6" path="res://cinematics/moment.gd" id="1"]
+[ext_resource type="PackedScene" path="res://cinematics/interloper.tscn" id="2"]
+[ext_resource type="AudioStream" uid="uid://cnu52q485oae8" path="res://sounds/the-chase.mp3" id="2_cndan"]
+[ext_resource type="Script" uid="uid://l6qi1vp4pij3" path="res://cinematics/assault.gd" id="3"]
+
+[sub_resource type="Resource" id="short"]
+script = ExtResource("3")
+burst_seconds = 3.0
+rounds_per_second = 10
+missile_count = 5
+stagger_seconds = 0.07
+volley_damage = 0.18
+quiet_seconds = 0.15
+
+[resource]
+script = ExtResource("1")
+cinematic = ExtResource("2")
+emergency_brake = true
+release_caption = "RUN!"
+silence_music = true
+chase_music = ExtResource("2_cndan")
+separation = 30.0
+far_gap = 18.0
+boss_name = "Construction Manager"
+counter_lead = 90.0
+charge_beats = PackedFloat32Array(0.31, 0.61, 0.91)
+tracking_seconds = 1.9
+dodge_seconds = 1.2
+closing_speed = 85.0
+recovery_seconds = 1.0
+hit_width = 10.0
+hits_to_disable = 5
+counter_margin = 5.0
+assault = SubResource("short")

@@ -1,0 +1,88 @@
+[gd_scene format=3 uid="uid://4mvvy8t333my"]
+
+[ext_resource type="Shader" uid="uid://1hpd5rtxxcon" path="res://scenes/lighting/anime_sky.gdshader" id="1_ydi2h"]
+[ext_resource type="FastNoiseLite" uid="uid://c6ogxbb12b8en" path="res://shaders/noise/watercolor_paint_noise.tres" id="2_fjdsd"]
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ydi2h"]
+noise = ExtResource("2_fjdsd")
+seamless = true
+in_3d_space = true
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_fjdsd"]
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_fjdsd"]
+noise = SubResource("FastNoiseLite_fjdsd")
+seamless = true
+in_3d_space = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3esyk"]
+shader = ExtResource("1_ydi2h")
+shader_parameter/back_color_top = Color(0.000561734, 0.040833585, 0.11448736, 1)
+shader_parameter/back_color_bottom = Color(0.18074381, 0.008343495, 0.1780402, 1)
+shader_parameter/sun_size = 0.0
+shader_parameter/sun_softness = 1.0
+shader_parameter/sun_glow_size = 0.0
+shader_parameter/sun_color = Color(1, 1, 1, 1)
+shader_parameter/sun_glow_color = Color(1, 1, 1, 0.15)
+shader_parameter/hor_height_min = 0.05
+shader_parameter/hor_height_max = 0.2
+shader_parameter/hor_color_mix = Color(1, 1, 1, 0.125)
+shader_parameter/hor_color_add = Color(1, 1, 1, 0.125)
+shader_parameter/cloud_hor_tex = SubResource("NoiseTexture2D_ydi2h")
+shader_parameter/cloud_hor_start = 0.25
+shader_parameter/cloud_hor_end = 0.5
+shader_parameter/cloud_hor_scale = Vector2(2, 2)
+shader_parameter/cloud_top_tex = SubResource("NoiseTexture2D_fjdsd")
+shader_parameter/cloud_top_start = 0.21400000690512
+shader_parameter/cloud_top_end = 0.89999997615814
+shader_parameter/cloud_top_scale = 0.5
+shader_parameter/clouds_power = 2.9390001158525
+shader_parameter/cloud_transtion_start = 0.80000001192093
+shader_parameter/cloud_transtion_end = 0.89999997615814
+shader_parameter/cloud_color_bright = Color(0.13725491, 0.14509805, 0.12156863, 1)
+shader_parameter/cloud_color_dark = Color(0.17160484, 0.13813224, 0.028100092, 1)
+shader_parameter/cloud_color_edges_mix = Color(1, 1, 1, 1)
+shader_parameter/cloud_color_edges_add = Color(1, 1, 1, 1)
+shader_parameter/cloud_edges = 0.9
+shader_parameter/hor_speed = 0.02
+shader_parameter/hor_layer0_speed_mult = 0.05
+shader_parameter/hor_layer1_speed_mult = 0.1
+shader_parameter/top_speed = 0.05
+
+[sub_resource type="Sky" id="Sky_8bnkk"]
+sky_material = SubResource("ShaderMaterial_3esyk")
+
+[sub_resource type="Environment" id="Environment_gws75"]
+background_mode = 2
+sky = SubResource("Sky_8bnkk")
+ambient_light_source = 2
+ambient_light_color = Color(0.68, 0.64, 0.88, 1)
+ambient_light_energy = 0.75
+tonemap_mode = 2
+tonemap_white = 1.5
+ssao_radius = 8.86
+glow_enabled = true
+glow_intensity = 0.1
+glow_bloom = 0.12
+glow_hdr_threshold = 0.85
+fog_light_color = Color(0.4235, 0.47199166, 0.55, 1)
+fog_density = 0.0006
+fog_sky_affect = 0.35
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.005
+volumetric_fog_albedo = Color(1, 0.98333335, 0.9, 1)
+volumetric_fog_anisotropy = 0.9
+volumetric_fog_length = 200.0
+adjustment_enabled = true
+adjustment_contrast = 1.06
+adjustment_saturation = 1.2
+
+[node name="BoraSun" type="DirectionalLight3D" unique_id=1303291781]
+transform = Transform3D(0.81915206, -0.45198438, 0.35312894, 0, 0.6156615, 0.7880107, -0.57357645, -0.6455006, 0.5043204, 0, 0, 0)
+light_color = Color(1, 0.97, 0.9, 1)
+light_energy = 0.2
+shadow_enabled = true
+directional_shadow_max_distance = 1000.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=277079668]
+environment = SubResource("Environment_gws75")

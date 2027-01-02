@@ -1,0 +1,14 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dsviywgg4xk6s"]
+
+[resource]
+resource_name = "rastMat"
+cull_mode = 2
+roughness = 0.5
+metadata/extras = {
+"blenderkit": {},
+"blenderkit.001": {},
+"mmd_material": {},
+"mmd_material.001": {},
+"mmd_uuunyaa_tools_material": {},
+"mmd_uuunyaa_tools_material.001": {}
+}

@@ -1,0 +1,222 @@
+[gd_scene format=3 uid="uid://djh71qp56bftc"]
+
+[ext_resource type="Script" uid="uid://bwxfo5qyc88kw" path="res://cinematics/stage.gd" id="1"]
+
+[sub_resource type="Animation" id="Animation_hdrgc"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Vista/Glide:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(-1336.7167, 110.74908, -944.10315)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Grid:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(22.591452, -2.4590836, -73.81617)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Drop/Dive:position")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(-640.1277, -239.07971, 340.75775)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Drop/Dive:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(-0.23212892, -1.6283922, 0)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Finish/Goal:position")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(302.35123, 162.35431, -963.42896)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Finish/Goal:rotation")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(-0.62309235, 2.0316823, -0.108027875)]
+}
+
+[sub_resource type="Animation" id="sequence"]
+resource_name = "play"
+length = 12.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:shot")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 3, 6.0333333, 9.033334),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": ["Vista/Glide", "Drop/Dive", "Finish/Goal", "Grid"]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Vista/Glide:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(-1071.9852, 107.11027, -1232.6174), Vector3(-912.7691, 189.88278, -1487.4987)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Drop/Dive:position")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(3.00072, 6.0107203),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(10.61019, 9.089684, -343.59564), Vector3(-3.9395103, 46.313244, 661.59155)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Finish/Goal:position")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(6.0333333, 9, 9.0293865),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector3(302.35123, 162.35431, -963.42896), Vector3(-2, 6, 16), Vector3(-771.4822, -100.42413, -1606.6042)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Grid:position")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(8.980211, 9, 12),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector3(4, 2, -13), Vector3(22.591452, -2.4590836, -73.81617), Vector3(12.564037, -1.1266088, -41.553394)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath(".:dialogue")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 6.0333333, 9.033334),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": ["", "FINISH", ""]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Drop/Dive:rotation")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(3.00072, 6.0107203),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(-0.007694494, 3.116553, 0.23200363), Vector3(-0.0076944972, 3.1165533, -0.4884)]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Finish/Goal:rotation")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(6.0333333, 9.0293865),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(-0.62309235, 2.0316823, -0.108027875), Vector3(-0.62309235, 2.2088854, -0.10802791)]
+}
+
+[sub_resource type="AnimationLibrary" id="library"]
+_data = {
+&"RESET": SubResource("Animation_hdrgc"),
+&"play": SubResource("sequence")
+}
+
+[node name="flyby" type="Node3D" unique_id=151491515]
+script = ExtResource("1")
+shot = "Drop/Dive"
+dialogue = "FINISH"
+anchors = Dictionary[String, String]({
+"Drop": "RoadPoint82",
+"Finish": "@finish",
+"Vista": "RoadPoint69"
+})
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1545838286]
+libraries/ = SubResource("library")
+
+[node name="Vista" type="Node3D" parent="." unique_id=789408601]
+
+[node name="Glide" type="Camera3D" parent="Vista" unique_id=1141848117]
+transform = Transform3D(0.97031736, 0.11427318, -0.21313348, 0, 0.8813172, 0.47252512, 0.24183516, -0.4584993, 0.8551574, -1336.7167, 110.74908, -944.10315)
+fov = 65.0
+far = 10000.0
+
+[node name="Drop" type="Node3D" parent="." unique_id=455508394]
+
+[node name="Dive" type="Camera3D" parent="Drop" unique_id=1305364286]
+transform = Transform3D(-0.057564035, 0.22966836, -0.97156525, 0, 0.97317874, 0.2300499, 0.9983415, 0.0132426005, -0.05602013, -640.1277, -239.07971, 340.75775)
+far = 10000.0
+
+[node name="Finish" type="Node3D" parent="." unique_id=991871143]
+
+[node name="Goal" type="Camera3D" parent="Finish" unique_id=1161521204]
+transform = Transform3D(-0.38579702, -0.5675654, 0.7273447, -0.08755651, 0.80734396, 0.5835492, -0.9184196, 0.16144776, -0.36116493, 302.35123, 162.35431, -963.42896)
+fov = 58.0
+far = 10000.0
+
+[node name="Grid" type="Camera3D" parent="." unique_id=1185024002]
+transform = Transform3D(-0.9563047, 0.020394828, 0.29165965, 0, 0.9975641, -0.06975647, -0.29237184, -0.066708446, -0.95397526, 22.591452, -2.4590836, -73.81617)
+fov = 52.0
+far = 10000.0
