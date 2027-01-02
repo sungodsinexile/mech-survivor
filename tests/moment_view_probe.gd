@@ -67,5 +67,27 @@ func run(plugin: EditorPlugin, track: TrackLayout) -> void:
 	EditorInterface.open_scene_from_path(path)
 	for i in 35: await tree.process_frame
 	check("preview survives tab switches",view.visible and is_instance_valid(view.backdrop) and view.backdrop.get_parent() == stage)
+	EditorInterface.open_scene_from_path(track.scene_file_path)
+	for i in 35: await tree.process_frame
+	var point := track.get_node("RoadPoint69") as TrackPoint
+	var reveal := point.moment.cinematic.resource_path
+	var original := track.get_node("BoraSun") as DirectionalLight3D
+	var day := original.basis
+	var original_world := original.get_node("WorldEnvironment") as WorldEnvironment
+	var ambient := original_world.environment.ambient_light_color
+	check("capture sunset",view.capture(track,point,reveal) and view.lighting!=null)
+	EditorInterface.open_scene_from_path(reveal)
+	for i in 60: await tree.process_frame
+	stage = EditorInterface.get_edited_scene_root()
+	player = stage.get_node("AnimationPlayer") as AnimationPlayer
+	player.play("play")
+	player.pause()
+	player.seek(7.0,true)
+	for i in 3: await tree.process_frame
+	check("scrub to dusk",is_equal_approx(view.lighting.light.basis.z.y,sin(deg_to_rad(5))) and view.lighting.environment.ambient_light_color!=ambient)
+	check("track unchanged",original.basis.is_equal_approx(day) and original_world.environment.ambient_light_color==ambient)
+	player.seek(0.0,true)
+	for i in 3: await tree.process_frame
+	check("scrub back to day",view.lighting.light.basis.is_equal_approx(day) and view.lighting.environment.ambient_light_color==ambient)
 	print("MOMENT VIEW: %d failures" % failures)
 	tree.quit(failures)

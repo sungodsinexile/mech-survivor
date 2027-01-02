@@ -3,6 +3,8 @@ extends VBoxContainer
 ## Keep the editable cameras in local space. Move a disposable backdrop instead,
 ## so saving or copying a scene never bakes the track's transforms into its pivots.
 const STAGE := preload("res://cinematics/stage.gd")
+const Lighting = preload("res://cinematics/lighting.gd")
+var lighting: Lighting
 var path := ""
 var source := ""
 var frames := {}
@@ -48,6 +50,7 @@ func _ready() -> void:
 	add_child(timeline)
 
 func clear() -> void:
+	lighting = null
 	if is_instance_valid(backdrop): backdrop.free()
 	backdrop = null
 	frames.clear()
@@ -81,7 +84,22 @@ func capture(track: TrackLayout, point: TrackPoint, scene_path: String) -> bool:
 		light.transform = sun.global_transform
 		light.light_color = sun.light_color
 		light.light_energy = sun.light_energy
+		light.shadow_enabled = sun.shadow_enabled
+		light.directional_shadow_max_distance = sun.directional_shadow_max_distance
+		light.directional_shadow_mode = sun.directional_shadow_mode
+		light.light_volumetric_fog_energy = sun.light_volumetric_fog_energy
 		backdrop.add_child(light)
+	for source_world in track.find_children("*","WorldEnvironment",true,false):
+		if not source_world.environment: continue
+		var world := WorldEnvironment.new()
+		world.environment = Lighting.local_environment(source_world.environment)
+		backdrop.add_child(world)
+		break
+	if point: Lighting.restore(backdrop,data,start,false)
+	var moment: RaceMoment = point.moment if point else data.opening_moment
+	if moment and moment.animate_lighting:
+		lighting = Lighting.new()
+		lighting.capture(backdrop)
 	for node in track.find_children("*","GeometryInstance3D",true,false):
 		if not node.is_visible_in_tree(): continue
 		var visual: GeometryInstance3D
@@ -138,6 +156,12 @@ func _process(_dt: float) -> void:
 		return
 	if not backdrop.get_parent():
 		stage.add_child(backdrop,false,Node.INTERNAL_MODE_BACK)
+	if lighting:
+		var player := stage.get_node_or_null("AnimationPlayer") as AnimationPlayer
+		if player and player.assigned_animation == "play":
+			lighting.sample(stage,player.get_animation("play"),player.current_animation_position)
+		else:
+			lighting.sample(stage,null,0.0)
 	var shot := _shot(stage)
 	active = stage.get_node_or_null(shot) as Camera3D
 	choose.visible = active != null

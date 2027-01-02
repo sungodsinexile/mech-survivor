@@ -16,6 +16,7 @@ quiet_seconds = 0.15
 [resource]
 script = ExtResource("1")
 cinematic = ExtResource("2")
+animate_lighting = true
 emergency_brake = true
 silence_music = true
 chase_music = ExtResource("2_cndan")
