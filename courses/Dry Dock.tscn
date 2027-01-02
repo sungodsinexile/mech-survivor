@@ -49,7 +49,6 @@
 [ext_resource type="Shape3D" uid="uid://bjhls288mdiha" path="res://courses/Dry Dock_collision/StaticBody3D_8.res" id="38_gtuw3"]
 [ext_resource type="ArrayMesh" uid="uid://bbcrfvs6jyjnf" path="res://kits/rocks/big_sharp_rock.obj" id="38_ivkwh"]
 [ext_resource type="ArrayMesh" uid="uid://cndbmeusceyh3" path="res://kits/rocks/pillar_rock.obj" id="39_bs6q2"]
-[ext_resource type="Shape3D" uid="uid://drygei1ldxopb" path="res://courses/Dry Dock_collision/StaticBody3D_9.res" id="39_sbpow"]
 [ext_resource type="Shape3D" uid="uid://brblukb2q70dt" path="res://courses/Dry Dock_collision/StaticBody3D_10.res" id="40_18iss"]
 [ext_resource type="ArrayMesh" uid="uid://cfneorjakcoye" path="res://kits/rocks/small_rock_2.obj" id="40_ewxao"]
 [ext_resource type="Shape3D" uid="uid://l364e4abp4mg" path="res://courses/Dry Dock_collision/StaticBody3D_11.res" id="41_6pxl1"]
@@ -676,10 +675,10 @@ data = PackedVector3Array(0, 200, 500, 750, -200, 500, -750, -200, 500, 0, 200, 
 resource_local_to_scene = true
 bake_interval = 0.5
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.25772977, 0.8591282, -0.0051849494, 0, 0, 0, 0, 0, 0, 4.3751307, -6.3294635, -578.4324),
-"tilts": PackedFloat32Array(0, 0)
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.25772977, 0.8591282, -0.0051849494, 0, 0, 0, 0, 0, 0, 0.96241724, 88.93353, -352.75296, 0, 0, 0, 0, 0, 0, -6.192596, 87.11844, -371.70328),
+"tilts": PackedFloat32Array(0, 0, 0)
 }
-point_count = 2
+point_count = 3
 
 [sub_resource type="BoxMesh" id="BoxMesh_jw8no"]
 size = Vector3(452.93066, 10, 1)
@@ -826,7 +825,7 @@ point_count = 2
 resource_local_to_scene = true
 bake_interval = 0.5
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 30.908035, -49.554, 22.315222, 0, 0, 0, 0, 0, 0, 249.9449, -13.502975, -31.692333, 0, 0, 0, 0, 0, 0, 290.32788, -13.332855, -38.83374),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 30.908081, -50.313416, 22.315186, 0, 0, 0, 0, 0, 0, 249.9449, -13.502975, -31.692333, 0, 0, 0, 0, 0, 0, 290.32788, -13.332855, -38.83374),
 "tilts": PackedFloat32Array(0, 0, 0)
 }
 point_count = 3
@@ -835,7 +834,7 @@ point_count = 3
 resource_local_to_scene = true
 bake_interval = 0.5
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 30.908035, -49.554, 22.315222, 0, 0, 0, 0, 0, 0, 249.9449, -13.502975, -31.692333),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 155.62524, -78.11832, -18.632324, 0, 0, 0, 0, 0, 0, 318.05664, -66.45441, -54.606934),
 "tilts": PackedFloat32Array(0, 0)
 }
 point_count = 2
@@ -3120,11 +3119,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8065886, 0, 0)
 visible = false
 material_override = ExtResource("17_q6b4v")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="Environment/KerchBridge_Basic/Railings" index="0" unique_id=660085169]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Environment/KerchBridge_Basic/Railings/StaticBody3D" unique_id=174896734]
-shape = ExtResource("39_sbpow")
-
 [node name="Road_Arch" parent="Environment/KerchBridge_Basic" index="7" unique_id=2010021143]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8065886, 0, 0)
 material_override = SubResource("ShaderMaterial_c02gy")
@@ -3266,7 +3260,7 @@ surface_material_override/0 = ExtResource("8_ykyxg")
 shape = SubResource("ConcavePolygonShape3D_kwvfa")
 
 [node name="GrindRail7" parent="Environment/KerchBridge_Basic" unique_id=1975012768 instance=ExtResource("53_yicr8")]
-transform = Transform3D(0.000735322, 0, -0.099997304, 0, 0.06666668, 0, 0.099997304, 0, 0.000735322, -304.69592, 41.89318, 36.279068)
+transform = Transform3D(0.000735322, 0, -0.099997304, 0, 0.06666668, 0, 0.099997304, 0, 0.000735322, -286.7077, 40.666454, 36.67934)
 curve = SubResource("Curve3D_8dcvt")
 
 [node name="highway_wall" type="MeshInstance3D" parent="Environment/KerchBridge_Basic" unique_id=1609633139]
@@ -3424,7 +3418,7 @@ material_override = ExtResource("6_nd7n3")
 mesh = ExtResource("24_kaw7b")
 
 [node name="TransportShip4" type="MeshInstance3D" parent="Environment/Highway" unique_id=1967514518 groups=["ram_target"]]
-transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -1910.6942, 394.36697, -1302.025)
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -1714.9556, 394.36697, -1354.473)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = ExtResource("48_wdisv")
 
@@ -3434,7 +3428,7 @@ surface_material_override/0 = ExtResource("48_wdisv")
 shape = ExtResource("49_ok2uk")
 
 [node name="TransportShip5" type="MeshInstance3D" parent="Environment/Highway" unique_id=760611012 groups=["ram_target"]]
-transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -1727.2734, 394.36697, -1221.5994)
+transform = Transform3D(-0.07764572, 0, 0.28977776, 0, 0.3, 0, -0.28977776, 0, -0.07764572, -1531.5347, 394.36697, -1274.0474)
 mesh = ExtResource("28_snlre")
 surface_material_override/0 = ExtResource("48_wdisv")
 
@@ -4942,7 +4936,7 @@ material_override = ExtResource("41_rt6to")
 mesh = ExtResource("69_8dcvt")
 
 [node name="GrindRail" parent="." unique_id=1673897920 instance=ExtResource("53_yicr8")]
-transform = Transform3D(1, 0, 0, 0, 0.9999999, 0, 0, 0, 0.99999994, -1497.8888, 444.2251, -1305.6787)
+transform = Transform3D(1, 0, 0, 0, 0.9999999, 0, 0, 0, 0.99999994, -1514.2979, 442.90118, -1390.4918)
 curve = SubResource("Curve3D_qckpu")
 
 [node name="GrindRail2" parent="." unique_id=1367976252 instance=ExtResource("53_yicr8")]

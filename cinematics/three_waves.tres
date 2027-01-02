@@ -11,21 +11,23 @@ burst_seconds = 3.0
 rounds_per_second = 10
 missile_count = 5
 stagger_seconds = 0.07
-volley_damage = 0.18
 quiet_seconds = 0.15
 
 [resource]
 script = ExtResource("1")
 cinematic = ExtResource("2")
 emergency_brake = true
-release_caption = "RUN!"
 silence_music = true
 chase_music = ExtResource("2_cndan")
-extra_height = 12.0
+distance_multiplier = 5.0
+extra_height = 20.0
+separation = 8.0
+near_gap = 2.0
+far_gap = 10.0
 boss_name = "Construction Manager"
 counter_lead = 90.0
 charge_beats = PackedFloat32Array(0.31, 0.61, 0.91)
-tracking_seconds = 1.9
+tracking_seconds = 3.0
 dodge_seconds = 1.2
 closing_speed = 85.0
 recovery_seconds = 1.0
