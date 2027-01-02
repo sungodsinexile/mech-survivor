@@ -192,7 +192,7 @@ func _process(dt: float) -> void:
 	var height := lerpf(settings.number("height_low"), settings.number("height_high"), framing_ratio) + look_pitch * settings.number("look_pitch_range")
 	dist = lerpf(dist,settings.number("distance_high") * pursuit_distance,pursuit_pull)
 	height += pursuit_pull * pursuit_height
-	_shot = lerpf(_shot,pursuit_shot,1.0-exp(-14.0*dt))
+	_shot = lerpf(_shot,pursuit_shot*pursuit_pull,1.0-exp(-14.0*dt))
 	_close = lerpf(_close,pursuit_close,1.0-exp(-14.0*dt))
 	var ram := []
 	for i in RAM_WIDE.size(): ram.append(lerpf(RAM_WIDE[i],RAM_NEAR[i],_close))
