@@ -17,6 +17,7 @@ quiet_seconds = 0.15
 [resource]
 script = ExtResource("1")
 cinematic = ExtResource("2")
+animate_lighting = true
 emergency_brake = true
 release_caption = "RUN!"
 silence_music = true

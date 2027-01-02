@@ -31,6 +31,17 @@ V2 courses support an opening before countdown and one-shot cuts along the road.
 
 **Where did the scenery go?** The FileSystem opens a reusable cinematic by itself. Opening the course in another tab does not link them. Use **Edit scene** on the track to load or refresh its temporary backdrop, including unsaved layout edits. This works even if the cinematic is already open. The backdrop is aligned to the current shot, so scrub to a camera's cut before editing it. Only the active camera's surroundings are positioned for preview. The snapshot includes visible meshes, the generated road and directional light. It stays out of the saved cinematic. For open ground or a moving player the preview origin is an estimate based on the road guide.
 
+### Key a lighting change
+
+1. Select Dry Dock **RoadPoint69 → Edit → Checkpoint & race cue → Edit scene**. Enter through Track Lab to load the preview scenery and a temporary copy of the course lighting.
+2. Select the **interloper** root. In **Environment**, set the target sun elevation and turn, color, energy, ambient fill, mist, sky, exposure or contrast. Sun Turn is an offset from the incoming light direction. The reveal shares its scene with other encounters. Use **Copy** before making timing or palette edits that should be unique to another course.
+3. Select **AnimationPlayer → play**. Scrub the **Lighting Mix** track. Zero restores the incoming look, one reaches the target. Dry Dock holds the first 0.95 s, blends to dusk by 6 s and holds through release. Keep the final key at one to leave dusk in place. For a flash, key back to zero. Use ordinary continuous value tracks on the root, with looping interpolation off. The other Environment fields can be keyed too.
+4. Save and use **Preview moment** at the entry. Drive through the exit to judge the low sun over water. The covered highway supplies the darkness. The jump uses the same light with a clear sightline. Tune Sun Turn if the road changes.
+
+**Animate Lighting** on the assigned RaceMoment enables the effect. Only Dry Dock's three_waves resource opts in by default. Turn it off to compare, then reopen **Edit scene** to refresh the captured preview. Course lighting stays untouched on disk. The effect needs course lights and a WorldEnvironment. Enable volumetric fog and color adjustment there first. Sky colors target the illustrated sky's back_color_top and back_color_bottom uniforms. Time-of-day changes do not run continuously while driving.
+
+Skipping samples the final lighting keys without firing animation events. Retrying a pursuit retains the look. A section start reconstructs the opening and preceding lighting changes in road order. **From here** on the cue includes its end state. **Preview moment** starts before it.
+
 ### On the road
 
 Select a single point and expand **Edit → Checkpoint & race cue**. For an independent scene, leave **Race cue** at **None** and assign a Moment, or use **Copy** to start from the flyby. For a pursuit, select **Interloper enters** and pair it with **Escape**. An empty entry slot uses the shared Interloper. Use **Copy** for local changes. Click the assigned resource to tune skipping, braking, release text and music. **Preview moment** saves the course and starts a solo test at the cue without the approach. A clear spawn is required. For real braking speed and airborne behavior, drive in from an earlier point.

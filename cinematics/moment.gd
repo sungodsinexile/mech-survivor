@@ -3,6 +3,8 @@ class_name RaceMoment
 extends Resource
 ## Reusable staging instructions. Playback state belongs to the race.
 @export var cinematic: PackedScene
+## Use the stage Environment keys, retaining the final lighting after release.
+@export var animate_lighting := false
 @export var skippable := true
 ## For standalone road cues. The grid already holds racers and pursuit always brakes.
 @export var emergency_brake := false

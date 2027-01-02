@@ -29,6 +29,8 @@ func tick(race: Race, dt: float) -> void:
 	var data := course.data
 	if not opened:
 		opened = true
+		if race.section_test:
+			preload("res://cinematics/lighting.gd").restore(course,data,data.section_start,preview.is_empty())
 		if not race.section_test and race.state == "countdown":
 			var opening := data.opening_moment
 			if preview == "@opening" and opening == null: opening = load("res://cinematics/flyby.tres")

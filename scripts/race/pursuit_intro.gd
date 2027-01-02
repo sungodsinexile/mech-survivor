@@ -1,5 +1,7 @@
 extends RefCounted
 ## Presentation only. The warning rider is a visual double, never an extra entrant.
+const Lighting = preload("res://cinematics/lighting.gd")
+var lighting: Lighting
 var moment: RaceMoment
 var stage: Node3D
 var timeline: AnimationPlayer
@@ -124,8 +126,13 @@ func begin(race: Race, resource: RaceMoment, chase := false) -> bool:
 	card = _label(moment.boss_name.to_upper() if chase else "",0.84,0.095)
 	card.hide()
 	if rig and "model" in rig: rig.model.shade = 0.0
+	lighting = null
+	if moment.animate_lighting:
+		lighting = Lighting.new()
+		lighting.capture(race.course)
 	timeline.play("play")
 	timeline.advance(0)
+	if lighting: lighting.sample(stage,timeline.get_animation("play"),0.0)
 	return true
 
 func advance(race: Race, actor: Node3D, dt: float) -> void:
@@ -135,6 +142,7 @@ func advance(race: Race, actor: Node3D, dt: float) -> void:
 		_release(race)
 		return
 	timeline.advance(dt)
+	if lighting: lighting.sample(stage,timeline.get_animation("play"),timeline.current_animation_position)
 	if shot != stage.shot:
 		shot = stage.shot
 		var next := stage.get_node_or_null(shot) as Camera3D
@@ -334,6 +342,10 @@ func _release(race: Race) -> void:
 		m.brake_in = 0.0
 	if moment.silence_music: Sfx.hold_playlist(race,false)
 	m.rig.cam.make_current()
+	if lighting:
+		var clip := timeline.get_animation("play")
+		lighting.sample(stage,clip,clip.length)
+		lighting = null
 	stage.queue_free()
 	race.hud.visible = hud_visible
 	hint.hide()

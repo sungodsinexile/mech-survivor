@@ -14,6 +14,8 @@ If nobody is close enough to matter, fix staging and rerun. If the pack makes do
 
 ## In progress
 
+- [ ] **Sunset** — Scrub [RoadPoint69](docs/TRACK_DESIGNER.md#key-a-lighting-change), then check ram lane visibility at dusk and glare on the jump. Tune Sun Turn and Mist Density in the cinematic root.
+
 - [ ] **Editor** — Check the flyby timeline, Output and Debugger on the laptop with Track Lab open and hidden. [Tool locations](docs/TRACK_DESIGNER.md#find-a-tool).
 - [ ] **Course** — Try simpler collision on SmallRockPile and BigSharpRock at 950 m, then PillarRock6 at 1.9 km. Keep the visible detail. Check the bridge ramp at 7.9 km and the Boat near 14.75 km.
 - [ ] **Performance** — Compare the two runs on the laptop. Record the largest comfortable field. See [measurements and known limits](docs/DRY_DOCK_VALIDATION.md).
