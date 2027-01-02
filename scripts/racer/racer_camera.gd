@@ -10,6 +10,16 @@ var player: RacerMech
 var pursuit_distance := 2.6
 var pursuit_height := 6.0
 var pursuit_pull := 0.0
+## Ram framing. `pursuit_shot` swings out to the far side to show the boss lining up on your
+## shoulder. `pursuit_close` then drops in behind you for the pass. Both run 0 to 1.
+var pursuit_shot := 0.0
+var pursuit_close := 0.0
+var pursuit_side := 1.0      # which side the camera takes: 1 right, -1 left
+var _shot := 0.0
+var _close := 0.0
+#                  back  height side  aim sideways, ahead, up  fov
+const RAM_WIDE := [78.0, 10.0, 17.0, -20.0, 26.0, 3.5, 66.0]
+const RAM_NEAR := [36.0, 5.5, 3.5, -7.0, 30.0, 5.0, 66.0]
 var cam: Camera3D
 var look_yaw := 0.0
 var look_pitch := 0.0
@@ -182,7 +192,14 @@ func _process(dt: float) -> void:
 	var height := lerpf(settings.number("height_low"), settings.number("height_high"), framing_ratio) + look_pitch * settings.number("look_pitch_range")
 	dist = lerpf(dist,settings.number("distance_high") * pursuit_distance,pursuit_pull)
 	height += pursuit_pull * pursuit_height
-	var cam_pos := p + Vector3.UP * height - d * dist + d.cross(Vector3.UP) * settings.number("side_offset") + Vector3.UP * (-vy * dist * 0.5 * settings.number("slope_follow"))
+	_shot = lerpf(_shot,pursuit_shot,1.0-exp(-14.0*dt))
+	_close = lerpf(_close,pursuit_close,1.0-exp(-14.0*dt))
+	var ram := []
+	for i in RAM_WIDE.size(): ram.append(lerpf(RAM_WIDE[i],RAM_NEAR[i],_close))
+	dist = lerpf(dist,ram[0],_shot)
+	height = lerpf(height,ram[1],_shot)
+	var across := d.cross(Vector3.UP) * pursuit_side
+	var cam_pos := p + Vector3.UP * height - d * dist + across * float(ram[2]) * _shot + d.cross(Vector3.UP) * settings.number("side_offset") + Vector3.UP * (-vy * dist * 0.5 * settings.number("slope_follow"))
 	# Don't dip below the road behind you.
 	if player.course != null:
 		var ry := player.course.center(player.progress_s).y
@@ -205,8 +222,9 @@ func _process(dt: float) -> void:
 			global_position.y = floor_y
 			_spring_velocity.y = maxf(0.0, _spring_velocity.y)
 	var target := p + Vector3.UP * settings.number("aim_height") + d * settings.number("look_ahead") + Vector3.UP * vy * 10.0 * settings.number("slope_follow")
+	target = target.lerp(p + Vector3.UP * float(ram[5]) + d * float(ram[4]) + across * float(ram[3]),_shot)
 	look_at(target, Vector3.UP)
-	var desired_fov: float = settings.fov_target(spd)
+	var desired_fov: float = lerpf(settings.fov_target(spd),ram[6],_shot)
 	if is_zero_approx(settings.number("fov_boost")):
 		_fov = desired_fov
 	else:

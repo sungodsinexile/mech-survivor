@@ -104,9 +104,6 @@ LX=2.75
 for yy in(-2.0,-2.0+.45*H): B.rod((LX,yy,4.9),(LX,yy,8.3),.03*H,'steel',6)
 for k in range(17): B.rod((LX,-2.0,5.0+k*.3*H),(LX,-2.0+.45*H,5.0+k*.3*H),.02*H,'steel',5)
 B.lathe((-3.0,-1.5,6.3),(1,0,0),[(0,.8),(.1,.8),(.12,.5),(.6,.5),(.62,.8),(.72,.8)],'steel',16)
-# the sign on the lower counterweight
-S_=Part('sign',(0,-3.95,5.05),'torso')
-S_.box((0,-3.98,4.95),(4.6,.12,.78),'amber',bev=.03); S_.box((1.55,-4.05,4.95),(1.1,.08,.6),'glass',bev=.02)
 # ------------------------------------------------------------ mast, folds straight back between the jets
 T=Part('mast',(0,-4.3,8.25),'torso')
 mx,my=-.3,-4.6
@@ -270,9 +267,6 @@ def text(t,size,loc,mat,part):
     bpy.context.view_layer.update(); me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     bm=bmesh.new(); bm.from_mesh(me); bm.transform(M.Translation((0,0,DZ))@o.matrix_world); part.g.setdefault(mat,[]).append(bm); bpy.data.objects.remove(o)
 text('KEEP',1.05,(-1.55,-4.32,7.05),'dark',PARTS['door_L']); text('CLEAR',1.05,(1.58,-4.32,7.05),'dark',PARTS['door_R'])
-text('DAYS SINCE',.36,(-.75,-4.05,5.11),'dark',S_); text('LAST ACCIDENT',.34,(-.75,-4.05,4.77),'dark',S_)
-for nm,tx in(('days_before','412'),('days_after','0')):
-    p_=Part(nm,(1.55,-4.05,4.95),'sign'); text(tx,.52,(1.55,-4.1,4.94),'amber',p_)
 
 # ------------------------------------------------------------ write the files
 MERGE={'arm_cyl':{'steel':'dark'},'tilt_cyl':{'steel':'dark'},'knee_cyl':{'steel':'dark'},'arm_rod':{'steel':'shell'},'tilt_rod':{'steel':'shell'},'knee_rod':{'steel':'shell'},

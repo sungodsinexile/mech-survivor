@@ -94,6 +94,7 @@ func tick(race: Race, dt: float) -> void:
 				intro.begin(race,settings,true)
 			seen[active] = true
 	if intro.playing:
+		if intro.pursuit: rig.wake(intro.clock)
 		intro.advance(race,actor,dt)
 		if intro.playing: return
 		_note(race,"pursuit_release")
@@ -125,10 +126,16 @@ func tick(race: Race, dt: float) -> void:
 	var station := maxf(0.0,m.progress_s-gap)
 	var side := course.lateral_dir(station)
 	var lateral := (m.global_position-course.center(m.progress_s)).dot(side)
-	actor.global_transform = rig.flank_pose(course,rams,station,lateral,pace*m.tuning.top_speed,elapsed,dt)
-	rams.tick(race,actor,actor.global_transform,dt)
+	# Between attacks the rig drives. During one, ram_sequence does, and the rig picks up from there.
+	var attacking := rams.phase != rams.Phase.FLANK and (rams.phase != rams.Phase.RETURN or rams.held)
+	if not attacking: actor.global_transform = rig.flank_pose(course,rams,station,lateral,pace*m.tuning.top_speed,elapsed,dt)
+	rig.beside = station
+	rig.station = station+rig.lag
+	var was := rams.phase
+	rams.tick(race,actor,actor.global_transform,dt,rig)
+	if rams.phase == rams.Phase.RETURN and was != rams.phase and not rams.held: rig.take_over(station,rams.station,rams.across,lateral)
 	if active < 0 or not m.is_alive(): return
-	rig.drive(race,rams,pace*m.tuning.top_speed,lateral,weapons != null and weapons.trace.visible,dt)
+	rig.drive(race,rams,lateral,weapons != null and weapons.age > 0.0 and weapons.burst > 0.0 and not weapons.spent,weapons != null and weapons.salvo,dt)
 	if weapons: weapons.tick(race,rams,rig.muzzle.global_position,pace*m.tuning.top_speed,lateral,dt)
 	if elapsed <= dt: actor.reset_physics_interpolation()
 

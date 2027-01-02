@@ -8,7 +8,7 @@ var lab: Node3D
 
 func _ready() -> void:
 	var b: InterloperModel = lab.boss
-	b.set_process(false)
+	b.set_physics_process(false)
 	var failed := 0
 	var names := b.POSES.keys()
 	for a: String in names:
@@ -18,7 +18,7 @@ func _ready() -> void:
 			var reach := 0.0
 			var gap := -99.0
 			for i in 90:
-				b._process(1.0 / 30.0)
+				b.advance(1.0 / 30.0)
 				reach = maxf(reach, b.worst_reach)
 				gap = maxf(gap, b.piston_gap)
 			if reach > 1.0 or gap > 0.0:

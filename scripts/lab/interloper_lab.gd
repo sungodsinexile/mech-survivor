@@ -74,8 +74,6 @@ func _process(dt: float) -> void:
 	if rolling and not still:
 		for m in marks:
 			m.position.z = wrapf(m.position.z + 125.0 * dt, -240.0, 240.0)
-	if boss.pose == "crashed": boss.accident = true
-	elif boss.pose == "parked": boss.accident = false
 	if tour:
 		wait -= dt
 		if wait <= 0.0:

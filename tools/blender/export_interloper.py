@@ -4,7 +4,7 @@ import os
 import bpy
 
 NEEDED = ["pelvis", "torso", "neck", "cab", "eye", "lid_up", "lid_dn", "driver", "mast", "boom1", "boom2", "gun",
-          "barrels", "muzzle", "sign", "days_before", "days_after"] + [f"{n}_{s}" for s in "LR" for n in (
+          "barrels", "muzzle"] + [f"{n}_{s}" for s in "LR" for n in (
           "thigh", "shin", "shoe", "upperarm", "forearm", "blade", "slide", "engine", "nozzle", "door", "crate", "lid",
           "arm_cyl", "arm_rod", "tilt_cyl", "tilt_rod", "knee_cyl", "knee_rod")]
 MATS = {"shell", "shade", "hull", "dark", "steel", "sig", "hot", "glass", "amber", "track", "throat", "eye", "iris"}

@@ -65,13 +65,15 @@ const COLORS := {"shell": "e6e9ea", "hull": "3b3f56", "shade": "565c76", "dark":
 const FINISH := {"shell": "lacquer", "hull": "lacquer", "shade": "lacquer", "sig": "lacquer", "dark": "machinery", "track": "machinery", "steel": "alloy"}
 
 var pose := "skating"
-## The site sign on its back reads "days since last accident". False: 412. True: 0.
-var accident := false:
+var handed := 1.0                   ## 1 when the player is on its right, -1 on its left. Turns it the other way
+var over := {}                      ## numbers that win over the pose, for example {"lids": 1.0}
+var damage := 0:                    ## how many wrecks it has hit. Real broken parts come later
 	set(v):
-		accident = v
-		if _part.has("days_after"):
-			_part["days_before"].visible = not v
-			_part["days_after"].visible = v
+		if v == damage: return
+		damage = v
+		if _part.is_empty(): return
+		for lost: Array in [["mast", 3], ["crate_L", 3], ["blade_L", 4], ["tilt_cyl_L", 4]]:
+			_part[lost[0]].visible = v < lost[1]
 var now := {}                       ## the numbers on show this frame
 var worst_reach := 0.0              ## 1 means a limb is at full stretch. For tests
 var piston_gap := 0.0               ## over 0 means a piston rod came out of its barrel. For tests
@@ -121,7 +123,6 @@ func _ready() -> void:
 		for j in 2:
 			_motors.append(_flame(_part["torso"], Vector3(-2.85 + 2.85 * i, 12.6 + 1.875 * j, 5.6) - _rest["torso"], Vector3.BACK, 0.9))
 	_part["driver"].hide()
-	accident = accident
 	_spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_spray.set_meta("no_style", true)
 	_spray.mesh = _streak_mesh()
@@ -129,6 +130,11 @@ func _ready() -> void:
 	_spray.material_override.shader = preload("res://shaders/fx/scrape.gdshader")
 	add_child(_spray)
 	snap(pose)
+
+
+## Where a part is now, in the world.
+func part(id: String) -> Node3D:
+	return _part[id]
 
 
 func _in_model(n: Node3D) -> Vector3:
@@ -159,6 +165,10 @@ func _flame(parent: Node3D, at: Vector3, direction: Vector3, fat: float) -> Mesh
 func goal(id: String) -> Dictionary:
 	var g := BASE.duplicate()
 	g.merge(POSES[id], true)
+	g.merge(over, true)
+	for k: String in ["turn", "cab_turn", "gun_turn"]:
+		if id != "facing" or k != "turn":
+			g[k] *= handed
 	return g
 
 
@@ -173,8 +183,13 @@ func snap(id: String) -> void:
 	_solve()
 
 
+func _physics_process(dt: float) -> void:
+	if not Game.ui_open:
+		advance(dt)
+
+
 ## Every number chases its goal like a heavy thing on a damper: slow to start, no bounce.
-func _process(dt: float) -> void:
+func advance(dt: float) -> void:
 	_clock += dt
 	var g := goal(pose)
 	var w := 4.6 / maxf(0.05, float(g["time"]))
@@ -304,6 +319,7 @@ func _solve() -> void:
 	_mat["throat"].emission_energy_multiplier = 2.5 * heat
 	_mat["throat"].albedo_color = Color("0d0c16").lerp(Color("ff7a2a"), heat)
 	_burn(_main, n["main"], 15.0)
+	if damage >= 2: _main[1].set_instance_shader_parameter("reach", 15.0 * float(n["main"]) * (0.3 + 0.25 * sin(_clock * 31.0) * sin(_clock * 13.0)))
 	_burn(_motors, n["motors"], 13.0)
 	_burn(_calf, n["calf"], 8.0)
 	_sparks(n["sparks"])
@@ -326,7 +342,7 @@ func _sparks(much: float) -> void:
 			var x := i * 2.0 - 1.0
 			var heel := _at["shoe_" + s].origin
 			from.append(Vector4(heel.x, 0.1, heel.z + 2.6, x * 0.35))
-			for k in 5:
+			for k in (5 if _part["blade_" + s].visible else 0):
 				var tooth := _at["blade_" + s] * Vector3(-3.3 + k * 1.65, -7.35, -3.6)
 				if tooth.y < 1.1:
 					from.append(Vector4(tooth.x, 0.1, tooth.z, x))

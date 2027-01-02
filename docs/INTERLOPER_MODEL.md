@@ -1,8 +1,8 @@
 # Interloper model
 
 The Construction Manager's clearance machine. **Step 1 of 6: joints and proportions.** Shapes are
-plain on purpose. It is not in the race yet. The gray stand-in in `scripts/race/interloper_rig.gd`
-still fights, and nothing in the encounter has changed.
+plain on purpose. It is in the fight: `scripts/race/interloper_rig.gd` puts it on the road and picks
+its pose, `scripts/race/ram_sequence.gd` runs the ram. The `facing` pose is not used in the fight yet.
 
 ## Try it
 
@@ -18,7 +18,7 @@ Other keys are on screen.
 | 5 | facing | Legs keep skating, the top turns right round |
 | 6 | shutting | Drops to the shoulder spot and closes up |
 | 7 | ram | |
-| 8 | crashed | Into a wreck. The sign on its back goes to 0 |
+| 8 | crashed | Into a wreck |
 | 9 | beaten | |
 
 ## Where to change things
@@ -40,13 +40,14 @@ origin at the joint, rotation zero, scale one, one material per mesh, no image t
 - `slide_L/R` run along a rail across the back. Closing up runs them in and racks the engines back.
 - `upperarm`, `forearm` and `blade` are two bones and a wrist. Blades follow the slew ring but not the lean, so they stay on the road.
 - `*_cyl` and `*_rod` are pistons. They look at each other, whatever the bones do.
-- `sign` holds `days_before` and `days_after`. Set `accident` to flip it.
+- `handed` turns the upper body the other way when the player is on its left.
+- `damage` is the number of wrecks hit. For now that only hides parts. Broken versions come in step 4.
 - `driver` is a placeholder behind the eye, hidden.
 
 ## Size
 
 About 24 m to the top of the mast and 36 m across with the blades out. Shut, 18 m across.
-21,000 triangles in 99 meshes. Racers are 22,000 to 30,000 in 120 to 133.
+17,000 triangles in 94 meshes. Racers are 22,000 to 30,000 in 120 to 133.
 
 ## Check
 
